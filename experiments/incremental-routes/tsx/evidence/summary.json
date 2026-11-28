@@ -1,0 +1,434 @@
+[
+  {
+    "app": "admin",
+    "lane": "full",
+    "width": 1440,
+    "n": 10,
+    "within66": 0,
+    "firstMs": 483.774169921875,
+    "totalMs": {
+      "median": 362.636474609375,
+      "p95": 483.774169921875
+    },
+    "extractMs": {
+      "median": 267.0974735,
+      "p95": 275.860896
+    },
+    "parseToDomMs": {
+      "median": 31.60009765625,
+      "p95": 184.7001953125
+    },
+    "domToSecondRafMs": {
+      "median": 53.39990234375,
+      "p95": 161.7998046875
+    },
+    "parsedFiles": [
+      208
+    ],
+    "renderCalls": [
+      29
+    ],
+    "wireBytes": {
+      "median": 19094.0,
+      "p95": 19096
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "admin",
+    "lane": "full",
+    "width": 390,
+    "n": 10,
+    "within66": 0,
+    "firstMs": 302.679443359375,
+    "totalMs": {
+      "median": 302.5625,
+      "p95": 311.28955078125
+    },
+    "extractMs": {
+      "median": 264.15369699999997,
+      "p95": 269.62694700000003
+    },
+    "parseToDomMs": {
+      "median": 15.699951171875,
+      "p95": 26.300048828125
+    },
+    "domToSecondRafMs": {
+      "median": 12.5,
+      "p95": 18.199951171875
+    },
+    "parsedFiles": [
+      208
+    ],
+    "renderCalls": [
+      29
+    ],
+    "wireBytes": {
+      "median": 19096.0,
+      "p95": 19096
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "admin",
+    "lane": "shard",
+    "width": 1440,
+    "n": 10,
+    "within66": 0,
+    "firstMs": 789.287109375,
+    "totalMs": {
+      "median": 94.9197998046875,
+      "p95": 789.287109375
+    },
+    "extractMs": {
+      "median": 4.1866875,
+      "p95": 4.557602
+    },
+    "parseToDomMs": {
+      "median": 29.9998779296875,
+      "p95": 432.400146484375
+    },
+    "domToSecondRafMs": {
+      "median": 50.25,
+      "p95": 340.599853515625
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 10690.0,
+      "p95": 10692
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "admin",
+    "lane": "shard",
+    "width": 390,
+    "n": 10,
+    "within66": 10,
+    "firstMs": 51.464111328125,
+    "totalMs": {
+      "median": 41.7210693359375,
+      "p95": 51.464111328125
+    },
+    "extractMs": {
+      "median": 4.496599,
+      "p95": 4.793234
+    },
+    "parseToDomMs": {
+      "median": 3.0999755859375,
+      "p95": 6.7001953125
+    },
+    "domToSecondRafMs": {
+      "median": 23.550048828125,
+      "p95": 34
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 10692.0,
+      "p95": 10692
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "admin",
+    "lane": "direct",
+    "width": 1440,
+    "n": 10,
+    "within66": 9,
+    "firstMs": 436.087890625,
+    "totalMs": {
+      "median": 37.665771484375,
+      "p95": 436.087890625
+    },
+    "extractMs": {
+      "median": 4.354862000000001,
+      "p95": 5.669397
+    },
+    "parseToDomMs": {
+      "median": 2.0999755859375,
+      "p95": 9.900146484375
+    },
+    "domToSecondRafMs": {
+      "median": 20.7000732421875,
+      "p95": 414.099853515625
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 10690.0,
+      "p95": 10692
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "admin",
+    "lane": "direct",
+    "width": 390,
+    "n": 10,
+    "within66": 9,
+    "firstMs": 75.233154296875,
+    "totalMs": {
+      "median": 41.103271484375,
+      "p95": 75.233154296875
+    },
+    "extractMs": {
+      "median": 4.3844715,
+      "p95": 8.109005000000002
+    },
+    "parseToDomMs": {
+      "median": 2.3499755859375,
+      "p95": 3.5
+    },
+    "domToSecondRafMs": {
+      "median": 24.4500732421875,
+      "p95": 53.900146484375
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 10692.0,
+      "p95": 10692
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "store",
+    "lane": "full",
+    "width": 1440,
+    "n": 10,
+    "within66": 0,
+    "firstMs": 1827.581298828125,
+    "totalMs": {
+      "median": 1870.0074462890625,
+      "p95": 1937.69970703125
+    },
+    "extractMs": {
+      "median": 1702.183061,
+      "p95": 1715.9238349999998
+    },
+    "parseToDomMs": {
+      "median": 69.75,
+      "p95": 77.39990234375
+    },
+    "domToSecondRafMs": {
+      "median": 89.800048828125,
+      "p95": 149.900146484375
+    },
+    "parsedFiles": [
+      260
+    ],
+    "renderCalls": [
+      32
+    ],
+    "wireBytes": {
+      "median": 103180.0,
+      "p95": 107115
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "store",
+    "lane": "full",
+    "width": 390,
+    "n": 10,
+    "within66": 0,
+    "firstMs": 1771.265625,
+    "totalMs": {
+      "median": 1750.15234375,
+      "p95": 1771.265625
+    },
+    "extractMs": {
+      "median": 1696.052787,
+      "p95": 1716.494545
+    },
+    "parseToDomMs": {
+      "median": 38.9000244140625,
+      "p95": 53.699951171875
+    },
+    "domToSecondRafMs": {
+      "median": 1.5,
+      "p95": 2.10009765625
+    },
+    "parsedFiles": [
+      260
+    ],
+    "renderCalls": [
+      32
+    ],
+    "wireBytes": {
+      "median": 103179.0,
+      "p95": 107114
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "store",
+    "lane": "shard",
+    "width": 1440,
+    "n": 10,
+    "within66": 0,
+    "firstMs": 87.750244140625,
+    "totalMs": {
+      "median": 91.327392578125,
+      "p95": 159.912841796875
+    },
+    "extractMs": {
+      "median": 12.1216485,
+      "p95": 15.187244000000002
+    },
+    "parseToDomMs": {
+      "median": 35.4000244140625,
+      "p95": 43.900146484375
+    },
+    "domToSecondRafMs": {
+      "median": 26.25,
+      "p95": 95.60009765625
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 95238.0,
+      "p95": 99154
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "store",
+    "lane": "shard",
+    "width": 390,
+    "n": 10,
+    "within66": 9,
+    "firstMs": 193.71923828125,
+    "totalMs": {
+      "median": 57.533447265625,
+      "p95": 193.71923828125
+    },
+    "extractMs": {
+      "median": 12.5080445,
+      "p95": 14.029850999999999
+    },
+    "parseToDomMs": {
+      "median": 10.699951171875,
+      "p95": 14.199951171875
+    },
+    "domToSecondRafMs": {
+      "median": 18.9000244140625,
+      "p95": 155
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 95240.0,
+      "p95": 95240
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "store",
+    "lane": "direct",
+    "width": 1440,
+    "n": 10,
+    "within66": 9,
+    "firstMs": 93.515869140625,
+    "totalMs": {
+      "median": 55.01953125,
+      "p95": 93.515869140625
+    },
+    "extractMs": {
+      "median": 11.955109499999999,
+      "p95": 16.000865
+    },
+    "parseToDomMs": {
+      "median": 5.900146484375,
+      "p95": 41
+    },
+    "domToSecondRafMs": {
+      "median": 24.050048828125,
+      "p95": 27.2998046875
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 95238.0,
+      "p95": 99154
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  },
+  {
+    "app": "store",
+    "lane": "direct",
+    "width": 390,
+    "n": 10,
+    "within66": 8,
+    "firstMs": 82.837646484375,
+    "totalMs": {
+      "median": 55.663818359375,
+      "p95": 82.837646484375
+    },
+    "extractMs": {
+      "median": 12.810765,
+      "p95": 13.824133
+    },
+    "parseToDomMs": {
+      "median": 6.3499755859375,
+      "p95": 11.199951171875
+    },
+    "domToSecondRafMs": {
+      "median": 23.10009765625,
+      "p95": 44.300048828125
+    },
+    "parsedFiles": [
+      1
+    ],
+    "renderCalls": [
+      1
+    ],
+    "wireBytes": {
+      "median": 95240.0,
+      "p95": 95240
+    },
+    "exactModels": 10,
+    "exactRouteProjections": 10
+  }
+]

@@ -1,0 +1,863 @@
+{
+  "label": "store-shard",
+  "sourceFile": "features/users/users-page.tsx",
+  "screen": "route:/users",
+  "modelSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+  "modelBytes": 7581348,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 1,
+          "visible": true,
+          "revision": 1,
+          "totalMs": 93.515869140625,
+          "saveToDomMs": 70.015869140625,
+          "domToSecondRafMs": 23.5,
+          "parseToDomMs": 41,
+          "watchScanMs": 1.104236,
+          "extractMs": 16.000865,
+          "diffMs": 2.2108369999999997,
+          "projectionMs": 3.273797,
+          "publishMs": 0.040325,
+          "encodeMs": 0.236507,
+          "wireBytes": 99154,
+          "parseMs": 0.5,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 2,
+          "visible": true,
+          "revision": 2,
+          "totalMs": 46.783447265625,
+          "saveToDomMs": 43.283447265625,
+          "domToSecondRafMs": 3.5,
+          "parseToDomMs": 14.099853515625,
+          "watchScanMs": 0.550315,
+          "extractMs": 13.312818,
+          "diffMs": 2.325678,
+          "projectionMs": 3.31331,
+          "publishMs": 0.228361,
+          "encodeMs": 0.110684,
+          "wireBytes": 95238,
+          "parseMs": 0.4000000001396984,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 3,
+          "visible": true,
+          "revision": 3,
+          "totalMs": 53.812255859375,
+          "saveToDomMs": 29.212158203125,
+          "domToSecondRafMs": 24.60009765625,
+          "parseToDomMs": 6.199951171875,
+          "watchScanMs": 0.516733,
+          "extractMs": 11.961206,
+          "diffMs": 2.378696,
+          "projectionMs": 3.29741,
+          "publishMs": 0.214936,
+          "encodeMs": 0.118609,
+          "wireBytes": 95238,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 4,
+          "visible": true,
+          "revision": 4,
+          "totalMs": 50.653076171875,
+          "saveToDomMs": 35.052978515625,
+          "domToSecondRafMs": 15.60009765625,
+          "parseToDomMs": 5.599853515625,
+          "watchScanMs": 0.520479,
+          "extractMs": 11.839972000000001,
+          "diffMs": 2.228349,
+          "projectionMs": 3.179763,
+          "publishMs": 0.224794,
+          "encodeMs": 0.116064,
+          "wireBytes": 95238,
+          "parseMs": 0.39999999990686774,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 5,
+          "visible": true,
+          "revision": 5,
+          "totalMs": 56.226806640625,
+          "saveToDomMs": 30.52685546875,
+          "domToSecondRafMs": 25.699951171875,
+          "parseToDomMs": 6.10009765625,
+          "watchScanMs": 0.504039,
+          "extractMs": 11.689084000000001,
+          "diffMs": 2.2123899999999996,
+          "projectionMs": 3.2395739999999997,
+          "publishMs": 0.220266,
+          "encodeMs": 0.118298,
+          "wireBytes": 95238,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 6,
+          "visible": true,
+          "revision": 6,
+          "totalMs": 39.977294921875,
+          "saveToDomMs": 27.577392578125,
+          "domToSecondRafMs": 12.39990234375,
+          "parseToDomMs": 6.199951171875,
+          "watchScanMs": 0.54766,
+          "extractMs": 11.949012999999999,
+          "diffMs": 2.250209,
+          "projectionMs": 3.1984280000000003,
+          "publishMs": 0.228231,
+          "encodeMs": 0.194699,
+          "wireBytes": 95238,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 7,
+          "visible": true,
+          "revision": 7,
+          "totalMs": 60.04833984375,
+          "saveToDomMs": 34.54833984375,
+          "domToSecondRafMs": 25.5,
+          "parseToDomMs": 5.7001953125,
+          "watchScanMs": 0.830321,
+          "extractMs": 11.894953,
+          "diffMs": 2.228169,
+          "projectionMs": 3.2428090000000003,
+          "publishMs": 0.220787,
+          "encodeMs": 0.129639,
+          "wireBytes": 95238,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 8,
+          "visible": true,
+          "revision": 8,
+          "totalMs": 40.747802734375,
+          "saveToDomMs": 28.647705078125,
+          "domToSecondRafMs": 12.10009765625,
+          "parseToDomMs": 5.699951171875,
+          "watchScanMs": 0.591271,
+          "extractMs": 12.222877,
+          "diffMs": 2.238197,
+          "projectionMs": 3.247238,
+          "publishMs": 0.228501,
+          "encodeMs": 0.19549,
+          "wireBytes": 95238,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 9,
+          "visible": true,
+          "revision": 9,
+          "totalMs": 60.688232421875,
+          "saveToDomMs": 35.788330078125,
+          "domToSecondRafMs": 24.89990234375,
+          "parseToDomMs": 5.400146484375,
+          "watchScanMs": 0.534616,
+          "extractMs": 12.120299,
+          "diffMs": 2.23943,
+          "projectionMs": 3.260782,
+          "publishMs": 0.220947,
+          "encodeMs": 0.112748,
+          "wireBytes": 95239,
+          "parseMs": 0.39999999990686774,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 10,
+          "visible": true,
+          "revision": 10,
+          "totalMs": 57.10107421875,
+          "saveToDomMs": 29.80126953125,
+          "domToSecondRafMs": 27.2998046875,
+          "parseToDomMs": 5.2001953125,
+          "watchScanMs": 0.50993,
+          "extractMs": 11.944605000000001,
+          "diffMs": 2.215285,
+          "projectionMs": 3.187768,
+          "publishMs": 0.22759000000000001,
+          "encodeMs": 0.127795,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 1,
+          "visible": true,
+          "revision": 12,
+          "totalMs": 82.837646484375,
+          "saveToDomMs": 38.53759765625,
+          "domToSecondRafMs": 44.300048828125,
+          "parseToDomMs": 11.199951171875,
+          "watchScanMs": 0.722833,
+          "extractMs": 13.362763,
+          "diffMs": 2.526968,
+          "projectionMs": 3.399066,
+          "publishMs": 0.257164,
+          "encodeMs": 0.105134,
+          "wireBytes": 95240,
+          "parseMs": 0.39999999990686774,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 2,
+          "visible": true,
+          "revision": 13,
+          "totalMs": 66.513916015625,
+          "saveToDomMs": 46.013916015625,
+          "domToSecondRafMs": 20.5,
+          "parseToDomMs": 11.099853515625,
+          "watchScanMs": 0.711021,
+          "extractMs": 13.824133,
+          "diffMs": 2.4668569999999996,
+          "projectionMs": 3.392594,
+          "publishMs": 0.24721600000000002,
+          "encodeMs": 0.100966,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 3,
+          "visible": true,
+          "revision": 14,
+          "totalMs": 45.125244140625,
+          "saveToDomMs": 33.325439453125,
+          "domToSecondRafMs": 11.7998046875,
+          "parseToDomMs": 7.2001953125,
+          "watchScanMs": 0.685123,
+          "extractMs": 12.747549000000001,
+          "diffMs": 2.274322,
+          "projectionMs": 3.241145,
+          "publishMs": 0.242878,
+          "encodeMs": 0.18607300000000002,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 4,
+          "visible": true,
+          "revision": 15,
+          "totalMs": 54.1396484375,
+          "saveToDomMs": 30.439453125,
+          "domToSecondRafMs": 23.7001953125,
+          "parseToDomMs": 6.2998046875,
+          "watchScanMs": 0.8473219999999999,
+          "extractMs": 12.918204000000001,
+          "diffMs": 2.368716,
+          "projectionMs": 3.301136,
+          "publishMs": 0.241254,
+          "encodeMs": 0.105635,
+          "wireBytes": 95240,
+          "parseMs": 0.39999999990686774,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 5,
+          "visible": true,
+          "revision": 16,
+          "totalMs": 56.33984375,
+          "saveToDomMs": 31.139892578125,
+          "domToSecondRafMs": 25.199951171875,
+          "parseToDomMs": 6.400146484375,
+          "watchScanMs": 0.891033,
+          "extractMs": 12.384419000000001,
+          "diffMs": 2.2923560000000003,
+          "projectionMs": 3.261683,
+          "publishMs": 0.233961,
+          "encodeMs": 0.098982,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 6,
+          "visible": true,
+          "revision": 17,
+          "totalMs": 57.556396484375,
+          "saveToDomMs": 33.8564453125,
+          "domToSecondRafMs": 23.699951171875,
+          "parseToDomMs": 6.099853515625,
+          "watchScanMs": 0.555865,
+          "extractMs": 13.496699,
+          "diffMs": 2.405815,
+          "projectionMs": 3.317405,
+          "publishMs": 0.24382,
+          "encodeMs": 0.111856,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 7,
+          "visible": true,
+          "revision": 18,
+          "totalMs": 56.5712890625,
+          "saveToDomMs": 33.5712890625,
+          "domToSecondRafMs": 23,
+          "parseToDomMs": 6,
+          "watchScanMs": 0.516262,
+          "extractMs": 12.77022,
+          "diffMs": 2.375099,
+          "projectionMs": 3.256753,
+          "publishMs": 0.234402,
+          "encodeMs": 0.10346999999999999,
+          "wireBytes": 95240,
+          "parseMs": 0.39999999990686774,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 8,
+          "visible": true,
+          "revision": 19,
+          "totalMs": 54.8271484375,
+          "saveToDomMs": 32.927001953125,
+          "domToSecondRafMs": 21.900146484375,
+          "parseToDomMs": 6.199951171875,
+          "watchScanMs": 0.5572469999999999,
+          "extractMs": 12.806407,
+          "diffMs": 2.345373,
+          "projectionMs": 3.3660550000000002,
+          "publishMs": 0.218313,
+          "encodeMs": 0.11080499999999999,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 9,
+          "visible": true,
+          "revision": 20,
+          "totalMs": 54.20068359375,
+          "saveToDomMs": 31.600830078125,
+          "domToSecondRafMs": 22.599853515625,
+          "parseToDomMs": 6.400146484375,
+          "watchScanMs": 0.528644,
+          "extractMs": 12.753509,
+          "diffMs": 2.299058,
+          "projectionMs": 3.281369,
+          "publishMs": 0.23737699999999998,
+          "encodeMs": 0.112788,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/users"
+            ],
+            "changedComponents": [
+              "features/users/users-page.tsx#UsersPage"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/users"
+          ],
+          "affectedComponents": [
+            "features/users/users-page.tsx#UsersPage"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "next-app-router:/users#route"
+          ],
+          "i": 10,
+          "visible": true,
+          "revision": 21,
+          "totalMs": 54.98779296875,
+          "saveToDomMs": 31.78759765625,
+          "domToSecondRafMs": 23.2001953125,
+          "parseToDomMs": 6,
+          "watchScanMs": 0.538814,
+          "extractMs": 12.815123,
+          "diffMs": 2.317011,
+          "projectionMs": 4.058560999999999,
+          "publishMs": 0.225496,
+          "encodeMs": 0.127124,
+          "wireBytes": 95240,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 259
+        }
+      ]
+    }
+  ],
+  "lane": "direct"
+}

@@ -1,0 +1,863 @@
+{
+  "label": "admin-shard",
+  "sourceFile": "src/features/errors/forbidden.tsx",
+  "screen": "route:/403",
+  "modelSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+  "modelBytes": 3771971,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 1,
+          "visible": true,
+          "revision": 1,
+          "totalMs": 789.287109375,
+          "saveToDomMs": 448.687255859375,
+          "domToSecondRafMs": 340.599853515625,
+          "parseToDomMs": 432.400146484375,
+          "watchScanMs": 0.617224,
+          "extractMs": 4.557602,
+          "diffMs": 0.752375,
+          "projectionMs": 1.017026,
+          "publishMs": 0.020117,
+          "encodeMs": 0.016611,
+          "wireBytes": 10690,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 2,
+          "visible": true,
+          "revision": 2,
+          "totalMs": 166.84033203125,
+          "saveToDomMs": 35.240478515625,
+          "domToSecondRafMs": 131.599853515625,
+          "parseToDomMs": 26.10009765625,
+          "watchScanMs": 0.39007400000000003,
+          "extractMs": 4.355365,
+          "diffMs": 0.752235,
+          "projectionMs": 1.002719,
+          "publishMs": 0.042388999999999996,
+          "encodeMs": 0.016811,
+          "wireBytes": 10690,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 3,
+          "visible": true,
+          "revision": 3,
+          "totalMs": 95.420166015625,
+          "saveToDomMs": 44.820068359375,
+          "domToSecondRafMs": 50.60009765625,
+          "parseToDomMs": 30.39990234375,
+          "watchScanMs": 0.7466839999999999,
+          "extractMs": 4.234801,
+          "diffMs": 0.741294,
+          "projectionMs": 0.9998540000000001,
+          "publishMs": 0.056745,
+          "encodeMs": 0.022130999999999998,
+          "wireBytes": 10690,
+          "parseMs": 0.10000000009313226,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 4,
+          "visible": true,
+          "revision": 4,
+          "totalMs": 143.65087890625,
+          "saveToDomMs": 44.350830078125,
+          "domToSecondRafMs": 99.300048828125,
+          "parseToDomMs": 28.800048828125,
+          "watchScanMs": 0.566881,
+          "extractMs": 4.197042,
+          "diffMs": 0.763977,
+          "projectionMs": 0.9899060000000001,
+          "publishMs": 0.040865000000000005,
+          "encodeMs": 0.019145,
+          "wireBytes": 10690,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 5,
+          "visible": true,
+          "revision": 5,
+          "totalMs": 126.1708984375,
+          "saveToDomMs": 43.27099609375,
+          "domToSecondRafMs": 82.89990234375,
+          "parseToDomMs": 32.800048828125,
+          "watchScanMs": 0.37691899999999995,
+          "extractMs": 4.318578,
+          "diffMs": 0.7494,
+          "projectionMs": 0.9996029999999999,
+          "publishMs": 0.057357,
+          "encodeMs": 0.020037000000000003,
+          "wireBytes": 10690,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 6,
+          "visible": true,
+          "revision": 6,
+          "totalMs": 84.443603515625,
+          "saveToDomMs": 34.543701171875,
+          "domToSecondRafMs": 49.89990234375,
+          "parseToDomMs": 22.699951171875,
+          "watchScanMs": 0.380495,
+          "extractMs": 4.075495999999999,
+          "diffMs": 0.744761,
+          "projectionMs": 0.993542,
+          "publishMs": 0.037369,
+          "encodeMs": 0.015529,
+          "wireBytes": 10690,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 7,
+          "visible": true,
+          "revision": 7,
+          "totalMs": 91.9501953125,
+          "saveToDomMs": 42.05029296875,
+          "domToSecondRafMs": 49.89990234375,
+          "parseToDomMs": 32.300048828125,
+          "watchScanMs": 0.371078,
+          "extractMs": 4.036524,
+          "diffMs": 0.736365,
+          "projectionMs": 0.9951949999999999,
+          "publishMs": 0.057857,
+          "encodeMs": 0.015679,
+          "wireBytes": 10690,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 8,
+          "visible": true,
+          "revision": 8,
+          "totalMs": 92.9228515625,
+          "saveToDomMs": 43.123046875,
+          "domToSecondRafMs": 49.7998046875,
+          "parseToDomMs": 32.7001953125,
+          "watchScanMs": 0.385625,
+          "extractMs": 4.063975,
+          "diffMs": 0.747666,
+          "projectionMs": 1.0197209999999999,
+          "publishMs": 0.060191,
+          "encodeMs": 0.01584,
+          "wireBytes": 10690,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 9,
+          "visible": true,
+          "revision": 9,
+          "totalMs": 94.207275390625,
+          "saveToDomMs": 44.407470703125,
+          "domToSecondRafMs": 49.7998046875,
+          "parseToDomMs": 29,
+          "watchScanMs": 0.571289,
+          "extractMs": 4.176333,
+          "diffMs": 0.743639,
+          "projectionMs": 0.9988620000000001,
+          "publishMs": 0.059851,
+          "encodeMs": 0.015659,
+          "wireBytes": 10691,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 10,
+          "visible": true,
+          "revision": 10,
+          "totalMs": 94.41943359375,
+          "saveToDomMs": 45.41943359375,
+          "domToSecondRafMs": 49,
+          "parseToDomMs": 29.599853515625,
+          "watchScanMs": 0.368122,
+          "extractMs": 4.051993,
+          "diffMs": 0.732338,
+          "projectionMs": 1.069583,
+          "publishMs": 0.039502999999999996,
+          "encodeMs": 0.041998,
+          "wireBytes": 10692,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 1,
+          "visible": true,
+          "revision": 12,
+          "totalMs": 51.464111328125,
+          "saveToDomMs": 17.464111328125,
+          "domToSecondRafMs": 34,
+          "parseToDomMs": 6.7001953125,
+          "watchScanMs": 0.680912,
+          "extractMs": 4.793234,
+          "diffMs": 0.8112240000000001,
+          "projectionMs": 1.028496,
+          "publishMs": 0.049762,
+          "encodeMs": 0.021339,
+          "wireBytes": 10692,
+          "parseMs": 0.10000000009313226,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 2,
+          "visible": true,
+          "revision": 13,
+          "totalMs": 46.13720703125,
+          "saveToDomMs": 16.7373046875,
+          "domToSecondRafMs": 29.39990234375,
+          "parseToDomMs": 3.199951171875,
+          "watchScanMs": 0.7513329999999999,
+          "extractMs": 4.142327000000001,
+          "diffMs": 0.73925,
+          "projectionMs": 0.9912670000000001,
+          "publishMs": 0.055874,
+          "encodeMs": 0.020748,
+          "wireBytes": 10692,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 3,
+          "visible": true,
+          "revision": 14,
+          "totalMs": 41.403076171875,
+          "saveToDomMs": 20.30322265625,
+          "domToSecondRafMs": 21.099853515625,
+          "parseToDomMs": 2.900146484375,
+          "watchScanMs": 0.383921,
+          "extractMs": 4.451881,
+          "diffMs": 0.758446,
+          "projectionMs": 0.997519,
+          "publishMs": 0.04299,
+          "encodeMs": 0.015108,
+          "wireBytes": 10692,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 4,
+          "visible": true,
+          "revision": 15,
+          "totalMs": 36.58447265625,
+          "saveToDomMs": 14.58447265625,
+          "domToSecondRafMs": 22,
+          "parseToDomMs": 3,
+          "watchScanMs": 0.569786,
+          "extractMs": 4.080182,
+          "diffMs": 0.7539969999999999,
+          "projectionMs": 0.9906559999999999,
+          "publishMs": 0.037258999999999994,
+          "encodeMs": 0.014718,
+          "wireBytes": 10692,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 5,
+          "visible": true,
+          "revision": 16,
+          "totalMs": 42.0390625,
+          "saveToDomMs": 19.638916015625,
+          "domToSecondRafMs": 22.400146484375,
+          "parseToDomMs": 2.699951171875,
+          "watchScanMs": 0.741704,
+          "extractMs": 4.572876,
+          "diffMs": 0.7879109999999999,
+          "projectionMs": 1.0472409999999999,
+          "publishMs": 0.055362999999999996,
+          "encodeMs": 0.018935,
+          "wireBytes": 10692,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 6,
+          "visible": true,
+          "revision": 17,
+          "totalMs": 36.989501953125,
+          "saveToDomMs": 14.58935546875,
+          "domToSecondRafMs": 22.400146484375,
+          "parseToDomMs": 3.099853515625,
+          "watchScanMs": 0.428765,
+          "extractMs": 4.712084,
+          "diffMs": 0.781258,
+          "projectionMs": 0.993091,
+          "publishMs": 0.062846,
+          "encodeMs": 0.030035,
+          "wireBytes": 10692,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 7,
+          "visible": true,
+          "revision": 18,
+          "totalMs": 42.408935546875,
+          "saveToDomMs": 17.708984375,
+          "domToSecondRafMs": 24.699951171875,
+          "parseToDomMs": 3.2001953125,
+          "watchScanMs": 0.578963,
+          "extractMs": 4.680905,
+          "diffMs": 0.758746,
+          "projectionMs": 1.017396,
+          "publishMs": 0.047007,
+          "encodeMs": 0.028162,
+          "wireBytes": 10692,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 8,
+          "visible": true,
+          "revision": 19,
+          "totalMs": 38.362060546875,
+          "saveToDomMs": 11.462158203125,
+          "domToSecondRafMs": 26.89990234375,
+          "parseToDomMs": 3.10009765625,
+          "watchScanMs": 0.385154,
+          "extractMs": 4.511882,
+          "diffMs": 0.779054,
+          "projectionMs": 1.0000740000000001,
+          "publishMs": 0.063538,
+          "encodeMs": 0.014547,
+          "wireBytes": 10692,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 9,
+          "visible": true,
+          "revision": 20,
+          "totalMs": 42.944580078125,
+          "saveToDomMs": 15.64453125,
+          "domToSecondRafMs": 27.300048828125,
+          "parseToDomMs": 3.199951171875,
+          "watchScanMs": 0.417263,
+          "extractMs": 4.481316,
+          "diffMs": 0.793581,
+          "projectionMs": 1.01436,
+          "publishMs": 0.044261999999999996,
+          "encodeMs": 0.015057,
+          "wireBytes": 10692,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "shard",
+          "affectedScreens": [
+            "route:/403"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "renderCalls": 1,
+          "renderedRoots": [
+            "src/features/errors/forbidden.tsx#ForbiddenError"
+          ],
+          "i": 10,
+          "visible": true,
+          "revision": 21,
+          "totalMs": 38.57666015625,
+          "saveToDomMs": 18.276611328125,
+          "domToSecondRafMs": 20.300048828125,
+          "parseToDomMs": 3,
+          "watchScanMs": 0.419788,
+          "extractMs": 4.276536,
+          "diffMs": 0.7802560000000001,
+          "projectionMs": 1.017876,
+          "publishMs": 0.040185000000000005,
+          "encodeMs": 0.015027,
+          "wireBytes": 10692,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 207
+        }
+      ]
+    }
+  ],
+  "lane": "shard"
+}

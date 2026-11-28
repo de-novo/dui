@@ -1,0 +1,1463 @@
+{
+  "label": "admin-full",
+  "sourceFile": "src/features/errors/forbidden.tsx",
+  "screen": "route:/403",
+  "modelSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+  "modelBytes": 3771971,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 1,
+          "visible": true,
+          "revision": 1,
+          "totalMs": 483.774169921875,
+          "saveToDomMs": 467.874267578125,
+          "domToSecondRafMs": 15.89990234375,
+          "parseToDomMs": 184.7001953125,
+          "watchScanMs": 0.589996,
+          "extractMs": 275.860896,
+          "diffMs": 0.920188,
+          "projectionMs": 0.99618,
+          "publishMs": 0.020698,
+          "encodeMs": 0.02141,
+          "wireBytes": 19094,
+          "parseMs": 0.2000000000698492,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 2,
+          "visible": true,
+          "revision": 2,
+          "totalMs": 481.521240234375,
+          "saveToDomMs": 319.721435546875,
+          "domToSecondRafMs": 161.7998046875,
+          "parseToDomMs": 32,
+          "watchScanMs": 0.445617,
+          "extractMs": 273.819434,
+          "diffMs": 0.8969060000000001,
+          "projectionMs": 1.0137919999999998,
+          "publishMs": 0.05376,
+          "encodeMs": 0.0216,
+          "wireBytes": 19094,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 3,
+          "visible": true,
+          "revision": 3,
+          "totalMs": 363.307861328125,
+          "saveToDomMs": 309.10791015625,
+          "domToSecondRafMs": 54.199951171875,
+          "parseToDomMs": 29.5,
+          "watchScanMs": 0.39847,
+          "extractMs": 269.083687,
+          "diffMs": 0.906883,
+          "projectionMs": 0.999796,
+          "publishMs": 0.055663,
+          "encodeMs": 0.022320999999999997,
+          "wireBytes": 19094,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 4,
+          "visible": true,
+          "revision": 4,
+          "totalMs": 437.2509765625,
+          "saveToDomMs": 301.35107421875,
+          "domToSecondRafMs": 135.89990234375,
+          "parseToDomMs": 31.60009765625,
+          "watchScanMs": 0.40100399999999997,
+          "extractMs": 264.36572800000005,
+          "diffMs": 0.870406,
+          "projectionMs": 1.0016090000000002,
+          "publishMs": 0.049081,
+          "encodeMs": 0.021138999999999998,
+          "wireBytes": 19094,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 5,
+          "visible": true,
+          "revision": 5,
+          "totalMs": 359.663818359375,
+          "saveToDomMs": 301.163818359375,
+          "domToSecondRafMs": 58.5,
+          "parseToDomMs": 31.60009765625,
+          "watchScanMs": 0.40540200000000004,
+          "extractMs": 265.11126,
+          "diffMs": 0.878932,
+          "projectionMs": 1.000928,
+          "publishMs": 0.063778,
+          "encodeMs": 0.02172,
+          "wireBytes": 19094,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 6,
+          "visible": true,
+          "revision": 6,
+          "totalMs": 347.343017578125,
+          "saveToDomMs": 296.443115234375,
+          "domToSecondRafMs": 50.89990234375,
+          "parseToDomMs": 27.800048828125,
+          "watchScanMs": 0.374325,
+          "extractMs": 262.54298,
+          "diffMs": 0.8646250000000001,
+          "projectionMs": 0.995638,
+          "publishMs": 0.046917,
+          "encodeMs": 0.022071,
+          "wireBytes": 19094,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 7,
+          "visible": true,
+          "revision": 7,
+          "totalMs": 351.797607421875,
+          "saveToDomMs": 300.997802734375,
+          "domToSecondRafMs": 50.7998046875,
+          "parseToDomMs": 33.2001953125,
+          "watchScanMs": 0.372702,
+          "extractMs": 262.615915,
+          "diffMs": 0.862982,
+          "projectionMs": 0.9921019999999999,
+          "publishMs": 0.043671,
+          "encodeMs": 0.021500000000000002,
+          "wireBytes": 19094,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 8,
+          "visible": true,
+          "revision": 8,
+          "totalMs": 361.965087890625,
+          "saveToDomMs": 308.965087890625,
+          "domToSecondRafMs": 53,
+          "parseToDomMs": 29.39990234375,
+          "watchScanMs": 0.528952,
+          "extractMs": 275.00948400000004,
+          "diffMs": 0.8722489999999999,
+          "projectionMs": 1.003873,
+          "publishMs": 0.04814,
+          "encodeMs": 0.027761,
+          "wireBytes": 19094,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 9,
+          "visible": true,
+          "revision": 9,
+          "totalMs": 364.338623046875,
+          "saveToDomMs": 314.438720703125,
+          "domToSecondRafMs": 49.89990234375,
+          "parseToDomMs": 34.199951171875,
+          "watchScanMs": 0.798241,
+          "extractMs": 274.904784,
+          "diffMs": 0.890453,
+          "projectionMs": 1.0082520000000001,
+          "publishMs": 0.055673,
+          "encodeMs": 0.029043999999999997,
+          "wireBytes": 19095,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 10,
+          "visible": true,
+          "revision": 10,
+          "totalMs": 348.24755859375,
+          "saveToDomMs": 294.44775390625,
+          "domToSecondRafMs": 53.7998046875,
+          "parseToDomMs": 25.900146484375,
+          "watchScanMs": 0.40539200000000003,
+          "extractMs": 263.76678999999996,
+          "diffMs": 0.89989,
+          "projectionMs": 1.022207,
+          "publishMs": 0.051434999999999995,
+          "encodeMs": 0.022352,
+          "wireBytes": 19096,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 1,
+          "visible": true,
+          "revision": 12,
+          "totalMs": 302.679443359375,
+          "saveToDomMs": 296.179443359375,
+          "domToSecondRafMs": 6.5,
+          "parseToDomMs": 17.60009765625,
+          "watchScanMs": 0.7436600000000001,
+          "extractMs": 269.62694700000003,
+          "diffMs": 0.880284,
+          "projectionMs": 0.9945749999999999,
+          "publishMs": 0.052877999999999994,
+          "encodeMs": 0.048671,
+          "wireBytes": 19096,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 2,
+          "visible": true,
+          "revision": 13,
+          "totalMs": 308.576171875,
+          "saveToDomMs": 290.376220703125,
+          "domToSecondRafMs": 18.199951171875,
+          "parseToDomMs": 15.60009765625,
+          "watchScanMs": 0.5636960000000001,
+          "extractMs": 261.327302,
+          "diffMs": 0.877118,
+          "projectionMs": 0.9973200000000001,
+          "publishMs": 0.051616,
+          "encodeMs": 0.045725,
+          "wireBytes": 19096,
+          "parseMs": 0.10000000009313226,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 3,
+          "visible": true,
+          "revision": 14,
+          "totalMs": 293.9501953125,
+          "saveToDomMs": 282.85009765625,
+          "domToSecondRafMs": 11.10009765625,
+          "parseToDomMs": 15.699951171875,
+          "watchScanMs": 0.364316,
+          "extractMs": 262.805319,
+          "diffMs": 0.8621800000000001,
+          "projectionMs": 0.996278,
+          "publishMs": 0.045284000000000005,
+          "encodeMs": 0.037218999999999995,
+          "wireBytes": 19096,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 4,
+          "visible": true,
+          "revision": 15,
+          "totalMs": 302.445556640625,
+          "saveToDomMs": 285.945556640625,
+          "domToSecondRafMs": 16.5,
+          "parseToDomMs": 15.099853515625,
+          "watchScanMs": 0.5129009999999999,
+          "extractMs": 266.391413,
+          "diffMs": 0.881636,
+          "projectionMs": 0.994665,
+          "publishMs": 0.051235,
+          "encodeMs": 0.022261,
+          "wireBytes": 19096,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 5,
+          "visible": true,
+          "revision": 16,
+          "totalMs": 308.381591796875,
+          "saveToDomMs": 300.381591796875,
+          "domToSecondRafMs": 8,
+          "parseToDomMs": 16.699951171875,
+          "watchScanMs": 0.49489900000000003,
+          "extractMs": 269.601167,
+          "diffMs": 0.894319,
+          "projectionMs": 1.014933,
+          "publishMs": 0.055683,
+          "encodeMs": 0.040746,
+          "wireBytes": 19096,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 6,
+          "visible": true,
+          "revision": 17,
+          "totalMs": 308.9013671875,
+          "saveToDomMs": 292.801513671875,
+          "domToSecondRafMs": 16.099853515625,
+          "parseToDomMs": 15.5,
+          "watchScanMs": 0.394612,
+          "extractMs": 265.433315,
+          "diffMs": 0.864664,
+          "projectionMs": 0.999334,
+          "publishMs": 0.051144999999999996,
+          "encodeMs": 0.050263,
+          "wireBytes": 19096,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 7,
+          "visible": true,
+          "revision": 18,
+          "totalMs": 298.945068359375,
+          "saveToDomMs": 298.14501953125,
+          "domToSecondRafMs": 0.800048828125,
+          "parseToDomMs": 26.300048828125,
+          "watchScanMs": 0.356101,
+          "extractMs": 263.28567000000004,
+          "diffMs": 0.879201,
+          "projectionMs": 0.998973,
+          "publishMs": 0.051465000000000004,
+          "encodeMs": 0.042679,
+          "wireBytes": 19096,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 8,
+          "visible": true,
+          "revision": 19,
+          "totalMs": 295.89453125,
+          "saveToDomMs": 286.694580078125,
+          "domToSecondRafMs": 9.199951171875,
+          "parseToDomMs": 16.300048828125,
+          "watchScanMs": 0.43493699999999996,
+          "extractMs": 264.975817,
+          "diffMs": 0.895732,
+          "projectionMs": 1.004003,
+          "publishMs": 0.054110000000000005,
+          "encodeMs": 0.028703,
+          "wireBytes": 19096,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 9,
+          "visible": true,
+          "revision": 20,
+          "totalMs": 311.28955078125,
+          "saveToDomMs": 293.3896484375,
+          "domToSecondRafMs": 17.89990234375,
+          "parseToDomMs": 15.699951171875,
+          "watchScanMs": 0.773414,
+          "extractMs": 263.331577,
+          "diffMs": 0.870776,
+          "projectionMs": 0.9935630000000001,
+          "publishMs": 0.054351000000000003,
+          "encodeMs": 0.038491000000000004,
+          "wireBytes": 19096,
+          "parseMs": 0,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        },
+        {
+          "audit": {
+            "exact": true,
+            "routeExact": true,
+            "mismatches": [],
+            "expectedScreens": [
+              "route:/403"
+            ],
+            "changedComponents": [
+              "src/features/errors/forbidden.tsx#ForbiddenError"
+            ]
+          },
+          "routeMode": "full",
+          "affectedScreens": [
+            "route:/403",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/maintenance-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized"
+          ],
+          "affectedComponents": [
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+          ],
+          "renderCalls": 29,
+          "renderedRoots": [
+            "src/components/coming-soon.tsx#ComingSoon",
+            "src/features/apps/index.tsx#Apps",
+            "src/features/auth/forgot-password/index.tsx#ForgotPassword",
+            "src/features/auth/otp/index.tsx#Otp",
+            "src/features/auth/sign-in/index.tsx#SignIn",
+            "src/features/auth/sign-in/sign-in-2.tsx#SignIn2",
+            "src/features/auth/sign-up/index.tsx#SignUp",
+            "src/features/chats/index.tsx#Chats",
+            "src/features/dashboard/index.tsx#Dashboard",
+            "src/features/errors/forbidden.tsx#ForbiddenError",
+            "src/features/errors/general-error.tsx#GeneralError",
+            "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "src/features/errors/not-found-error.tsx#NotFoundError",
+            "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "src/features/settings/account/index.tsx#SettingsAccount",
+            "src/features/settings/appearance/index.tsx#SettingsAppearance",
+            "src/features/settings/display/index.tsx#SettingsDisplay",
+            "src/features/settings/notifications/index.tsx#SettingsNotifications",
+            "src/features/settings/profile/index.tsx#SettingsProfile",
+            "src/features/tasks/index.tsx#Tasks",
+            "src/features/users/index.tsx#Users",
+            "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+            "src/routes/clerk/(auth)/sign-in.tsx#Route",
+            "src/routes/clerk/(auth)/sign-up.tsx#Route",
+            "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+          ],
+          "i": 10,
+          "visible": true,
+          "revision": 21,
+          "totalMs": 294.216064453125,
+          "saveToDomMs": 280.316162109375,
+          "domToSecondRafMs": 13.89990234375,
+          "parseToDomMs": 13.400146484375,
+          "watchScanMs": 0.3993,
+          "extractMs": 261.513033,
+          "diffMs": 0.86796,
+          "projectionMs": 0.9942550000000001,
+          "publishMs": 0.04833,
+          "encodeMs": 0.0216,
+          "wireBytes": 19096,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 208,
+          "reusedFiles": 0
+        }
+      ]
+    }
+  ],
+  "lane": "full"
+}

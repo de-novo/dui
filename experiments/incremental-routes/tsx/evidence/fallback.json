@@ -1,0 +1,6 @@
+{
+  "edit": "className h-svh → h-screen",
+  "mode": "full",
+  "reason": "outside JSX literal scope",
+  "exact": true
+}
