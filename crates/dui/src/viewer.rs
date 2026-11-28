@@ -808,7 +808,8 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                         .ok()
                         .flatten()
                         .and_then(|entry| {
-                            crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
+                            crate::tsx_map::project_relative_entry(&project, &entry)
+                                .map(PathBuf::from)
                         })
                 }
             });

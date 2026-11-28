@@ -13,7 +13,11 @@ export function packageJsonPath(start: string, name: string): string | undefined
   }
 }
 
-export function resolveFromPackage(start: string, packageName: string, specifier: string): string | undefined {
+export function resolveFromPackage(
+  start: string,
+  packageName: string,
+  specifier: string,
+): string | undefined {
   const manifest = packageJsonPath(start, packageName);
   if (!manifest) return undefined;
   try {
@@ -29,7 +33,12 @@ function declaredPackages(app: string): string[] {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
-    return [...new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})])].sort();
+    return [
+      ...new Set([
+        ...Object.keys(pkg.dependencies ?? {}),
+        ...Object.keys(pkg.devDependencies ?? {}),
+      ]),
+    ].sort();
   } catch {
     return [];
   }
@@ -59,7 +68,10 @@ export function viteVersion(app: string, viteEntry: string): string {
   for (let depth = 0; depth < 8; depth += 1) {
     const candidate = join(dir, "package.json");
     if (existsSync(candidate)) {
-      const pkg = JSON.parse(readFileSync(candidate, "utf8")) as { name?: string; version?: string };
+      const pkg = JSON.parse(readFileSync(candidate, "utf8")) as {
+        name?: string;
+        version?: string;
+      };
       if (pkg.name === "vite" && typeof pkg.version === "string") return pkg.version;
     }
     const parent = dirname(dir);

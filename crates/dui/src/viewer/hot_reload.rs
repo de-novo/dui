@@ -401,7 +401,10 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             let watched_extension = matches!(
                 path.extension().and_then(|ext| ext.to_str()),
                 Some(
-                    "ts" | "tsx" | "astro" | "md" | "mdx"
+                    "ts" | "tsx"
+                        | "astro"
+                        | "md"
+                        | "mdx"
                         | "css"
                         | "html"
                         | "htm"
@@ -669,9 +672,13 @@ fn extract_current(
     astro_state: &mut Option<Value>,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
     if let Some(baseline) = astro_state.as_ref() {
-        let extracted = crate::astro_map::extract(project, Some(baseline)).map_err(|(_, error)| error.to_string())?;
+        let extracted = crate::astro_map::extract(project, Some(baseline))
+            .map_err(|(_, error)| error.to_string())?;
         *astro_state = Some(extracted.source_state);
-        let stats = dui_lang_typescript::LoadStats { parsed: changed.to_vec(), reused: Vec::new() };
+        let stats = dui_lang_typescript::LoadStats {
+            parsed: changed.to_vec(),
+            reused: Vec::new(),
+        };
         return Ok((extracted.model, stats));
     }
     if let Some(entry) = html_entry(entries) {
@@ -717,7 +724,15 @@ fn watch_loop(
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_current(&project, &entries, &mut cache, &mut roots, &[], true, &mut astro_state) {
+        match extract_current(
+            &project,
+            &entries,
+            &mut cache,
+            &mut roots,
+            &[],
+            true,
+            &mut astro_state,
+        ) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();

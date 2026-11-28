@@ -54,8 +54,13 @@ try {
   };
   const screens = (model as { screens?: { id: string; component: string }[] }).screens ?? [];
   for (const screen of screens) {
-    assert.ok(graph.nodes.some((node) => node.kind === "screen" && node.id === screen.id && node.component === screen.component),
-      "live model screen identity must match the mounted archive node");
+    assert.ok(
+      graph.nodes.some(
+        (node) =>
+          node.kind === "screen" && node.id === screen.id && node.component === screen.component,
+      ),
+      "live model screen identity must match the mounted archive node",
+    );
   }
   const serialized = JSON.stringify(model);
   assert.ok(serialized.includes("mounted cell"), "table content is materialized");
