@@ -1,0 +1,30 @@
+[
+  {
+    "width": 390,
+    "shown": [
+      "Pocket ledger",
+      "Small snapshot"
+    ]
+  },
+  {
+    "width": 847,
+    "shown": [
+      "Pocket ledger",
+      "Small snapshot"
+    ]
+  },
+  {
+    "width": 848,
+    "shown": [
+      "Expanded ledger",
+      "Wide snapshot"
+    ]
+  },
+  {
+    "width": 1440,
+    "shown": [
+      "Expanded ledger",
+      "Wide snapshot"
+    ]
+  }
+]
