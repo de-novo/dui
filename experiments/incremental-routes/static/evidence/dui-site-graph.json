@@ -1,0 +1,702 @@
+{
+  "label": "dui-site-shard",
+  "sourceFile": "index.html",
+  "screen": "route:/",
+  "modelSha256": "a34ba41038ff459f0c8ddbe68e48b938c9f456898bb43ec9daf626bb416e5b16",
+  "modelBytes": 4246536,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "i": 1,
+          "visible": true,
+          "revision": 1,
+          "totalMs": 1408.16015625,
+          "saveToDomMs": 1079.460205078125,
+          "domToSecondRafMs": 328.699951171875,
+          "parseToDomMs": 1011.800048828125,
+          "watchScanMs": 0.179015,
+          "extractMs": 15.017793999999999,
+          "diffMs": 22.181145,
+          "projectionMs": 3.6020090000000002,
+          "publishMs": 0.030888,
+          "encodeMs": 3.118254,
+          "wireBytes": 502354,
+          "parseMs": 2.5,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "c42ae2e13cb2bcff7093dfc1dc8cb30e4e86478b0e2b5f5561f335b2dd9b634d",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 2,
+          "visible": true,
+          "revision": 2,
+          "totalMs": 217.058349609375,
+          "saveToDomMs": 83.8583984375,
+          "domToSecondRafMs": 133.199951171875,
+          "parseToDomMs": 36.800048828125,
+          "watchScanMs": 0.09702100000000001,
+          "extractMs": 13.944698,
+          "diffMs": 15.800409000000002,
+          "projectionMs": 0.011722,
+          "publishMs": 1.5866490000000002,
+          "encodeMs": 2.624901,
+          "wireBytes": 499721,
+          "parseMs": 2.199999999953434,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "37dd85dba3d1ea574bad7674fd8a6894b7f521f9b9e308b2ee19037d5cf17b35",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 3,
+          "visible": true,
+          "revision": 3,
+          "totalMs": 198.866455078125,
+          "saveToDomMs": 98.366455078125,
+          "domToSecondRafMs": 100.5,
+          "parseToDomMs": 34.300048828125,
+          "watchScanMs": 0.147917,
+          "extractMs": 18.033746999999998,
+          "diffMs": 20.684226,
+          "projectionMs": 0.012082,
+          "publishMs": 2.903722,
+          "encodeMs": 2.4014729999999997,
+          "wireBytes": 499721,
+          "parseMs": 2.5,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "67b908e7e4b5f813aa9ce1b01deb841beac0284ce608846d6e412748eb19811c",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 4,
+          "visible": true,
+          "revision": 4,
+          "totalMs": 180.576416015625,
+          "saveToDomMs": 101.37646484375,
+          "domToSecondRafMs": 79.199951171875,
+          "parseToDomMs": 40.099853515625,
+          "watchScanMs": 0.12296,
+          "extractMs": 15.564558,
+          "diffMs": 21.855137,
+          "projectionMs": 0.016401000000000002,
+          "publishMs": 2.616756,
+          "encodeMs": 2.213692,
+          "wireBytes": 499721,
+          "parseMs": 2.599999999976717,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "75eb3edf4c66f24ce8d419aaf68bbea600aa777d95ad71cc3b8a61ce59543afc",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 5,
+          "visible": true,
+          "revision": 5,
+          "totalMs": 181.944091796875,
+          "saveToDomMs": 105.64404296875,
+          "domToSecondRafMs": 76.300048828125,
+          "parseToDomMs": 34.89990234375,
+          "watchScanMs": 0.118893,
+          "extractMs": 18.778841,
+          "diffMs": 26.403536,
+          "projectionMs": 0.011009999999999999,
+          "publishMs": 1.739074,
+          "encodeMs": 3.477906,
+          "wireBytes": 499721,
+          "parseMs": 2.599999999976717,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "5162fe2002c03fc9f11e13f88ec28ab4760e303cca1c4771d8026bbd96e001a2",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 6,
+          "visible": true,
+          "revision": 6,
+          "totalMs": 166.26123046875,
+          "saveToDomMs": 95.861083984375,
+          "domToSecondRafMs": 70.400146484375,
+          "parseToDomMs": 35.199951171875,
+          "watchScanMs": 0.09634000000000001,
+          "extractMs": 17.469863,
+          "diffMs": 20.613173,
+          "projectionMs": 0.011572,
+          "publishMs": 6.570552,
+          "encodeMs": 2.49067,
+          "wireBytes": 499721,
+          "parseMs": 2.099999999976717,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "c7c7103c952f458c6dedcfa61b8b1da98238b367c6d2897597184ca9b9f3bd12",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 7,
+          "visible": true,
+          "revision": 7,
+          "totalMs": 160.764404296875,
+          "saveToDomMs": 85.264404296875,
+          "domToSecondRafMs": 75.5,
+          "parseToDomMs": 34.300048828125,
+          "watchScanMs": 0.10251199999999999,
+          "extractMs": 12.603368999999999,
+          "diffMs": 19.172228,
+          "projectionMs": 0.012853999999999999,
+          "publishMs": 2.186761,
+          "encodeMs": 2.579465,
+          "wireBytes": 499721,
+          "parseMs": 1.5,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "48ccf96dd3ec2584860b1c70064b264533cdd29094fad6f17023a88d4fac586d",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 8,
+          "visible": true,
+          "revision": 8,
+          "totalMs": 174.010986328125,
+          "saveToDomMs": 89.010986328125,
+          "domToSecondRafMs": 85,
+          "parseToDomMs": 33.099853515625,
+          "watchScanMs": 0.13944,
+          "extractMs": 17.493287,
+          "diffMs": 15.546335,
+          "projectionMs": 0.010009,
+          "publishMs": 4.501551,
+          "encodeMs": 1.782144,
+          "wireBytes": 499721,
+          "parseMs": 1.400000000023283,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "7572ac56ae5e83a9d8ba54b072804771f3e224053b494360a288131be0576a64",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 9,
+          "visible": true,
+          "revision": 9,
+          "totalMs": 143.907470703125,
+          "saveToDomMs": 74.807373046875,
+          "domToSecondRafMs": 69.10009765625,
+          "parseToDomMs": 32.199951171875,
+          "watchScanMs": 0.093995,
+          "extractMs": 16.216989,
+          "diffMs": 12.278701,
+          "projectionMs": 0.007624000000000001,
+          "publishMs": 1.426409,
+          "encodeMs": 1.195667,
+          "wireBytes": 499722,
+          "parseMs": 1.900000000023283,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "b8b710fc791340d53085cb47c2eda32b5ae3fa3834bac301b7a2248c200ee4ba",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 10,
+          "visible": true,
+          "revision": 10,
+          "totalMs": 168.71923828125,
+          "saveToDomMs": 89.619140625,
+          "domToSecondRafMs": 79.10009765625,
+          "parseToDomMs": 32.699951171875,
+          "watchScanMs": 0.120084,
+          "extractMs": 14.024917,
+          "diffMs": 17.597952,
+          "projectionMs": 0.012853999999999999,
+          "publishMs": 6.297302,
+          "encodeMs": 2.862004,
+          "wireBytes": 499723,
+          "parseMs": 1.7999999999301508,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "6d08d691f16e5abb4be93dd7481261f570131d708adaab7c0ccce1fbd0464781",
+          "graphDigest": "1369a229f32873ac4a6cc01211e3d9036eb870814be32b2da52396295da17c23",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "i": 1,
+          "visible": true,
+          "revision": 12,
+          "totalMs": 103.294677734375,
+          "saveToDomMs": 101.0947265625,
+          "domToSecondRafMs": 2.199951171875,
+          "parseToDomMs": 25.10009765625,
+          "watchScanMs": 0.108092,
+          "extractMs": 14.32985,
+          "diffMs": 19.340574,
+          "projectionMs": 4.343436,
+          "publishMs": 5.365548,
+          "encodeMs": 7.140088,
+          "wireBytes": 502356,
+          "parseMs": 1.599999999976717,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "0dbc68a940b88516d4c88f4027dc47cd112a42ea3111b3f4c5e0b5a863b79128",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 2,
+          "visible": true,
+          "revision": 13,
+          "totalMs": 90.5341796875,
+          "saveToDomMs": 85.734130859375,
+          "domToSecondRafMs": 4.800048828125,
+          "parseToDomMs": 22.89990234375,
+          "watchScanMs": 0.14975,
+          "extractMs": 13.278051000000001,
+          "diffMs": 17.453864,
+          "projectionMs": 0.011011,
+          "publishMs": 5.220597000000001,
+          "encodeMs": 4.297781,
+          "wireBytes": 499723,
+          "parseMs": 1.599999999976717,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "bc6aa31e73d9cf869804f123f120ca0a85cb3d9f2ef00ade4512d65464368f63",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 3,
+          "visible": true,
+          "revision": 14,
+          "totalMs": 71.031005859375,
+          "saveToDomMs": 68.531005859375,
+          "domToSecondRafMs": 2.5,
+          "parseToDomMs": 25.900146484375,
+          "watchScanMs": 0.111438,
+          "extractMs": 12.559447,
+          "diffMs": 14.601808,
+          "projectionMs": 0.009037,
+          "publishMs": 1.8840739999999998,
+          "encodeMs": 1.447818,
+          "wireBytes": 499723,
+          "parseMs": 2.199999999953434,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "fff973b50a1bf744083b21d81ad49bdfc0878e6a1d2d4ac28577b230b2d50d68",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 4,
+          "visible": true,
+          "revision": 15,
+          "totalMs": 84.351318359375,
+          "saveToDomMs": 80.451416015625,
+          "domToSecondRafMs": 3.89990234375,
+          "parseToDomMs": 23.5,
+          "watchScanMs": 0.126156,
+          "extractMs": 16.753364,
+          "diffMs": 17.991961,
+          "projectionMs": 0.012003,
+          "publishMs": 2.217859,
+          "encodeMs": 2.224051,
+          "wireBytes": 499723,
+          "parseMs": 2.199999999953434,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "2b716206e9af73b1746fdb472bdc0f2f5c626474f45bce70719e0d14028f5f4e",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 5,
+          "visible": true,
+          "revision": 16,
+          "totalMs": 73.806640625,
+          "saveToDomMs": 71.806640625,
+          "domToSecondRafMs": 2,
+          "parseToDomMs": 25.699951171875,
+          "watchScanMs": 0.118663,
+          "extractMs": 12.279785,
+          "diffMs": 11.232685,
+          "projectionMs": 0.008576,
+          "publishMs": 3.291067,
+          "encodeMs": 1.0708440000000001,
+          "wireBytes": 499723,
+          "parseMs": 2.299999999930151,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "6676f31875ee00ff383071978ca6a66caf41a7c8465a0173c5e8fa12d7347959",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 6,
+          "visible": true,
+          "revision": 17,
+          "totalMs": 85.900146484375,
+          "saveToDomMs": 73.300048828125,
+          "domToSecondRafMs": 12.60009765625,
+          "parseToDomMs": 17.099853515625,
+          "watchScanMs": 0.150712,
+          "extractMs": 18.736553999999998,
+          "diffMs": 15.403319,
+          "projectionMs": 0.009738,
+          "publishMs": 1.925844,
+          "encodeMs": 2.164029,
+          "wireBytes": 499723,
+          "parseMs": 1.3999999999068677,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "205cd7b767b7fcf90147a9b90a4642218507baf826745cea6cb129f812dd7d6e",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 7,
+          "visible": true,
+          "revision": 18,
+          "totalMs": 76.423828125,
+          "saveToDomMs": 74.723876953125,
+          "domToSecondRafMs": 1.699951171875,
+          "parseToDomMs": 22.39990234375,
+          "watchScanMs": 0.123461,
+          "extractMs": 17.318310999999998,
+          "diffMs": 11.909581000000001,
+          "projectionMs": 0.008355999999999999,
+          "publishMs": 1.759783,
+          "encodeMs": 1.50202,
+          "wireBytes": 499723,
+          "parseMs": 2.099999999976717,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "2c74e17a320c0a1948995208fffe96978a791dc46118ac2db5a4011c4a943dbe",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 8,
+          "visible": true,
+          "revision": 19,
+          "totalMs": 86.489501953125,
+          "saveToDomMs": 84.289306640625,
+          "domToSecondRafMs": 2.2001953125,
+          "parseToDomMs": 25.39990234375,
+          "watchScanMs": 0.12067599999999999,
+          "extractMs": 19.361995,
+          "diffMs": 17.778212,
+          "projectionMs": 0.007954999999999999,
+          "publishMs": 1.955198,
+          "encodeMs": 2.665116,
+          "wireBytes": 499723,
+          "parseMs": 2.400000000023283,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "71f180a96b0fa5446648a8834315cef1936c1d1c04986bd4c7bfd04180ba39a5",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 9,
+          "visible": true,
+          "revision": 20,
+          "totalMs": 116.837890625,
+          "saveToDomMs": 114.738037109375,
+          "domToSecondRafMs": 2.099853515625,
+          "parseToDomMs": 23.400146484375,
+          "watchScanMs": 0.156282,
+          "extractMs": 20.331859,
+          "diffMs": 36.540013,
+          "projectionMs": 0.01617,
+          "publishMs": 3.247516,
+          "encodeMs": 4.2890239999999995,
+          "wireBytes": 499723,
+          "parseMs": 2.300000000046566,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "610647c813782123de259473e921695a4531b6fef09358a50d0884d64c85bc7e",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        },
+        {
+          "i": 10,
+          "visible": true,
+          "revision": 21,
+          "totalMs": 95.32666015625,
+          "saveToDomMs": 93.02685546875,
+          "domToSecondRafMs": 2.2998046875,
+          "parseToDomMs": 27.7001953125,
+          "watchScanMs": 0.16066100000000003,
+          "extractMs": 17.782429,
+          "diffMs": 15.883024999999998,
+          "projectionMs": 0.009668,
+          "publishMs": 2.018617,
+          "encodeMs": 3.168528,
+          "wireBytes": 499723,
+          "parseMs": 2.5,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 4,
+          "modelDigest": "4054839232ddc53ffb2d4a4cd46b38484fc2f885bbc09c397e1d6c197a3c9ab0",
+          "graphDigest": "b1cfc1f76e585138b715a8a0e31a6b2dd9ccdb67cb041ad50a2224e2355800fa",
+          "components": 5,
+          "renders": [
+            "index.html#document"
+          ],
+          "shard": {
+            "file": "index.html",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 5
+          }
+        }
+      ]
+    }
+  ]
+}

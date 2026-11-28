@@ -1,0 +1,757 @@
+[
+  {
+    "app": "dui-site",
+    "width": 1440,
+    "variant": "full",
+    "totalMs": {
+      "median": 214.53466796875,
+      "p95": 1103.05029296875
+    },
+    "extractionMs": {
+      "median": 34.8997115,
+      "p95": 39.139206
+    },
+    "projectionMs": {
+      "median": 2.556085,
+      "p95": 3.166916
+    },
+    "parseToDomMs": {
+      "median": 61.6500244140625,
+      "p95": 869.10009765625
+    },
+    "domToSecondRafMs": {
+      "median": 77.449951171875,
+      "p95": 129.10009765625
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      5
+    ],
+    "parsedFiles": [
+      5
+    ],
+    "selectedRoutes": []
+  },
+  {
+    "app": "dui-site",
+    "width": 1440,
+    "variant": "route",
+    "totalMs": {
+      "median": 150.0963134765625,
+      "p95": 1206.9052734375
+    },
+    "extractionMs": {
+      "median": 13.489896000000002,
+      "p95": 21.666185000000002
+    },
+    "projectionMs": {
+      "median": 2.3310180000000003,
+      "p95": 3.1037019999999997
+    },
+    "parseToDomMs": {
+      "median": 32.10009765625,
+      "p95": 917.300048828125
+    },
+    "domToSecondRafMs": {
+      "median": 68.0,
+      "p95": 231.39990234375
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 1440,
+    "variant": "graph",
+    "totalMs": {
+      "median": 177.293701171875,
+      "p95": 1408.16015625
+    },
+    "extractionMs": {
+      "median": 15.890773500000002,
+      "p95": 18.778841
+    },
+    "projectionMs": {
+      "median": 0.011902,
+      "p95": 3.6020090000000002
+    },
+    "parseToDomMs": {
+      "median": 34.5999755859375,
+      "p95": 1011.800048828125
+    },
+    "domToSecondRafMs": {
+      "median": 79.1500244140625,
+      "p95": 328.699951171875
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 1440,
+    "variant": "view",
+    "totalMs": {
+      "median": 195.6728515625,
+      "p95": 1006.663818359375
+    },
+    "extractionMs": {
+      "median": 19.0856125,
+      "p95": 26.288487
+    },
+    "projectionMs": {
+      "median": 0.015303500000000001,
+      "p95": 4.173539000000001
+    },
+    "parseToDomMs": {
+      "median": 42.0999755859375,
+      "p95": 896.60009765625
+    },
+    "domToSecondRafMs": {
+      "median": 73.1500244140625,
+      "p95": 118.300048828125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1,
+      6
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 1440,
+    "variant": "deck",
+    "totalMs": {
+      "median": 167.5316162109375,
+      "p95": 1099.74951171875
+    },
+    "extractionMs": {
+      "median": 18.859989000000002,
+      "p95": 21.957877
+    },
+    "projectionMs": {
+      "median": 0.010008,
+      "p95": 2.677922
+    },
+    "parseToDomMs": {
+      "median": 38.75,
+      "p95": 928.5
+    },
+    "domToSecondRafMs": {
+      "median": 76.39990234375,
+      "p95": 101.300048828125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 390,
+    "variant": "full",
+    "totalMs": {
+      "median": 127.4537353515625,
+      "p95": 150.3408203125
+    },
+    "extractionMs": {
+      "median": 39.560011,
+      "p95": 43.075566
+    },
+    "projectionMs": {
+      "median": 3.3446035,
+      "p95": 4.52838
+    },
+    "parseToDomMs": {
+      "median": 29.7000732421875,
+      "p95": 38.199951171875
+    },
+    "domToSecondRafMs": {
+      "median": 2.699951171875,
+      "p95": 6.10009765625
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      5
+    ],
+    "selectedRoutes": []
+  },
+  {
+    "app": "dui-site",
+    "width": 390,
+    "variant": "route",
+    "totalMs": {
+      "median": 94.851806640625,
+      "p95": 116.8369140625
+    },
+    "extractionMs": {
+      "median": 18.1424595,
+      "p95": 22.035879
+    },
+    "projectionMs": {
+      "median": 2.5592610000000002,
+      "p95": 4.297345
+    },
+    "parseToDomMs": {
+      "median": 26.5499267578125,
+      "p95": 30.5
+    },
+    "domToSecondRafMs": {
+      "median": 2.7000732421875,
+      "p95": 6.300048828125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 390,
+    "variant": "graph",
+    "totalMs": {
+      "median": 86.19482421875,
+      "p95": 116.837890625
+    },
+    "extractionMs": {
+      "median": 17.0358375,
+      "p95": 20.331859
+    },
+    "projectionMs": {
+      "median": 0.009703,
+      "p95": 4.343436
+    },
+    "parseToDomMs": {
+      "median": 24.300048828125,
+      "p95": 27.7001953125
+    },
+    "domToSecondRafMs": {
+      "median": 2.25,
+      "p95": 12.60009765625
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 390,
+    "variant": "view",
+    "totalMs": {
+      "median": 144.971923828125,
+      "p95": 144.971923828125
+    },
+    "extractionMs": {
+      "median": 17.684559999999998,
+      "p95": 26.273735
+    },
+    "projectionMs": {
+      "median": 0.0120225,
+      "p95": 5.622160999999999
+    },
+    "parseToDomMs": {
+      "median": 34.89990234375,
+      "p95": 34.89990234375
+    },
+    "domToSecondRafMs": {
+      "median": 3.10009765625,
+      "p95": 3.10009765625
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 1,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      0,
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "dui-site",
+    "width": 390,
+    "variant": "deck",
+    "totalMs": {
+      "median": 86.9554443359375,
+      "p95": 139.656005859375
+    },
+    "extractionMs": {
+      "median": 18.746328,
+      "p95": 22.553832999999997
+    },
+    "projectionMs": {
+      "median": 0.01091,
+      "p95": 3.620577
+    },
+    "parseToDomMs": {
+      "median": 26.60009765625,
+      "p95": 45.800048828125
+    },
+    "domToSecondRafMs": {
+      "median": 3.6500244140625,
+      "p95": 8.2998046875
+    },
+    "within66": 1,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 1440,
+    "variant": "full",
+    "totalMs": {
+      "median": 865.5081787109375,
+      "p95": 2033.53466796875
+    },
+    "extractionMs": {
+      "median": 462.78145399999994,
+      "p95": 547.7627259999999
+    },
+    "projectionMs": {
+      "median": 34.7333515,
+      "p95": 47.351794000000005
+    },
+    "parseToDomMs": {
+      "median": 222.2999267578125,
+      "p95": 1535.800048828125
+    },
+    "domToSecondRafMs": {
+      "median": 22.2999267578125,
+      "p95": 575.2001953125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      45
+    ],
+    "parsedFiles": [
+      53
+    ],
+    "selectedRoutes": []
+  },
+  {
+    "app": "astro-paper",
+    "width": 1440,
+    "variant": "route",
+    "totalMs": {
+      "median": 710.0489501953125,
+      "p95": 1916.889404296875
+    },
+    "extractionMs": {
+      "median": 10.929399,
+      "p95": 90.02099700000001
+    },
+    "projectionMs": {
+      "median": 37.0692595,
+      "p95": 50.146198000000005
+    },
+    "parseToDomMs": {
+      "median": 197.4998779296875,
+      "p95": 1730.5
+    },
+    "domToSecondRafMs": {
+      "median": 278.10009765625,
+      "p95": 580.800048828125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 1440,
+    "variant": "graph",
+    "totalMs": {
+      "median": 397.3699951171875,
+      "p95": 1589.77001953125
+    },
+    "extractionMs": {
+      "median": 10.486645,
+      "p95": 68.966463
+    },
+    "projectionMs": {
+      "median": 0.020418,
+      "p95": 29.861542
+    },
+    "parseToDomMs": {
+      "median": 298.449951171875,
+      "p95": 1451.7998046875
+    },
+    "domToSecondRafMs": {
+      "median": 20.0,
+      "p95": 571.5
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 1440,
+    "variant": "view",
+    "totalMs": {
+      "median": 409.3193359375,
+      "p95": 1972.223388671875
+    },
+    "extractionMs": {
+      "median": 11.483222,
+      "p95": 95.713779
+    },
+    "projectionMs": {
+      "median": 0.025733,
+      "p95": 42.47222
+    },
+    "parseToDomMs": {
+      "median": 349.9500732421875,
+      "p95": 1795.900146484375
+    },
+    "domToSecondRafMs": {
+      "median": 21.199951171875,
+      "p95": 747.5
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 1440,
+    "variant": "deck",
+    "totalMs": {
+      "median": 348.1798095703125,
+      "p95": 2339.389892578125
+    },
+    "extractionMs": {
+      "median": 9.820113,
+      "p95": 71.390307
+    },
+    "projectionMs": {
+      "median": 0.017407,
+      "p95": 25.609215000000003
+    },
+    "parseToDomMs": {
+      "median": 279.1500244140625,
+      "p95": 1627.89990234375
+    },
+    "domToSecondRafMs": {
+      "median": 24.39990234375,
+      "p95": 593.7001953125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 390,
+    "variant": "full",
+    "totalMs": {
+      "median": 447.8992919921875,
+      "p95": 565.9853515625
+    },
+    "extractionMs": {
+      "median": 367.024047,
+      "p95": 392.270192
+    },
+    "projectionMs": {
+      "median": 31.320795,
+      "p95": 43.748602999999996
+    },
+    "parseToDomMs": {
+      "median": 14.60009765625,
+      "p95": 19.400146484375
+    },
+    "domToSecondRafMs": {
+      "median": 11.800048828125,
+      "p95": 20.800048828125
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      53
+    ],
+    "selectedRoutes": []
+  },
+  {
+    "app": "astro-paper",
+    "width": 390,
+    "variant": "route",
+    "totalMs": {
+      "median": 79.6373291015625,
+      "p95": 106.41650390625
+    },
+    "extractionMs": {
+      "median": 10.107328500000001,
+      "p95": 13.125157
+    },
+    "projectionMs": {
+      "median": 30.368001,
+      "p95": 43.640987
+    },
+    "parseToDomMs": {
+      "median": 12.35009765625,
+      "p95": 19.800048828125
+    },
+    "domToSecondRafMs": {
+      "median": 12.550048828125,
+      "p95": 21.199951171875
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 390,
+    "variant": "graph",
+    "totalMs": {
+      "median": 53.8568115234375,
+      "p95": 86.773681640625
+    },
+    "extractionMs": {
+      "median": 9.888012,
+      "p95": 21.01433
+    },
+    "projectionMs": {
+      "median": 0.020312999999999998,
+      "p95": 29.060561
+    },
+    "parseToDomMs": {
+      "median": 13.449951171875,
+      "p95": 20.400146484375
+    },
+    "domToSecondRafMs": {
+      "median": 15.3499755859375,
+      "p95": 21.7998046875
+    },
+    "within66": 8,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 390,
+    "variant": "view",
+    "totalMs": {
+      "median": 113.932861328125,
+      "p95": 113.932861328125
+    },
+    "extractionMs": {
+      "median": 9.278349500000001,
+      "p95": 20.123862
+    },
+    "projectionMs": {
+      "median": 0.020798499999999998,
+      "p95": 50.760221
+    },
+    "parseToDomMs": {
+      "median": 18.300048828125,
+      "p95": 18.300048828125
+    },
+    "domToSecondRafMs": {
+      "median": 15.699951171875,
+      "p95": 15.699951171875
+    },
+    "within66": 0,
+    "total": 10,
+    "visible": 1,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      0,
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  },
+  {
+    "app": "astro-paper",
+    "width": 390,
+    "variant": "deck",
+    "totalMs": {
+      "median": 52.1422119140625,
+      "p95": 101.985595703125
+    },
+    "extractionMs": {
+      "median": 8.593738,
+      "p95": 18.950897
+    },
+    "projectionMs": {
+      "median": 0.0180335,
+      "p95": 33.241451999999995
+    },
+    "parseToDomMs": {
+      "median": 15.199951171875,
+      "p95": 20.10009765625
+    },
+    "domToSecondRafMs": {
+      "median": 14.4500732421875,
+      "p95": 20.7998046875
+    },
+    "within66": 9,
+    "total": 10,
+    "visible": 10,
+    "publishedModelAndGraphExact": 10,
+    "actualRendererCalls": [
+      1
+    ],
+    "parsedFiles": [
+      1
+    ],
+    "selectedRoutes": [
+      "route:/"
+    ]
+  }
+]

@@ -1,0 +1,702 @@
+{
+  "label": "astro-paper-shard",
+  "sourceFile": "src/pages/index.astro",
+  "screen": "route:/",
+  "modelSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+  "modelBytes": 15642613,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "i": 1,
+          "visible": true,
+          "revision": 1,
+          "totalMs": 1916.889404296875,
+          "saveToDomMs": 1897.58935546875,
+          "domToSecondRafMs": 19.300048828125,
+          "parseToDomMs": 1730.5,
+          "watchScanMs": 1.180748,
+          "extractMs": 90.02099700000001,
+          "diffMs": 3.469457,
+          "projectionMs": 46.121882,
+          "publishMs": 0.304149,
+          "encodeMs": 0.270616,
+          "wireBytes": 174964,
+          "parseMs": 0.6999999999534339,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "0f8121ba3453beff3751fb2861faafda74309a1099ea53c4b523160c86a58158",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 2,
+          "visible": true,
+          "revision": 2,
+          "totalMs": 355.54931640625,
+          "saveToDomMs": 337.94921875,
+          "domToSecondRafMs": 17.60009765625,
+          "parseToDomMs": 277.599853515625,
+          "watchScanMs": 1.250428,
+          "extractMs": 8.681154,
+          "diffMs": 2.651699,
+          "projectionMs": 30.674389,
+          "publishMs": 0.718714,
+          "encodeMs": 0.11068700000000001,
+          "wireBytes": 32352,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "c7cb577c7c1f66cd9616ea1fca070211cc31ff190f8e4efe01459d31257336ef",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 3,
+          "visible": true,
+          "revision": 3,
+          "totalMs": 1073.302978515625,
+          "saveToDomMs": 496.102783203125,
+          "domToSecondRafMs": 577.2001953125,
+          "parseToDomMs": 430.599853515625,
+          "watchScanMs": 1.706641,
+          "extractMs": 12.929057,
+          "diffMs": 3.210563,
+          "projectionMs": 39.249154000000004,
+          "publishMs": 2.255668,
+          "encodeMs": 0.047448,
+          "wireBytes": 32352,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "ef1541d4bc17424ab20cce56ecea8c095cbc5e9db139b4b2660cb99ced27192e",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 4,
+          "visible": true,
+          "revision": 4,
+          "totalMs": 696.968017578125,
+          "saveToDomMs": 167.367919921875,
+          "domToSecondRafMs": 529.60009765625,
+          "parseToDomMs": 108.39990234375,
+          "watchScanMs": 1.172803,
+          "extractMs": 11.951208,
+          "diffMs": 3.4652,
+          "projectionMs": 34.415786,
+          "publishMs": 0.805336,
+          "encodeMs": 0.114454,
+          "wireBytes": 32352,
+          "parseMs": 0.2000000000698492,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "eae7b87dd799354abb8e7f3283a95fa222b3b6fad9922bb5d67a4fd29ff1c967",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 5,
+          "visible": true,
+          "revision": 5,
+          "totalMs": 723.1298828125,
+          "saveToDomMs": 158.1298828125,
+          "domToSecondRafMs": 565,
+          "parseToDomMs": 90.599853515625,
+          "watchScanMs": 1.366987,
+          "extractMs": 13.571018,
+          "diffMs": 3.754431,
+          "projectionMs": 35.905653,
+          "publishMs": 1.1898449999999998,
+          "encodeMs": 0.127769,
+          "wireBytes": 32352,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "bbaf3d7ba0709cb3624c7eaeb96c7912e1d92dd749e4f9976c8dc82f3c18d3a3",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 6,
+          "visible": true,
+          "revision": 6,
+          "totalMs": 172.80615234375,
+          "saveToDomMs": 147.00634765625,
+          "domToSecondRafMs": 25.7998046875,
+          "parseToDomMs": 88.800048828125,
+          "watchScanMs": 1.209451,
+          "extractMs": 9.758518,
+          "diffMs": 2.9765360000000003,
+          "projectionMs": 38.232865999999994,
+          "publishMs": 0.9803229999999999,
+          "encodeMs": 0.093234,
+          "wireBytes": 32352,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "1cd428f791d87a8d1b59e9557933ad92642c31ffab77656f2e12c593abe9358a",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 7,
+          "visible": true,
+          "revision": 7,
+          "totalMs": 958.019775390625,
+          "saveToDomMs": 418.7197265625,
+          "domToSecondRafMs": 539.300048828125,
+          "parseToDomMs": 359.199951171875,
+          "watchScanMs": 1.232665,
+          "extractMs": 8.680223000000002,
+          "diffMs": 3.295162,
+          "projectionMs": 38.789276,
+          "publishMs": 1.669592,
+          "encodeMs": 0.055364000000000003,
+          "wireBytes": 32352,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "3e518f1989449cc047ec32daf6aa8c17ac51365f8e8de92dbd53316681a092de",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 8,
+          "visible": true,
+          "revision": 8,
+          "totalMs": 165.25048828125,
+          "saveToDomMs": 145.75048828125,
+          "domToSecondRafMs": 19.5,
+          "parseToDomMs": 92.300048828125,
+          "watchScanMs": 1.203671,
+          "extractMs": 10.18155,
+          "diffMs": 3.209813,
+          "projectionMs": 33.136667,
+          "publishMs": 0.594252,
+          "encodeMs": 0.093935,
+          "wireBytes": 32352,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "453e8254fca21692d36f48014a351c035c81e6baa61b21cdbaeae8fa5cfd52d1",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 9,
+          "visible": true,
+          "revision": 9,
+          "totalMs": 928.538818359375,
+          "saveToDomMs": 347.73876953125,
+          "domToSecondRafMs": 580.800048828125,
+          "parseToDomMs": 290.7998046875,
+          "watchScanMs": 0.94131,
+          "extractMs": 7.571198000000001,
+          "diffMs": 2.396993,
+          "projectionMs": 29.699008999999997,
+          "publishMs": 1.2649759999999999,
+          "encodeMs": 0.106199,
+          "wireBytes": 32353,
+          "parseMs": 0.30000000004656613,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "25446e51c8aac1e567619c32e756ebe691c6f1a87043b746fc65ba1c561249e7",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 10,
+          "visible": true,
+          "revision": 10,
+          "totalMs": 222.684814453125,
+          "saveToDomMs": 196.084716796875,
+          "domToSecondRafMs": 26.60009765625,
+          "parseToDomMs": 117.39990234375,
+          "watchScanMs": 1.31532,
+          "extractMs": 11.677247999999999,
+          "diffMs": 3.412411,
+          "projectionMs": 50.146198000000005,
+          "publishMs": 2.8944729999999996,
+          "encodeMs": 0.135674,
+          "wireBytes": 32354,
+          "parseMs": 0.2000000000698492,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "e675e7d48dd95b1fdc0058724473047b0253eeedb420e7e52c514f4a585a5202",
+          "graphDigest": "6064b9ad292bb741ef0496adc5b83780905fe41227145ff8aab0146633f37159",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "i": 1,
+          "visible": true,
+          "revision": 12,
+          "totalMs": 90.162841796875,
+          "saveToDomMs": 80.36279296875,
+          "domToSecondRafMs": 9.800048828125,
+          "parseToDomMs": 19.800048828125,
+          "watchScanMs": 1.696663,
+          "extractMs": 13.010923,
+          "diffMs": 3.2728509999999997,
+          "projectionMs": 32.244904,
+          "publishMs": 0.859918,
+          "encodeMs": 0.11428400000000001,
+          "wireBytes": 36622,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "1f4611de0331a8143691a65829b43b44b1eceb24443d86f2e6e387c8c51b3a4e",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 2,
+          "visible": true,
+          "revision": 13,
+          "totalMs": 106.41650390625,
+          "saveToDomMs": 85.616455078125,
+          "domToSecondRafMs": 20.800048828125,
+          "parseToDomMs": 13.400146484375,
+          "watchScanMs": 1.399197,
+          "extractMs": 12.015381,
+          "diffMs": 3.286907,
+          "projectionMs": 43.640987,
+          "publishMs": 1.618957,
+          "encodeMs": 0.12788,
+          "wireBytes": 32354,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "283a636d9a62a4309464d4b3e8adde4de2d1a596eeefd4b51025914f612585d4",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 3,
+          "visible": true,
+          "revision": 14,
+          "totalMs": 79.531494140625,
+          "saveToDomMs": 59.731689453125,
+          "domToSecondRafMs": 19.7998046875,
+          "parseToDomMs": 11.300048828125,
+          "watchScanMs": 0.963202,
+          "extractMs": 7.620863,
+          "diffMs": 2.570518,
+          "projectionMs": 28.464786,
+          "publishMs": 1.1886329999999998,
+          "encodeMs": 0.140213,
+          "wireBytes": 32354,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "8f9ecb8b8a8ecdc9eee43e41909fe32b7621a77476d5c316e56c3727b3e552f8",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 4,
+          "visible": true,
+          "revision": 15,
+          "totalMs": 93.62060546875,
+          "saveToDomMs": 79.520751953125,
+          "domToSecondRafMs": 14.099853515625,
+          "parseToDomMs": 14.400146484375,
+          "watchScanMs": 1.546813,
+          "extractMs": 13.125157,
+          "diffMs": 4.281657,
+          "projectionMs": 36.957639,
+          "publishMs": 1.9182979999999998,
+          "encodeMs": 0.12681800000000001,
+          "wireBytes": 32354,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "3e164c088f1bf473edf81cf5a5732ad6f982eb468559b91396c55de1f58ea9ba",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 5,
+          "visible": true,
+          "revision": 16,
+          "totalMs": 69.716552734375,
+          "saveToDomMs": 57.81640625,
+          "domToSecondRafMs": 11.900146484375,
+          "parseToDomMs": 10.199951171875,
+          "watchScanMs": 1.10183,
+          "extractMs": 6.4627870000000005,
+          "diffMs": 1.976327,
+          "projectionMs": 25.353847,
+          "publishMs": 0.9682700000000001,
+          "encodeMs": 0.08841600000000001,
+          "wireBytes": 32354,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "74818e2dc190968a85d66cea4f47466e864d09bbfb7419fd9d0cf2aef2304969",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 6,
+          "visible": true,
+          "revision": 17,
+          "totalMs": 71.0986328125,
+          "saveToDomMs": 57.898681640625,
+          "domToSecondRafMs": 13.199951171875,
+          "parseToDomMs": 11.10009765625,
+          "watchScanMs": 1.3275730000000001,
+          "extractMs": 9.041901,
+          "diffMs": 2.485468,
+          "projectionMs": 29.232903,
+          "publishMs": 0.887129,
+          "encodeMs": 0.076864,
+          "wireBytes": 32354,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "8769f57aeb3e1a380d3f367d57103d3daa0ee3c3084cc193df529ee60a4349de",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 7,
+          "visible": true,
+          "revision": 18,
+          "totalMs": 68.586181640625,
+          "saveToDomMs": 62.086181640625,
+          "domToSecondRafMs": 6.5,
+          "parseToDomMs": 16.400146484375,
+          "watchScanMs": 1.1232,
+          "extractMs": 8.096582999999999,
+          "diffMs": 2.1741859999999997,
+          "projectionMs": 27.724391,
+          "publishMs": 1.43831,
+          "encodeMs": 0.099276,
+          "wireBytes": 32354,
+          "parseMs": 0.2000000000698492,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "2d80ff4785349978e07283d578bdeab0c1cf7833cccfd1ee7dda3732f572b585",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 8,
+          "visible": true,
+          "revision": 19,
+          "totalMs": 79.6669921875,
+          "saveToDomMs": 69.467041015625,
+          "domToSecondRafMs": 10.199951171875,
+          "parseToDomMs": 10.900146484375,
+          "watchScanMs": 1.11212,
+          "extractMs": 11.172756000000001,
+          "diffMs": 3.1684959999999998,
+          "projectionMs": 31.503099,
+          "publishMs": 1.212818,
+          "encodeMs": 0.056676,
+          "wireBytes": 32354,
+          "parseMs": 0.09999999997671694,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "e115405176a91cc7f37d65d92346bf1c916f62600f47a4dbc8fd4fba399f89fe",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 9,
+          "visible": true,
+          "revision": 20,
+          "totalMs": 83.62939453125,
+          "saveToDomMs": 74.429443359375,
+          "domToSecondRafMs": 9.199951171875,
+          "parseToDomMs": 14,
+          "watchScanMs": 1.598259,
+          "extractMs": 11.17441,
+          "diffMs": 3.168546,
+          "projectionMs": 32.717771,
+          "publishMs": 0.86086,
+          "encodeMs": 0.194674,
+          "wireBytes": 32354,
+          "parseMs": 0.2000000000698492,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "7d0355d00a6a193fbe7753e8a57cf7820952c56edfd3bdbd8637c1367e5ac8a9",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        },
+        {
+          "i": 10,
+          "visible": true,
+          "revision": 21,
+          "totalMs": 79.607666015625,
+          "saveToDomMs": 58.40771484375,
+          "domToSecondRafMs": 21.199951171875,
+          "parseToDomMs": 9.300048828125,
+          "watchScanMs": 1.165079,
+          "extractMs": 6.924691999999999,
+          "diffMs": 2.006934,
+          "projectionMs": 25.200832,
+          "publishMs": 1.1903759999999999,
+          "encodeMs": 0.07521000000000001,
+          "wireBytes": 32354,
+          "parseMs": 0.19999999995343387,
+          "paired": true,
+          "parsedFiles": 1,
+          "reusedFiles": 52,
+          "modelDigest": "12f74ff8f030afa6a4234c821aed394934778e4c2c5cd7b319d0d906d930b6f6",
+          "graphDigest": "a5347732ee636267f0da426ff908bbe3e9afcad9d50c69bb778bcac8c408eabc",
+          "components": 45,
+          "renders": [
+            "astro:/"
+          ],
+          "shard": {
+            "file": "src/pages/index.astro",
+            "kind": "route-shards",
+            "routes": [
+              "route:/"
+            ],
+            "totalRoutes": 45
+          }
+        }
+      ]
+    }
+  ]
+}
