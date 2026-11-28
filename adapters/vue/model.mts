@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 
 const [root] = process.argv.slice(2);
 const configPath = join(root, "dui.json");
@@ -590,9 +590,6 @@ function parseVueTemplate(template: string, compiler: Any) {
 function directive(node: Any, name: string) {
   return (node.props ?? []).find((prop: Any) => prop.type === 7 && prop.name === name);
 }
-function attribute(node: Any, name: string) {
-  return (node.props ?? []).find((prop: Any) => prop.type === 6 && prop.name === name);
-}
 function sourceLocation(file: string, fullText: string, offset: number, node: Any) {
   const start = offset + (node?.loc?.start?.offset ?? 0);
   const end = offset + (node?.loc?.end?.offset ?? start);
@@ -786,7 +783,7 @@ async function buildComponent(file: string): Promise<Any> {
           if (!target.endsWith(".vue")) addFile(target, "typescript");
         }
         const clause = statement.importClause;
-        const add = (local: string, exportName: string, isDefault = false) => {
+        const add = (local: string, exportName: string) => {
           let resolvedTarget = target;
           let resolvedExport = exportName;
           if (target && extname(target) !== ".vue") {
@@ -809,7 +806,7 @@ async function buildComponent(file: string): Promise<Any> {
           });
           if (value !== undefined) constants.set(local, value);
         };
-        if (clause?.name?.text) add(clause.name.text, "default", true);
+        if (clause?.name?.text) add(clause.name.text, "default");
         const named = clause?.namedBindings;
         if (named?.elements) {
           for (const element of named.elements)
@@ -841,7 +838,7 @@ async function buildComponent(file: string): Promise<Any> {
             const currentIf = directive(current, "if") ?? directive(current, "else-if");
             const on = exprFromText(currentIf?.exp?.content ?? "", ctx);
             const arms: Any[] = [
-              { when: { truthy: true }, children: convertElement(current, inheritedLoops, true) },
+              { when: { truthy: true }, children: convertElement(current, inheritedLoops) },
             ];
             const following = children[at + 1];
             if (following?.type === 1 && directive(following, "else-if")) {
@@ -861,7 +858,7 @@ async function buildComponent(file: string): Promise<Any> {
             if (following?.type === 1 && directive(following, "else")) {
               arms.push({
                 when: "otherwise",
-                children: convertElement(following, inheritedLoops, true),
+                children: convertElement(following, inheritedLoops),
               });
               return {
                 node: {
@@ -926,9 +923,9 @@ async function buildComponent(file: string): Promise<Any> {
         return convertChildren(node.children ?? [], inheritedLoops);
       }
       if (directive(node, "else") || directive(node, "else-if")) return [];
-      return convertElement(node, inheritedLoops, false);
+      return convertElement(node, inheritedLoops);
     };
-    const convertElement = (node: Any, inheritedLoops: { name: string; list: string }[], skipIf: boolean): Any[] => {
+    const convertElement = (node: Any, inheritedLoops: { name: string; list: string }[]): Any[] => {
       const previousLoops = ctx.loops;
       const location = sourceLocation(file, parsed.text, parsed.templateOffset, node);
       const forDir = directive(node, "for");
