@@ -1103,13 +1103,15 @@ fn tanstack_updates(files: &Files) -> Vec<TanstackRoute> {
             else {
                 continue;
             };
-            let (Some(path), Some(parent_node)) = (
-                object_value(file, options, "path")
-                    .and_then(|node| static_string(files, file, node)),
-                object_value(file, options, "getParentRoute"),
-            ) else {
+            let Some(parent_node) = object_value(file, options, "getParentRoute") else {
                 continue;
             };
+            // Pathless TanStack layout routes omit `path` but still participate in the
+            // generated parent chain. Keep them as zero-width segments rather than dropping
+            // the whole subtree; route nodes themselves are filtered out below.
+            let path = object_value(file, options, "path")
+                .and_then(|node| static_string(files, file, node))
+                .unwrap_or_default();
             let parent = descendants(parent_node)
                 .into_iter()
                 .find(|node| node.kind() == "identifier" && file.text(*node) != "getParentRoute")
@@ -1127,6 +1129,114 @@ fn tanstack_updates(files: &Files) -> Vec<TanstackRoute> {
     routes
 }
 
+fn pair_key(file: &File, pair: Ast<'_>) -> Option<String> {
+    if pair.kind() != "pair" {
+        return None;
+    }
+    let key_node = field(pair, "key")?;
+    let text = file.text(key_node);
+    Some(
+        text.strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .or_else(|| text.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+            .unwrap_or(text)
+            .to_owned(),
+    )
+}
+
+/// Read a finite object map whose values are statically resolvable components. Dynamic
+/// routes often select their error/status body through such a closed map keyed by the one
+/// route parameter. Only maps with multiple component-valued entries are evidence; ordinary
+/// one-entry config objects are not treated as route values.
+fn finite_component_map_keys(files: &Files, scan: &RouteScan<'_>, path: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let Some(file) = files.get(path) else {
+        return out;
+    };
+    for declarator in descendants(file.tree.root_node()) {
+        if declarator.kind() != "variable_declarator" {
+            continue;
+        }
+        let Some(object) = field(declarator, "value")
+            .map(unwrap_static)
+            .filter(|node| node.kind() == "object")
+        else {
+            continue;
+        };
+        let mut keys = Vec::new();
+        let mut component_values = 0usize;
+        let mut total_values = 0usize;
+        for pair in children(object) {
+            if pair.kind() != "pair" {
+                continue;
+            }
+            let Some(value) = field(pair, "value").map(unwrap_static) else {
+                continue;
+            };
+            if value.kind() != "identifier" {
+                continue;
+            }
+            total_values += 1;
+            if scan.component_id(file, file.text(value)).is_some() {
+                component_values += 1;
+            }
+            if let Some(key) = pair_key(file, pair)
+                && !key.is_empty()
+                && !key.contains('/')
+                && !key.contains('$')
+                && !key.contains('*')
+            {
+                keys.push(key);
+            }
+        }
+        if keys.len() >= 2 && keys.len() == component_values && component_values == total_values {
+            for key in keys {
+                if !out.contains(&key) {
+                    out.push(key);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn concrete_dynamic_paths(
+    files: &Files,
+    scan: &RouteScan<'_>,
+    route: &TanstackRoute,
+    full: &str,
+) -> Vec<String> {
+    let segments: Vec<&str> = full.split('/').filter(|part| !part.is_empty()).collect();
+    let dynamic: Vec<usize> = segments
+        .iter()
+        .enumerate()
+        .filter_map(|(index, part)| part.starts_with('$').then_some(index))
+        .collect();
+    if dynamic.len() != 1 || full.contains('*') {
+        return Vec::new();
+    }
+    finite_component_map_keys(files, scan, &route.module)
+        .into_iter()
+        .map(|key| {
+            let mut parts = segments.clone();
+            parts[dynamic[0]] = key.as_str();
+            format!("/{}", parts.join("/"))
+        })
+        .collect()
+}
+
+fn generated_layout_route(
+    route: &TanstackRoute,
+    by_local: &BTreeMap<String, TanstackRoute>,
+) -> bool {
+    let layout_module = route
+        .module
+        .rsplit('/')
+        .next()
+        .is_some_and(|name| matches!(name, "route.ts" | "route.tsx"));
+    layout_module && by_local.values().any(|child| child.parent == route.local)
+}
+
 fn tanstack_component(files: &Files, scan: &RouteScan<'_>, path: &str) -> Option<String> {
     let file = files.get(path)?;
     for node in descendants(file.tree.root_node()) {
@@ -1140,6 +1250,12 @@ fn tanstack_component(files: &Files, scan: &RouteScan<'_>, path: &str) -> Option
             && let Some(id) = scan.component_id(file, file.text(component))
         {
             return Some(id);
+        }
+        if matches!(component.kind(), "arrow_function" | "function_expression") {
+            let id = format!("{}#Route", file.path);
+            if scan.components.contains(&id) {
+                return Some(id);
+            }
         }
     }
     None
@@ -1211,31 +1327,40 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
         let Some(full) = memo.get(local).cloned().flatten() else {
             continue;
         };
-        if full.contains('$') || full.contains('*') {
+        // Zero-width pathless layout segments exist only to join their children in the
+        // generated parent chain. They are not independently addressable screens.
+        if route.path.is_empty() || full.contains('*') || generated_layout_route(route, &by_local) {
             continue;
         }
+        let paths = if full.contains('$') {
+            concrete_dynamic_paths(files, &scan, route, &full)
+        } else {
+            vec![full]
+        };
         let Some(component) = tanstack_component(files, &scan, &route.module) else {
             continue;
         };
-        if model
-            .screens
-            .iter()
-            .any(|screen| screen.route.as_deref() == Some(full.as_str()))
-        {
-            continue;
+        for full in paths {
+            if model
+                .screens
+                .iter()
+                .any(|screen| screen.route.as_deref() == Some(full.as_str()))
+            {
+                continue;
+            }
+            let name = component
+                .rsplit_once('#')
+                .map(|(_, name)| name)
+                .unwrap_or(component.as_str());
+            model.screens.push(m::Screen {
+                id: format!("route:{full}"),
+                name: name.into(),
+                route: Some(full),
+                component: component.clone(),
+                origin: m::Origin::Syntax,
+                location: route.location.clone(),
+            });
         }
-        let name = component
-            .rsplit_once('#')
-            .map(|(_, name)| name)
-            .unwrap_or(component.as_str());
-        model.screens.push(m::Screen {
-            id: format!("route:{full}"),
-            name: name.into(),
-            route: Some(full),
-            component,
-            origin: m::Origin::Syntax,
-            location: route.location.clone(),
-        });
     }
 }
 
@@ -1423,5 +1548,215 @@ export default HomeRoute;
                 edge.id
             );
         }
+    }
+
+    #[test]
+    fn tanstack_generated_pathless_inline_and_finite_dynamic_routes() {
+        let project = tempfile::tempdir().expect("tempdir");
+        let root = project.path();
+        write(
+            root,
+            "tsconfig.json",
+            r#"{"compilerOptions":{"baseUrl":".","paths":{"@/*":["./src/*"]}}}"#,
+        );
+        write(
+            root,
+            "src/main.tsx",
+            "import { routeTree } from './routeTree.gen';\nconsole.log(routeTree);\n",
+        );
+        write(
+            root,
+            "src/routeTree.gen.ts",
+            r#"import { Route as rootRouteImport } from './routes/__root'
+import { Route as ClerkRouteRouteImport } from './routes/clerk/route'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ClerkauthRouteRouteImport } from './routes/clerk/(auth)/route'
+import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as ClerkauthSignInRouteImport } from './routes/clerk/(auth)/sign-in'
+import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+
+const ClerkRouteRoute = ClerkRouteRouteImport.update({
+  id: '/clerk',
+  path: '/clerk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClerkauthRouteRoute = ClerkauthRouteRouteImport.update({
+  id: '/(auth)',
+  getParentRoute: () => ClerkRouteRoute,
+} as any)
+const AuthenticatedSettingsRouteRoute =
+  AuthenticatedSettingsRouteRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ClerkauthSignInRoute = ClerkauthSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => ClerkauthRouteRoute,
+} as any)
+const AuthenticatedErrorsErrorRoute =
+  AuthenticatedErrorsErrorRouteImport.update({
+    id: '/errors/$error',
+    path: '/errors/$error',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSettingsIndexRoute =
+  AuthenticatedSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+
+export const routeTree = rootRouteImport
+"#,
+        );
+        write(
+            root,
+            "src/routes/__root.tsx",
+            "export const Route = { component: () => <main /> };\n",
+        );
+        write(
+            root,
+            "src/routes/clerk/route.tsx",
+            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
+export const Route = createFileRoute('/clerk')({
+  component: RouteComponent,
+})
+function RouteComponent() {
+  return <Outlet />
+}
+"#,
+        );
+        write(
+            root,
+            "src/routes/_authenticated/route.tsx",
+            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
+export const Route = createFileRoute('/_authenticated')({
+  component: RouteComponent,
+})
+function RouteComponent() {
+  return <Outlet />
+}
+"#,
+        );
+        write(
+            root,
+            "src/routes/clerk/(auth)/route.tsx",
+            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
+export const Route = createFileRoute('/clerk/(auth)')({
+  component: RouteComponent,
+})
+function RouteComponent() {
+  return <Outlet />
+}
+"#,
+        );
+        write(
+            root,
+            "src/routes/clerk/(auth)/sign-in.tsx",
+            r#"import { createFileRoute } from '@tanstack/react-router'
+export const Route = createFileRoute('/clerk/(auth)/sign-in')({
+  component: () => <main>Sign in</main>,
+})
+"#,
+        );
+        write(
+            root,
+            "src/routes/_authenticated/settings/route.tsx",
+            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
+export const Route = createFileRoute('/_authenticated/settings')({
+  component: RouteComponent,
+})
+function RouteComponent() {
+  return <Outlet />
+}
+"#,
+        );
+        write(
+            root,
+            "src/routes/_authenticated/settings/index.tsx",
+            r#"import { createFileRoute } from '@tanstack/react-router'
+export const Route = createFileRoute('/_authenticated/settings/')({
+  component: () => <main>Settings</main>,
+})
+"#,
+        );
+        for (file, component) in [
+            ("unauthorized-error", "UnauthorisedError"),
+            ("forbidden", "ForbiddenError"),
+            ("not-found-error", "NotFoundError"),
+            ("general-error", "GeneralError"),
+            ("maintenance-error", "MaintenanceError"),
+        ] {
+            write(
+                root,
+                &format!("src/features/errors/{file}.tsx"),
+                &format!("export function {component}() {{ return <main /> }}\n"),
+            );
+        }
+        write(
+            root,
+            "src/routes/_authenticated/errors/$error.tsx",
+            r#"import { createFileRoute } from '@tanstack/react-router'
+import type { ComponentType } from 'react'
+import { UnauthorisedError } from '@/features/errors/unauthorized-error'
+import { ForbiddenError } from '@/features/errors/forbidden'
+import { NotFoundError } from '@/features/errors/not-found-error'
+import { GeneralError } from '@/features/errors/general-error'
+import { MaintenanceError } from '@/features/errors/maintenance-error'
+
+export const Route = createFileRoute('/_authenticated/errors/$error')({
+  component: RouteComponent,
+})
+
+function RouteComponent() {
+  const errorMap: Record<string, ComponentType> = {
+    unauthorized: UnauthorisedError,
+    forbidden: ForbiddenError,
+    'not-found': NotFoundError,
+    'internal-server-error': GeneralError,
+    'maintenance-error': MaintenanceError,
+  }
+  return <main />
+}
+"#,
+        );
+        let model = crate::extract(root, Path::new("src/main.tsx")).expect("extract");
+        let mut routes: Vec<_> = model
+            .screens
+            .iter()
+            .filter_map(|screen| screen.route.as_deref())
+            .collect();
+        routes.sort();
+        assert_eq!(
+            routes,
+            [
+                "/clerk/sign-in",
+                "/errors/forbidden",
+                "/errors/internal-server-error",
+                "/errors/maintenance-error",
+                "/errors/not-found",
+                "/errors/unauthorized",
+                "/settings",
+            ]
+        );
+        let sign_in = model
+            .screens
+            .iter()
+            .find(|screen| screen.route.as_deref() == Some("/clerk/sign-in"))
+            .expect("sign-in screen");
+        assert!(sign_in.component.ends_with("sign-in.tsx#Route"));
+        let settings = model
+            .screens
+            .iter()
+            .find(|screen| screen.route.as_deref() == Some("/settings"))
+            .expect("settings screen");
+        assert!(settings.component.contains("settings/index.tsx#"));
     }
 }

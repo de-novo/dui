@@ -399,6 +399,14 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if root.join("source-model.json").is_file() {
             obj.insert("sourceModel".into(), json!("source-model.json"));
             images.insert("source-model.json".into());
+            // Source-model adapters archive bounded local media beside the model under the same
+            // content-addressed contract as snapshot resources.
+            for entry in fs::read_dir(&root).into_iter().flatten().flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
+                    images.insert(name);
+                }
+            }
             if root.join(crate::source_inputs::ARCHIVE_FILE).is_file() {
                 obj.insert(
                     "sourceInputs".into(),

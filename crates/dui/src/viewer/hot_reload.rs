@@ -2,7 +2,7 @@
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
-use dui_lang_typescript::{LoadStats, ParseCache, extract_incremental_watched};
+use dui_lang_typescript::{ParseCache, extract_incremental_watched};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -400,7 +400,23 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             }
             let watched_extension = matches!(
                 path.extension().and_then(|ext| ext.to_str()),
-                Some("ts" | "tsx" | "vue" | "css" | "html" | "woff" | "woff2" | "ttf" | "otf")
+                Some(
+                    "ts" | "tsx"
+                        | "vue"
+                        | "css"
+                        | "html"
+                        | "woff"
+                        | "woff2"
+                        | "ttf"
+                        | "otf"
+                        | "png"
+                        | "jpg"
+                        | "jpeg"
+                        | "gif"
+                        | "webp"
+                        | "avif"
+                        | "svg"
+                )
             );
             let root_resolution_config = path
                 .strip_prefix(root)
@@ -500,7 +516,10 @@ impl HotSession {
         });
         let thread_inner = Arc::clone(&inner);
         thread::spawn(move || {
-            watch_loop(thread_inner, project, entry, archive_model);
+            let html = entry
+                .extension()
+                .is_some_and(|ext| ext == "html" || ext == "htm");
+            watch_loop(thread_inner, project, entry, archive_model, html);
         });
         Self { inner }
     }
@@ -587,33 +606,39 @@ fn publish_state(inner: &Inner, update: impl FnOnce(&mut HotState)) {
     }
 }
 
-fn extract_watched_source(
+fn extract_source(
     project: &Path,
     entry: &Path,
     cache: &mut ParseCache,
-    dependency_structure_changed: bool,
-) -> Result<(SourceModel, LoadStats), String> {
-    if crate::vue::is_vue_project(project) {
-        return crate::vue::extract_source_model(project)
-            .map(|model| {
-                let parsed = model.files.iter().map(|file| file.path.clone()).collect();
-                (
-                    model,
-                    LoadStats {
-                        parsed,
-                        reused: Vec::new(),
-                    },
-                )
-            })
-            .map_err(|(_, error)| {
-                error["reason"]
-                    .as_str()
-                    .or_else(|| error["message"].as_str())
-                    .unwrap_or("Vue source extraction failed")
-                    .to_owned()
-            });
+    structure_changed: bool,
+    html: bool,
+) -> Result<(SourceModel, Vec<String>, usize), String> {
+    if html {
+        let model = dui_lang_html::extract(project, entry)?;
+        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+        return Ok((model, parsed, 0));
     }
-    extract_incremental_watched(project, entry, cache, dependency_structure_changed)
+    if crate::vue::is_vue_project(project) {
+        let model = crate::vue::extract_source_model(project).map_err(|(_, error)| {
+            error["reason"]
+                .as_str()
+                .or_else(|| error["message"].as_str())
+                .unwrap_or("Vue source extraction failed")
+                .to_owned()
+        })?;
+        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+        return Ok((model, parsed, 0));
+    }
+    extract_incremental_watched(project, entry, cache, structure_changed)
+        .map(|(model, stats)| (model, stats.parsed, stats.reused.len()))
+}
+
+fn project_source(model: &SourceModel, html: bool) -> crate::tsx_map::SourceProjection {
+    if html {
+        crate::html_map::project_model(model)
+    } else {
+        tsx_map::project_model(model)
+    }
 }
 
 fn watch_loop(
@@ -621,21 +646,22 @@ fn watch_loop(
     project: PathBuf,
     entry: PathBuf,
     archive_model: Arc<SourceModel>,
+    html: bool,
 ) {
     let mut cache = ParseCache::default();
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_watched_source(&project, &entry, &mut cache, true) {
-            Ok((model, stats)) => {
+        match extract_source(&project, &entry, &mut cache, true, html) {
+            Ok((model, parsed, _reused)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
                     let (patch, model_changed) =
-                        diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
-                    let projection = tsx_map::project_model(&model);
+                        diff_model(&previous, &model, 0, &changed_scan, &parsed);
+                    let projection = project_source(&model, html);
                     let (graph_patch, nodes, edges, discovery) = {
-                        let current = tsx_map::project_model(&previous);
+                        let current = project_source(&previous, html);
                         (
                             diff_graph(
                                 &current.nodes,
@@ -710,21 +736,21 @@ fn watch_loop(
             scan = next;
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
-            match extract_watched_source(&project, &entry, &mut cache, structure_changed) {
-                Ok((model, stats)) => {
+            match extract_source(&project, &entry, &mut cache, structure_changed, html) {
+                Ok((model, parsed, reused)) => {
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
                     let extraction_end_wall = hot_wall_ms();
                     let diff_started = Instant::now();
                     let (patch, model_changed) =
-                        diff_model(&previous, &model, 0, &changed, &stats.parsed);
+                        diff_model(&previous, &model, 0, &changed, &parsed);
                     let diff_ms = diff_started.elapsed().as_secs_f64() * 1000.0;
                     if !model_changed {
                         continue;
                     }
                     let projection_started = Instant::now();
-                    let current_projection = tsx_map::project_model(&previous);
-                    let projection = tsx_map::project_model(&model);
+                    let current_projection = project_source(&previous, html);
+                    let projection = project_source(&model, html);
                     let graph_patch = diff_graph(
                         &current_projection.nodes,
                         &current_projection.edges,
@@ -765,8 +791,8 @@ fn watch_loop(
                         "publishMs":publish_ms,
                         "publishWallMs":hot_wall_ms(),
                         "changedFiles":changed,
-                        "parsedFiles":stats.parsed,
-                        "reusedFiles":stats.reused.len(),
+                        "parsedFiles":parsed,
+                        "reusedFiles":reused,
                     }));
                     previous = model;
                 }

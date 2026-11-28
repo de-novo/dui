@@ -6,6 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+dui-lang-html.workspace = true
 dui-lang-typescript.workspace = true
 serde.workspace = true
 serde_json.workspace = true
