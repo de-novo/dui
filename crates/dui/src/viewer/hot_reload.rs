@@ -402,6 +402,9 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                 path.extension().and_then(|ext| ext.to_str()),
                 Some(
                     "ts" | "tsx"
+                        | "astro"
+                        | "md"
+                        | "mdx"
                         | "vue"
                         | "css"
                         | "html"
@@ -497,6 +500,7 @@ impl HotSession {
         archive_nodes: Vec<Value>,
         archive_edges: Vec<Value>,
         archive_discovery: Value,
+        astro_state: Option<Value>,
     ) -> Self {
         let archive_model = Arc::new(archive_model);
         let inner = Arc::new(Inner {
@@ -517,7 +521,7 @@ impl HotSession {
         });
         let thread_inner = Arc::clone(&inner);
         thread::spawn(move || {
-            watch_loop(thread_inner, project, entries, archive_model);
+            watch_loop(thread_inner, project, entries, archive_model, astro_state);
         });
         Self { inner }
     }
@@ -647,12 +651,15 @@ fn projected_state(
     model: &SourceModel,
     entries: &[PathBuf],
 ) -> tsx_map::SourceProjection {
-    if html_entry(entries).is_some() {
+    if html_entry(entries).is_some() && model.extractor.name != "dui-astro-static" {
         return crate::html_map::project_model(model);
     }
     let mut projection = tsx_map::project_model(model);
     (projection.nodes, projection.edges) =
         crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
+    if model.extractor.name == "dui-astro-static" {
+        projection.discovery = state_discovery(inner);
+    }
     projection
 }
 
@@ -663,7 +670,23 @@ fn extract_current(
     previous: &mut dui_lang_typescript::WatchedEntries,
     changed: &[String],
     dependency_structure_changed: bool,
+    astro_state: &mut Option<Value>,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
+    if let Some(baseline) = astro_state.as_ref() {
+        let extracted = crate::astro_map::extract(project, Some(baseline))
+            .map_err(|(_, error)| error.to_string())?;
+        *astro_state = Some(extracted.source_state);
+        let stats = dui_lang_typescript::LoadStats {
+            parsed: extracted
+                .model
+                .files
+                .iter()
+                .map(|file| file.path.clone())
+                .collect(),
+            reused: Vec::new(),
+        };
+        return Ok((extracted.model, stats));
+    }
     let model = if let Some(entry) = html_entry(entries) {
         Some(dui_lang_html::extract(project, entry)?)
     } else if crate::vue::is_vue_project(project) {
@@ -714,13 +737,22 @@ fn watch_loop(
     project: PathBuf,
     entries: Vec<PathBuf>,
     archive_model: Arc<SourceModel>,
+    mut astro_state: Option<Value>,
 ) {
     let mut cache = ParseCache::default();
     let mut roots = dui_lang_typescript::WatchedEntries::default();
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_current(&project, &entries, &mut cache, &mut roots, &[], true) {
+        match extract_current(
+            &project,
+            &entries,
+            &mut cache,
+            &mut roots,
+            &[],
+            true,
+            &mut astro_state,
+        ) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
@@ -810,6 +842,7 @@ fn watch_loop(
                 &mut roots,
                 &changed,
                 structure_changed,
+                &mut astro_state,
             ) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);

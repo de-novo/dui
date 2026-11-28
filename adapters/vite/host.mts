@@ -1,8 +1,8 @@
 // Build and serve an instrumented Vite SPA in temporary storage.
 import { readFileSync, writeFileSync, statSync, createReadStream } from "node:fs";
 import { resolve, join, sep, extname } from "node:path";
-import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { resolveViteEntry, viteVersion } from "./module-resolution.mjs";
 import { createServer } from "node:http";
 import { serveNitro } from "./nitro.mjs";
 import { instrument, type InstrumentFact } from "./instrument.mjs";
@@ -11,9 +11,9 @@ import { assertSupportedViteVersion, createAstParser } from "./parser.mjs";
 const [root, manifest, work] = process.argv.slice(2);
 const spec = JSON.parse(readFileSync(manifest, "utf8"));
 const app = resolve(root, spec.appRoot ?? ".");
-const require = createRequire(join(app, "package.json"));
-assertSupportedViteVersion(require("vite/package.json").version);
-const vite = await import(pathToFileURL(require.resolve("vite")).href);
+const viteEntry = resolveViteEntry(app);
+assertSupportedViteVersion(viteVersion(app, viteEntry));
+const vite = await import(pathToFileURL(viteEntry).href);
 const parser = await createAstParser({ vite, app, root });
 process.once("exit", () => parser.close?.());
 const facts: InstrumentFact[] = JSON.parse(readFileSync(join(work, "facts.json"), "utf8")).facts;

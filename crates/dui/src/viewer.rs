@@ -751,103 +751,115 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             );
             return;
         };
-        let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"source-model-unavailable"}),
-            );
-            return;
-        };
-        let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
-            Ok(model) => model,
-            Err(_) => {
-                send_json(
-                    &mut stream,
-                    500,
-                    &json!({"status":"error","reason":"invalid-archived-source-model"}),
-                );
-                return;
-            }
-        };
-        let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
-        let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
-        let meta = read_optional_json(&root.join("snapshot.json"));
-        let Some(project) = resolve_project_path(meta.as_ref()) else {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"project-unavailable"}),
-            );
-            return;
-        };
-        let declared_entry = graph["sourceEntry"]
-            .as_str()
-            .or_else(|| report["sourceEntry"].as_str())
-            .map(PathBuf::from);
-        let inferred_entry = if crate::vue::is_vue_project(&project) {
-            Some(PathBuf::new())
-        } else {
-            declared_entry.or_else(|| {
-                let files: BTreeSet<&str> = archive_model
-                    .screens
-                    .iter()
-                    .map(|screen| screen.location.file.as_str())
-                    .collect();
-                if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
-                    Some(PathBuf::from(file))
-                } else {
-                    crate::tsx_map::entry(&project)
-                        .ok()
-                        .flatten()
-                        .and_then(|entry| {
-                            crate::tsx_map::project_relative_entry(&project, &entry)
-                                .map(PathBuf::from)
-                        })
-                }
-            })
-        };
-        let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(PathBuf::from)
-            .collect();
-        let entries = if declared_entries.is_empty() {
-            inferred_entry.clone().into_iter().collect::<Vec<_>>()
-        } else {
-            declared_entries
-        };
-        if entries.is_empty() {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"source-entry-unavailable"}),
-            );
-            return;
-        }
-        let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
-        let edges = graph["edges"].as_array().cloned().unwrap_or_default();
-        let discovery = graph["screenDiscovery"].clone();
-        let session = {
-            let Ok(mut guard) = state.lock() else {
+        let existing_session = {
+            let Ok(guard) = state.lock() else {
                 send_json(&mut stream, 500, &json!({"status":"error"}));
                 return;
             };
-            if let Some(session) = guard.hot_sessions.get(&run_key) {
-                session.clone()
-            } else {
-                let session = hot_reload::HotSession::start(
-                    project,
-                    entries,
-                    archive_model,
-                    nodes,
-                    edges,
-                    discovery,
+            guard.hot_sessions.get(&run_key).cloned()
+        };
+        let session = if let Some(session) = existing_session {
+            session
+        } else {
+            let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
+                send_json(
+                    &mut stream,
+                    404,
+                    &json!({"status":"error","reason":"source-model-unavailable"}),
                 );
-                guard.hot_sessions.insert(run_key.clone(), session.clone());
-                session
+                return;
+            };
+            let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
+                Ok(model) => model,
+                Err(_) => {
+                    send_json(
+                        &mut stream,
+                        500,
+                        &json!({"status":"error","reason":"invalid-archived-source-model"}),
+                    );
+                    return;
+                }
+            };
+            let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
+            let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
+            let meta = read_optional_json(&root.join("snapshot.json"));
+            let Some(project) = resolve_project_path(meta.as_ref()) else {
+                send_json(
+                    &mut stream,
+                    404,
+                    &json!({"status":"error","reason":"project-unavailable"}),
+                );
+                return;
+            };
+            let declared_entry = graph["sourceEntry"]
+                .as_str()
+                .or_else(|| report["sourceEntry"].as_str())
+                .map(PathBuf::from);
+            let inferred_entry = if crate::vue::is_vue_project(&project) {
+                Some(PathBuf::new())
+            } else {
+                declared_entry.or_else(|| {
+                    let files: BTreeSet<&str> = archive_model
+                        .screens
+                        .iter()
+                        .map(|screen| screen.location.file.as_str())
+                        .collect();
+                    if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
+                        Some(PathBuf::from(file))
+                    } else {
+                        crate::tsx_map::entry(&project)
+                            .ok()
+                            .flatten()
+                            .and_then(|entry| {
+                                crate::tsx_map::project_relative_entry(&project, &entry)
+                                    .map(PathBuf::from)
+                            })
+                    }
+                })
+            };
+            let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(PathBuf::from)
+                .collect();
+            let entries = if declared_entries.is_empty() {
+                inferred_entry.clone().into_iter().collect::<Vec<_>>()
+            } else {
+                declared_entries
+            };
+            if entries.is_empty() {
+                send_json(
+                    &mut stream,
+                    404,
+                    &json!({"status":"error","reason":"source-entry-unavailable"}),
+                );
+                return;
+            }
+            let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
+            let edges = graph["edges"].as_array().cloned().unwrap_or_default();
+            let discovery = graph["screenDiscovery"].clone();
+            {
+                let Ok(mut guard) = state.lock() else {
+                    send_json(&mut stream, 500, &json!({"status":"error"}));
+                    return;
+                };
+                if let Some(session) = guard.hot_sessions.get(&run_key) {
+                    session.clone()
+                } else {
+                    let session = hot_reload::HotSession::start(
+                        project,
+                        entries,
+                        archive_model,
+                        nodes,
+                        edges,
+                        discovery,
+                        read_optional_json(&root.join("astro-source-state.json")),
+                    );
+                    guard.hot_sessions.insert(run_key.clone(), session.clone());
+                    session
+                }
             }
         };
         let since = query

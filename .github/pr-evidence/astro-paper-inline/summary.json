@@ -1,0 +1,80 @@
+{
+  "upstream": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+  "license": "MIT",
+  "licenseSHA256": "23ca5f42e2e8cb508433a08f3c0793fdd4c8558d79675b358e8ebc9e0bade70d",
+  "nodeCount": 45,
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "productCode": "2f7deecfe7c837b6fd35da69dcd5e9f9e577c8f7",
+  "binarySHA256": "d52967d43942491752c556ebb24086406997817fedfaa5d807ad61809ba72d32",
+  "modelSHA256": "13fb07bf55308a0f440b5409043bcd6c93661d4995dbdbc8e3c4e065082bdb86",
+  "visual": {
+    "1440": {
+      "routes": 45,
+      "mainWithReferenceHeading": 45,
+      "criticalPass": 34,
+      "strictFrames": 45,
+      "exactRatio": 0.008131122517444982,
+      "within2Ratio": 0.8833375268384326,
+      "tableRoutes": 6,
+      "tableRoutesEqual": 6,
+      "missingHeadingRoutes": 0,
+      "missingParagraphRoutes": 9,
+      "missingListItemRoutes": 2
+    },
+    "390": {
+      "routes": 45,
+      "mainWithReferenceHeading": 45,
+      "criticalPass": 34,
+      "strictFrames": 45,
+      "exactRatio": 0.005911275840185793,
+      "within2Ratio": 0.7844470774091628,
+      "tableRoutes": 6,
+      "tableRoutesEqual": 6,
+      "missingHeadingRoutes": 0,
+      "missingParagraphRoutes": 9,
+      "missingListItemRoutes": 2
+    }
+  },
+  "saves": [
+    {
+      "w": 1440,
+      "h": 920,
+      "samples": [
+        2169.2,
+        2171.5,
+        1543.9,
+        1549.2,
+        1534,
+        1584.8,
+        1713.4,
+        1666.2,
+        1664.7,
+        1650
+      ],
+      "deadlineMs": 6000,
+      "reflected": 10,
+      "medianMs": 1657.35,
+      "p95Ms": 2171.5
+    },
+    {
+      "w": 390,
+      "h": 844,
+      "samples": [
+        2025.3,
+        1716.7,
+        1312.3,
+        1335.6,
+        1286.8,
+        1318.3,
+        1433.6,
+        1271.8,
+        1356.2,
+        1384.1
+      ],
+      "deadlineMs": 6000,
+      "reflected": 10,
+      "medianMs": 1345.9,
+      "p95Ms": 2025.3
+    }
+  ]
+}

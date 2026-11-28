@@ -1,0 +1,2486 @@
+{
+  "screens": [
+    {
+      "route": "/",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Free template forcreating websites withAstro v7+ Tailwind CSS",
+        "One command. That is the whole setup."
+      ],
+      "sourceHeadings": [
+        "Free template for creating websites with Astro v7 + Tailwind CSS",
+        "One command. That is the whole setup."
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1101805,
+        "within2": 1103438,
+        "exactFraction": 0.831676479468599,
+        "within2Fraction": 0.8329091183574879
+      }
+    },
+    {
+      "route": "/404",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Error404"
+      ],
+      "sourceHeadings": [
+        "Error404"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1294023,
+        "within2": 1294100,
+        "exactFraction": 0.9767685688405797,
+        "within2Fraction": 0.9768266908212561
+      }
+    },
+    {
+      "route": "/about",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Elevate your online presence with ourBeautiful Website Templates",
+        "Our templates"
+      ],
+      "sourceHeadings": [
+        "Elevate your online presence with ourBeautiful Website Templates",
+        "Statistics about us"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 913806,
+        "within2": 1077672,
+        "exactFraction": 0.6897690217391305,
+        "within2Fraction": 0.8134601449275363
+      }
+    },
+    {
+      "route": "/astrowind-template-in-depth",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "How the AstroWind Astro Template Works Under the Hood",
+        "The integration andastrowind:config"
+      ],
+      "sourceHeadings": [
+        "How the AstroWind Astro Template Works Under the Hood",
+        "The integration and astrowind:config"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 801609,
+        "within2": 957821,
+        "exactFraction": 0.6050792572463768,
+        "within2Fraction": 0.7229929045893719
+      }
+    },
+    {
+      "route": "/blog",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "The Blog",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "The Blog",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1042276,
+        "within2": 1084454,
+        "exactFraction": 0.7867421497584541,
+        "within2Fraction": 0.8185794082125604
+      }
+    },
+    {
+      "route": "/build-websites-with-ai",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Build a Website with an AI Coding Assistant and Astro",
+        "What AstroWind ships for AI coding assistants"
+      ],
+      "sourceHeadings": [
+        "Build a Website with an AI Coding Assistant and Astro",
+        "What AstroWind ships for AI coding assistants"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 790051,
+        "within2": 1073041,
+        "exactFraction": 0.5963549214975845,
+        "within2Fraction": 0.8099645229468599
+      }
+    },
+    {
+      "route": "/category/documentation",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Documentation",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "sourceHeadings": [
+        "Documentation",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1084016,
+        "within2": 1130236,
+        "exactFraction": 0.8182487922705314,
+        "within2Fraction": 0.853137077294686
+      }
+    },
+    {
+      "route": "/category/resources",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1082876,
+        "within2": 1143701,
+        "exactFraction": 0.8173882850241546,
+        "within2Fraction": 0.8633008756038647
+      }
+    },
+    {
+      "route": "/category/tutorials",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tutorials",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "Tutorials",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1181926,
+        "within2": 1182524,
+        "exactFraction": 0.8921542874396136,
+        "within2Fraction": 0.8926056763285024
+      }
+    },
+    {
+      "route": "/contact",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Let's Connect!",
+        "Drop us a message today!"
+      ],
+      "sourceHeadings": [
+        "Let's Connect!",
+        "Drop us a message today!"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1186513,
+        "within2": 1191531,
+        "exactFraction": 0.8956166968599034,
+        "within2Fraction": 0.8994044384057971
+      }
+    },
+    {
+      "route": "/decapcms",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [],
+      "sourceHeadings": [],
+      "pixels": {
+        "n": 1324800,
+        "exact": 47,
+        "within2": 47,
+        "exactFraction": 0.00003547705314009662,
+        "within2Fraction": 0.00003547705314009662
+      }
+    },
+    {
+      "route": "/get-started-website-with-astro-tailwind-css",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": false
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS",
+        "What you need to run Astro"
+      ],
+      "sourceHeadings": [
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS",
+        "What you need to run Astro"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 906733,
+        "within2": 988749,
+        "exactFraction": 0.6844301026570049,
+        "within2Fraction": 0.7463383152173914
+      }
+    },
+    {
+      "route": "/homes/mobile-app",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "AstroWind App:professional websitesmade easy",
+        "How to use our app?"
+      ],
+      "sourceHeadings": [
+        "AstroWind App:professional websites made easy",
+        "How to use our app?"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1243488,
+        "within2": 1244428,
+        "exactFraction": 0.9386231884057971,
+        "within2Fraction": 0.939332729468599
+      }
+    },
+    {
+      "route": "/homes/personal",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Sarah Johnson",
+        "About me"
+      ],
+      "sourceHeadings": [
+        "Sarah Johnson",
+        "About me"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 749536,
+        "within2": 750299,
+        "exactFraction": 0.5657729468599034,
+        "within2Fraction": 0.5663488828502415
+      }
+    },
+    {
+      "route": "/homes/saas",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Simplify web design with Astrowind:your ultimateSaaScompanion",
+        "Why choose AstroWind?"
+      ],
+      "sourceHeadings": [
+        "Simplify web design with Astrowind:your ultimate SaaS companion",
+        "Why choose AstroWind?"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1186145,
+        "within2": 1187034,
+        "exactFraction": 0.8953389190821256,
+        "within2Fraction": 0.8960099637681159
+      }
+    },
+    {
+      "route": "/homes/startup",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Improvethe online presence ofyourStartupwith Astrowind templates",
+        "About us"
+      ],
+      "sourceHeadings": [
+        "Improve the online presence of your Startup with Astrowind templates",
+        "About us"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 847057,
+        "within2": 893725,
+        "exactFraction": 0.6393848128019324,
+        "within2Fraction": 0.6746112620772947
+      }
+    },
+    {
+      "route": "/how-to-customize-astrowind-to-your-brand",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Customize Your Astro Template: Colors, Fonts, Logo",
+        "Change the theme colors (light and dark)"
+      ],
+      "sourceHeadings": [
+        "Customize Your Astro Template: Colors, Fonts, Logo",
+        "Change the theme colors (light and dark)"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 794307,
+        "within2": 859525,
+        "exactFraction": 0.599567481884058,
+        "within2Fraction": 0.6487960446859904
+      }
+    },
+    {
+      "route": "/landing",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 2,
+      "sourceTables": 2,
+      "cardHeadings": [
+        "How to Build a Landing Page That Converts (2026 Guide)",
+        "What is a landing page?"
+      ],
+      "sourceHeadings": [
+        "How to Build a Landing Page That Converts (2026 Guide)",
+        "What is a landing page?"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 789549,
+        "within2": 1155899,
+        "exactFraction": 0.5959759963768116,
+        "within2Fraction": 0.8725083031400966
+      }
+    },
+    {
+      "route": "/landing/click-through",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Click-through Landing Page: The Perfect Bridge to Conversion!",
+        "A page between the campaign and the offer"
+      ],
+      "sourceHeadings": [
+        "Click-through Landing Page: The Perfect Bridge to Conversion!",
+        "A page between the campaign and the offer"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1216625,
+        "within2": 1217535,
+        "exactFraction": 0.9183461654589372,
+        "within2Fraction": 0.919033061594203
+      }
+    },
+    {
+      "route": "/landing/lead-generation",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Effective Lead Generation Landing Page: Unlock the Secrets",
+        "The six sections of a lead generation page"
+      ],
+      "sourceHeadings": [
+        "Effective Lead Generation Landing Page: Unlock the Secrets",
+        "The six sections of a lead generation page"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1022442,
+        "within2": 1055743,
+        "exactFraction": 0.7717708333333333,
+        "within2Fraction": 0.7969074577294686
+      }
+    },
+    {
+      "route": "/landing/pre-launch",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Pre-launch Landing Page: Build the Hype Before the Big Reveal!",
+        "The reveal is scheduled"
+      ],
+      "sourceHeadings": [
+        "Pre-launch Landing Page: Build the Hype Before the Big Reveal!",
+        "The reveal is scheduled"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 912084,
+        "within2": 1108720,
+        "exactFraction": 0.6884692028985507,
+        "within2Fraction": 0.8368961352657005
+      }
+    },
+    {
+      "route": "/landing/product",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Product Landing Page: Showcase with Precision and Passion!",
+        "What it is, who it is for, what you need"
+      ],
+      "sourceHeadings": [
+        "Product Landing Page: Showcase with Precision and Passion!",
+        "What it is, who it is for, what you need"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1232192,
+        "within2": 1233174,
+        "exactFraction": 0.9300966183574879,
+        "within2Fraction": 0.9308378623188406
+      }
+    },
+    {
+      "route": "/landing/sales",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Long-form Sales: Sell with a Story: The Long-form Way!",
+        "Traffic that reads the headline and leaves"
+      ],
+      "sourceHeadings": [
+        "Long-form Sales: Sell with a Story: The Long-form Way!",
+        "Traffic that reads the headline and leaves"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1218103,
+        "within2": 1219060,
+        "exactFraction": 0.9194618055555556,
+        "within2Fraction": 0.9201841787439613
+      }
+    },
+    {
+      "route": "/landing/subscription",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Subscription Landing Page: Turn Casual Browsers into Loyal Subscribers!",
+        "What subscribers get, every month"
+      ],
+      "sourceHeadings": [
+        "Subscription Landing Page: Turn Casual Browsers into Loyal Subscribers!",
+        "What subscribers get, every month"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1228632,
+        "within2": 1229575,
+        "exactFraction": 0.9274094202898551,
+        "within2Fraction": 0.9281212258454107
+      }
+    },
+    {
+      "route": "/markdown-elements-demo-post",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Markdown elements demo post",
+        "Headings"
+      ],
+      "sourceHeadings": [
+        "Markdown elements demo post",
+        "Headings"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1076424,
+        "within2": 1080593,
+        "exactFraction": 0.8125181159420289,
+        "within2Fraction": 0.8156650060386473
+      }
+    },
+    {
+      "route": "/pricing",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Stellar Pricing for Every Journey",
+        "Our prices"
+      ],
+      "sourceHeadings": [
+        "Stellar Pricing for Every Journey",
+        "Our prices"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1207564,
+        "within2": 1208139,
+        "exactFraction": 0.9115066425120772,
+        "within2Fraction": 0.911940670289855
+      }
+    },
+    {
+      "route": "/privacy",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Privacy Policy",
+        "Interpretation and Definitions"
+      ],
+      "sourceHeadings": [
+        "Privacy Policy",
+        "Interpretation and Definitions"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1098839,
+        "within2": 1099808,
+        "exactFraction": 0.8294376509661836,
+        "within2Fraction": 0.8301690821256039
+      }
+    },
+    {
+      "route": "/services",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Elevate your projects with our stunning templates",
+        "Explore our diverse templates"
+      ],
+      "sourceHeadings": [
+        "Elevate your projects with our stunning templates",
+        "Explore our diverse templates"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 853937,
+        "within2": 883527,
+        "exactFraction": 0.6445780495169082,
+        "within2Fraction": 0.6669134963768116
+      }
+    },
+    {
+      "route": "/tag/ai",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: ai",
+        "Build a Website with an AI Coding Assistant and Astro"
+      ],
+      "sourceHeadings": [
+        "Tag: ai",
+        "Build a Website with an AI Coding Assistant and Astro"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1086765,
+        "within2": 1182047,
+        "exactFraction": 0.8203238224637681,
+        "within2Fraction": 0.8922456219806764
+      }
+    },
+    {
+      "route": "/tag/astro",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: Astro",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "Tag: Astro",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1052254,
+        "within2": 1094446,
+        "exactFraction": 0.7942738526570048,
+        "within2Fraction": 0.8261216787439614
+      }
+    },
+    {
+      "route": "/tag/blog",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: blog",
+        "Markdown elements demo post"
+      ],
+      "sourceHeadings": [
+        "Tag: blog",
+        "Markdown elements demo post"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1204303,
+        "within2": 1216096,
+        "exactFraction": 0.9090451388888889,
+        "within2Fraction": 0.9179468599033817
+      }
+    },
+    {
+      "route": "/tag/front-end",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: front-end",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Tag: front-end",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1056199,
+        "within2": 1061245,
+        "exactFraction": 0.7972516606280193,
+        "within2Fraction": 0.8010605374396135
+      }
+    },
+    {
+      "route": "/tag/landing-pages",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: landing-pages",
+        "How to Build a Landing Page That Converts (2026 Guide)"
+      ],
+      "sourceHeadings": [
+        "Tag: landing-pages",
+        "How to Build a Landing Page That Converts (2026 Guide)"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1076649,
+        "within2": 1201919,
+        "exactFraction": 0.8126879528985507,
+        "within2Fraction": 0.9072456219806764
+      }
+    },
+    {
+      "route": "/tag/markdown",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: markdown",
+        "Markdown elements demo post"
+      ],
+      "sourceHeadings": [
+        "Tag: markdown",
+        "Markdown elements demo post"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1200471,
+        "within2": 1212278,
+        "exactFraction": 0.9061526268115943,
+        "within2Fraction": 0.9150649154589372
+      }
+    },
+    {
+      "route": "/tag/resources",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Tag: resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1079049,
+        "within2": 1192977,
+        "exactFraction": 0.8144995471014492,
+        "within2Fraction": 0.9004959239130435
+      }
+    },
+    {
+      "route": "/tag/tailwind-css",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: tailwind css",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "Tag: tailwind css",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1047860,
+        "within2": 1090058,
+        "exactFraction": 0.7909571256038648,
+        "within2Fraction": 0.8228094806763285
+      }
+    },
+    {
+      "route": "/tag/theme",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: theme",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "sourceHeadings": [
+        "Tag: theme",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1101005,
+        "within2": 1151493,
+        "exactFraction": 0.8310726147342995,
+        "within2Fraction": 0.869182518115942
+      }
+    },
+    {
+      "route": "/tag/tools",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: tools",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Tag: tools",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1083472,
+        "within2": 1208422,
+        "exactFraction": 0.8178381642512077,
+        "within2Fraction": 0.9121542874396136
+      }
+    },
+    {
+      "route": "/terms",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Terms and Conditions",
+        "Interpretation and Definitions"
+      ],
+      "sourceHeadings": [
+        "Terms and Conditions",
+        "Interpretation and Definitions"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 1120969,
+        "within2": 1121734,
+        "exactFraction": 0.846142059178744,
+        "within2Fraction": 0.8467195048309178
+      }
+    },
+    {
+      "route": "/useful-resources-to-create-websites",
+      "w": 1440,
+      "h": 920,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Useful Tools and Resources to Create a Professional Website",
+        "Inspiration: what good websites look like"
+      ],
+      "sourceHeadings": [
+        "Useful Tools and Resources to Create a Professional Website",
+        "Inspiration: what good websites look like"
+      ],
+      "pixels": {
+        "n": 1324800,
+        "exact": 783756,
+        "within2": 788637,
+        "exactFraction": 0.5916032608695653,
+        "within2Fraction": 0.5952875905797101
+      }
+    },
+    {
+      "route": "/",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Free template forcreating websites withAstro v7+ Tailwind CSS",
+        "One command. That is the whole setup."
+      ],
+      "sourceHeadings": [
+        "Free template for creating websites with Astro v7 + Tailwind CSS",
+        "One command. That is the whole setup."
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 231285,
+        "within2": 233451,
+        "exactFraction": 0.7026522056142909,
+        "within2Fraction": 0.7092325920524972
+      }
+    },
+    {
+      "route": "/404",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Error404"
+      ],
+      "sourceHeadings": [
+        "Error404"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 299460,
+        "within2": 299520,
+        "exactFraction": 0.9097703244622676,
+        "within2Fraction": 0.909952606635071
+      }
+    },
+    {
+      "route": "/about",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Elevate your online presence with ourBeautiful Website Templates",
+        "Our templates"
+      ],
+      "sourceHeadings": [
+        "Elevate your online presence with ourBeautiful Website Templates",
+        "Statistics about us"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 195503,
+        "within2": 196343,
+        "exactFraction": 0.5939451938267104,
+        "within2Fraction": 0.5964971442459595
+      }
+    },
+    {
+      "route": "/astrowind-template-in-depth",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "How the AstroWind Astro Template Works Under the Hood",
+        "The integration andastrowind:config"
+      ],
+      "sourceHeadings": [
+        "How the AstroWind Astro Template Works Under the Hood",
+        "The integration and astrowind:config"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 176627,
+        "within2": 177232,
+        "exactFraction": 0.5365992222627294,
+        "within2Fraction": 0.5384372341718313
+      }
+    },
+    {
+      "route": "/blog",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "The Blog",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "The Blog",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 189425,
+        "within2": 192759,
+        "exactFraction": 0.5754800097217159,
+        "within2Fraction": 0.5856088224571637
+      }
+    },
+    {
+      "route": "/build-websites-with-ai",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Build a Website with an AI Coding Assistant and Astro",
+        "What AstroWind ships for AI coding assistants"
+      ],
+      "sourceHeadings": [
+        "Build a Website with an AI Coding Assistant and Astro",
+        "What AstroWind ships for AI coding assistants"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 172546,
+        "within2": 172888,
+        "exactFraction": 0.524200996475878,
+        "within2Fraction": 0.525240004860858
+      }
+    },
+    {
+      "route": "/category/documentation",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Documentation",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "sourceHeadings": [
+        "Documentation",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 166188,
+        "within2": 169819,
+        "exactFraction": 0.5048851622311338,
+        "within2Fraction": 0.515916271721959
+      }
+    },
+    {
+      "route": "/category/resources",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 206615,
+        "within2": 209520,
+        "exactFraction": 0.6277038522299185,
+        "within2Fraction": 0.6365293474298214
+      }
+    },
+    {
+      "route": "/category/tutorials",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tutorials",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "Tutorials",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 171510,
+        "within2": 175553,
+        "exactFraction": 0.5210535909588042,
+        "within2Fraction": 0.5333363713695467
+      }
+    },
+    {
+      "route": "/contact",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Let's Connect!",
+        "Drop us a message today!"
+      ],
+      "sourceHeadings": [
+        "Let's Connect!",
+        "Drop us a message today!"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 264086,
+        "within2": 265414,
+        "exactFraction": 0.8023028314497509,
+        "within2Fraction": 0.8063373435411351
+      }
+    },
+    {
+      "route": "/decapcms",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [],
+      "sourceHeadings": [],
+      "pixels": {
+        "n": 329160,
+        "exact": 47,
+        "within2": 47,
+        "exactFraction": 0.0001427877020294082,
+        "within2Fraction": 0.0001427877020294082
+      }
+    },
+    {
+      "route": "/get-started-website-with-astro-tailwind-css",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": false
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS",
+        "What you need to run Astro"
+      ],
+      "sourceHeadings": [
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS",
+        "What you need to run Astro"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 177057,
+        "within2": 177662,
+        "exactFraction": 0.5379055778344878,
+        "within2Fraction": 0.5397435897435897
+      }
+    },
+    {
+      "route": "/homes/mobile-app",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "AstroWind App:professional websitesmade easy",
+        "How to use our app?"
+      ],
+      "sourceHeadings": [
+        "AstroWind App:professional websites made easy",
+        "How to use our app?"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 180408,
+        "within2": 182592,
+        "exactFraction": 0.5480860371855633,
+        "within2Fraction": 0.5547211082756106
+      }
+    },
+    {
+      "route": "/homes/personal",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Sarah Johnson",
+        "About me"
+      ],
+      "sourceHeadings": [
+        "Sarah Johnson",
+        "About me"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 160399,
+        "within2": 160659,
+        "exactFraction": 0.48729797059180946,
+        "within2Fraction": 0.48808786000729126
+      }
+    },
+    {
+      "route": "/homes/saas",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Simplify web design with Astrowind:your ultimateSaaScompanion",
+        "Why choose AstroWind?"
+      ],
+      "sourceHeadings": [
+        "Simplify web design with Astrowind:your ultimate SaaS companion",
+        "Why choose AstroWind?"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 193161,
+        "within2": 193472,
+        "exactFraction": 0.5868301130149471,
+        "within2Fraction": 0.587774942277312
+      }
+    },
+    {
+      "route": "/homes/startup",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": false,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Improvethe online presence ofyourStartupwith Astrowind templates",
+        "About us"
+      ],
+      "sourceHeadings": [
+        "Improve the online presence of your Startup with Astrowind templates",
+        "About us"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 180090,
+        "within2": 180479,
+        "exactFraction": 0.5471199416697047,
+        "within2Fraction": 0.5483017377567141
+      }
+    },
+    {
+      "route": "/how-to-customize-astrowind-to-your-brand",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Customize Your Astro Template: Colors, Fonts, Logo",
+        "Change the theme colors (light and dark)"
+      ],
+      "sourceHeadings": [
+        "Customize Your Astro Template: Colors, Fonts, Logo",
+        "Change the theme colors (light and dark)"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 180641,
+        "within2": 181287,
+        "exactFraction": 0.5487938996232835,
+        "within2Fraction": 0.5507564710171345
+      }
+    },
+    {
+      "route": "/landing",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 2,
+      "sourceTables": 2,
+      "cardHeadings": [
+        "How to Build a Landing Page That Converts (2026 Guide)",
+        "What is a landing page?"
+      ],
+      "sourceHeadings": [
+        "How to Build a Landing Page That Converts (2026 Guide)",
+        "What is a landing page?"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 177515,
+        "within2": 177840,
+        "exactFraction": 0.5392969984202212,
+        "within2Fraction": 0.5402843601895735
+      }
+    },
+    {
+      "route": "/landing/click-through",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Click-through Landing Page: The Perfect Bridge to Conversion!",
+        "A page between the campaign and the offer"
+      ],
+      "sourceHeadings": [
+        "Click-through Landing Page: The Perfect Bridge to Conversion!",
+        "A page between the campaign and the offer"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 182271,
+        "within2": 182799,
+        "exactFraction": 0.5537458986511119,
+        "within2Fraction": 0.5553499817717827
+      }
+    },
+    {
+      "route": "/landing/lead-generation",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Effective Lead Generation Landing Page: Unlock the Secrets",
+        "The six sections of a lead generation page"
+      ],
+      "sourceHeadings": [
+        "Effective Lead Generation Landing Page: Unlock the Secrets",
+        "The six sections of a lead generation page"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 202439,
+        "within2": 209177,
+        "exactFraction": 0.615017013002795,
+        "within2Fraction": 0.635487301008628
+      }
+    },
+    {
+      "route": "/landing/pre-launch",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Pre-launch Landing Page: Build the Hype Before the Big Reveal!",
+        "The reveal is scheduled"
+      ],
+      "sourceHeadings": [
+        "Pre-launch Landing Page: Build the Hype Before the Big Reveal!",
+        "The reveal is scheduled"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 184569,
+        "within2": 184839,
+        "exactFraction": 0.5607273058694859,
+        "within2Fraction": 0.5615475756471017
+      }
+    },
+    {
+      "route": "/landing/product",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Product Landing Page: Showcase with Precision and Passion!",
+        "What it is, who it is for, what you need"
+      ],
+      "sourceHeadings": [
+        "Product Landing Page: Showcase with Precision and Passion!",
+        "What it is, who it is for, what you need"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 177105,
+        "within2": 177385,
+        "exactFraction": 0.5380514035727306,
+        "within2Fraction": 0.5389020537124802
+      }
+    },
+    {
+      "route": "/landing/sales",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Long-form Sales: Sell with a Story: The Long-form Way!",
+        "Traffic that reads the headline and leaves"
+      ],
+      "sourceHeadings": [
+        "Long-form Sales: Sell with a Story: The Long-form Way!",
+        "Traffic that reads the headline and leaves"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 167582,
+        "within2": 167875,
+        "exactFraction": 0.5091201847126018,
+        "within2Fraction": 0.5100103293231255
+      }
+    },
+    {
+      "route": "/landing/subscription",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Subscription Landing Page: Turn Casual Browsers into Loyal Subscribers!",
+        "What subscribers get, every month"
+      ],
+      "sourceHeadings": [
+        "Subscription Landing Page: Turn Casual Browsers into Loyal Subscribers!",
+        "What subscribers get, every month"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 191969,
+        "within2": 192417,
+        "exactFraction": 0.5832087738485843,
+        "within2Fraction": 0.5845698140721838
+      }
+    },
+    {
+      "route": "/markdown-elements-demo-post",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Markdown elements demo post",
+        "Headings"
+      ],
+      "sourceHeadings": [
+        "Markdown elements demo post",
+        "Headings"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 239807,
+        "within2": 240162,
+        "exactFraction": 0.7285423502248147,
+        "within2Fraction": 0.7296208530805687
+      }
+    },
+    {
+      "route": "/pricing",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 1,
+      "sourceTables": 1,
+      "cardHeadings": [
+        "Stellar Pricing for Every Journey",
+        "Our prices"
+      ],
+      "sourceHeadings": [
+        "Stellar Pricing for Every Journey",
+        "Our prices"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 264465,
+        "within2": 265557,
+        "exactFraction": 0.8034542471746263,
+        "within2Fraction": 0.80677178271965
+      }
+    },
+    {
+      "route": "/privacy",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Privacy Policy",
+        "Interpretation and Definitions"
+      ],
+      "sourceHeadings": [
+        "Privacy Policy",
+        "Interpretation and Definitions"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 248890,
+        "within2": 249211,
+        "exactFraction": 0.7561368331510512,
+        "within2Fraction": 0.7571120427755499
+      }
+    },
+    {
+      "route": "/services",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Elevate your projects with our stunning templates",
+        "Explore our diverse templates"
+      ],
+      "sourceHeadings": [
+        "Elevate your projects with our stunning templates",
+        "Explore our diverse templates"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 180607,
+        "within2": 180838,
+        "exactFraction": 0.5486906063920282,
+        "within2Fraction": 0.5493923927573217
+      }
+    },
+    {
+      "route": "/tag/ai",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: ai",
+        "Build a Website with an AI Coding Assistant and Astro"
+      ],
+      "sourceHeadings": [
+        "Tag: ai",
+        "Build a Website with an AI Coding Assistant and Astro"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 207627,
+        "within2": 210458,
+        "exactFraction": 0.630778344877871,
+        "within2Fraction": 0.6393790253979827
+      }
+    },
+    {
+      "route": "/tag/astro",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: Astro",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "Tag: Astro",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 171222,
+        "within2": 175267,
+        "exactFraction": 0.5201786365293475,
+        "within2Fraction": 0.5324674930125167
+      }
+    },
+    {
+      "route": "/tag/blog",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: blog",
+        "Markdown elements demo post"
+      ],
+      "sourceHeadings": [
+        "Tag: blog",
+        "Markdown elements demo post"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 275423,
+        "within2": 275610,
+        "exactFraction": 0.8367450480009722,
+        "within2Fraction": 0.8373131607728764
+      }
+    },
+    {
+      "route": "/tag/front-end",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: front-end",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Tag: front-end",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 168345,
+        "within2": 172087,
+        "exactFraction": 0.5114382063434196,
+        "within2Fraction": 0.5228065378539312
+      }
+    },
+    {
+      "route": "/tag/landing-pages",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: landing-pages",
+        "How to Build a Landing Page That Converts (2026 Guide)"
+      ],
+      "sourceHeadings": [
+        "Tag: landing-pages",
+        "How to Build a Landing Page That Converts (2026 Guide)"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 201749,
+        "within2": 204730,
+        "exactFraction": 0.6129207680155547,
+        "within2Fraction": 0.6219771539676753
+      }
+    },
+    {
+      "route": "/tag/markdown",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: markdown",
+        "Markdown elements demo post"
+      ],
+      "sourceHeadings": [
+        "Tag: markdown",
+        "Markdown elements demo post"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 273845,
+        "within2": 274038,
+        "exactFraction": 0.8319510268562401,
+        "within2Fraction": 0.8325373678454248
+      }
+    },
+    {
+      "route": "/tag/resources",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Tag: resources",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 169361,
+        "within2": 173180,
+        "exactFraction": 0.5145248511362256,
+        "within2Fraction": 0.5261271114351683
+      }
+    },
+    {
+      "route": "/tag/tailwind-css",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: tailwind css",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "sourceHeadings": [
+        "Tag: tailwind css",
+        "Get started with AstroWind to create a website using Astro and Tailwind CSS"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 169209,
+        "within2": 173248,
+        "exactFraction": 0.51406306963179,
+        "within2Fraction": 0.5263336978976789
+      }
+    },
+    {
+      "route": "/tag/theme",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: theme",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "sourceHeadings": [
+        "Tag: theme",
+        "Customize Your Astro Template: Colors, Fonts, Logo"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 205994,
+        "within2": 208802,
+        "exactFraction": 0.6258172317414024,
+        "within2Fraction": 0.6343480374286061
+      }
+    },
+    {
+      "route": "/tag/tools",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Tag: tools",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "sourceHeadings": [
+        "Tag: tools",
+        "Useful Tools and Resources to Create a Professional Website"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 206865,
+        "within2": 209770,
+        "exactFraction": 0.6284633612832665,
+        "within2Fraction": 0.6372888564831692
+      }
+    },
+    {
+      "route": "/terms",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Terms and Conditions",
+        "Interpretation and Definitions"
+      ],
+      "sourceHeadings": [
+        "Terms and Conditions",
+        "Interpretation and Definitions"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 249348,
+        "within2": 249679,
+        "exactFraction": 0.7575282537367846,
+        "within2Fraction": 0.7585338437234171
+      }
+    },
+    {
+      "route": "/useful-resources-to-create-websites",
+      "w": 390,
+      "h": 844,
+      "strict": true,
+      "sem": {
+        "sameHeading": true,
+        "sameTables": true
+      },
+      "tables": 0,
+      "sourceTables": 0,
+      "cardHeadings": [
+        "Useful Tools and Resources to Create a Professional Website",
+        "Inspiration: what good websites look like"
+      ],
+      "sourceHeadings": [
+        "Useful Tools and Resources to Create a Professional Website",
+        "Inspiration: what good websites look like"
+      ],
+      "pixels": {
+        "n": 329160,
+        "exact": 175429,
+        "within2": 175670,
+        "exactFraction": 0.5329596548790861,
+        "within2Fraction": 0.5336918216065135
+      }
+    }
+  ],
+  "saves": [
+    {
+      "w": 1440,
+      "h": 920,
+      "ms": [
+        710.020685,
+        590.2744610000004,
+        599.3266480000002,
+        600.2592290000002,
+        600.1205010000003,
+        598.5421299999998,
+        582.9244490000001,
+        617.0020800000002,
+        699.2564039999997,
+        682.1011179999987
+      ],
+      "observed": 10,
+      "median": 600.1898650000003,
+      "p95": 710.020685,
+      "geometry": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        },
+        "active": true,
+        "unchanged": true,
+        "scale": "none",
+        "logical": [
+          "1440",
+          "920"
+        ],
+        "bg": "rgb(255, 255, 255)",
+        "sameBg": true,
+        "badge": []
+      },
+      "videoChanged": true,
+      "ref": {
+        "title": "Stellar Pricing for Every Journey",
+        "tables": 1,
+        "th": 17,
+        "td": 34,
+        "texts": [
+          "Features",
+          "Basic\n$29 / month",
+          "Standard\n$69 / month",
+          "Premium\n$199 / month",
+          "CORE",
+          "Pages",
+          "Unlimited",
+          "Unlimited",
+          "Unlimited",
+          "Projects",
+          "1",
+          "5",
+          "Unlimited",
+          "Team members",
+          "1",
+          "5",
+          "25",
+          "Custom domain",
+          "",
+          "",
+          "",
+          "SUPPORT",
+          "Email support",
+          "",
+          "",
+          "",
+          "Priority support\nResponse within one business day",
+          "",
+          "",
+          "",
+          "Dedicated manager",
+          "",
+          "",
+          "",
+          "EXTRAS",
+          "Analytics dashboard",
+          "",
+          "",
+          "",
+          "Single sign-on (SSO)",
+          "",
+          "",
+          "",
+          "Audit log",
+          "",
+          "",
+          "90 days",
+          "",
+          "Get started",
+          "Get started",
+          "Talk to us"
+        ]
+      },
+      "card": {
+        "title": "Stellar Pricing for Every Journey",
+        "tables": 1,
+        "th": 17,
+        "td": 34,
+        "texts": [
+          "Features",
+          "Basic$29 / month",
+          "Standard$69 / month",
+          "Premium$199 / month",
+          "Core",
+          "Pages",
+          "Unlimited",
+          "Unlimited",
+          "Unlimited",
+          "Projects",
+          "1",
+          "5",
+          "Unlimited",
+          "Team members",
+          "1",
+          "5",
+          "25",
+          "Custom domain",
+          "",
+          "",
+          "",
+          "Support",
+          "Email support",
+          "",
+          "",
+          "",
+          "Priority supportResponse within one business day",
+          "",
+          "",
+          "",
+          "Dedicated manager",
+          "",
+          "",
+          "",
+          "Extras",
+          "Analytics dashboard",
+          "",
+          "",
+          "",
+          "Single sign-on (SSO)",
+          "",
+          "",
+          "",
+          "Audit log",
+          "",
+          "",
+          "90 days",
+          "",
+          "Get started",
+          "Get started",
+          "Talk to us"
+        ]
+      },
+      "pixels": {
+        "n": 1324800,
+        "exact": 1207564,
+        "within2": 1208139,
+        "exactFraction": 0.9115066425120772,
+        "within2Fraction": 0.911940670289855
+      },
+      "cellCount": 51
+    },
+    {
+      "w": 390,
+      "h": 844,
+      "ms": [
+        744.7175319999988,
+        669.7347330000011,
+        651.6090149999982,
+        813.8315509999993,
+        1099.7982540000012,
+        816.1821679999994,
+        1098.8082960000029,
+        829.2715250000001,
+        1255.9403310000016,
+        938.6160429999982
+      ],
+      "observed": 10,
+      "median": 822.7268464999997,
+      "p95": 1255.9403310000016,
+      "geometry": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "active": true,
+        "unchanged": true,
+        "scale": "none",
+        "logical": [
+          "390",
+          "844"
+        ],
+        "bg": "rgb(255, 255, 255)",
+        "sameBg": true,
+        "badge": []
+      },
+      "videoChanged": true,
+      "ref": {
+        "title": "Stellar Pricing for Every Journey",
+        "tables": 1,
+        "th": 17,
+        "td": 34,
+        "texts": [
+          "Features",
+          "Basic\n$29 / month",
+          "Standard\n$69 / month",
+          "Premium\n$199 / month",
+          "CORE",
+          "Pages",
+          "Unlimited",
+          "Unlimited",
+          "Unlimited",
+          "Projects",
+          "1",
+          "5",
+          "Unlimited",
+          "Team members",
+          "1",
+          "5",
+          "25",
+          "Custom domain",
+          "",
+          "",
+          "",
+          "SUPPORT",
+          "Email support",
+          "",
+          "",
+          "",
+          "Priority support\nResponse within one business day",
+          "",
+          "",
+          "",
+          "Dedicated manager",
+          "",
+          "",
+          "",
+          "EXTRAS",
+          "Analytics dashboard",
+          "",
+          "",
+          "",
+          "Single sign-on (SSO)",
+          "",
+          "",
+          "",
+          "Audit log",
+          "",
+          "",
+          "90 days",
+          "",
+          "Get started",
+          "Get started",
+          "Talk to us"
+        ]
+      },
+      "card": {
+        "title": "Stellar Pricing for Every Journey",
+        "tables": 1,
+        "th": 17,
+        "td": 34,
+        "texts": [
+          "Features",
+          "Basic$29 / month",
+          "Standard$69 / month",
+          "Premium$199 / month",
+          "Core",
+          "Pages",
+          "Unlimited",
+          "Unlimited",
+          "Unlimited",
+          "Projects",
+          "1",
+          "5",
+          "Unlimited",
+          "Team members",
+          "1",
+          "5",
+          "25",
+          "Custom domain",
+          "",
+          "",
+          "",
+          "Support",
+          "Email support",
+          "",
+          "",
+          "",
+          "Priority supportResponse within one business day",
+          "",
+          "",
+          "",
+          "Dedicated manager",
+          "",
+          "",
+          "",
+          "Extras",
+          "Analytics dashboard",
+          "",
+          "",
+          "",
+          "Single sign-on (SSO)",
+          "",
+          "",
+          "",
+          "Audit log",
+          "",
+          "",
+          "90 days",
+          "",
+          "Get started",
+          "Get started",
+          "Talk to us"
+        ]
+      },
+      "pixels": {
+        "n": 329160,
+        "exact": 264465,
+        "within2": 265557,
+        "exactFraction": 0.8034542471746263,
+        "within2Fraction": 0.80677178271965
+      },
+      "cellCount": 51
+    }
+  ]
+}
