@@ -9,9 +9,10 @@
     "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/navigationwindow",
     "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/navigation-overview",
     "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-property-value-precedence",
-    "https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.panel.zindex"
+    "https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.panel.zindex",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/property-value-inheritance"
   ],
-  "measurementPlan": "Version context: WPF in .NET 11, generally available 2026-11-10. Staged for the next phase. This file stores no Windows binary. A later Windows host measures device-independent pixels at 96 dpi and at 150 percent in a 1280 by 720 window, after UpdateLayout, and records the loss in each cell. Panel.ZIndex applies inside the parent panel.",
+  "measurementPlan": "Version context: WPF in .NET 11, generally available 2026-11-10. Staged for the next phase. This file stores no Windows binary. A later Windows host measures device-independent pixels at 96 dpi and at 150 percent in 390 by 844 and 1440 by 920 logical content viewports, after UpdateLayout, and records the loss in each cell. Panel.ZIndex applies inside the parent panel.",
   "cells": {
     "flow.block": {
       "read": "StackPanel.Vertical",
@@ -74,14 +75,14 @@
       "loss": "Navigate records a journal entry and an optional extra data object. The journal is not browser history."
     },
     "style.winner": {
-      "read": "DependencyProperty",
+      "read": "DependencyProperty precedence",
       "draw": "resolve-precedence",
-      "loss": "WPF ranks coercion, animation, local value, template, style, inheritance, then metadata default. That is not CSS specificity."
+      "loss": "Coercion and active or holding animations precede local values. TemplatedParent values apply to generated objects. A page or application style trigger outranks a template trigger, followed by style setters and theme styles. Implicit style lookup at its own rank applies to Style."
     },
     "style.default": {
-      "read": "FrameworkPropertyMetadata",
+      "read": "FrameworkPropertyMetadata.Inherits",
       "draw": "resolve-default",
-      "loss": "Inheritable properties read the parent before the metadata default. There is no CSS unset keyword."
+      "loss": "Inheritance applies to eligible properties after higher-precedence values. A parent metadata default can propagate. ClearValue removes a local value and can reveal an active style."
     },
     "length.resolve": {
       "read": "GridLength",

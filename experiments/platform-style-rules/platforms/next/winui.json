@@ -15,7 +15,7 @@
     "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.frame?view=windows-app-sdk-2.0",
     "https://learn.microsoft.com/en-us/windows/apps/develop/platform/xaml/dependency-properties-overview"
   ],
-  "measurementPlan": "Version context: WinUI 3 in Windows App SDK 2.7.0, released 2026-11-17, API view windows-app-sdk-2.0. Staged for the next phase. This file stores no Windows binary. A later Windows host measures effective pixels at 96 dpi and at 150 percent scale in a 1280 by 720 window, after Arrange, and records the loss in each cell. Canvas.ZIndex applies only inside the parent Canvas.",
+  "measurementPlan": "Version context: WinUI 3 in Windows App SDK 2.7.0, released 2026-11-17, API view windows-app-sdk-2.0. Staged for the next phase. This file stores no Windows binary. A later Windows host measures effective pixels at 96 dpi and at 150 percent scale in 390 by 844 and 1440 by 920 logical content viewports, after Arrange, and records the loss in each cell. Canvas.ZIndex applies only inside the parent Canvas.",
   "cells": {
     "flow.block": {
       "read": "StackPanel.vertical",
@@ -78,14 +78,14 @@
       "loss": "Navigate takes a page type and an optional parameter object. The back stack is the frame journal, not browser history."
     },
     "style.winner": {
-      "read": "Setter",
+      "read": "DependencyProperty precedence",
       "draw": "resolve-precedence",
-      "loss": "The WinRT property system ranks animated values, local values, template values, style setters, then the default. That is not CSS origin and specificity."
+      "loss": "Active or holding animations precede local values, followed by templated-object values, style setters and metadata defaults. A template child needs a TemplateBinding to reflect the instance property."
     },
     "style.default": {
-      "read": "DependencyProperty.default",
+      "read": "PropertyMetadata default",
       "draw": "resolve-default",
-      "loss": "The metadata default applies when no higher precedence value is set. There is no inherit versus initial keyword."
+      "loss": "Use property metadata after higher-precedence inputs. DataContext can come from an ancestor. Clearing the local value may reveal a setter."
     },
     "length.resolve": {
       "read": "GridLength",

@@ -16,9 +16,11 @@
     "https://docs.gtk.org/gtk4/class.ListView.html",
     "https://docs.gtk.org/gtk4/class.ScrolledWindow.html",
     "https://docs.gtk.org/gtk4/class.Stack.html",
-    "https://docs.gtk.org/gtk4/class.Settings.html"
+    "https://docs.gtk.org/gtk4/class.Settings.html",
+    "https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkcssstyleproperty.c",
+    "https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkcssunsetvalue.c"
   ],
-  "measurementPlan": "Version context: GTK 4.24.1 as published by docs.gtk.org/gtk4. Staged for the next phase. This file stores no GTK binary. A later Linux host measures widget content coordinates after size allocation at scale 1 and scale 2, viewport 1280 by 720, and records the loss in each cell. GTK CSS is the subset documented in the CSS overview, not the web cascade.",
+  "measurementPlan": "Version context: GTK 4.24.1 as published by docs.gtk.org/gtk4. Staged for the next phase. This file stores no GTK binary. A later Linux host measures widget content coordinates after size allocation at scale 1 and scale 2, logical content viewports 390 by 844 and 1440 by 920, and records the loss in each cell. GTK CSS is the subset documented in the CSS overview, not the web cascade.",
   "cells": {
     "flow.block": {
       "read": "Gtk.Box.vertical",
@@ -83,12 +85,12 @@
     "style.winner": {
       "read": "Gtk.CssProvider",
       "draw": "resolve-gtk-css",
-      "loss": "GTK CSS resolves style nodes in the documented subset. It does not implement the web cascade origin and specificity rules."
+      "loss": "Provider priority is compared first. Within a provider, GTK selector specificity ranks IDs, classes and element names. Web origin, importance and layer ordering require separate evidence."
     },
     "style.default": {
-      "read": "Gtk.Settings",
-      "draw": "resolve-settings",
-      "loss": "GtkSettings and CSS initial values supply defaults. There is no CSS inherit keyword for every property."
+      "read": "GTK CSS-wide keyword",
+      "draw": "resolve-css-keyword",
+      "loss": "initial uses the property initial value, inherit uses the inherited value and unset follows the property inheritance flag. Color inherits and initially is white. Background color initially is transparent."
     },
     "length.resolve": {
       "read": "Gtk.Css.length",

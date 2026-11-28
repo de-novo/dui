@@ -8,7 +8,7 @@ Operation keys describe normalized syntax facts. A successful dispatch identifie
 
 ## Desktop columns
 
-The loader scans the JSON files directly in [platforms](platforms/). Both [macOS SwiftUI](platforms/macos-swiftui.json) and [AppKit](platforms/appkit.json) include primary sources and a capture plan. The [staged desktop data](platforms/next/) describes WinUI, WPF, GTK and GPUI. Electron and Tauri refer to the web column for their document content. Their measurement plans identify native window and bridge behavior separately. Staged aliases resolve when tested in a directory together with `web.json`. The [four-platform checklist](../../docs/en/style-mapping-v1-checklist.md) records the pixel evidence.
+The loader scans the JSON files directly in [platforms](platforms/). Both [macOS SwiftUI](platforms/macos-swiftui.json) and [AppKit](platforms/appkit.json) include primary sources and a capture plan. The [staged desktop data](platforms/next/) describes WinUI, WPF, GTK and GPUI. Electron and Tauri refer to the web column for their document content. Their measurement plans identify native window and bridge behavior separately. Staged aliases resolve when tested in a directory together with `web.json`. The [desktop source audit](../style-wrapper-round2/desktop-precedence/README.md) documents the conflicting declarations used to distinguish precedence and defaults on four native toolkits. The [four-platform checklist](../../docs/en/style-mapping-v1-checklist.md) records the pixel evidence.
 
 ## Project independence
 
