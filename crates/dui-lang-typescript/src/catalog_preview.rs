@@ -580,7 +580,11 @@ impl Preview {
             frame(
                 &mut hasher,
                 b'h',
-                self.files.get(path).map(String::as_str).unwrap_or("").as_bytes(),
+                self.files
+                    .get(path)
+                    .map(String::as_str)
+                    .unwrap_or("")
+                    .as_bytes(),
             );
         }
         format!("{:x}", hasher.finalize())
