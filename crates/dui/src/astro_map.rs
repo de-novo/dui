@@ -31,7 +31,7 @@ pub(crate) fn is_astro_project(project: &Path) -> bool {
 }
 
 pub(crate) struct AstroExtraction {
-    model: SourceModel,
+    pub(crate) model: SourceModel,
     routes: Vec<Value>,
 }
 
@@ -177,6 +177,7 @@ fn attach_model(
         }
     }
     graph["sourceModel"] = json!("source-model.json");
+    graph["sourceEntry"] = json!("dist/index.html");
     graph["screenDiscovery"]["kind"] = json!("astro-static");
     graph["screenDiscovery"]["limitations"] = json!([
         "Astro route content is materialized from the static build output; client-only behavior is not executed.",
@@ -232,6 +233,7 @@ fn attach_model(
     analysis::store(&graph_path, &graph)?;
 
     report["sourceModel"] = json!("source-model.json");
+    report["sourceEntry"] = json!("dist/index.html");
     report["screenDiscovery"]["mode"] = json!("astro-static");
     report["screenDiscovery"]["kind"] = json!("astro-static");
     report["sourceFiles"] = json!(

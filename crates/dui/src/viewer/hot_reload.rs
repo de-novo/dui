@@ -2,7 +2,7 @@
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
-use dui_lang_typescript::{ParseCache, extract_incremental_watched};
+use dui_lang_typescript::{LoadStats, ParseCache, extract_incremental_watched};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -472,6 +472,38 @@ fn log_hot_timing(value: Value) {
     }
 }
 
+fn extract_watched(
+    project: &Path,
+    entry: &Path,
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+) -> Result<(SourceModel, LoadStats), String> {
+    // Astro static models use the generated HTML files as their watch boundary. The extractor
+    // remains syntax/static-build only; no server, browser or application code runs here.
+    if entry.extension().is_some_and(|ext| ext == "html") {
+        let extracted = crate::astro_map::extract(project).map_err(|(_, error)| {
+            error["reason"]
+                .as_str()
+                .unwrap_or("Astro extraction failed")
+                .to_owned()
+        })?;
+        let parsed = extracted
+            .model
+            .files
+            .iter()
+            .map(|file| file.path.clone())
+            .collect();
+        return Ok((
+            extracted.model,
+            LoadStats {
+                parsed,
+                reused: Vec::new(),
+            },
+        ));
+    }
+    extract_incremental_watched(project, entry, cache, dependency_structure_changed)
+}
+
 impl HotSession {
     pub(crate) fn start(
         project: PathBuf,
@@ -597,7 +629,7 @@ fn watch_loop(
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_incremental_watched(&project, &entry, &mut cache, true) {
+        match extract_watched(&project, &entry, &mut cache, true) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
@@ -681,7 +713,7 @@ fn watch_loop(
             scan = next;
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
-            match extract_incremental_watched(&project, &entry, &mut cache, structure_changed) {
+            match extract_watched(&project, &entry, &mut cache, structure_changed) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
