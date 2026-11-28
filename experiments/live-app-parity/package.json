@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "lightningcss": "^1.33.0",
+    "playwright-core": "^1.65.1"
+  }
+}

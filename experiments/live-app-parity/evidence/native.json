@@ -1,0 +1,86 @@
+[
+  {
+    "platform": "ios",
+    "width": 390,
+    "fullChanged": 6100,
+    "pixels": 329160,
+    "inkChanged": 4954,
+    "inkUnion": 5304,
+    "boundsError": 13,
+    "saveToObservedMs": [
+      219.115333,
+      215.495,
+      226.889291,
+      223.489833,
+      213.305083,
+      217.220667,
+      221.175417,
+      233.586292
+    ],
+    "median": 220.145375,
+    "p95": 233.586292
+  },
+  {
+    "platform": "android",
+    "width": 390,
+    "fullChanged": 5960,
+    "pixels": 329160,
+    "inkChanged": 4814,
+    "inkUnion": 5198,
+    "boundsError": 2,
+    "saveToObservedMs": [
+      215.920542,
+      214.295792,
+      224.450667,
+      218.365375,
+      219.346042,
+      231.646125,
+      240.642917,
+      219.412459
+    ],
+    "median": 219.3792505,
+    "p95": 240.642917
+  },
+  {
+    "platform": "ios",
+    "width": 1440,
+    "fullChanged": 6350,
+    "pixels": 1324800,
+    "inkChanged": 4954,
+    "inkUnion": 5305,
+    "boundsError": 13,
+    "saveToObservedMs": [
+      321.292291,
+      326.30925,
+      331.610875,
+      336.975333,
+      344.254334,
+      333.904583,
+      333.195875,
+      351.628875
+    ],
+    "median": 333.550229,
+    "p95": 351.628875
+  },
+  {
+    "platform": "android",
+    "width": 1440,
+    "fullChanged": 6205,
+    "pixels": 1324800,
+    "inkChanged": 4809,
+    "inkUnion": 5189,
+    "boundsError": 2,
+    "saveToObservedMs": [
+      338.975625,
+      343.326292,
+      336.0945,
+      319.705916,
+      134.148959,
+      343.979417,
+      343.991833,
+      339.904333
+    ],
+    "median": 339.439979,
+    "p95": 343.991833
+  }
+]

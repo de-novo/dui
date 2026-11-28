@@ -1,0 +1,12 @@
+[package]
+name="app-boxes"
+version="0.1.0"
+edition="2024"
+[workspace]
+[dependencies]
+taffy="=0.16.0"
+serde_json="1"
+
+[[bin]]
+name = "app-boxes"
+path = "../draw-only/taffy/src/main.rs"
