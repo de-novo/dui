@@ -17,6 +17,7 @@ export type Expr =
   | { kind: "template"; node: Node }
   | { kind: "object"; properties: Record<string, Expr> }
   | { kind: "index"; object: Expr; key: Expr }
+  | { kind: "optionalIndex"; object: Expr; key: Expr }
   | { kind: "unary"; operator: string; value: Expr }
   | { kind: "conditional"; condition: Expr; consequent: Expr; alternate: Expr }
   | { kind: "binary"; operator: string; left: Expr; right: Expr }
@@ -718,9 +719,11 @@ function resolveExpr(
   if (e.kind === "opaque" && scope.expressions.has(e.text)) {
     return { known: true, value: scope.expressions.get(e.text) };
   }
-  if (e.kind === "index") {
+  if (e.kind === "index" || e.kind === "optionalIndex") {
     const object = read(e.object);
     if (!object.known) return { known: false };
+    if (e.kind === "optionalIndex" && object.value == null)
+      return { known: true, value: undefined };
     const keyValue = read(e.key);
     if (!keyValue.known) return { known: false };
     const key =
@@ -835,7 +838,8 @@ function exprLabel(e: Expr): string {
   if (e.kind === "conditional")
     return `${exprLabel(e.condition)} ? ${exprLabel(e.consequent)} : ${exprLabel(e.alternate)}`;
   if (e.kind === "binary") return `${exprLabel(e.left)}${e.operator}${exprLabel(e.right)}`;
-  if (e.kind === "index") return `${exprLabel(e.object)}[${exprLabel(e.key)}]`;
+  if (e.kind === "index" || e.kind === "optionalIndex")
+    return `${exprLabel(e.object)}[${exprLabel(e.key)}]`;
   if (e.kind === "object")
     return `{${Object.entries(e.properties)
       .map(([key, value]) => `${key}:${exprLabel(value)}`)

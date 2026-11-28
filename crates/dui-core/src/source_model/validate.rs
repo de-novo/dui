@@ -891,7 +891,7 @@ impl<'a> Check<'a> {
                     self.expr(&format!("{pointer}/properties/{key}"), value, scope);
                 }
             }
-            Expr::Index { object, key } => {
+            Expr::Index { object, key } | Expr::OptionalIndex { object, key } => {
                 self.expr(&format!("{pointer}/object"), object, scope);
                 self.expr(&format!("{pointer}/key"), key, scope);
             }
@@ -940,6 +940,7 @@ impl<'a> Check<'a> {
                         | Expr::Template { .. }
                         | Expr::Object { .. }
                         | Expr::Index { .. }
+                        | Expr::OptionalIndex { .. }
                         | Expr::Opaque { .. }
                         | Expr::Context { .. }
                         | Expr::Record { .. }
