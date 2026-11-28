@@ -345,6 +345,32 @@ fn eval_static(
     }
 }
 
+// Restrict substitutions to a prior const in this exact statement block. Crossing
+// a callback or another lexical scope could capture a shadowing parameter.
+fn enclosing_const<'a>(file: &File, reference: Ast<'a>, name: &str) -> Option<Ast<'a>> {
+    let mut ancestor = reference.parent()?;
+    loop {
+        match ancestor.kind() {
+            "statement_block" => break,
+            "arrow_function" | "function_expression" | "function_declaration" => return None,
+            _ => ancestor = ancestor.parent()?,
+        }
+    }
+    children(ancestor)
+        .into_iter()
+        .take_while(|statement| statement.end_byte() <= reference.start_byte())
+        .filter(|statement| {
+            statement.kind() == "lexical_declaration"
+                && statement
+                    .child(0)
+                    .is_some_and(|token| token.kind() == "const")
+        })
+        .flat_map(children)
+        .find(|declaration| file.name(*declaration, "name") == Some(name))
+        .and_then(|declaration| field(declaration, "value"))
+        .map(unwrap_expr)
+}
+
 fn find_declarator<'a>(file: &File, root: Ast<'a>, name: &str) -> Option<Ast<'a>> {
     let mut pending = vec![root];
     while let Some(node) = pending.pop() {
@@ -1090,6 +1116,13 @@ impl Context<'_> {
                 location: loc,
             });
         }
+        if node.kind() == "jsx_expression"
+            && n.kind() == "identifier"
+            && let Some(value) = enclosing_const(self.file, n, self.file.text(n))
+            && matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+        {
+            return self.node(value, id);
+        }
         if let m::Expr::Slot { slot, path } = self.expr(n)
             && path.is_empty()
             && let Some(slot) = self
@@ -1421,6 +1454,41 @@ impl Context<'_> {
                 location: self.file.loc(n),
             });
         };
+        // A local choice of native tags preserves the same attributes and children on both arms.
+        if name.starts_with(char::is_uppercase)
+            && let Some(choice) = enclosing_const(self.file, open, name)
+            && choice.kind() == "ternary_expression"
+            && let (Some(condition), Some(yes), Some(no)) = (
+                field(choice, "condition"),
+                field(choice, "consequence"),
+                field(choice, "alternative"),
+            )
+            && let (Some(serde_json::Value::String(yes)), Some(serde_json::Value::String(no))) =
+                (literal(self.file, yes), literal(self.file, no))
+            && [yes.as_str(), no.as_str()]
+                .iter()
+                .all(|tag| !tag.is_empty() && tag.bytes().all(|b| b.is_ascii_lowercase()))
+        {
+            return m::Node::Branch(m::Branch {
+                on: self.expr(condition),
+                arms: vec![
+                    m::Arm {
+                        when: m::Match::Truthy(true),
+                        children: vec![self.named_element(n, format!("{id}.0.0"), &yes)],
+                    },
+                    m::Arm {
+                        when: m::Match::Otherwise,
+                        children: vec![self.named_element(n, format!("{id}.1.0"), &no)],
+                    },
+                ],
+                id,
+                location: self.file.loc(n),
+            });
+        }
+        self.named_element(n, id, name)
+    }
+    fn named_element(&mut self, n: Ast<'_>, id: String, name: &str) -> m::Node {
+        let open = tag(n);
         let resolved_name =
             if name.starts_with(char::is_uppercase) && self.component(name).is_none() {
                 self.constants

@@ -469,6 +469,33 @@ fn destructured_props<'a>(
         .collect()
 }
 
+// A project hook can expose a query result directly. Preserve its result as one
+// injectable query slot without attempting to execute the adapter or its queryFn.
+fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
+    if !callee.starts_with("use") {
+        return false;
+    }
+    let Some((target, name)) = symbol(files, file, callee) else {
+        return false;
+    };
+    let Some(result) = target
+        .declarations()
+        .into_iter()
+        .find(|n| n.kind() == "function_declaration" && target.name(*n, "name") == Some(name))
+        .and_then(returned)
+    else {
+        return false;
+    };
+    result.kind() == "call_expression"
+        && target
+            .name(result, "function")
+            .and_then(|hook| target.bindings.get(hook))
+            .is_some_and(|(module, export)| {
+                module == "@tanstack/react-query"
+                    && matches!(export.as_str(), "useQuery" | "useInfiniteQuery")
+            })
+}
+
 fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         return class_view::props(file, f, id);
@@ -695,6 +722,7 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
                 text.ends_with("useQuery")
                     || text.ends_with("useInfiniteQuery")
                     || text.ends_with("useSWR")
+                    || returns_query_result(files, file, text)
             });
         if !local && pat.kind() == "object_pattern" {
             for bind in children(pat) {

@@ -1241,3 +1241,76 @@ fn watched_entries_match_cold_after_local_shared_and_style_edits() {
         );
     }
 }
+
+#[test]
+fn query_wrapper_results_keep_the_query_input_boundary() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("queries.ts"),
+        r#"
+import { useQuery as request } from '@tanstack/react-query'
+export function useRows() { const limit = 10; return request({limit}) }
+export function useCount() { return request({}).count }
+"#,
+    )
+    .expect("queries");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import { useRows, useCount } from './queries'
+export default function App() {
+  const rows = useRows()
+  const count = useCount()
+  return <p>{count}</p>
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let slots = &model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App")
+        .slots;
+    assert_eq!(
+        slots.iter().find(|s| s.name == "rows").expect("rows").kind,
+        m::SlotKind::Query
+    );
+    assert_eq!(
+        slots
+            .iter()
+            .find(|s| s.name == "count")
+            .expect("count")
+            .kind,
+        m::SlotKind::External
+    );
+}
+
+#[test]
+fn local_jsx_under_a_conditional_native_tag_keeps_the_children_outlet() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+export default function App({wide, children}: {wide: boolean; children: React.ReactNode}) {
+  const Frame = wide ? "main" : "section";
+  const content = <Frame>{children}</Frame>;
+  return <article>{content}</article>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let component = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let root = serde_json::to_value(&component.root).expect("json");
+    let arms = &root["children"][0]["arms"];
+    for (index, tag) in ["main", "section"].into_iter().enumerate() {
+        assert_eq!(arms[index]["children"][0]["tag"], tag);
+        assert_eq!(arms[index]["children"][0]["children"][0]["kind"], "outlet");
+    }
+}
