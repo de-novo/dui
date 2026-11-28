@@ -104,7 +104,10 @@ test("pagination and a single cell lookup materialize only the requested row", (
   assert.equal(read("pageCount").value, 50);
   assert.equal(read("rowModel", "rows", "length").value, 10);
   assert.equal(reads, 0);
-  assert.equal(read("rowModel", "rows", "3", "visibleCells", "0", "row", "values", "name").value, "23");
+  assert.equal(
+    read("rowModel", "rows", "3", "visibleCells", "0", "row", "values", "name").value,
+    "23",
+  );
   assert.equal(reads, 1);
   assert.equal(read("rowModel", "rows", "10").known, false);
 });
