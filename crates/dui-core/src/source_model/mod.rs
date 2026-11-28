@@ -78,6 +78,7 @@ pub enum Language {
     Dart,
     Css,
     Html,
+    Json,
 }
 
 /// Where a fact came from. `inferred` marks a gap filled by AI or a heuristic.

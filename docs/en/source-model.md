@@ -150,6 +150,8 @@ An **expression** says where a value comes from.
 | `binary` | A deterministic `&&`, `||`, `??`, equality, or numeric comparison operation over two expressions |
 | `opaque` | Code the model does not evaluate: its `text` and the slot and item `reads` in it |
 
+A call becomes a literal when it is a pure catalog lookup and four facts are closed constants in source: the locale, the namespace, the key, and a JSON module inside the project that those indexes select. The locale and namespace are static property names or static indexes on that module. A missing key, a dynamic import, a parameter, a session or request locale, or an interpolation argument stays an opaque expression. The adapter does not invent fallback copy.
+
 ### Explicit runtime input states
 
 A source model remains a record of source facts. Runtime fixture values are supplied separately in trusted local project configuration. Set `sourceInputs` in `dui.json` either to this object or to a project-relative JSON file containing it:
@@ -297,3 +299,5 @@ For the web canvas's TypeScript/DOM model preview, `documentStyle` root typograp
 A built stylesheet can publish ordered single-class display declarations in `documentStyle.displayClasses`. A component ID selects the stylesheets linked by that route’s generated HTML, and `*` denotes an explicitly supplied common bundle. The renderer evaluates the declared width bounds against the card’s logical viewport. Forwarded class names and supported class joins keep their source inputs. A `viewportMatches` expression represents a literal width query whose client snapshot returns the result of `matchMedia`. Unsupported queries and unresolved inputs remain unknown.
 
 Source-proven inert attributes are drawn from model props only. The preview delivers the supported visual attributes, including `aria-busy`, and a `data-*` state attribute whose name is a lowercase token. Names reserved for the viewer, `data-model-*` and `data-dui-*`, stay under viewer control. Boolean `aria-busy` is the string `true` or `false`. Boolean `true` on a data attribute is the string `true`; boolean `false`, null, and unknown values stay absent. String and number values are written with the DOM attribute API, so the serialized markup escapes them. Event handlers and unsupported attributes stay off the element. The shadow host stays inert.
+
+For a project with a Lingo i18n.json manifest and one declared JSON catalog pattern, the TypeScript adapter can preview literal i18next keys. The inferred $previewLocale context slot uses locale.source as the static preview default. A matching sourceInputs slot supplies the request locale when known. Missing keys, interpolation and dynamic keys stay unresolved and appear in the card diagnostics.
