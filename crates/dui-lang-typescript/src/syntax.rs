@@ -558,6 +558,61 @@ fn resolve(
         })
         .find_map(|p| relative(root, &p))
         .or_else(|| packages.resolve(root, from, request))
+        .or_else(|| {
+            from.ends_with(".css")
+                .then(|| installed_stylesheet(root, from, request))
+                .flatten()
+        })
+}
+
+/// Follow the explicit root stylesheet of an installed package for a CSS import.
+/// Never traverse a package's JS entry or resolve URLs, subpaths or external symlinks.
+fn installed_stylesheet(root: &Path, from: &str, request: &str) -> Option<String> {
+    let valid_part = |s: &str| {
+        !s.is_empty()
+            && !s.starts_with('.')
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+    };
+    let valid = match request.split_once('/') {
+        Some((scope, name)) => scope.strip_prefix('@').is_some_and(valid_part) && valid_part(name),
+        None => valid_part(request),
+    };
+    if !valid {
+        return None;
+    }
+    for parent in root
+        .join(from)
+        .parent()?
+        .ancestors()
+        .take_while(|p| p.starts_with(root))
+    {
+        let package = parent.join("node_modules").join(request);
+        if !package.is_dir() {
+            continue;
+        }
+        let package = package.canonicalize().ok()?;
+        if !package.starts_with(root) {
+            return None;
+        }
+        let manifest = package.join("package.json").canonicalize().ok()?;
+        if !manifest.starts_with(&package) || manifest.metadata().ok()?.len() > 1024 * 1024 {
+            return None;
+        }
+        let json: serde_json::Value = serde_json::from_slice(&fs::read(manifest).ok()?).ok()?;
+        let style = if let Some(exports) = json.get("exports") {
+            let entry = exports.get(".").unwrap_or(exports);
+            entry.as_str().or_else(|| entry.get("style")?.as_str())?
+        } else {
+            json.get("style")?.as_str()?
+        };
+        let path = package.join(style).canonicalize().ok()?;
+        if !path.starts_with(&package) || path.extension()?.to_str()? != "css" {
+            return None;
+        }
+        return relative(root, &path);
+    }
+    None
 }
 
 /// Read the import statements of an already parsed file against the current filesystem. This
