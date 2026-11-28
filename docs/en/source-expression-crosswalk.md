@@ -6,6 +6,7 @@ The baseline is main at `0234313`. Schema v1 describes source declarations and t
 
 **Product decision · 2026-11-29.** Keep JSON (schema v1) for storage and interchange for now. Current latency work focuses on resident Rust types, accurate invalidation, incremental updates and refreshing affected cards. Binary formats are candidates for consideration after v2. A Web/iOS/Android framework is a post-v2 challenge whose schedule may be brought forward. The motion and state design below is a preparation note for that work.
 
+- [Design for a platform UI mapping registry](platform-mapping-rules.md)
 - [Field and node inventory](../../experiments/schema-crosswalk/schema.md)
 - [CSS extraction, tests and losses](../../experiments/schema-crosswalk/css.md)
 - [SwiftUI and Compose production paths, tests and losses](../../experiments/schema-crosswalk/native.md)

@@ -6,6 +6,7 @@
 
 **제품 결정 · 2026-11-29.** 당분간 정본과 교환 포맷은 JSON(schema v1)으로 유지한다. 현재 성능 과제는 Rust 타입 상주, 정확한 무효화와 증분 갱신, 영향받는 카드만 갱신하는 경로다. 바이너리 포맷은 v2 이후 비교 후보로 둔다. 웹·iOS·Android 프레임워크는 v2 이후 도전 과제이며 일정은 앞당겨질 수 있다. 아래 모션·상태 설계는 그때를 대비한 메모다.
 
+- [플랫폼별 UI 매핑 규칙 설계](platform-mapping-rules.md)
 - [필드·노드 전체 목록](../../experiments/schema-crosswalk/schema.ko.md)
 - [CSS 추출·검증·손실](../../experiments/schema-crosswalk/css.ko.md)
 - [SwiftUI·Compose 본선 경로·검증·손실](../../experiments/schema-crosswalk/native.ko.md)
