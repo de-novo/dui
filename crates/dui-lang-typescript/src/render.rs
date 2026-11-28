@@ -2324,7 +2324,10 @@ impl Context<'_> {
                             properties: std::mem::take(&mut el.props),
                         });
                     }
-                    prop_sources.push(m::Expr::Slot { slot: slot.id.clone(), path: Vec::new() });
+                    prop_sources.push(m::Expr::Slot {
+                        slot: slot.id.clone(),
+                        path: Vec::new(),
+                    });
                     continue;
                 }
                 // JSX body children override any children key in the spread. External

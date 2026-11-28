@@ -29,12 +29,14 @@ function Reader() {
   return <strong>{mode}</strong>;
 }
 declare function usePanelInputs(): {tone:string,badge:string,children:string};
+declare function usePanelOverrides(): {tone:string};
 function Panel({tone,badge,footer,children}){
   return <section><p>{tone}</p><p>{badge}</p><p>{footer}</p>{children}</section>;
 }
 function SourcePanel(){
   const data=usePanelInputs();
-  return <Panel tone="initial-tone" badge="initial-badge" {...data} footer="final-footer"><span>Authored child</span></Panel>;
+  const overrides=usePanelOverrides();
+  return <Panel tone="initial-tone" badge="initial-badge" {...data} {...overrides} footer="final-footer"><span>Authored child</span></Panel>;
 }
 export function ScopeProbe(){
   return <Frame name="outer-scope"><Reader/><Frame name="inner-scope"><Reader/></Frame><Reader/><SourcePanel/></Frame>;
@@ -52,10 +54,11 @@ const inputs = {
     populated: {
       slots: {
         "src/ScopeProbe.tsx#SourcePanel.data": {
-          tone: "supplied-tone",
+          tone: "earlier-record-tone",
           footer: "supplied-footer",
           children: "supplied-child",
         },
+        "src/ScopeProbe.tsx#SourcePanel.overrides": { tone: "supplied-tone" },
         "src/Orders.tsx#Orders.orders": [
           { id: "o1", title: "Fixture order", status: "open", total: 42 },
         ],
@@ -64,6 +67,7 @@ const inputs = {
     empty: {
       slots: {
         "src/Orders.tsx#Orders.orders": [],
+        "src/ScopeProbe.tsx#SourcePanel.overrides": false,
         "src/ScopeProbe.tsx#Reader.mode": "explicit-scope",
       },
     },
@@ -176,7 +180,7 @@ try {
     assert.ok(!populated.includes("No orders yet"), populated);
     for (const text of ["supplied-tone", "initial-badge", "final-footer", "Authored child"])
       assert.ok(populated.includes(text), populated);
-    for (const text of ["initial-tone", "supplied-footer", "supplied-child"])
+    for (const text of ["initial-tone", "earlier-record-tone", "supplied-footer", "supplied-child"])
       assert.ok(!populated.includes(text), populated);
     assert.deepEqual(populated.match(/outer-scope|inner-scope/g), [
       "outer-scope",
