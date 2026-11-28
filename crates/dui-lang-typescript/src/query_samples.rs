@@ -359,6 +359,8 @@ fn from_collection(
     expr: Ast<'_>,
     parameter: &str,
     field_name: &str,
+    resource: &str,
+    keyed: bool,
     depth: usize,
 ) -> bool {
     if depth > 16 {
@@ -368,24 +370,46 @@ fn from_collection(
     if file.name(expr, "object") == Some(parameter)
         && file.name(expr, "property") == Some(field_name)
     {
-        return true;
+        return keyed;
     }
-    let visit = |n| from_collection(file, n, parameter, field_name, depth + 1);
+    let visit = |n| from_collection(file, n, parameter, field_name, resource, keyed, depth + 1);
     match expr.kind() {
         "identifier" => local_value(file, expr, file.text(expr)).is_some_and(visit),
         "as_expression" => first(expr).is_some_and(visit),
         "ternary_expression" => ["consequence", "alternative"]
             .into_iter()
             .any(|key| field(expr, key).is_some_and(visit)),
-        "subscript_expression" | "member_expression" => field(expr, "object").is_some_and(visit),
+        "subscript_expression" => {
+            file.name(expr, "index") == Some(resource)
+                && field(expr, "object").is_some_and(|n| {
+                    from_collection(file, n, parameter, field_name, resource, true, depth + 1)
+                })
+        }
+        "member_expression" => field(expr, "object").is_some_and(visit),
         "call_expression" => {
             let Some(f) = field(expr, "function") else {
                 return false;
             };
             if f.kind() == "identifier" {
-                return local_value(file, expr, file.text(f))
-                    .and_then(tail)
-                    .is_some_and(visit);
+                let Some(helper) = local_value(file, expr, file.text(f)) else {
+                    return false;
+                };
+                let args = call_args(expr);
+                let Some(index) = args
+                    .iter()
+                    .position(|arg| arg.kind() == "identifier" && file.text(*arg) == resource)
+                else {
+                    return false;
+                };
+                let Some(inner_key) = field(helper, "parameters")
+                    .and_then(|ps| children(ps).get(index).copied())
+                    .and_then(|p| file.name(p, "pattern"))
+                else {
+                    return false;
+                };
+                return tail(helper).is_some_and(|n| {
+                    from_collection(file, n, parameter, field_name, inner_key, keyed, depth + 1)
+                });
             }
             match (file.name(f, "object"), file.name(f, "property")) {
                 (Some("Object"), Some("entries" | "fromEntries")) => {
@@ -421,7 +445,18 @@ fn response<'a>(
     let parameter = field(implementation, "parameters")
         .and_then(first)
         .and_then(|p| target.name(p, "pattern"))?;
-    if !from_collection(target, *call_args(expr).first()?, parameter, field_name, 0) {
+    let resource = field(method, "parameters")
+        .and_then(first)
+        .and_then(|p| target.name(p, "pattern"))?;
+    if !from_collection(
+        target,
+        *call_args(expr).first()?,
+        parameter,
+        field_name,
+        resource,
+        false,
+        0,
+    ) {
         return None;
     }
     let (page_file, page_fn) = callee(files, target, expr)?;

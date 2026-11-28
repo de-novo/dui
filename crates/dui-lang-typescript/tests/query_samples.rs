@@ -76,10 +76,12 @@ function makeFixtures() {
 }
 const registry=makeFixtures();
 function windowRows(items){return { entries: items.slice(0,4), count: items.length };}
-function service(opts){return {find(key){return windowRows(opts.inventory[key])}};}
+function service(opts){return {find(key){return windowRows(opts.inventory[key])},wrong(key){return windowRows(opts.inventory["labels"])}};}
 export const client=service({inventory:{parts:registry.stock,labels:[{name:"From fixture"}]}});
 export function useShelf(resource){return useQuery({queryKey:["list",resource],queryFn:()=>client.find(resource)});}
+function useOther(resource){return useQuery({queryKey:["list",resource],queryFn:()=>client.wrong(resource)});}
 export default function App(){
+ const wrong=useOther("parts");
  const parts=useShelf("parts");
  const labels=useShelf("labels");
  const unknown=useShelf("unknown");
@@ -111,6 +113,14 @@ export default function App(){
     assert!(
         matches!(&labels.initial,Some(Expr::Literal{value}) if value["data"]["entries"][0]["name"]=="From fixture")
     );
+    assert!(!matches!(
+        app.slots
+            .iter()
+            .find(|s| s.name == "wrong")
+            .expect("wrong key")
+            .initial,
+        Some(Expr::Literal { .. })
+    ));
     assert!(!matches!(
         app.slots
             .iter()
