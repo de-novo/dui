@@ -636,6 +636,18 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
     }
 }
 
+fn expr_has_bounded_object(expr: &m::Expr) -> bool {
+    match expr {
+        m::Expr::Object { .. } => true,
+        m::Expr::Conditional {
+            consequent,
+            alternate,
+            ..
+        } => expr_has_bounded_object(consequent) || expr_has_bounded_object(alternate),
+        _ => false,
+    }
+}
+
 #[path = "render_callbacks.rs"]
 mod callbacks;
 
@@ -1590,6 +1602,104 @@ impl Context<'_> {
         }
         Some(result)
     }
+    /// A JSX spread of `condition ? object : object` whose arms are closed literals, nested
+    /// conditionals of those literals, or an unknown value. Unknown values stay unresolved.
+    fn conditional_object_spread(
+        &self,
+        node: Ast<'_>,
+        target: &str,
+    ) -> Option<Result<m::Expr, ()>> {
+        let n = unwrap_expr(node);
+        let n = if matches!(n.kind(), "identifier" | "shorthand_property_identifier") {
+            enclosing_const(self.file, n, self.file.text(n))?
+        } else {
+            n
+        };
+        let expr = self.conditional_spread_expr(n)?;
+        Some(self.restrict_spread_props(expr, target))
+    }
+    fn conditional_spread_expr(&self, node: Ast<'_>) -> Option<m::Expr> {
+        let n = unwrap_expr(node);
+        if n.kind() != "ternary_expression" {
+            return None;
+        }
+        let consequent = self.spread_arm(field(n, "consequence")?);
+        let alternate = self.spread_arm(field(n, "alternative")?);
+        if !expr_has_bounded_object(&consequent) && !expr_has_bounded_object(&alternate) {
+            return None;
+        }
+        Some(m::Expr::Conditional {
+            condition: Box::new(self.expr(field(n, "condition")?)),
+            consequent: Box::new(consequent),
+            alternate: Box::new(alternate),
+        })
+    }
+    fn spread_arm(&self, node: Ast<'_>) -> m::Expr {
+        let n = unwrap_expr(node);
+        if let Some(properties) = self.closed_object(n) {
+            return m::Expr::Object { properties };
+        }
+        if n.kind() == "ternary_expression"
+            && let Some(expr) = self.conditional_spread_expr(n)
+        {
+            return expr;
+        }
+        self.expr(n)
+    }
+    /// Keys are visible and values may still be unknown. A nested spread or method is not closed.
+    fn closed_object(&self, node: Ast<'_>) -> Option<BTreeMap<String, m::Expr>> {
+        let n = unwrap_expr(node);
+        if n.kind() != "object" {
+            return None;
+        }
+        let mut properties = BTreeMap::new();
+        for child in children(n) {
+            match child.kind() {
+                "pair" => {
+                    let key = object_key(self.file, field(child, "key")?)?;
+                    properties.insert(key, self.expr(field(child, "value")?));
+                }
+                "shorthand_property_identifier" => {
+                    let key = self.file.text(child).to_owned();
+                    properties.insert(key, self.expr(child));
+                }
+                _ => return None,
+            }
+        }
+        Some(properties)
+    }
+    fn prop_accepted(&self, target: &str, key: &str) -> bool {
+        self.signatures.get(target).is_some_and(|slots| {
+            slots.iter().any(|slot| {
+                slot.kind == m::SlotKind::Prop && (slot.name == key || slot.name.starts_with("..."))
+            })
+        })
+    }
+    fn restrict_spread_props(&self, expr: m::Expr, target: &str) -> Result<m::Expr, ()> {
+        match expr {
+            m::Expr::Object { properties } => {
+                let mut kept = BTreeMap::new();
+                for (key, value) in properties {
+                    if self.prop_accepted(target, &key) {
+                        kept.insert(key, value);
+                    } else if !self.ignores_declared_prop(target, &key) {
+                        return Err(());
+                    }
+                }
+                Ok(m::Expr::Object { properties: kept })
+            }
+            m::Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => Ok(m::Expr::Conditional {
+                condition,
+                consequent: Box::new(self.restrict_spread_props(*consequent, target)?),
+                alternate: Box::new(self.restrict_spread_props(*alternate, target)?),
+            }),
+            other => Ok(other),
+        }
+    }
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
             id,
@@ -2421,6 +2531,26 @@ impl Context<'_> {
                 {
                     el.props.extend(props);
                     continue;
+                }
+                // Closed arms contribute only their own keys, in source order. An unknown arm
+                // stays an unresolved record. A same-block const of that shape is included.
+                // Authored children are collected after attributes.
+                if let Some(target) = component.as_deref()
+                    && let Some(usage) = spread.and_then(first)
+                    && let Some(outcome) = self.conditional_object_spread(usage, target)
+                {
+                    match outcome {
+                        Ok(expr) => {
+                            if !el.props.is_empty() {
+                                prop_sources.push(m::Expr::Object {
+                                    properties: std::mem::take(&mut el.props),
+                                });
+                            }
+                            prop_sources.push(expr);
+                            continue;
+                        }
+                        Err(()) => return self.placeholder(n, id, "Unsupported component prop"),
+                    }
                 }
                 // A known slot can supply an object without the object keys being known at
                 // extraction. Keep the position of the spread relative to named attributes.

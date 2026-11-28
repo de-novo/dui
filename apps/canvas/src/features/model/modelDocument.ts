@@ -1,4 +1,5 @@
-// Draw the versioned model in an inert document. Source tags, attributes and CSS never pass through.
+// Draw the versioned model in an inert document. Source tags and CSS never pass through.
+// Attributes are written only from supported model props. Reserved viewer attributes stay put.
 import { Ajv2020 } from "ajv/dist/2020.js";
 import schema from "../../../../../schemas/source-model.v1.schema.json" with { type: "json" };
 
@@ -225,6 +226,64 @@ const tags = new Set(
     " ",
   ),
 );
+const visualAttributes = new Set([
+  "aria-label",
+  "aria-sort",
+  "aria-expanded",
+  "aria-selected",
+  "aria-checked",
+  "aria-pressed",
+  "aria-haspopup",
+  "aria-busy",
+  "role",
+  "type",
+  "checked",
+  "disabled",
+  "placeholder",
+  "value",
+  "selected",
+  "multiple",
+  "rows",
+  "cols",
+  "min",
+  "max",
+  "step",
+  "alt",
+  "title",
+  "colspan",
+  "rowspan",
+  "for",
+  "href",
+  "width",
+  "height",
+  "open",
+]);
+const reservedViewerAttribute = /^(?:data-model-|data-dui-)/;
+const sourceStateDataAttribute = /^data-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Value to write for one model prop on an inert card.
+ * `null` leaves the attribute absent: unsupported names, reserved viewer names,
+ * boolean false on non-ARIA attributes, and unknown values.
+ */
+export function mountedAttributeValue(name: string, raw: unknown): string | null {
+  if (reservedViewerAttribute.test(name.toLowerCase())) return null;
+  if (sourceStateDataAttribute.test(name)) {
+    if (typeof raw === "boolean") return raw ? "true" : null;
+    if (typeof raw === "string") return raw;
+    if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+    return null;
+  }
+  if (!visualAttributes.has(name)) return null;
+  if (typeof raw === "boolean") {
+    if (name.startsWith("aria-")) return String(raw);
+    return raw ? "" : null;
+  }
+  if (typeof raw === "string") return raw;
+  if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+  return null;
+}
+
 const directCss: Record<string, string> = {
   display: "display",
   order: "order",
@@ -824,6 +883,50 @@ export function resolveModelExpression(
     expressions: new Map(Object.entries(values.expressions ?? {})),
   });
 }
+
+function isSpreadRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Keys contributed by a conditional object spread whose condition did not resolve.
+ *  `null` means an arm is not a closed object and may override every earlier prop.
+ *  A key missing from one arm, or present with different values, is unresolved.
+ *  The same proven value on every arm stays that value. */
+export function unresolvedSpreadFields(
+  expr: Expr,
+  resolve: (expr: Expr) => { known: boolean; value?: unknown },
+): Record<string, { known: boolean; value?: unknown }> | null {
+  if (expr.kind === "object") {
+    const fields: Record<string, { known: boolean; value?: unknown }> = {};
+    for (const [key, property] of Object.entries(expr.properties)) fields[key] = resolve(property);
+    return fields;
+  }
+  if (expr.kind === "literal" && isSpreadRecord(expr.value)) {
+    const fields: Record<string, { known: boolean; value?: unknown }> = {};
+    for (const [key, value] of Object.entries(expr.value)) fields[key] = { known: true, value };
+    return fields;
+  }
+  if (expr.kind === "conditional") {
+    const condition = resolve(expr.condition);
+    if (condition.known)
+      return unresolvedSpreadFields(
+        truthy(condition.value) ? expr.consequent : expr.alternate,
+        resolve,
+      );
+    const consequent = unresolvedSpreadFields(expr.consequent, resolve);
+    const alternate = unresolvedSpreadFields(expr.alternate, resolve);
+    if (!consequent || !alternate) return null;
+    const merged: Record<string, { known: boolean; value?: unknown }> = {};
+    for (const key of new Set([...Object.keys(consequent), ...Object.keys(alternate)])) {
+      const left = consequent[key];
+      const right = alternate[key];
+      merged[key] =
+        left?.known && right?.known && sameJson(left.value, right.value) ? left : { known: false };
+    }
+    return merged;
+  }
+  return null;
+}
 function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
   if (e.kind === "viewportMatches") return "viewport width";
@@ -1232,37 +1335,6 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     }
 
     function applyProps(el: HTMLElement, n: Node, scope: Scope) {
-      const visualAttributes = new Set([
-        "aria-label",
-        "aria-sort",
-        "aria-expanded",
-        "aria-selected",
-        "aria-checked",
-        "aria-pressed",
-        "aria-haspopup",
-        "role",
-        "type",
-        "checked",
-        "disabled",
-        "placeholder",
-        "value",
-        "selected",
-        "multiple",
-        "rows",
-        "cols",
-        "min",
-        "max",
-        "step",
-        "alt",
-        "title",
-        "colspan",
-        "rowspan",
-        "for",
-        "href",
-        "width",
-        "height",
-        "open",
-      ]);
       for (const [name, raw] of resolvedPropEntries(n, scope)) {
         if (
           name === "className" &&
@@ -1288,14 +1360,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           }
           continue;
         }
-        if (!visualAttributes.has(name)) continue;
-        const attr = name;
-        if (typeof raw === "boolean") {
-          if (name.startsWith("aria-")) el.setAttribute(attr, String(raw));
-          else if (raw) el.setAttribute(attr, "");
-        } else if (typeof raw === "string" || typeof raw === "number") {
-          el.setAttribute(attr, String(raw));
-        }
+        const value = mountedAttributeValue(name, raw);
+        if (value !== null) el.setAttribute(name, value);
       }
       const assetSrc = resolvedPropEntries(n, scope).find(([name]) => name === "assetSrc")?.[1];
       if (
@@ -1385,12 +1451,19 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           if (value !== null && typeof value === "object" && !Array.isArray(value)) {
             for (const [key, field] of Object.entries(value)) props.set(key, field);
           } else {
-            // An unresolved record can shadow any preceding prop or supply an optional prop.
-            openProps = true;
-            for (const key of props.keys()) props.set(key, unknownProperty);
-            for (const slot of target?.slots ?? []) {
-              if (slot.kind === "prop" && !slot.name.startsWith("..."))
-                props.set(slot.name, unknownProperty);
+            const fields = unresolvedSpreadFields(source, (expr) => resolveExpr(expr, scope));
+            if (fields) {
+              // Absent keys do not replace earlier props. Conflicting or one-sided keys stay unknown.
+              for (const [key, field] of Object.entries(fields))
+                props.set(key, field.known ? field.value : unknownProperty);
+            } else {
+              // An unresolved record can shadow any preceding prop or supply an optional prop.
+              openProps = true;
+              for (const key of props.keys()) props.set(key, unknownProperty);
+              for (const slot of target?.slots ?? []) {
+                if (slot.kind === "prop" && !slot.name.startsWith("..."))
+                  props.set(slot.name, unknownProperty);
+              }
             }
           }
         }

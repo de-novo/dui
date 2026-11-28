@@ -30,35 +30,6 @@ pub use syntax::{LoadStats, ParseCache};
 use tree_sitter::Node as Ast;
 
 type Files = BTreeMap<String, Arc<File>>;
-fn resolve_relative_module(files: &Files, from: &str, request: &str) -> Option<String> {
-    if !request.starts_with('.') {
-        return None;
-    }
-    let mut parts: Vec<&str> = from.split('/').collect();
-    parts.pop();
-    for part in request.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            part => parts.push(part),
-        }
-    }
-    let base = parts.join("/");
-    let candidates = [
-        base.clone(),
-        format!("{base}.tsx"),
-        format!("{base}.ts"),
-        format!("{base}.jsx"),
-        format!("{base}.js"),
-        format!("{base}/index.tsx"),
-        format!("{base}/index.ts"),
-    ];
-    candidates
-        .into_iter()
-        .find(|candidate| files.contains_key(candidate))
-}
 fn export_text(text: &str) -> &str {
     text.strip_prefix('"')
         .and_then(|text| text.strip_suffix('"'))
@@ -85,10 +56,10 @@ fn reexported_symbol<'a>(
             continue;
         };
         let request = export_text(file.text(source));
-        let Some(module) = resolve_relative_module(files, &file.path, request) else {
+        let Some(module) = file.reexports.get(request) else {
             continue;
         };
-        let target = files.get(&module)?;
+        let target = files.get(module)?;
         let clause = children(statement)
             .into_iter()
             .find(|node| node.kind() == "export_clause");
@@ -111,7 +82,11 @@ fn reexported_symbol<'a>(
                     return reexported_symbol(files, target, local, depth + 1);
                 }
             }
-        } else {
+        } else if name != "default"
+            && statement
+                .children(&mut statement.walk())
+                .any(|node| node.kind() == "*")
+        {
             if let Some(export) = target.exported(name) {
                 return Some((target, export));
             }
@@ -2001,6 +1976,11 @@ fn dependency_content_hash(files: &Files, closure: &[String]) -> String {
             for module in file.json_modules.values() {
                 hash_part(&mut hasher, &module.path);
                 hash_part(&mut hasher, &module.sha256);
+            }
+            // A config edit can retarget a re-export within the same transitive file set.
+            for (request, target) in &file.reexports {
+                hash_part(&mut hasher, request);
+                hash_part(&mut hasher, target);
             }
         }
     }

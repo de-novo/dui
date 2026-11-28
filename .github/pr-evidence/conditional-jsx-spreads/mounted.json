@@ -1,0 +1,17 @@
+{
+  "fixture": "public",
+  "rustc": "1.100.1",
+  "chrome": "151.0.7922.108",
+  "tests": {
+    "command": "cargo test -p dui-lang-typescript --test source_translation",
+    "passed": 30
+  },
+  "viewports": {
+    "1440x920": {
+      "visible": ["Kept", "[tone]", "Train timetable"]
+    },
+    "390x844": {
+      "visible": ["Kept", "[tone]", "Train timetable"]
+    }
+  }
+}

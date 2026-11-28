@@ -20,6 +20,8 @@ pub struct File {
     pub ordered_imports: Vec<String>,
     // Local alias -> (module or relative file, exported name).
     pub bindings: BTreeMap<String, (String, String)>,
+    /// Source spelling to the canonical target chosen while scanning re-exports.
+    pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
     /// Static JSON objects keyed by a default-import alias or `require:<specifier>`.
     /// A template specifier is never entered. The value is the file's object, not a fallback.
@@ -529,7 +531,17 @@ fn resolve(
 ) -> Option<String> {
     let mut bases = Vec::new();
     if request.starts_with('.') {
-        bases.push(root.join(Path::new(from).parent()?).join(request));
+        let path = root.join(Path::new(from).parent()?).join(request);
+        if path.extension().is_some_and(|ext| ext == "js") {
+            // Explicit emitted names only select a same-stem authored implementation.
+            // Declarations have no render tree, and dotted names keep their other suffixes.
+            return ["ts", "tsx"]
+                .map(|ext| path.with_extension(ext))
+                .into_iter()
+                .filter(|candidate| !candidate.to_string_lossy().ends_with(".d.ts"))
+                .find_map(|candidate| relative(root, &candidate));
+        }
+        bases.push(path);
     } else {
         for alias in aliases {
             let Some(matched) = alias_match(&alias.pattern, request) else {
@@ -566,6 +578,7 @@ struct ImportScan {
     ordered_imports: Vec<String>,
     bindings: BTreeMap<String, (String, String)>,
     diagnostics: Vec<Diagnostic>,
+    reexports: BTreeMap<String, String>,
     dynamic_imports: BTreeMap<String, String>,
     json_modules: BTreeMap<String, JsonModule>,
     unresolved_json: bool,
@@ -714,6 +727,7 @@ fn scan_imports(
     let mut ordered_imports = Vec::new();
     let mut bindings = BTreeMap::new();
     let mut diagnostics = Vec::new();
+    let mut reexports = BTreeMap::new();
     let mut dynamic_imports = BTreeMap::new();
     let mut json_modules = BTreeMap::new();
     let mut unresolved_json = false;
@@ -836,6 +850,7 @@ fn scan_imports(
         };
         if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             if resolved != file.path {
+                reexports.insert(request.to_owned(), resolved.clone());
                 imports.insert(resolved.clone());
                 ordered_imports.push(resolved);
             }
@@ -905,6 +920,7 @@ fn scan_imports(
         ordered_imports,
         bindings,
         diagnostics,
+        reexports,
         dynamic_imports,
         unresolved_json,
         json_modules,
@@ -932,6 +948,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         imports: BTreeSet::new(),
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
+        reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
         unresolved_json: false,
@@ -1125,6 +1142,7 @@ fn load_inner(
             if file.imports != scan.imports
                 || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings
+                || file.reexports != scan.reexports
                 || file.dynamic_imports != scan.dynamic_imports
                 || file.unresolved_json != scan.unresolved_json
                 || file.json_modules != scan.json_modules
@@ -1133,6 +1151,7 @@ fn load_inner(
                 updated.imports = scan.imports;
                 updated.ordered_imports = scan.ordered_imports;
                 updated.bindings = scan.bindings;
+                updated.reexports = scan.reexports;
                 updated.dynamic_imports = scan.dynamic_imports;
                 updated.unresolved_json = scan.unresolved_json;
                 updated.json_modules = scan.json_modules;

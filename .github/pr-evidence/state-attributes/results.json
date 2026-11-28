@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "fixture": "fixtures/state-attributes",
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "native": {
+        "ariaBusy": "true",
+        "progress": "busy",
+        "label": "Shipment status",
+        "note": "Say \"go\" <now> & next",
+        "modelNode": "reserved",
+        "privateAttr": "hidden",
+        "onclick": null,
+        "heading": "Dispatching",
+        "sections": 1
+      },
+      "mounted": {
+        "ariaBusy": "true",
+        "progress": "busy",
+        "label": "Shipment status",
+        "note": "Say \"go\" <now> & next",
+        "modelNode": "src/App.tsx#Page@0",
+        "privateAttr": null,
+        "onclick": null,
+        "heading": "Dispatching",
+        "sections": 1,
+        "inert": true
+      },
+      "hot": {
+        "ariaBusy": "false",
+        "progress": "Say \"idle\" <lane> & done",
+        "label": "Shipment status",
+        "note": "Say \"go\" <now> & next",
+        "modelNode": "src/App.tsx#Page@0",
+        "privateAttr": null,
+        "onclick": null,
+        "heading": "Dispatching 09",
+        "sections": 1,
+        "inert": true
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 50,
+        "p95Ms": 50.3,
+        "samplesMs": [
+          44,
+          49.9,
+          50.3,
+          50,
+          49.9,
+          50,
+          50,
+          49.9,
+          50,
+          50
+        ]
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "native": {
+        "ariaBusy": "true",
+        "progress": "busy",
+        "label": "Shipment status",
+        "note": "Say \"go\" <now> & next",
+        "modelNode": "reserved",
+        "privateAttr": "hidden",
+        "onclick": null,
+        "heading": "Dispatching",
+        "sections": 1
+      },
+      "mounted": {
+        "ariaBusy": "true",
+        "progress": "busy",
+        "label": "Shipment status",
+        "note": "Say \"go\" <now> & next",
+        "modelNode": "src/App.tsx#Page@0",
+        "privateAttr": null,
+        "onclick": null,
+        "heading": "Dispatching",
+        "sections": 1,
+        "inert": true
+      },
+      "hot": {
+        "ariaBusy": "false",
+        "progress": "Say \"idle\" <lane> & done",
+        "label": "Shipment status",
+        "note": "Say \"go\" <now> & next",
+        "modelNode": "src/App.tsx#Page@0",
+        "privateAttr": null,
+        "onclick": null,
+        "heading": "Dispatching 09",
+        "sections": 1,
+        "inert": true
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 58.2,
+        "p95Ms": 66.9,
+        "samplesMs": [
+          42,
+          49.6,
+          66.7,
+          66.9,
+          66.3,
+          66.8,
+          66.7,
+          50,
+          49.7,
+          50
+        ]
+      }
+    }
+  ],
+  "commit": "a6f4d2855804555470034148fe20afaa7a072228",
+  "tree": "363011d2c1c6096cb8198f2672c290c216edea8a",
+  "rustc": "1.100.1"
+}
