@@ -2,6 +2,16 @@
 
 [English](../en/style-loss-causes.md) · [简体中文](../zh-CN/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
 
+## 미확인 픽스처 · Android 비지연 Grid
+
+| 단계 | 근본원인과 근거 | 영향 | 다음 검증 |
+|---|---|---|---|
+| 캡처 전 빌드 | Gradle이 AGP 9.1.1을 찾아 적용했다. foundation-layout 1.13.0 AAR은 compile SDK 37.1을 요구한다. Linux 호스트에는 android-34가 설치돼 있었고 대상 SDK를 찾는 단계에서 실패했다. | 390·1440 모두 비교 캡처 0쌍. 픽셀 오차는 미측정이다. | 사용이 허용된 SDK 37.1 Linux VM에서 원본 및 계획만 바꾼 대조군을 실행해 전체 프레임의 반복 편차와 병합 셀 경계를 비교한다. |
+| 중립 의미 → View 배치 | Compose 원본은 행 병합 값 2를 읽는다. 추출 결과에는 이 값이 소스 잔여 정보로 보존된다. View로 전달되는 필드에는 열 병합만 있고 그리기 코드는 행 병합 값을 1로 설정한다. | 선언한 행 병합 값이 View 배치에 도달하지 않는다. 픽셀 영향은 미측정이다. | 항목별 행·열 병합 값을 각각 보존한다. 원본과 열 병합을 고정하고 중립 계획의 행 병합만 바꿔 검증한다. |
+
+기존의 너비별 972픽셀 차이는 LazyVerticalGrid에서 측정했다. 비지연 Grid의 픽셀 오차는 아직 알 수 없다. [AAR 요구 사항과 빌드 실패](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json) · [기록된 계획](../../experiments/style-wrapper-round2/android-grid-source/evidence/plan.json) · [View 그리기 코드](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/ViewGrid.kt)
+
+
 아래 표는 처음 확인할 수 있는 실패 단계와 관측한 결과를 구분한다. 같은 픽셀 수가 나와도 원인이 같다고 가정하지 않는다. 단일 변수를 바꾼 대조 실험이 없는 경우 픽셀 전체를 한 원인에 귀속하지 않는다. 웹 수치는 RGB 채널 차이 20 초과 기준이다. [웹 원자료](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [추출 결과](../../experiments/run39-rule-fixtures/evidence/results.json) · [카드 기본 스타일과 노드 처리](../../apps/canvas/src/features/model/modelDocument.ts)
 
 | 픽스처 | 단계와 원인 | 관측 근거 | 영향 | 수정 지점 또는 판별 실험 |

@@ -2,6 +2,16 @@
 
 [English](../en/style-loss-causes.md) · [简体中文](../zh-CN/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
 
+## Open fixture: Android eager Grid
+
+| Stage | Root cause and evidence | Impact | Next verification |
+|---|---|---|---|
+| Build before capture | Gradle resolved and applied AGP 9.1.1. The foundation-layout 1.13.0 AAR declares compile SDK 37.1. The Linux host had android-34 and failed during target lookup. | Zero paired frames at 390 or 1440. Pixel error is unknown. | On an admitted Linux VM with SDK 37.1, run the unchanged authored and plan-only arms, collect whole-frame repeats and inspect the span bounds. |
+| Meaning → View layout | Compose reads a row span of 2. Extraction retains it in the source residual. The lowered fields carry column spans, and the View drawer constructs a row spec of 1. | The authored row span cannot reach the View layout. Its pixel impact is unmeasured. | Preserve row and column spans separately per item. Compare an unchanged reference against a plan-only row-span mutation, with column span held fixed. |
+
+The earlier 972-pixel difference at each width came from LazyVerticalGrid. It does not measure this eager-grid fixture. [AAR requirements and failure](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json) · [Recorded plans](../../experiments/style-wrapper-round2/android-grid-source/evidence/plan.json) · [View drawer](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/ViewGrid.kt)
+
+
 Each row identifies the earliest evidenced failure and its visible consequence. A whole-frame count can include several causes. A proposed cause needs an isolated intervention before assigning the full difference to it. Web counts use a maximum RGB-channel delta above 20. [Web measurements](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [Extraction assertions](../../experiments/run39-rule-fixtures/evidence/results.json) · [Card reset and element handling](../../apps/canvas/src/features/model/modelDocument.ts)
 
 | Fixture | Stage and cause | Evidence | Impact | Repair site or discriminating test |
