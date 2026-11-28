@@ -427,7 +427,9 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                 .ok()
                 .and_then(|relative| relative.to_str())
                 .is_some_and(|relative| matches!(relative, "tsconfig.json" | "jsconfig.json"));
-            if !kind.is_file() || !(watched_extension || root_resolution_config) {
+            let package_manifest = path.file_name().is_some_and(|name| name == "package.json");
+            if !kind.is_file() || !(watched_extension || root_resolution_config || package_manifest)
+            {
                 continue;
             }
             let Ok(meta) = entry.metadata() else {
@@ -458,7 +460,11 @@ fn dependency_structure_changed(
 ) -> bool {
     changed.iter().any(|path| {
         before.contains_key(path) != after.contains_key(path)
-            || matches!(path.as_str(), "tsconfig.json" | "jsconfig.json")
+            || matches!(
+                path.as_str(),
+                "tsconfig.json" | "jsconfig.json" | "package.json"
+            )
+            || path.ends_with("/package.json")
     })
 }
 

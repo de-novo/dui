@@ -474,7 +474,13 @@ fn module_candidates(path: PathBuf) -> Vec<PathBuf> {
     paths
 }
 
-fn resolve(root: &Path, from: &str, request: &str, aliases: &[Alias]) -> Option<String> {
+fn resolve(
+    root: &Path,
+    from: &str,
+    request: &str,
+    aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
+) -> Option<String> {
     let mut bases = Vec::new();
     if request.starts_with('.') {
         bases.push(root.join(Path::new(from).parent()?).join(request));
@@ -504,6 +510,7 @@ fn resolve(root: &Path, from: &str, request: &str, aliases: &[Alias]) -> Option<
             )
         })
         .find_map(|p| relative(root, &p))
+        .or_else(|| packages.resolve(root, from, request))
 }
 
 /// Read the import statements of an already parsed file against the current filesystem. This
@@ -563,7 +570,12 @@ fn may_contain_dynamic_import(src: &str) -> bool {
     false
 }
 
-fn scan_imports(root: &Path, file: &File, aliases: &[Alias]) -> ImportScan {
+fn scan_imports(
+    root: &Path,
+    file: &File,
+    aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
+) -> ImportScan {
     let mut imports = BTreeSet::new();
     let mut ordered_imports = Vec::new();
     let mut bindings = BTreeMap::new();
@@ -585,7 +597,7 @@ fn scan_imports(root: &Path, file: &File, aliases: &[Alias]) -> ImportScan {
             continue;
         };
         let mut module = request.to_owned();
-        if let Some(resolved) = resolve(root, &file.path, request, aliases) {
+        if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             module = resolved;
             if module != file.path {
                 imports.insert(module.clone());
@@ -639,7 +651,7 @@ fn scan_imports(root: &Path, file: &File, aliases: &[Alias]) -> ImportScan {
         let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
             continue;
         };
-        if let Some(resolved) = resolve(root, &file.path, request, aliases) {
+        if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             if resolved != file.path {
                 imports.insert(resolved.clone());
                 ordered_imports.push(resolved);
@@ -665,7 +677,7 @@ fn scan_imports(root: &Path, file: &File, aliases: &[Alias]) -> ImportScan {
         {
             let raw = file.text(argument);
             if let Some(request) = raw.get(1..raw.len().saturating_sub(1)) {
-                if let Some(resolved) = resolve(root, &file.path, request, aliases) {
+                if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
                     dynamic_imports.insert(request.to_owned(), resolved.clone());
                     if resolved != file.path {
                         imports.insert(resolved);
@@ -805,6 +817,7 @@ fn load_inner(
 ) -> Result<(Sources, LoadStats), String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let aliases = path_aliases(&root);
+    let mut packages = crate::workspace_package::WorkspacePackages::default();
     let entry = relative(&root, &root.join(entry))
         .filter(|p| p.ends_with(".tsx"))
         .ok_or("expected a TSX entry file inside PROJECT")?;
@@ -889,7 +902,7 @@ fn load_inner(
             });
         }
         if refresh_imports || !reused_parse {
-            let mut scan = scan_imports(&root, &file, &aliases);
+            let mut scan = scan_imports(&root, &file, &aliases, &mut packages);
             if file.imports != scan.imports
                 || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings

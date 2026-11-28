@@ -51,6 +51,8 @@ Intrinsic JSX fragments preserve their children without a layout box. Built CSS 
 
 Generated route trees may declare a screen with a named path parameter but no known values. The adapter records that pattern as `routeTemplate` and links the leaf component. A template has no concrete `route`. Discovery reports template and concrete-route counts separately. Session, loader and parameter values remain unknown until supplied.
 
+For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages.
+
 ## 1. Principles
 
 1. **Declared, not observed.** The model holds what the code says. It runs no handlers, calls no APIs and starts no browser. Capture results stay in the [capture context](domain-model.md#2-entities-value-objects-and-identities).

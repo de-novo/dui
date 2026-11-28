@@ -2154,6 +2154,13 @@ impl Context<'_> {
                                 .slots
                                 .iter()
                                 .find(|s| s.name == "children" && s.location == slot.location)
+                                && component.as_ref().is_none_or(|target| {
+                                    self.signatures[target].iter().any(|prop| {
+                                        prop.kind == m::SlotKind::Prop
+                                            && (prop.name == "children"
+                                                || prop.name.starts_with("..."))
+                                    })
+                                })
                             {
                                 el.props.insert(
                                     "children".into(),
