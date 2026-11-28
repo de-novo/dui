@@ -1334,10 +1334,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         (c.slots ?? []).filter((s) => !s.name.startsWith("...")).map((s) => s.name),
       );
       const rest = new Map<string, unknown>();
-      for (const [key, value] of props)
-        if (!ordinary.has(key)) rest.set(key, value === undefined ? unknownProperty : value);
+      for (const [key, value] of props) if (!ordinary.has(key)) rest.set(key, value);
       const restProps = Object.fromEntries(rest);
-      if (![...rest.keys()].some((key) => key.startsWith("..."))) closedRecords.add(restProps);
+      const closed = ![...rest.keys()].some((key) => key.startsWith("..."));
+      if (closed) closedRecords.add(restProps);
       for (const s of c.slots ?? []) {
         const explicit = Object.hasOwn(context.slotValues ?? {}, s.id);
         const initial = s.name.startsWith("...")
@@ -1348,7 +1348,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
               ? { known: true, value: context.slotValues?.[s.id] }
               : s.initial
                 ? resolveExpr(s.initial, scope)
-                : { known: false };
+                : {
+                    known: stack.length > 0 && closed && s.kind === "prop" && s.optional === true,
+                    value: undefined,
+                  };
         if (initial.known) slots.set(s.id, initial.value);
       }
       return draw(c.root, scope, [...stack, id]);
@@ -1371,7 +1374,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const props = new Map(
           Object.entries(n.props ?? {}).map(([k, e]) => {
             const value = resolveExpr(e, scope);
-            return [k, value.known ? value.value : undefined];
+            return [k, value.known ? value.value : unknownProperty];
           }),
         );
         if (target && n.children?.length) {
@@ -1395,7 +1398,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           const acceptsChildren = (target.slots ?? []).some(
             (slot) => slot.name === "children" || slot.name.startsWith("..."),
           );
-          if (acceptsChildren && !props.has("children")) props.set("children", content);
+          if (acceptsChildren) props.set("children", content);
         }
         return component(n.component!, props, stack, scope.contexts);
       }

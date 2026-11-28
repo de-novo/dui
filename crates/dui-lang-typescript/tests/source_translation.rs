@@ -1549,3 +1549,78 @@ export default function App() { return <main>
         ]
     ));
 }
+
+#[test]
+fn readonly_props_forward_through_a_closed_record_with_overrides() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(dir.path().join("App.tsx"),r#"
+import { Box } from "@fixture/box";
+type Inputs = Readonly<{ title: string; children: React.ReactNode }>;
+function Panel(input: Inputs) { return <article><h2>{input.title}</h2>{input.children}</article> }
+function Forward(input: Inputs) {
+  const title = input.title;
+  const forwarded = {...input, title};
+  return <Panel {...forwarded}>{input.children}</Panel>
+}
+function RestView({ title, ...options }: Inputs) {return <section>{options.muted ? title : options.children}</section>}
+function Outer(input: Inputs) { return <Box {...unknownOptions()}><Panel title="Visible">{input.children}</Panel></Box> }
+function Leaf() { return <Box {...unknownOptions()}/> }
+function Same(input: Inputs) {
+  const body = <article>{input.children}</article>;
+  if (flag()) { return body; }
+  return body;
+}
+function Escaped(input: Inputs) {
+  const props = {...input, title: "before"};
+  change(props);
+  return <Panel {...props}/>
+}
+export default function App(){return <Forward title="Activity">Recent events</Forward>}
+"#).expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let find = |name| {
+        model
+            .components
+            .iter()
+            .find(|c| c.name == name)
+            .expect("component")
+    };
+    assert_eq!(
+        find("Forward")
+            .slots
+            .iter()
+            .filter(|s| s.kind == m::SlotKind::Prop)
+            .count(),
+        2
+    );
+    let m::Node::Instance(instance) = &find("Forward").root else {
+        panic!("forwarded instance")
+    };
+    assert!(matches!(
+        instance.props.get("title"),
+        Some(m::Expr::Slot { .. })
+    ));
+    let m::Node::Element(rest) = &find("RestView").root else {
+        panic!("rest view")
+    };
+    let m::Node::Branch(branch) = &rest.children[0] else {
+        panic!("rest gate")
+    };
+    assert!(
+        matches!(&branch.on,m::Expr::Slot{slot,path} if slot.ends_with("...options") && path==&["muted"])
+    );
+    let m::Node::Element(outer) = &find("Outer").root else {
+        panic!("external wrapper")
+    };
+    assert_eq!(outer.module.as_deref(), Some("@fixture/box"));
+    assert!(matches!(outer.children.as_slice(), [m::Node::Instance(_)]));
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "unresolved-external-props")
+    );
+    assert!(matches!(find("Leaf").root, m::Node::Placeholder(_)));
+    assert!(matches!(find("Same").root, m::Node::Element(_)));
+    assert!(matches!(find("Escaped").root, m::Node::Placeholder(_)));
+}
