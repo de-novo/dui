@@ -3,6 +3,7 @@ mod catalog;
 mod catalog_preview;
 mod class_view;
 mod compiled_display;
+mod message_namespace;
 pub use compiled_display::attach as attach_next_display_styles;
 mod fonts;
 mod hash_routes;
@@ -1407,6 +1408,7 @@ fn lower_table_template(
     let parameter = field(function, "parameter").or_else(|| field(function, "parameters"));
     let mut cx = render::Context {
         catalog_preview: None,
+        message_catalog: None,
         file,
         files,
         slots: &[],
@@ -1541,6 +1543,7 @@ fn materialize_tanstack_tables(
                 .unwrap_or(&component.slots);
             let owner = render::Context {
                 catalog_preview: None,
+                message_catalog: None,
                 file,
                 files,
                 slots: local_slots,
@@ -2534,10 +2537,27 @@ fn extract_in_context_impl(
             }
         }
     }
+    let message_catalog = message_namespace::Catalog::load(project);
+    if let Some(catalog) = &message_catalog {
+        for (path, hash) in &catalog.files {
+            if !path.ends_with(".json") || model.files.iter().any(|file| file.path == *path) {
+                continue;
+            }
+            model.files.push(m::SourceFile {
+                path: path.clone(),
+                sha256: hash.clone(),
+                language: m::Language::Json,
+                imports: vec![],
+            });
+        }
+    }
     let component_render_start = Instant::now();
     for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
         let file_render_start = Instant::now();
         let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
+        let messages = message_catalog
+            .as_ref()
+            .filter(|catalog| catalog.applies(&files, file));
         let mut fingerprint = semantic_fingerprint(
             &files,
             &dependency_hashes[&file.path],
@@ -2557,6 +2577,22 @@ fn extract_in_context_impl(
                 owner
                     .imports
                     .extend(p.files.keys().filter(|k| *k != &file.path).cloned());
+                owner.imports.sort();
+                owner.imports.dedup();
+            }
+        }
+        if let Some(catalog) = messages {
+            for hash in catalog.files.values() {
+                fingerprint.push_str(hash);
+            }
+            if let Some(owner) = model.files.iter_mut().find(|item| item.path == file.path) {
+                owner.imports.extend(
+                    catalog
+                        .files
+                        .keys()
+                        .filter(|path| path.ends_with(".json") && *path != &file.path)
+                        .cloned(),
+                );
                 owner.imports.sort();
                 owner.imports.dedup();
             }
@@ -2589,9 +2625,20 @@ fn extract_in_context_impl(
                 slot_values.push(p.slot(file, f, &id));
                 p.diagnostics(file, f, &slot_values, &mut model.diagnostics);
             }
+            if let Some(catalog) = messages
+                && catalog.mentions(&files, file, f)
+            {
+                if catalog.declares(&files, file, f)
+                    && !slot_values.iter().any(|slot| slot.name == "$previewLocale")
+                {
+                    slot_values.push(catalog.slot(file, f, &id));
+                }
+                catalog.diagnostics(&files, file, f, &slot_values, &mut model.diagnostics);
+            }
             let slot = &slot_values;
             let mut cx = render::Context {
                 catalog_preview: preview,
+                message_catalog: messages,
                 file,
                 files: &files,
                 slots: slot,

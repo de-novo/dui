@@ -11,6 +11,7 @@ use tree_sitter::Node as Ast;
 pub struct Context<'a> {
     pub file: &'a File,
     pub catalog_preview: Option<&'a crate::catalog_preview::Preview>,
+    pub message_catalog: Option<&'a crate::message_namespace::Catalog>,
     pub files: &'a Files,
     pub slots: &'a [m::Slot],
     pub props_object: Option<&'a str>,
@@ -1109,6 +1110,9 @@ impl Context<'_> {
         {
             return Some(expr);
         }
+        if let Some(expr) = self.message_expr(n) {
+            return Some(expr);
+        }
         if let Some(value) = literal(self.file, n) {
             return Some(m::Expr::Literal { value });
         }
@@ -1416,12 +1420,27 @@ impl Context<'_> {
         }
         None
     }
+    pub(crate) fn lower_literal_message(&self, value: Ast<'_>) -> Option<m::Expr> {
+        crate::message_namespace::resolve_message_parent(
+            self.message_catalog?,
+            self.files,
+            self.file,
+            value,
+            self.slots,
+        )
+    }
+    fn message_expr(&self, node: Ast<'_>) -> Option<m::Expr> {
+        self.lower_literal_message(node)
+    }
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
         let n = unwrap_expr(node);
         if let Some(expr) = self
             .catalog_preview
             .and_then(|p| p.expr(self.file, n, self.slots))
         {
+            return expr;
+        }
+        if let Some(expr) = self.message_expr(n) {
             return expr;
         }
         if n.kind() == "template_string" {
@@ -1791,6 +1810,13 @@ impl Context<'_> {
             .catalog_preview
             .and_then(|p| p.expr(self.file, n, self.slots))
         {
+            return m::Node::Text(m::Text {
+                id,
+                parts: vec![expr],
+                location: loc,
+            });
+        }
+        if let Some(expr) = self.message_expr(n) {
             return m::Node::Text(m::Text {
                 id,
                 parts: vec![expr],

@@ -295,3 +295,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 源码可证明的惰性属性只从模型 props 绘制。预览交付受支持的视觉属性，包括 `aria-busy`，以及名称为小写标记的 `data-*` 状态属性。保留给查看器的名称 `data-model-*` 和 `data-dui-*` 仍由查看器控制。布尔值 `aria-busy` 写成字符串 `true` 或 `false`。数据属性上的布尔值 `true` 写成字符串 `true`；布尔值 `false`、null 和未知值保持缺席。字符串和数字通过 DOM 属性 API 写入，因此序列化后的标记会转义它们。事件处理函数和不受支持的属性留在元素之外。shadow host 保持 inert。
 
 对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。
+
+对于 package 脚本为 `paraglide-js compile --project <dir> --outdir <dir> --strategy localStorage baseLocale --emit-ts-declarations` 的项目，若 `project.inlang/settings.json` 包含 `baseLocale`、`locales`、一个固定版本的 `@inlang/plugin-message-format` 模块，以及唯一的 `plugin.inlang.messageFormat.pathPattern`，则声明的 `messages.js` 的命名空间再导出可以预览无参数的点号字面量键，例如 `labels["shelf.closed"]()`。推断的 `$previewLocale` 上下文插槽提出 `baseLocale`。该调用上显式的 `{ locale }` 参数选择该已配置语言，并且优先。`localStorage` 仍是运行时语言，并用同一条 unresolved-translation 诊断报告。缺失的键、未知语言、带参数的消息、自定义插件、不匹配的输出目录，或同名但无关的命名空间保持未解析。适配器只读取 JSON 目录，不运行编译器或项目代码。生成的输出可以不存在。`lower_literal_message` 是同一绑定的工厂字段钩子。

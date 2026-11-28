@@ -57,6 +57,8 @@ jobs:
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
       - run: npm ci --prefix apps/canvas
       - run: npm run check:tsx-model
+      - name: Preview declared Paraglide message namespaces
+        run: cargo test --locked -p dui-lang-typescript --test paraglide
       - run: npm test --prefix apps/canvas
       - run: npm run build --prefix apps/canvas
       - run: npm ci --prefix packages/db
