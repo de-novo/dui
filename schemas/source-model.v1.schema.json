@@ -828,6 +828,12 @@
             "kind": {
               "const": "instance"
             },
+            "propSources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            },
             "id": {
               "$ref": "#/$defs/id"
             },

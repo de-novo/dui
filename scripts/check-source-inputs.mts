@@ -28,8 +28,16 @@ function Reader() {
   const mode=useStore(useContext(Mode), s=>s.name);
   return <strong>{mode}</strong>;
 }
+declare function usePanelInputs(): {tone:string,badge:string,children:string};
+function Panel({tone,badge,footer,children}){
+  return <section><p>{tone}</p><p>{badge}</p><p>{footer}</p>{children}</section>;
+}
+function SourcePanel(){
+  const data=usePanelInputs();
+  return <Panel tone="initial-tone" badge="initial-badge" {...data} footer="final-footer"><span>Authored child</span></Panel>;
+}
 export function ScopeProbe(){
-  return <Frame name="outer-scope"><Reader/><Frame name="inner-scope"><Reader/></Frame><Reader/></Frame>;
+  return <Frame name="outer-scope"><Reader/><Frame name="inner-scope"><Reader/></Frame><Reader/><SourcePanel/></Frame>;
 }`;
 writeFileSync(join(project, "src/ScopeProbe.tsx"), scopeFixture);
 const ordersSource = join(project, "src/Orders.tsx");
@@ -43,6 +51,11 @@ const inputs = {
   states: {
     populated: {
       slots: {
+        "src/ScopeProbe.tsx#SourcePanel.data": {
+          tone: "supplied-tone",
+          footer: "supplied-footer",
+          children: "supplied-child",
+        },
         "src/Orders.tsx#Orders.orders": [
           { id: "o1", title: "Fixture order", status: "open", total: 42 },
         ],
@@ -161,6 +174,10 @@ try {
     await openViewer("populated", 1440, 920);
     const populated = await waitText("Fixture order");
     assert.ok(!populated.includes("No orders yet"), populated);
+    for (const text of ["supplied-tone", "initial-badge", "final-footer", "Authored child"])
+      assert.ok(populated.includes(text), populated);
+    for (const text of ["initial-tone", "supplied-footer", "supplied-child"])
+      assert.ok(!populated.includes(text), populated);
     assert.deepEqual(populated.match(/outer-scope|inner-scope/g), [
       "outer-scope",
       "inner-scope",
@@ -190,6 +207,8 @@ try {
     await openViewer("empty", 390, 844);
     const empty = await waitText("No orders yet");
     assert.ok(!empty.includes("Fixture order"), empty);
+    assert.ok(empty.includes("Authored child") && empty.includes("final-footer"), empty);
+    assert.ok(!empty.includes("initial-badge") && !empty.includes("initial-tone"), empty);
     assert.equal(empty.match(/explicit-scope/g)?.length, 3);
   });
   console.log(JSON.stringify({ ok: true, archiveInputs: true, hotFixtureRetained: true }));

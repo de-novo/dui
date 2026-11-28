@@ -2213,6 +2213,7 @@ impl Context<'_> {
         if name.starts_with(char::is_uppercase) && component.is_none() && el.module.is_none() {
             return self.placeholder(n, id, "Unresolved component");
         }
+        let mut prop_sources = Vec::new();
         for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
             if attribute.kind() != "jsx_attribute" {
                 let spread = first(attribute).filter(|n| n.kind() == "spread_element");
@@ -2301,6 +2302,22 @@ impl Context<'_> {
                         .and_then(|usage| self.forwarded_record(usage, target))
                 {
                     el.props.extend(props);
+                    continue;
+                }
+                // A known slot can supply an object without the object keys being known at
+                // extraction. Keep the position of the spread relative to named attributes.
+                if component.is_some()
+                    && let Some(usage) = spread.and_then(first).filter(|n| n.kind() == "identifier")
+                    && let Some(slot) = self.slots.iter().find(|s| {
+                        s.name == self.file.text(usage) && s.kind == m::SlotKind::External
+                    })
+                {
+                    if !el.props.is_empty() {
+                        prop_sources.push(m::Expr::Object {
+                            properties: std::mem::take(&mut el.props),
+                        });
+                    }
+                    prop_sources.push(m::Expr::Slot { slot: slot.id.clone(), path: Vec::new() });
                     continue;
                 }
                 // JSX body children override any children key in the spread. External
@@ -2441,6 +2458,7 @@ impl Context<'_> {
         el.children = self.child_nodes(n, &id);
         if let Some(component) = component {
             m::Node::Instance(m::Instance {
+                prop_sources,
                 id,
                 component,
                 props: el.props,

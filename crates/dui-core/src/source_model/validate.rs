@@ -664,6 +664,9 @@ impl<'a> Check<'a> {
                         format!("unknown component {:?}", instance.component),
                     ),
                 }
+                for (index, source) in instance.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source, scope);
+                }
                 for (name, value) in &instance.props {
                     self.expr(&format!("{pointer}/props/{name}"), value, scope);
                 }
