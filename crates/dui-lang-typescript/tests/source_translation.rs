@@ -1062,7 +1062,7 @@ fn table_render_inputs_lower_to_model_invocations() {
     let dir = tempfile::tempdir().expect("temp project");
     fs::write(
         dir.path().join("App.tsx"),
-        r#"import { useTable } from '@tanstack/react-table'
+        r#"import { useTable, flexRender as draw } from '@tanstack/react-table'
 const columns = [
   {
     accessorKey: 'name',
@@ -1073,7 +1073,7 @@ const columns = [
 function TableView({ table }: { table: any }) {
   return <table>
     <thead>{table.getHeaderGroups().map((headerGroup: any) => <tr key={headerGroup.id}>{headerGroup.headers.map((header: any) => <th key={header.id}>{header.isPlaceholder ? null : <table.FlexRender header={header} />}</th>)}</tr>)}</thead>
-    <tbody>{table.getRowModel().rows.map((row: any) => <tr key={row.id}>{row.getVisibleCells().map((cell: any) => <td key={cell.id}><table.FlexRender cell={cell} /></td>)}</tr>)}</tbody>
+    <tbody>{table.getRowModel().rows.map((row: any) => <tr key={row.id}>{row.getVisibleCells().map((cell: any) => <td key={cell.id}>{draw(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody>
   </table>
 }
 export default function App({ rows }: { rows: any[] }) {
@@ -1347,4 +1347,38 @@ export default function App({rows}: {rows?: string[]}) {
             .initial
             .is_none()
     );
+}
+
+#[test]
+fn shorthand_context_requires_a_react_factory_and_preserves_children() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("context.ts"),
+        r#"import { createContext as make } from 'react'
+export const Shared = make(null)"#,
+    )
+    .expect("context");
+    fs::write(dir.path().join("App.tsx"), r#"import { Shared as Current } from './context'
+import * as React from 'react'
+import { createContext as other } from 'another-library'
+const Local = React.createContext(null)
+const Foreign = other(null)
+export default function App() {
+  return <Current value={unknown}><Local value={unknown}><main>Hello</main><Foreign /></Local></Current>
+}"#).expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Fragment(imported) = &app.root else {
+        panic!("imported provider")
+    };
+    let m::Node::Fragment(local) = &imported.children[0] else {
+        panic!("local provider")
+    };
+    assert!(matches!(&local.children[0], m::Node::Element(el) if el.tag == "main"));
+    assert!(!matches!(&local.children[1], m::Node::Fragment(_)));
 }

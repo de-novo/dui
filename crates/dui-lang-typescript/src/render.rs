@@ -20,6 +20,7 @@ pub struct Context<'a> {
     pub built: Option<&'a style::built::Sheet<'a>>,
     pub sources: &'a [style::built::Sheet<'a>],
     pub items: Vec<(String, String)>,
+    pub table_template: bool,
     pub bindings: Vec<std::collections::BTreeSet<String>>,
     pub constants: BTreeMap<String, serde_json::Value>,
     pub model: &'a mut m::SourceModel,
@@ -948,6 +949,9 @@ impl Context<'_> {
         if let Some(value) = literal(self.file, n) {
             return Some(m::Expr::Literal { value });
         }
+        if let Some(read) = self.table_chain(n) {
+            return Some(read);
+        }
         if let Some(read) = self.binding_at(n, depth) {
             return Some(read);
         }
@@ -1020,6 +1024,103 @@ impl Context<'_> {
         }
         None
     }
+    fn is_react_context(&self, name: &str) -> bool {
+        if !name.starts_with(char::is_uppercase) || self.named_read(name).is_some() {
+            return false;
+        }
+        let Some((file, name)) = symbol(self.files, self.file, name) else {
+            return false;
+        };
+        let Some(declarator) = Self::unique_declarator(file, name) else {
+            return false;
+        };
+        let Some(scope) = declarator
+            .parent()
+            .and_then(|declaration| declaration.parent())
+        else {
+            return false;
+        };
+        if !matches!(scope.kind(), "program" | "export_statement") {
+            return false;
+        }
+        let Some(value) = field(declarator, "value").map(unwrap_expr) else {
+            return false;
+        };
+        if value.kind() != "call_expression" {
+            return false;
+        }
+        let Some(function) = field(value, "function") else {
+            return false;
+        };
+        if function.kind() == "member_expression" {
+            if file.name(function, "property") != Some("createContext") {
+                return false;
+            }
+            return field(function, "object").is_some_and(|object| {
+                file.bindings
+                    .get(file.text(object))
+                    .is_some_and(|(module, export)| {
+                        module == "react" && matches!(export.as_str(), "*" | "default")
+                    })
+            });
+        }
+        function.kind() == "identifier"
+            && file
+                .bindings
+                .get(file.text(function))
+                .is_some_and(|(module, export)| module == "react" && export == "createContext")
+    }
+
+    fn flex_render(&self, node: Ast<'_>, id: &str) -> Option<m::Node> {
+        let file = self.file;
+        let function = field(node, "function")?;
+        let (module, export) = file.bindings.get(file.text(function))?;
+        if module != "@tanstack/react-table" || export != "flexRender" {
+            return None;
+        }
+        let arguments = children(field(node, "arguments")?);
+        let [template, context] = arguments.as_slice() else {
+            return None;
+        };
+        let kind = file.name(*template, "property")?;
+        let target = match kind {
+            "header" => "headerNode",
+            "cell" => "cellNode",
+            _ => return None,
+        };
+        let definition = field(*template, "object")?;
+        let column = field(definition, "object")?;
+        let item = field(column, "object")?;
+        let getter = field(*context, "function")?;
+        if item.kind() != "identifier"
+            || file.name(definition, "property") != Some("columnDef")
+            || file.name(column, "property") != Some("column")
+            || file.name(getter, "property") != Some("getContext")
+            || file.name(getter, "object") != Some(file.text(item))
+            || !children(field(*context, "arguments")?).is_empty()
+        {
+            return None;
+        }
+        let value = self.named_read(file.text(item))?;
+        let mut properties = BTreeMap::from([(kind.into(), value.clone())]);
+        if kind == "cell" {
+            properties.insert(
+                "row".into(),
+                Self::append_static_key(value.clone(), "row".into()),
+            );
+        }
+        properties.insert(
+            "column".into(),
+            Self::append_static_key(value.clone(), "column".into()),
+        );
+        Some(m::Node::Invoke(m::Invoke {
+            id: id.into(),
+            callee: Self::append_static_key(value, target.into()),
+            arguments: vec![m::Expr::Object { properties }],
+            location: file.loc(node),
+        }))
+    }
+
     fn named_read(&self, name: &str) -> Option<m::Expr> {
         if self.bindings.iter().rev().any(|scope| scope.contains(name)) {
             Some(m::Expr::Binding {
@@ -1039,14 +1140,94 @@ impl Context<'_> {
             })
         }
     }
+    /// Resolve a template literal built from constant destructuring of a callback argument.
+    fn local_template_parts(&self, usage: Ast<'_>) -> Option<Vec<m::Expr>> {
+        if usage.kind() != "identifier" {
+            return None;
+        }
+        let mut scope = usage.parent()?;
+        while scope.kind() != "statement_block" {
+            if matches!(scope.kind(), "arrow_function" | "function_expression") {
+                return None;
+            }
+            scope = scope.parent()?;
+        }
+        let mut reads = BTreeMap::new();
+        for statement in children(scope)
+            .into_iter()
+            .take_while(|s| s.end_byte() <= usage.start_byte())
+        {
+            if statement.kind() != "lexical_declaration"
+                || self.file.name(statement, "kind") != Some("const")
+            {
+                continue;
+            }
+            for declaration in children(statement) {
+                let pattern = field(declaration, "name")?;
+                let value = field(declaration, "value")?;
+                if pattern.kind() == "object_pattern" {
+                    if let Some(base) = self.binding(value) {
+                        for key in children(pattern)
+                            .into_iter()
+                            .filter(|n| n.kind() == "shorthand_property_identifier_pattern")
+                        {
+                            let key = self.file.text(key);
+                            reads.insert(key, Self::append_static_key(base.clone(), key.into()));
+                        }
+                    }
+                } else if self.file.text(pattern) == self.file.text(usage)
+                    && value.kind() == "template_string"
+                {
+                    return children(value)
+                        .into_iter()
+                        .map(|part| match part.kind() {
+                            "string_fragment" => Some(m::Expr::Literal {
+                                value: self.file.text(part).into(),
+                            }),
+                            "template_substitution" => {
+                                reads.get(self.file.text(first(part)?)).cloned()
+                            }
+                            _ => None,
+                        })
+                        .collect();
+                }
+            }
+        }
+        None
+    }
+
     fn table_chain(&self, n: Ast<'_>) -> Option<m::Expr> {
         let text = self.file.text(n).trim();
+        if self.table_template
+            && n.kind() == "call_expression"
+            && let Some(function) = field(n, "function")
+            && self.file.name(function, "property") == Some("getValue")
+            && let Some(receiver) = field(function, "object")
+            && let Some(m::Expr::Binding { name, .. }) = self.named_read(self.file.text(receiver))
+            && let Some(arguments) = field(n, "arguments")
+            && let [key] = children(arguments).as_slice()
+            && let Some(serde_json::Value::String(key)) = literal(self.file, *key)
+        {
+            return Some(m::Expr::Binding {
+                name,
+                path: vec!["values".into(), key],
+            });
+        }
         let rules = [
             (
                 ".getRowModel().rows.length",
                 &["rowModel", "rows", "length"][..],
             ),
+            (
+                ".getRowModel().rows?.length",
+                &["rowModel", "rows", "length"][..],
+            ),
+            (
+                ".getState().pagination.pageIndex",
+                &["state", "pagination", "pageIndex"][..],
+            ),
             (".getRowModel().rows", &["rowModel", "rows"][..]),
+            (".getCanSort()", &["canSort"][..]),
             (".getHeaderGroups()", &["headerGroups"][..]),
             (".getVisibleCells()", &["visibleCells"][..]),
             (".getPageCount()", &["pageCount"][..]),
@@ -1119,6 +1300,15 @@ impl Context<'_> {
             return self.placeholder(n, id, "Nesting limit reached");
         }
         let loc = self.file.loc(n);
+        if self.table_template
+            && let Some(parts) = self.local_template_parts(n)
+        {
+            return m::Node::Text(m::Text {
+                id,
+                parts,
+                location: loc,
+            });
+        }
         if n.kind() == "identifier"
             && node.kind() == "jsx_expression"
             && let Some((condition, content)) = crate::class_view::conditional_local(self.file, n)
@@ -1159,6 +1349,11 @@ impl Context<'_> {
                 slot: slot.id.clone(),
                 location: loc,
             });
+        }
+        if n.kind() == "call_expression"
+            && let Some(invoke) = self.flex_render(n, &id)
+        {
+            return invoke;
         }
         if n.kind() == "call_expression" && self.is_react_create_element(n) {
             return self.create_element(n, id);
@@ -1635,9 +1830,32 @@ impl Context<'_> {
             }
             return self.placeholder(n, id, "Missing table render input");
         }
-        if name.ends_with(".Provider") {
+        let forwards_menu_children = name.split_once('.').is_some_and(|(namespace, member)| {
+            matches!(member, "Root" | "Trigger")
+                && self
+                    .file
+                    .bindings
+                    .get(namespace)
+                    .is_some_and(|(module, export)| {
+                        module == "@radix-ui/react-dropdown-menu" && export == "*"
+                    })
+        }) && open
+            .children_by_field_name("attribute", &mut open.walk())
+            .any(|attribute| {
+                first(attribute)
+                    .filter(|spread| spread.kind() == "spread_element")
+                    .and_then(first)
+                    .is_some_and(|value| {
+                        self.slots
+                            .iter()
+                            .any(|slot| slot.name == format!("...{}", self.file.text(value)))
+                    })
+            });
+        let forwards_slot = name.ends_with(".Provider") || forwards_menu_children;
+        if forwards_slot || self.is_react_context(name) {
             let mut children = self.child_nodes(n, &id);
-            if children.is_empty()
+            if forwards_slot
+                && children.is_empty()
                 && let Some(slot) = self
                     .slots
                     .iter()

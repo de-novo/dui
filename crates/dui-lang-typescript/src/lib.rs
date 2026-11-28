@@ -366,6 +366,22 @@ fn derived_expr(
     if let Some(value) = render::static_literal(file, n) {
         return Some(m::Expr::Literal { value });
     }
+    for (suffix, path) in [
+        (".getPageCount()", &["pageCount"][..]),
+        (
+            ".getState().pagination.pageIndex",
+            &["state", "pagination", "pageIndex"][..],
+        ),
+    ] {
+        if let Some(name) = file.text(n).strip_suffix(suffix)
+            && let Some(slot) = slots.iter().find(|slot| slot.name == name)
+        {
+            return Some(m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: path.iter().map(|key| (*key).into()).collect(),
+            });
+        }
+    }
     if let Some(read) = derived_chain(file, slots, props_object, n, depth) {
         return Some(read);
     }
@@ -385,7 +401,7 @@ fn derived_expr(
         let operator = file.name(n, "operator")?;
         if matches!(
             operator,
-            "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
+            "+" | "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
         ) {
             return Some(m::Expr::Binary {
                 operator: operator.into(),
@@ -796,7 +812,7 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
             .filter(|body| body.kind() != "statement_block")
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
-            None
+            derived_expr(file, &out, props_object, call, 0)
         };
         let mut ty = type_ref(files, file, field(var, "type"));
         if local {
@@ -1317,6 +1333,7 @@ fn lower_table_template(
         modules: modules.bindings(file, function),
         signatures,
         items: vec![],
+        table_template: true,
         bindings: vec![binding_names(file, parameter)],
         constants: BTreeMap::new(),
         model,
@@ -1445,6 +1462,7 @@ fn materialize_tanstack_tables(
                 modules: modules.bindings(file, component_function),
                 signatures,
                 items: vec![],
+                table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, component_function, &component.slots),
                 model,
@@ -1538,6 +1556,11 @@ fn materialize_tanstack_tables(
                 column.insert("id".into(), id.clone().into());
                 if let Some(accessor) = accessor_key.clone() {
                     column.insert("accessorKey".into(), accessor.into());
+                }
+                if let Some(node) = column_properties.get("enableSorting")
+                    && let Some(value) = literal(columns_file, *node)
+                {
+                    column.insert("enableSorting".into(), value);
                 }
                 for (property, target) in [("header", "headerNode"), ("cell", "cellNode")] {
                     let Some(node) = column_properties.get(property).copied() else {
@@ -2346,6 +2369,7 @@ fn extract_in_context_impl(
                 modules: modules.bindings(file, f),
                 signatures: &signatures,
                 items: vec![],
+                table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, f, slot),
                 model: &mut model,
