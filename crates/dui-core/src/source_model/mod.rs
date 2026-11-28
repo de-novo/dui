@@ -187,6 +187,18 @@ pub enum TypeRef {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Expr {
+    /// A value supplied by the nearest enclosing provider, across component outlets.
+    Context {
+        context: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        path: Vec<String>,
+    },
+    /// Own fields of a record. Unresolved properties remain unknown independently.
+    Record {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        base: Option<Box<Expr>>,
+        fields: BTreeMap<String, Expr>,
+    },
     Literal {
         value: Value,
     },
@@ -265,7 +277,16 @@ pub enum Node {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProvidedValue {
+    pub context: String,
+    pub value: Expr,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fragment {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provides: Option<ProvidedValue>,
     pub id: String,
     pub children: Vec<Node>,
     pub location: Location,

@@ -568,6 +568,47 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "context"
+          ],
+          "properties": {
+            "kind": {
+              "const": "context"
+            },
+            "context": {
+              "$ref": "#/$defs/id"
+            },
+            "path": {
+              "$ref": "#/$defs/fieldPath"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "fields"
+          ],
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/expr"
+              }
+            },
+            "base": {
+              "$ref": "#/$defs/expr"
+            }
+          }
         }
       ]
     },
@@ -608,6 +649,22 @@
             },
             "location": {
               "$ref": "#/$defs/location"
+            },
+            "provides": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "context",
+                "value"
+              ],
+              "properties": {
+                "context": {
+                  "$ref": "#/$defs/id"
+                },
+                "value": {
+                  "$ref": "#/$defs/expr"
+                }
+              }
             }
           }
         },

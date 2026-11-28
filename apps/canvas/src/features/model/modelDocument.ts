@@ -4,6 +4,8 @@ import schema from "../../../../../schemas/source-model.v1.schema.json" with { t
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Expr =
+  | { kind: "context"; context: string; path?: string[] }
+  | { kind: "record"; fields: Record<string, Expr>; base?: Expr }
   | { kind: "literal"; value: Json }
   | { kind: "slot"; slot: string; path?: string[] }
   | { kind: "item"; list: string; path?: string[] }
@@ -40,7 +42,12 @@ type LengthUnit =
 type ModelLength = { value: number; unit: LengthUnit };
 type Value =
   | { kind: "length"; value: number; unit: LengthUnit }
-  | { kind: "clamp"; min: ModelLength; preferred: ModelLength; max: ModelLength }
+  | {
+      kind: "clamp";
+      min: ModelLength;
+      preferred: ModelLength;
+      max: ModelLength;
+    }
   | { kind: "number"; value: number }
   | { kind: "color"; value: string }
   | { kind: "keyword"; value: string }
@@ -60,7 +67,10 @@ type Declaration = {
   when?: Condition;
   from: { text: string };
 };
-type Arm = { when: "otherwise" | { equals: Json } | { truthy: boolean }; children?: Node[] };
+type Arm = {
+  when: "otherwise" | { equals: Json } | { truthy: boolean };
+  children?: Node[];
+};
 export type ModelNode = {
   id: string;
   kind:
@@ -77,6 +87,7 @@ export type ModelNode = {
     | "placeholder";
   tag?: string;
   module?: string;
+  provides?: { context: string; value: Expr };
   component?: string;
   slot?: string;
   reason?: string;
@@ -371,12 +382,18 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
 export type ResolvedExpression = { known: boolean; value?: unknown };
 type Resolved = ResolvedExpression;
 type Scope = {
+  contexts?: ReadonlyMap<string, Resolved>;
   slots: Map<string, unknown>;
   items: Map<string, unknown>;
   bindings: Map<string, unknown>;
   expressions: Map<string, unknown>;
 };
-type NodeContent = { nodeContent: true; nodes: Node[]; scope: Scope };
+type NodeContent = {
+  nodeContent: true;
+  nodes: Node[];
+  scope: Scope;
+  declarationStack: string[];
+};
 type FunctionContent = {
   functionContent: true;
   parameters: NonNullable<Node["parameters"]>;
@@ -584,7 +601,9 @@ function tableLookup(
   if (path[0] === "rowModel" && path.length === 1)
     return {
       known: true,
-      value: { rows: Array.from({ length: runtime.count }, (_, i) => runtime.rowAt(i)) },
+      value: {
+        rows: Array.from({ length: runtime.count }, (_, i) => runtime.rowAt(i)),
+      },
     };
   if (!Object.hasOwn(runtime.metadata, path[0])) return undefined;
   return lookupPath(runtime.metadata, path);
@@ -605,6 +624,22 @@ function lookupPath(value: unknown, path: string[] | undefined): Resolved {
 }
 function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
   if (e.kind === "literal") return { known: true, value: e.value };
+  if (e.kind === "context") {
+    const value = scope.contexts?.get(e.context);
+    return value?.known ? lookupPath(value.value, e.path) : { known: false };
+  }
+  if (e.kind === "record") {
+    const base = e.base && resolveExpr(e.base, scope);
+    const value: Record<string, unknown> = Object.create(null);
+    if (base?.known && base.value && typeof base.value === "object")
+      Object.assign(value, base.value);
+    for (const [key, field] of Object.entries(e.fields)) {
+      const result = resolveExpr(field, scope);
+      if (result.known) value[key] = result.value;
+      else delete value[key];
+    }
+    return { known: true, value };
+  }
   if (e.kind === "slot") {
     if (!scope.slots.has(e.slot)) return { known: false };
     const value = scope.slots.get(e.slot);
@@ -639,7 +674,10 @@ function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
       !Object.hasOwn(object.value, key)
     )
       return { known: false };
-    return { known: true, value: (object.value as Record<string, unknown>)[key] };
+    return {
+      known: true,
+      value: (object.value as Record<string, unknown>)[key],
+    };
   }
   if (e.kind === "object") {
     const value: Record<string, unknown> = {};
@@ -719,6 +757,8 @@ export function resolveModelExpression(
 }
 function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
+  if (e.kind === "context") return [e.context, ...(e.path ?? [])].join(".");
+  if (e.kind === "record") return "record";
   if (e.kind === "opaque") return e.text.length > 42 ? e.text.slice(0, 41) + "…" : e.text;
   if (e.kind === "unary") return e.operator + exprLabel(e.value);
   if (e.kind === "conditional")
@@ -746,6 +786,7 @@ function truthy(value: unknown): boolean {
 }
 function copyScope(scope: Scope): Scope {
   return {
+    contexts: scope.contexts,
     slots: new Map(scope.slots),
     items: new Map(scope.items),
     bindings: new Map(scope.bindings),
@@ -960,7 +1001,13 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
 
     const documentNote = (text: string) => note(undefined, text);
     const rootFontSize = modeledRootFontSize(model, width, height, initialFontSize, documentNote);
-    const env: LengthEnvironment = { width, height, initialFontSize, rootFontSize, isolated };
+    const env: LengthEnvironment = {
+      width,
+      height,
+      initialFontSize,
+      rootFontSize,
+      isolated,
+    };
     const rootCss = documentTypographyCss(
       model.documentStyle?.root?.style,
       env,
@@ -1161,12 +1208,18 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       for (const child of children ?? []) target.append(draw(child, scope, stack));
     }
 
-    function component(id: string, props: Map<string, unknown>, stack: string[]): globalThis.Node {
+    function component(
+      id: string,
+      props: Map<string, unknown>,
+      stack: string[],
+      contexts?: Scope["contexts"],
+    ): globalThis.Node {
       const c = components.get(id);
       if (!c || stack.includes(id) || stack.length >= 64)
         return placeholder("Unresolved component");
       const slots = new Map<string, unknown>();
       const scope: Scope = {
+        contexts,
         slots,
         items: new Map(),
         bindings: new Map(),
@@ -1197,6 +1250,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     function draw(n: Node, scope: Scope, stack: string[]): globalThis.Node {
       if (--budget < 0) throw Error("Model exceeds preview capacity");
       if (n.kind === "fragment") {
+        if (n.provides) {
+          const contexts = new Map(scope.contexts);
+          contexts.set(n.provides.context, resolveExpr(n.provides.value, scope));
+          scope = { ...scope, contexts };
+        }
         const group = doc.createDocumentFragment();
         drawChildren(n.children, scope, stack, group);
         return group;
@@ -1223,6 +1281,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
               }
             : {
                 nodeContent: true,
+                declarationStack: stack,
                 nodes: n.children,
                 scope: copyScope(scope),
               };
@@ -1231,7 +1290,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           );
           if (acceptsChildren && !props.has("children")) props.set("children", content);
         }
-        return component(n.component!, props, stack);
+        return component(n.component!, props, stack, scope.contexts);
       }
       if (n.kind === "text") {
         const text = doc.createDocumentFragment();
@@ -1240,7 +1299,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           if (value.known && (typeof value.value === "string" || typeof value.value === "number"))
             text.append(String(value.value));
           else if (value.known && isNodeContent(value.value))
-            drawChildren(value.value.nodes, value.value.scope, stack, text);
+            drawChildren(
+              value.value.nodes,
+              { ...value.value.scope, contexts: scope.contexts },
+              value.value.declarationStack,
+              text,
+            );
           else if (
             !value.known ||
             (typeof value.value === "object" && value.value !== null && value.value !== undefined)
@@ -1277,7 +1341,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const value = scope.slots.get(n.slot!);
         if (!isNodeContent(value)) return doc.createDocumentFragment();
         const group = doc.createDocumentFragment();
-        drawChildren(value.nodes, value.scope, stack, group);
+        drawChildren(
+          value.nodes,
+          { ...value.scope, contexts: scope.contexts },
+          value.declarationStack,
+          group,
+        );
         return group;
       }
       if (n.kind === "renderFunction") return placeholder("render function value");
@@ -1286,7 +1355,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const callable = value.known ? asFunctionContent(value.value, scope) : undefined;
         if (!callable) return placeholder(exprLabel(n.callee!));
         const args = (n.arguments ?? []).map((argument) => resolveExpr(argument, scope));
-        const nested = copyScope(callable.scope);
+        const nested = {
+          ...copyScope(callable.scope),
+          contexts: scope.contexts,
+        };
         (callable.parameters ?? []).forEach((parameter, index) => {
           const argument = args[index];
           if (parameter.kind === "identifier") {
@@ -1345,7 +1417,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         .reverse()
         .find(([name]) => name === "children")?.[1];
       if (isNodeContent(childrenProp)) {
-        drawChildren(childrenProp.nodes, childrenProp.scope, stack, el);
+        drawChildren(
+          childrenProp.nodes,
+          { ...childrenProp.scope, contexts: scope.contexts },
+          childrenProp.declarationStack,
+          el,
+        );
       } else if (typeof childrenProp === "string" || typeof childrenProp === "number") {
         el.append(String(childrenProp));
       } else {
