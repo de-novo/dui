@@ -1,5 +1,6 @@
 //! Map static style syntax and retain the source of each unsupported declaration.
 pub(crate) mod built;
+pub(crate) mod document;
 pub(crate) mod modules;
 use crate::syntax::{File, children, field, first, unwrap_expr};
 use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
@@ -24,7 +25,7 @@ fn with_alpha(value: &str, fraction: f64) -> Option<V> {
     })
 }
 
-fn color(s: &str) -> Option<V> {
+pub(crate) fn color(s: &str) -> Option<V> {
     let s = s.trim();
     if let Some(h) = s.strip_prefix('#') {
         if !h.bytes().all(|b| b.is_ascii_hexdigit()) {

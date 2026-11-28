@@ -2656,6 +2656,13 @@ fn extract_in_context_impl(
             .rev()
             .find_map(|sheet| sheet.document_style(&root_classes));
     }
+    model.document_style = style::document::supplement(
+        model.document_style,
+        &files,
+        &sheet_order,
+        artifact.as_deref(),
+        built.is_some(),
+    );
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
     let resources = fonts::document_resources(project, artifact.as_deref().map(Path::new));

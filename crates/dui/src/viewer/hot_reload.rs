@@ -342,6 +342,9 @@ fn diff_model(
     if old.diagnostics != new.diagnostics {
         patch["diagnostics"] = json!(new.diagnostics);
     }
+    if old.document_style != new.document_style {
+        patch["documentStyle"] = json!(new.document_style);
+    }
     let changed = [
         "files",
         "screens",
@@ -354,7 +357,8 @@ fn diff_model(
     .any(|name| {
         !patch[name]["upsert"].as_array().is_none_or(Vec::is_empty)
             || !patch[name]["remove"].as_array().is_none_or(Vec::is_empty)
-    }) || patch.get("diagnostics").is_some();
+    }) || patch.get("diagnostics").is_some()
+        || patch.get("documentStyle").is_some();
     (patch, changed)
 }
 
@@ -1130,5 +1134,41 @@ mod tests {
                 "src/child.tsx#Child".to_owned()
             ])
         );
+    }
+
+    #[test]
+    fn document_style_edits_ride_along_with_the_source_patch() {
+        use dui_core::source_model::{
+            DocumentElementStyle, DocumentStyle, StyleDeclaration, StyleProperty, StyleSource,
+            StyleSyntax, StyleValue,
+        };
+        let old = model(vec![], vec![]);
+        let mut new = old.clone();
+        new.document_style = Some(DocumentStyle {
+            body: Some(DocumentElementStyle {
+                style: vec![StyleDeclaration {
+                    property: StyleProperty::Background,
+                    value: StyleValue::Color {
+                        value: "#243044".into(),
+                    },
+                    when: None,
+                    from: StyleSource {
+                        syntax: StyleSyntax::Stylesheet,
+                        text: "body { background-color: var(--surface); }".into(),
+                        location: location("src/tokens.css"),
+                    },
+                }],
+            }),
+            ..DocumentStyle::default()
+        });
+        let (patch, changed) = diff_model(&old, &new, 4, &[], &[]);
+        assert!(changed);
+        assert_eq!(
+            patch["documentStyle"]["body"]["style"][0]["value"]["value"],
+            json!("#243044")
+        );
+        let (same, same_changed) = diff_model(&new, &new, 5, &[], &[]);
+        assert!(!same_changed);
+        assert!(same.get("documentStyle").is_none());
     }
 }

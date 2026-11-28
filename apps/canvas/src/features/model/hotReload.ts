@@ -14,6 +14,7 @@ export type SourceModelPatch = {
   diagnostics?: unknown[];
   affectedComponents?: string[];
   affectedScreens?: string[];
+  documentStyle?: Model["documentStyle"] | null;
 };
 export type SourceGraphPatch = {
   screens?: EntityPatch;
@@ -65,6 +66,8 @@ export function applyModelPatch(model: Model, patch: SourceModelPatch): Model {
     tokens: patchEntities(raw.tokens as Raw[] | undefined, patch.tokens, "id"),
     edges: patchEntities(raw.edges as Raw[] | undefined, patch.edges, "id"),
     diagnostics: patch.diagnostics ?? raw.diagnostics,
+    documentStyle:
+      "documentStyle" in patch ? (patch.documentStyle ?? undefined) : raw.documentStyle,
   } as Model;
 }
 
