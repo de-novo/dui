@@ -1624,3 +1624,38 @@ export default function App(){return <Forward title="Activity">Recent events</Fo
     assert!(matches!(find("Same").root, m::Node::Element(_)));
     assert!(matches!(find("Escaped").root, m::Node::Placeholder(_)));
 }
+
+#[test]
+fn optional_member_and_subscript_preserve_known_nullish_receivers() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("Queue.tsx"),
+        r#"
+      export default function Queue({ result, keyName }: { result: any; keyName: string }) {
+        const selected = result?.pages?.[keyName];
+        if (!selected?.items?.length) return <strong>Queue pending</strong>;
+        return <span>{selected.items.length}</span>;
+      }
+    "#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("Queue.tsx")).expect("extract");
+    let queue = model
+        .components
+        .iter()
+        .find(|c| c.name == "Queue")
+        .expect("component");
+    let selected = queue
+        .slots
+        .iter()
+        .find(|s| s.name == "selected")
+        .expect("slot");
+    let value = serde_json::to_value(&selected.initial).expect("derived expression");
+    assert_eq!(value["kind"], "optionalIndex");
+    assert_eq!(value["object"]["kind"], "optionalIndex");
+    assert!(
+        serde_json::to_string(&queue.root)
+            .expect("root")
+            .contains("optionalIndex")
+    );
+}

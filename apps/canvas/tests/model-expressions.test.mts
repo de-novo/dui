@@ -185,3 +185,12 @@ test("modeled width queries use the logical width and the initial font for rem",
     });
   }
 });
+
+test("optional keyed reads short-circuit known null and preserve unknown receivers", () => {
+  const expr: Expr = { ...lookup, kind: "optionalIndex" };
+  const knownNull = resolveModelExpression(expr, { slots: { [rowsSlot]: null } });
+  assert.equal(knownNull.known, true);
+  assert.equal(knownNull.value, undefined);
+  assert.equal(resolveModelExpression(expr, { slots: {} }).known, false);
+  assert.equal(resolveModelExpression(lookup, { slots: { [rowsSlot]: null } }).known, false);
+});
