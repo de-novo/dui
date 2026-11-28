@@ -647,18 +647,15 @@ fn projected_state(
     model: &SourceModel,
     entries: &[PathBuf],
 ) -> tsx_map::SourceProjection {
-    if model.extractor.name == "dui-astro-static" {
-        let mut projection = tsx_map::project_model(model);
-        (projection.nodes, projection.edges) = crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
-        projection.discovery = state_discovery(inner);
-        return projection;
-    }
-    if html_entry(entries).is_some() {
+    if html_entry(entries).is_some() && model.extractor.name != "dui-astro-static" {
         return crate::html_map::project_model(model);
     }
     let mut projection = tsx_map::project_model(model);
     (projection.nodes, projection.edges) =
         crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
+    if model.extractor.name == "dui-astro-static" {
+        projection.discovery = state_discovery(inner);
+    }
     projection
 }
 
