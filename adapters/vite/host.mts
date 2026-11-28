@@ -1,7 +1,6 @@
 // Build and serve an instrumented Vite SPA in temporary storage.
 import { readFileSync, writeFileSync, statSync, createReadStream } from "node:fs";
 import { resolve, join, sep, extname } from "node:path";
-import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { resolveViteEntry, viteVersion } from "./module-resolution.mjs";
 import { createServer } from "node:http";
@@ -12,7 +11,6 @@ import { assertSupportedViteVersion, createAstParser } from "./parser.mjs";
 const [root, manifest, work] = process.argv.slice(2);
 const spec = JSON.parse(readFileSync(manifest, "utf8"));
 const app = resolve(root, spec.appRoot ?? ".");
-const require = createRequire(join(app, "package.json"));
 const viteEntry = resolveViteEntry(app);
 assertSupportedViteVersion(viteVersion(app, viteEntry));
 const vite = await import(pathToFileURL(viteEntry).href);

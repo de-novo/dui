@@ -51,7 +51,7 @@ function decodeEntities(text: string): string {
 }
 function parseAttrs(raw: string): Record<string, string | boolean> {
   const attrs: Record<string, string | boolean> = {};
-  const pattern = /([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+  const pattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
   for (let match; (match = pattern.exec(raw));) {
     const value = match[2] ?? match[3] ?? match[4];
     attrs[match[1].toLowerCase()] = value === undefined ? true : decodeEntities(value);
@@ -100,7 +100,7 @@ function parseHtml(html: string): HtmlNode[] {
       continue;
     }
     const open =
-      /^<\s*([a-zA-Z][^\s\/>]*)((?:"[^"]*"|'[^']*'|[^\s'">=]+|=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|\s)*?)(\/?)>/.exec(
+      /^<\s*([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^\s'">=]+|=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|\s)*?)(\/?)>/.exec(
         html.slice(pos),
       );
     if (!open) {
@@ -350,7 +350,7 @@ function scanExpressionEnd(source: string, start: number): number {
 function tagAttributeTexts(tagSource: string): string[] {
   if (/^<\s*\//.test(tagSource) || /^<\s*!/.test(tagSource)) return [];
   const out: string[] = [];
-  const pattern = /[^\s=\/>]+\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  const pattern = /[^\s=/>]+\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
   for (let match; (match = pattern.exec(tagSource));) {
     const value = normalizeTemplateText(match[1] ?? match[2] ?? "");
     if (value) out.push(value);
@@ -411,24 +411,6 @@ function templateStaticTexts(source: string): string[] {
 }
 function normalizeTemplateText(text: string): string {
   return decodeEntities(text).replace(/\s+/g, " ").trim();
-}
-function singleReplacement(before: string, after: string) {
-  let start = 0;
-  const shared = Math.min(before.length, after.length);
-  while (start < shared && before[start] === after[start]) start += 1;
-  let beforeEnd = before.length;
-  let afterEnd = after.length;
-  while (beforeEnd > start && afterEnd > start && before[beforeEnd - 1] === after[afterEnd - 1]) {
-    beforeEnd -= 1;
-    afterEnd -= 1;
-  }
-  return {
-    start,
-    beforeEnd,
-    afterEnd,
-    beforeText: before.slice(start, beforeEnd),
-    afterText: after.slice(start, afterEnd),
-  };
 }
 function pagePatternFromRel(relativeFile: string): string {
   const noExt = relativeFile.replace(/\.(astro|md|mdx|ts|js)$/i, "");
