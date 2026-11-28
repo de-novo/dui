@@ -23,3 +23,5 @@ cp "$STAGE/descriptor.json" evidence/
 ```
 
 Scoring requires Pillow. The simulator was shut down after capture.
+
+Repeated on 2026-11-29 KST on the M1 Pro, iPhone 17 Pro simulator, iOS 26.5, with the checked-in probe. Both the per-sample scores and CoreText descriptor JSON matched the archived files byte-for-byte. Scores SHA-256 was `ea76f25adf91c5d7f14ef5995b9c3b0d622e618a953f3020a703602bdb6713f9`. The comparison plates above remain the evidence for this fixture.
