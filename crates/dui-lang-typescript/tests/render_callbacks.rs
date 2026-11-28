@@ -69,3 +69,52 @@ fn record_and_named_callbacks_bind_positional_arguments_and_capture_props() {
             .any(|callee| matches!(callee,Expr::Slot{slot,..} if slot.ends_with(".compact")))
     );
 }
+
+#[test]
+fn template_parameter_shadows_the_outer_prop_and_handlers_remain_inert() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+type Entry = { title: string }
+type Props = { renderEntry: (entry: Entry) => React.ReactNode, onChoose: (entry: Entry) => void }
+function View({renderEntry, onChoose}: Props) {
+  return <div>{renderEntry({title:"inner"})}</div>
+}
+export default function App({entry}: {entry: Entry}) {
+  return <View renderEntry={(entry) => <span>{entry.title}</span>}
+               onChoose={(entry) => <b>{entry.title}</b>} />
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid shadowed parameter");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let Node::Instance(view) = &app.root else {
+        panic!("View instance")
+    };
+    assert!(!matches!(
+        view.props.get("onChoose"),
+        Some(Expr::Template { .. })
+    ));
+    let Expr::Template { node } = &view.props["renderEntry"] else {
+        panic!("renderEntry")
+    };
+    let Node::RenderFunction(callback) = node.as_ref() else {
+        panic!("function")
+    };
+    let Node::Element(element) = &callback.children[0] else {
+        panic!("span")
+    };
+    let Node::Text(text) = &element.children[0] else {
+        panic!("entry title")
+    };
+    assert!(
+        matches!(text.parts.as_slice(),[Expr::Binding{name,path}] if name=="entry" && path==&["title"])
+    );
+}
