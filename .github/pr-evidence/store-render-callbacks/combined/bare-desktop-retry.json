@@ -1,0 +1,87 @@
+[
+  {
+    "name": "bare",
+    "width": 1440,
+    "height": 920,
+    "semantic": {
+      "headers": [],
+      "rowCount": 0,
+      "keysInRowsInOrder": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "keysOutsideTableInOrder": [],
+      "expectedKeys": [
+        "Hugo Quintero",
+        "Diego Sato",
+        "Freya Marquez",
+        "Kenji Farouk",
+        "Tomas Haddad",
+        "Yara Abara",
+        "Rafael Dahl",
+        "Laila Moreau",
+        "Ravi Garza",
+        "Diego Ekwueme",
+        "Mira Okafor",
+        "Olu Novak",
+        "Elif Farouk",
+        "Lucia Petrov",
+        "Tomas Delacroix",
+        "Tariq Pacheco",
+        "Mira Kamau",
+        "Farah Fischer",
+        "Farah Lindqvist",
+        "Nikhil Novak"
+      ],
+      "heading": [
+        "Users"
+      ]
+    },
+    "geom": {
+      "fullscreen": true,
+      "hits": [
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd"
+      ],
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 0,
+      "rows": 0,
+      "firstUser": false
+    },
+    "before": "b74d31131ef303bfe60f028a1a764913fa397b71dc3d61f1e3f1f169ac8d7abf",
+    "after": "b74d31131ef303bfe60f028a1a764913fa397b71dc3d61f1e3f1f169ac8d7abf",
+    "strict": true,
+    "exact": 0,
+    "within2": 593248,
+    "total": 1324800
+  }
+]

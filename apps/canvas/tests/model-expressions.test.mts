@@ -126,3 +126,46 @@ test("pagination and a single cell lookup materialize only the requested row", (
   assert.equal(reads, 1);
   assert.equal(read("rowModel", "rows", "10").known, false);
 });
+
+test("record projections preserve order, lexical bindings, and independently known keys", () => {
+  const project: Expr = {
+    kind: "project",
+    parameter: "column",
+    source: { kind: "slot", slot: "columns" },
+    body: {
+      kind: "array",
+      items: [
+        { kind: "binding", name: "column", path: ["key"] },
+        {
+          kind: "object",
+          properties: {
+            title: { kind: "binding", name: "column", path: ["title"] },
+            computed: { kind: "opaque", text: "getBadge()" },
+          },
+        },
+      ],
+    },
+  };
+  const columns = [
+    { key: "b", title: "Second" },
+    { key: "a", title: "First" },
+  ];
+  const byKey: Expr = { kind: "entries", source: project };
+  const title = (key: string, field: string): Expr => ({
+    kind: "index",
+    object: { kind: "index", object: byKey, key: { kind: "literal", value: key } },
+    key: { kind: "literal", value: field },
+  });
+  assert.equal(resolveModelExpression(title("a", "title"), { slots: { columns } }).value, "First");
+  assert.equal(resolveModelExpression(title("a", "computed"), { slots: { columns } }).known, false);
+  assert.equal(
+    resolveModelExpression(title("missing", "title"), { slots: { columns } }).known,
+    false,
+  );
+  assert.equal(resolveModelExpression(project, { slots: { columns: null } }).known, false);
+  const nested = { ...project, body: { ...project, body: project } } satisfies Expr;
+  assert.equal(
+    resolveModelExpression(nested, { slots: { columns: Array(80).fill(columns[0]) } }).known,
+    false,
+  );
+});

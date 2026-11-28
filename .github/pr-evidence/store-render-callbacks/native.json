@@ -1,0 +1,78 @@
+[
+  {
+    "width": 1440,
+    "height": 920,
+    "tables": 1,
+    "headers": [
+      "",
+      "Name",
+      "Account",
+      "Role",
+      "Plan",
+      "Status",
+      "Seats",
+      "Last active",
+      "Actions"
+    ],
+    "rows": 20,
+    "order": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "outsideTable": [],
+    "heading": [
+      "Users"
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tables": 0,
+    "headers": [],
+    "rows": 0,
+    "order": [],
+    "outsideTable": [
+      "Hugo Quintero",
+      "Diego Sato",
+      "Freya Marquez",
+      "Kenji Farouk",
+      "Tomas Haddad",
+      "Yara Abara",
+      "Rafael Dahl",
+      "Laila Moreau",
+      "Ravi Garza",
+      "Diego Ekwueme",
+      "Mira Okafor",
+      "Olu Novak",
+      "Elif Farouk",
+      "Lucia Petrov",
+      "Tomas Delacroix",
+      "Tariq Pacheco",
+      "Mira Kamau",
+      "Farah Fischer",
+      "Farah Lindqvist",
+      "Nikhil Novak"
+    ],
+    "heading": [
+      "Users"
+    ]
+  }
+]
