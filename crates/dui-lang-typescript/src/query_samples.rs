@@ -125,7 +125,7 @@ fn generated_rows<'a>(file: &'a File, function: Ast<'a>, key: &str) -> Option<Ro
     Some(Rows{values,file,source,generated:true,missing})
 }
 
-fn fixture_rows<'a>(files:&'a Files,file:&'a File, seed:Ast<'a>, key:&str)->Option<Rows<'a>>{
+fn fixture_rows<'a>(files:&'a Files,file:&'a File, seed:Ast<'a>)->Option<Rows<'a>>{
     if let Some(value)=render::static_literal(file, seed) {
         let values=value.as_array()?.clone();
         return Some(Rows{values,file,source:seed,generated:false,missing:vec![]});
@@ -146,7 +146,6 @@ fn fixture_rows<'a>(files:&'a Files,file:&'a File, seed:Ast<'a>, key:&str)->Opti
         || producer.name(assignment,"left")!=Some(producer.text(cached)){return None;}
     let initializer=field(assignment,"right")?;
     let (target,generator)=callee(files,producer,initializer)?;
-    let _=key;
     generated_rows(target,generator,path)
 }
 
@@ -173,7 +172,31 @@ fn response<'a>(files:&'a Files,file:&'a File, factory:Ast<'a>, method:&str, row
     has_rows.then_some(Value::Object(page))
 }
 
+// A local array returned by a public query is an exact fixture candidate. Reading the
+// declaration avoids executing a fetch, Promise callback or arbitrary application function.
+fn literal_query(files:&Files, file:&File, call:Ast<'_>)->Option<Sample>{
+    let hook=file.bindings.get(file.name(call,"function")?)?;
+    if hook.0!="@tanstack/react-query" || hook.1!="useQuery"{return None;}
+    let options=call_args(call).into_iter().next()?;
+    let key=render::static_literal(file,property(file,options,"queryKey")?)?;
+    let result=tail(property(file,options,"queryFn")?)?;
+    let (target,fixture)=if result.kind()=="identifier"{
+        let (target,name)=symbol(files,file,file.text(result))?;
+        let decl=declaration(target,name)?;
+        if !decl.parent().is_some_and(|p|p.kind()=="lexical_declaration" && target.text(p).starts_with("const ")){return None;}
+        (target,field(decl,"value")?)
+    }else{(file,result)};
+    let value=render::static_literal(target,fixture)?;
+    if !value.is_array() && !value.is_object(){return None;}
+    Some(Sample{value:success_state(value),evidence:format!("Populated sample for query key {key}: literal fixture from {}:{}. The request was not executed.",target.path,target.loc(fixture).line)})
+}
+
+fn success_state(data:Value)->Value{
+    json!({"data":data,"isError":false,"isPending":false,"isLoading":false,"error":null})
+}
+
 pub(super) fn for_call(files:&Files,file:&File, component:Ast<'_>,call:Ast<'_>)->Option<Sample>{
+    if let Some(sample)=literal_query(files,file,call){return Some(sample);}
     let key=literal(file,call_args(call).into_iter().next()?)?;
     let key=key.as_str()?;
     let method=query_method(files,file,call)?;
@@ -181,17 +204,17 @@ pub(super) fn for_call(files:&Files,file:&File, component:Ast<'_>,call:Ast<'_>)-
     // serves this resource family. Ambiguous adapters leave the slot external.
     let bindings:std::collections::BTreeSet<_>=descendants(component).filter(|n| n.kind()=="call_expression")
         .filter_map(|n|field(n,"function")).filter(|f|file.name(*f,"property")==Some(method))
-        .filter_map(|f|file.name(f,"object")).filter(|name|file.bindings.contains_key(*name)).collect();
+        .filter_map(|f|file.name(f,"object")).filter(|name|file.bindings.contains_key(*name) || declaration(file,name).is_some()).collect();
     if bindings.len()!=1{return None;}
     let (adapter,binding)=symbol(files,file,bindings.first()?)?;
     let factory=field(declaration(adapter,binding)?,"value")?;
     let options=call_args(factory).into_iter().next()?;
     let seed=property(adapter,property(adapter,options,"seed")?,key)?;
-    let rows=fixture_rows(files,adapter,seed,key)?;
+    let rows=fixture_rows(files,adapter,seed)?;
     let data=response(files,adapter,factory,method,&rows.values)?;
     let location=rows.file.loc(rows.source);
     Some(Sample{
-        value:json!({"data":data,"isError":false,"isPending":false,"isLoading":false,"error":null}),
+        value:success_state(data),
         evidence:format!("Populated sample for query key {key:?}, through {}#{binding}; {} rows from {}:{}; fields without source-backed values: {}. The request was not executed.", adapter.path,if rows.generated {"synthetic"} else {"literal fixture"},location.file,location.line,rows.missing.join(", ")),
     })
 }
