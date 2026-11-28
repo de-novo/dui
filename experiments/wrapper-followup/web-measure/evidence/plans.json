@@ -1,0 +1,1526 @@
+{
+  "flow.block": {
+    "390": {
+      "model": "flow-block-390.json",
+      "modelSha256": "67cd0193ce1480f489f03f58b009acdc128d672e792ff719316f62dd825113ba",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "flow-block-1440.json",
+      "modelSha256": "67cd0193ce1480f489f03f58b009acdc128d672e792ff719316f62dd825113ba",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  },
+  "flow.inline": {
+    "390": {
+      "model": "flow-inline-390.json",
+      "modelSha256": "22d131ee3531b533df37df7b61ca05f731521b5be49af701ede7f9b722f3c717",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "flow-inline-1440.json",
+      "modelSha256": "22d131ee3531b533df37df7b61ca05f731521b5be49af701ede7f9b722f3c717",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  },
+  "layout.axis": {
+    "390": {
+      "model": "layout-axis-390.json",
+      "modelSha256": "2b8df2e10d182063206d09d2528ad42e80d8b90a5185838802c0bc075327a4aa",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "layout-axis-1440.json",
+      "modelSha256": "2b8df2e10d182063206d09d2528ad42e80d8b90a5185838802c0bc075327a4aa",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  },
+  "layout.grid": {
+    "390": {
+      "model": "layout-grid-390.json",
+      "modelSha256": "57d370c6d88d48b7d209af0e5d440db6cd1ed09c2a5df856a4dc980eae3134a8",
+      "diagnostics": [],
+      "nodeCount": 3,
+      "declarations": [
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "40px 60px",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "spans",
+          "property": "grid-column",
+          "value": "span 2",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.1",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "repeat(auto-fit, minmax(80px, 1fr))",
+          "important": false
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "40px 60px",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "spans",
+          "property": "grid-column",
+          "value": "span 2",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.1",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "repeat(auto-fit, minmax(80px, 1fr))",
+          "important": false
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/layout-grid.tsx#Grid@0.0",
+            "parent": "src/layout-grid.tsx#Grid@0",
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "layout.grid",
+                "fields": {
+                  "tracks": {
+                    "property": "grid-template-columns",
+                    "value": "40px 60px",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "display:grid",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 25
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "grid-layout"
+              }
+            ],
+            "image": null
+          },
+          {
+            "id": "src/layout-grid.tsx#Grid@0.0.0",
+            "parent": "src/layout-grid.tsx#Grid@0.0",
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "layout.grid",
+                "fields": {
+                  "spans": {
+                    "property": "grid-column",
+                    "value": "span 2",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "display:grid",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 2,
+                    "column": 9
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "grid-layout"
+              }
+            ],
+            "image": null
+          },
+          {
+            "id": "src/layout-grid.tsx#Grid@0.1",
+            "parent": "src/layout-grid.tsx#Grid@0",
+            "index": 1,
+            "facts": [
+              {
+                "meaning": "layout.grid",
+                "fields": {
+                  "tracks": {
+                    "property": "grid-template-columns",
+                    "value": "repeat(auto-fit, minmax(80px, 1fr))",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "display:grid",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 23
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "grid-layout"
+              }
+            ],
+            "image": null
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "layout-grid-1440.json",
+      "modelSha256": "57d370c6d88d48b7d209af0e5d440db6cd1ed09c2a5df856a4dc980eae3134a8",
+      "diagnostics": [],
+      "nodeCount": 3,
+      "declarations": [
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "40px 60px",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "spans",
+          "property": "grid-column",
+          "value": "span 2",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.1",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "repeat(auto-fit, minmax(80px, 1fr))",
+          "important": false
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "40px 60px",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.0.0",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "spans",
+          "property": "grid-column",
+          "value": "span 2",
+          "important": false
+        },
+        {
+          "node": "src/layout-grid.tsx#Grid@0.1",
+          "meaning": "layout.grid",
+          "draw": "grid-layout",
+          "field": "tracks",
+          "property": "grid-template-columns",
+          "value": "repeat(auto-fit, minmax(80px, 1fr))",
+          "important": false
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/layout-grid.tsx#Grid@0.0",
+            "parent": "src/layout-grid.tsx#Grid@0",
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "layout.grid",
+                "fields": {
+                  "tracks": {
+                    "property": "grid-template-columns",
+                    "value": "40px 60px",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "display:grid",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 25
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "grid-layout"
+              }
+            ],
+            "image": null
+          },
+          {
+            "id": "src/layout-grid.tsx#Grid@0.0.0",
+            "parent": "src/layout-grid.tsx#Grid@0.0",
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "layout.grid",
+                "fields": {
+                  "spans": {
+                    "property": "grid-column",
+                    "value": "span 2",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "display:grid",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 2,
+                    "column": 9
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "grid-layout"
+              }
+            ],
+            "image": null
+          },
+          {
+            "id": "src/layout-grid.tsx#Grid@0.1",
+            "parent": "src/layout-grid.tsx#Grid@0",
+            "index": 1,
+            "facts": [
+              {
+                "meaning": "layout.grid",
+                "fields": {
+                  "tracks": {
+                    "property": "grid-template-columns",
+                    "value": "repeat(auto-fit, minmax(80px, 1fr))",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "display:grid",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 23
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "grid-layout"
+              }
+            ],
+            "image": null
+          }
+        ],
+        "diagnostics": []
+      }
+    }
+  },
+  "layout.overlay": {
+    "390": {
+      "model": "layout-overlay-390.json",
+      "modelSha256": "8b9a98a1e8c063cd77a32a35327ece4588da6aed5395e62665a150ee9c478650",
+      "diagnostics": [],
+      "nodeCount": 1,
+      "declarations": [
+        {
+          "node": "src/layout-overlay.tsx#Overlay@0",
+          "meaning": "length.resolve",
+          "draw": "resolve-css-length",
+          "field": "value",
+          "property": "margin-left",
+          "value": "28px",
+          "important": false
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/layout-overlay.tsx#Overlay@0",
+          "meaning": "length.resolve",
+          "draw": "resolve-css-length",
+          "field": "value",
+          "property": "margin-left",
+          "value": "28px",
+          "important": false
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/layout-overlay.tsx#Overlay@0",
+            "parent": null,
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "length.resolve",
+                "fields": {
+                  "value": {
+                    "property": "margin-left",
+                    "value": "28px",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "css-length",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 1,
+                    "column": 76
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-css-length"
+              }
+            ],
+            "image": null
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "layout-overlay-1440.json",
+      "modelSha256": "8b9a98a1e8c063cd77a32a35327ece4588da6aed5395e62665a150ee9c478650",
+      "diagnostics": [],
+      "nodeCount": 1,
+      "declarations": [
+        {
+          "node": "src/layout-overlay.tsx#Overlay@0",
+          "meaning": "length.resolve",
+          "draw": "resolve-css-length",
+          "field": "value",
+          "property": "margin-left",
+          "value": "28px",
+          "important": false
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/layout-overlay.tsx#Overlay@0",
+          "meaning": "length.resolve",
+          "draw": "resolve-css-length",
+          "field": "value",
+          "property": "margin-left",
+          "value": "28px",
+          "important": false
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/layout-overlay.tsx#Overlay@0",
+            "parent": null,
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "length.resolve",
+                "fields": {
+                  "value": {
+                    "property": "margin-left",
+                    "value": "28px",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "css-length",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 1,
+                    "column": 76
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-css-length"
+              }
+            ],
+            "image": null
+          }
+        ],
+        "diagnostics": []
+      }
+    }
+  },
+  "text.run": {
+    "390": {
+      "model": "text-run-390.json",
+      "modelSha256": "4bb29ec3bf291b69caf9116e074e3d169fbd38743aae1d181d0ff479e1c7e015",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "text-run-1440.json",
+      "modelSha256": "4bb29ec3bf291b69caf9116e074e3d169fbd38743aae1d181d0ff479e1c7e015",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  },
+  "image.fit": {
+    "390": {
+      "model": "image-fit-390.json",
+      "modelSha256": "dc5e8215943f1f618ab21fd435d2294d30e639e01b7c2bf6e0ac5570e8e5bbf3",
+      "diagnostics": [],
+      "nodeCount": 1,
+      "declarations": [
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "meaning": "image.fit",
+          "draw": "replaced-image",
+          "field": "fit",
+          "property": "object-fit",
+          "value": "cover",
+          "important": false
+        },
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "image": {
+            "alt": "Mark",
+            "srcIsDataUri": true,
+            "srcBytes": 154,
+            "style": {
+              "width": "48px",
+              "height": "32px",
+              "background-color": "#e7e1d6"
+            }
+          }
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "meaning": "image.fit",
+          "draw": "replaced-image",
+          "field": "fit",
+          "property": "object-fit",
+          "value": "cover",
+          "important": false
+        },
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "image": {
+            "alt": "Mark",
+            "srcIsDataUri": true,
+            "srcBytes": 154,
+            "style": {
+              "width": "48px",
+              "height": "32px",
+              "background-color": "#e7e1d6"
+            }
+          }
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/image-fit.tsx#Fit@0.0",
+            "parent": "src/image-fit.tsx#Fit@0",
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "image.fit",
+                "fields": {
+                  "fit": {
+                    "property": "object-fit",
+                    "value": "cover",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "img",
+                  "location": {
+                    "file": "src/image-fit.css",
+                    "line": 1,
+                    "column": 36
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "replaced-image"
+              }
+            ],
+            "image": {
+              "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAKElEQVR4nGMQK4khCU2SMSMJMYxaMGrBqAWjFoxaMGrBqAWjFgwNCwDdJK8fn7Tf1QAAAABJRU5ErkJggg==",
+              "alt": "Mark",
+              "style": {
+                "width": "48px",
+                "height": "32px",
+                "background-color": "#e7e1d6"
+              }
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "image-fit-1440.json",
+      "modelSha256": "dc5e8215943f1f618ab21fd435d2294d30e639e01b7c2bf6e0ac5570e8e5bbf3",
+      "diagnostics": [],
+      "nodeCount": 1,
+      "declarations": [
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "meaning": "image.fit",
+          "draw": "replaced-image",
+          "field": "fit",
+          "property": "object-fit",
+          "value": "cover",
+          "important": false
+        },
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "image": {
+            "alt": "Mark",
+            "srcIsDataUri": true,
+            "srcBytes": 154,
+            "style": {
+              "width": "48px",
+              "height": "32px",
+              "background-color": "#e7e1d6"
+            }
+          }
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "meaning": "image.fit",
+          "draw": "replaced-image",
+          "field": "fit",
+          "property": "object-fit",
+          "value": "cover",
+          "important": false
+        },
+        {
+          "node": "src/image-fit.tsx#Fit@0.0",
+          "image": {
+            "alt": "Mark",
+            "srcIsDataUri": true,
+            "srcBytes": 154,
+            "style": {
+              "width": "48px",
+              "height": "32px",
+              "background-color": "#e7e1d6"
+            }
+          }
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/image-fit.tsx#Fit@0.0",
+            "parent": "src/image-fit.tsx#Fit@0",
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "image.fit",
+                "fields": {
+                  "fit": {
+                    "property": "object-fit",
+                    "value": "cover",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "img",
+                  "location": {
+                    "file": "src/image-fit.css",
+                    "line": 1,
+                    "column": 36
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "replaced-image"
+              }
+            ],
+            "image": {
+              "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAKElEQVR4nGMQK4khCU2SMSMJMYxaMGrBqAWjFoxaMGrBqAWjFgwNCwDdJK8fn7Tf1QAAAABJRU5ErkJggg==",
+              "alt": "Mark",
+              "style": {
+                "width": "48px",
+                "height": "32px",
+                "background-color": "#e7e1d6"
+              }
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    }
+  },
+  "control.edit": {
+    "390": {
+      "model": "control-edit-390.json",
+      "modelSha256": "7c587f4688bc17258d3fd93fe075ae45a71fac6b025f822a7178cbe59f3488ac",
+      "diagnostics": [
+        "unsupported selector or condition: input"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: input"
+        ]
+      }
+    },
+    "1440": {
+      "model": "control-edit-1440.json",
+      "modelSha256": "7c587f4688bc17258d3fd93fe075ae45a71fac6b025f822a7178cbe59f3488ac",
+      "diagnostics": [
+        "unsupported selector or condition: input"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: input"
+        ]
+      }
+    }
+  },
+  "control.action": {
+    "390": {
+      "model": "control-action-390.json",
+      "modelSha256": "19070561cc85f7cc7d5feedfcb5d86945e671c19c6dd462a199989d411128efb",
+      "diagnostics": [
+        "unsupported selector or condition: button"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: button"
+        ]
+      }
+    },
+    "1440": {
+      "model": "control-action-1440.json",
+      "modelSha256": "19070561cc85f7cc7d5feedfcb5d86945e671c19c6dd462a199989d411128efb",
+      "diagnostics": [
+        "unsupported selector or condition: button"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: button"
+        ]
+      }
+    }
+  },
+  "list.items": {
+    "390": {
+      "model": "list-items-390.json",
+      "modelSha256": "947ff0ed95b794600ac564131426657f475df1f12a8d4b0ad7c4f09ffad08a2a",
+      "diagnostics": [
+        "unsupported selector or condition: li"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: li"
+        ]
+      }
+    },
+    "1440": {
+      "model": "list-items-1440.json",
+      "modelSha256": "947ff0ed95b794600ac564131426657f475df1f12a8d4b0ad7c4f09ffad08a2a",
+      "diagnostics": [
+        "unsupported selector or condition: li"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: li"
+        ]
+      }
+    }
+  },
+  "scroll.axis": {
+    "390": {
+      "model": "scroll-axis-390.json",
+      "modelSha256": "2088a9c630cbfa1771b132d24e37d2fc4fa5385623a837760e1de83680b5231a",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "scroll-axis-1440.json",
+      "modelSha256": "2088a9c630cbfa1771b132d24e37d2fc4fa5385623a837760e1de83680b5231a",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  },
+  "navigation.destination": {
+    "390": {
+      "model": "navigation-destination-390.json",
+      "modelSha256": "0904924d7bac8f389335cdc54f97e8f8d3b720578ba29bf538fc02356b5b247b",
+      "diagnostics": [
+        "unsupported selector or condition: a"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: a"
+        ]
+      }
+    },
+    "1440": {
+      "model": "navigation-destination-1440.json",
+      "modelSha256": "0904924d7bac8f389335cdc54f97e8f8d3b720578ba29bf538fc02356b5b247b",
+      "diagnostics": [
+        "unsupported selector or condition: a"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: a"
+        ]
+      }
+    }
+  },
+  "style.winner": {
+    "390": {
+      "model": "style-winner-390.json",
+      "modelSha256": "f208b94255ea5c202023eee84ce7d60a97e2d77fcc86aa645bc576a6f76817d4",
+      "diagnostics": [],
+      "nodeCount": 1,
+      "declarations": [
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "background-color",
+          "value": "#921c36",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-top",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-bottom",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-start",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-end",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "color",
+          "value": "#ffffff",
+          "important": false
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "background-color",
+          "value": "#921c36",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-top",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-bottom",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-start",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-end",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "color",
+          "value": "#ffffff",
+          "important": false
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/style-winner.tsx#Winner@0",
+            "parent": null,
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "background-color",
+                    "value": "#921c36",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 4,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-top",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 5,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-bottom",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 6,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-inline-start",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 7,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-inline-end",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 8,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "color",
+                    "value": "#ffffff",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 19,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              }
+            ],
+            "image": null
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "style-winner-1440.json",
+      "modelSha256": "f208b94255ea5c202023eee84ce7d60a97e2d77fcc86aa645bc576a6f76817d4",
+      "diagnostics": [],
+      "nodeCount": 1,
+      "declarations": [
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "background-color",
+          "value": "#921c36",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-top",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-bottom",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-start",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-end",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "color",
+          "value": "#ffffff",
+          "important": false
+        }
+      ],
+      "highlight": [
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "background-color",
+          "value": "#921c36",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-top",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-bottom",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-start",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "padding-inline-end",
+          "value": "18px",
+          "important": true
+        },
+        {
+          "node": "src/style-winner.tsx#Winner@0",
+          "meaning": "style.winner",
+          "draw": "resolve-cascade",
+          "field": "declarations",
+          "property": "color",
+          "value": "#ffffff",
+          "important": false
+        }
+      ],
+      "plan": {
+        "nodes": [
+          {
+            "id": "src/style-winner.tsx#Winner@0",
+            "parent": null,
+            "index": 0,
+            "facts": [
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "background-color",
+                    "value": "#921c36",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 4,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-top",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 5,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-bottom",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 6,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-inline-start",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 7,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "padding-inline-end",
+                    "value": "18px",
+                    "important": true
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 8,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              },
+              {
+                "meaning": "style.winner",
+                "fields": {
+                  "declarations": {
+                    "property": "color",
+                    "value": "#ffffff",
+                    "important": false
+                  }
+                },
+                "source": {
+                  "platform": "web",
+                  "operation": "cascade",
+                  "location": {
+                    "file": "src/style-winner.css",
+                    "line": 19,
+                    "column": 5
+                  },
+                  "residual": {}
+                },
+                "diagnostics": [],
+                "draw": "resolve-cascade"
+              }
+            ],
+            "image": null
+          }
+        ],
+        "diagnostics": []
+      }
+    }
+  },
+  "style.default": {
+    "390": {
+      "model": "style-default-390.json",
+      "modelSha256": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "style-default-1440.json",
+      "modelSha256": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  },
+  "length.resolve": {
+    "390": {
+      "model": "length-resolve-390.json",
+      "modelSha256": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+      "diagnostics": [
+        "unsupported selector or condition: html"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: html"
+        ]
+      }
+    },
+    "1440": {
+      "model": "length-resolve-1440.json",
+      "modelSha256": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+      "diagnostics": [
+        "unsupported selector or condition: html"
+      ],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": [
+          "unsupported selector or condition: html"
+        ]
+      }
+    }
+  },
+  "paint.order": {
+    "390": {
+      "model": "paint-order-390.json",
+      "modelSha256": "00a7a7b481fe8a0e1b307a3f1ee1047b56f11b89c19652eba7496a6cd13548c1",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    },
+    "1440": {
+      "model": "paint-order-1440.json",
+      "modelSha256": "00a7a7b481fe8a0e1b307a3f1ee1047b56f11b89c19652eba7496a6cd13548c1",
+      "diagnostics": [],
+      "nodeCount": 0,
+      "declarations": [],
+      "highlight": [],
+      "plan": {
+        "nodes": [],
+        "diagnostics": []
+      }
+    }
+  }
+}

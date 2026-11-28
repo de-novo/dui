@@ -1,0 +1,5909 @@
+{
+  "chrome": "Chrome/151.0.7922.108",
+  "crop": {
+    "w": 360,
+    "h": 300
+  },
+  "widths": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      920
+    ]
+  ],
+  "harness": "/home/user/run39-rule-fixtures",
+  "wrapperSha256": "b219faf635e1aa2e6c528107fd9a1627eb45ad91070d455f5c7553fd9d23338c",
+  "registrySha256": "3380189a6f41314f55440b35a75698484fcdb4203306c5ffe2d1ae19cffb93d7",
+  "tableSha256": "77e81ad4ad7317ef7308a34d345f262036a3000a5935033139e9f047598bad94",
+  "bundleSha256": "7bbfcdf272b14b29ffa6052ac2df88e7d83eb8a7d12280b80994963f90146d74",
+  "markSha256": "f17ca3b4efc36b728947cce68a1f00b1c4c35c00846ba71ff8008ccff7de29f9",
+  "rows": {
+    "flow.block": {
+      "390": {
+        "files": {
+          "chrome": "flow-block-390-chrome.png",
+          "chromeRepeat": "flow-block-390-chrome-repeat.png",
+          "negative": "flow-block-390-negative.png",
+          "baseline": "flow-block-390-baseline.png",
+          "candidate": "flow-block-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "a",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "24px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 80,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "marginTop": "16px",
+              "height": "20px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "a",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "24px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 80,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "marginTop": "16px",
+              "height": "20px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "a",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "0px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 20,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginTop": "0px",
+              "height": "20px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/flow-block.tsx#Block@0.0 · a",
+            "src/flow-block.tsx#Block@0.1 · b"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "a",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "marginBottom": "24px",
+                "height": "20px"
+              }
+            },
+            {
+              "name": "b",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 44,
+                "width": 80,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(22, 116, 92)",
+                "marginTop": "16px",
+                "height": "20px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "a",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "marginBottom": "24px",
+                "height": "20px"
+              }
+            },
+            {
+              "name": "b",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 44,
+                "width": 80,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(22, 116, 92)",
+                "marginTop": "16px",
+                "height": "20px"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "flow-block-1440-chrome.png",
+          "chromeRepeat": "flow-block-1440-chrome-repeat.png",
+          "negative": "flow-block-1440-negative.png",
+          "baseline": "flow-block-1440-baseline.png",
+          "candidate": "flow-block-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "a",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "24px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 80,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "marginTop": "16px",
+              "height": "20px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "a",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "24px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 80,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "marginTop": "16px",
+              "height": "20px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "a",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "0px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 20,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginTop": "0px",
+              "height": "20px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/flow-block.tsx#Block@0.0 · a",
+            "src/flow-block.tsx#Block@0.1 · b"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "a",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "marginBottom": "24px",
+                "height": "20px"
+              }
+            },
+            {
+              "name": "b",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 44,
+                "width": 80,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(22, 116, 92)",
+                "marginTop": "16px",
+                "height": "20px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "a",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "marginBottom": "24px",
+                "height": "20px"
+              }
+            },
+            {
+              "name": "b",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 44,
+                "width": 80,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(22, 116, 92)",
+                "marginTop": "16px",
+                "height": "20px"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "flow.inline": {
+      "390": {
+        "files": {
+          "chrome": "flow-inline-390-chrome.png",
+          "chromeRepeat": "flow-inline-390-chrome-repeat.png",
+          "negative": "flow-inline-390-negative.png",
+          "baseline": "flow-inline-390-baseline.png",
+          "candidate": "flow-inline-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "line",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z",
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 37.125,
+              "y": 5,
+              "width": 12,
+              "height": 12
+            },
+            "style": {
+              "display": "inline-block",
+              "backgroundColor": "rgb(146, 28, 54)",
+              "width": "12px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "line",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z",
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 37.125,
+              "y": 5,
+              "width": 12,
+              "height": 12
+            },
+            "style": {
+              "display": "inline-block",
+              "backgroundColor": "rgb(146, 28, 54)",
+              "width": "12px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "line",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z",
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "missing": true,
+            "count": 1
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/flow-inline.tsx#Inline@0 · line",
+            "src/flow-inline.tsx#Inline@0.1 · icon"
+          ],
+          "text": "가 A  z",
+          "probes": [
+            {
+              "name": "line",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 21
+              },
+              "text": "가 A z",
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 37.125,
+                "y": 5,
+                "width": 12,
+                "height": 12
+              },
+              "style": {
+                "display": "inline-block",
+                "backgroundColor": "rgb(146, 28, 54)",
+                "width": "12px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "line",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 21
+              },
+              "text": "가 A z",
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 37.125,
+                "y": 5,
+                "width": 12,
+                "height": 12
+              },
+              "style": {
+                "display": "inline-block",
+                "backgroundColor": "rgb(146, 28, 54)",
+                "width": "12px"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "flow-inline-1440-chrome.png",
+          "chromeRepeat": "flow-inline-1440-chrome-repeat.png",
+          "negative": "flow-inline-1440-negative.png",
+          "baseline": "flow-inline-1440-baseline.png",
+          "candidate": "flow-inline-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "line",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z",
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 37.125,
+              "y": 5,
+              "width": 12,
+              "height": 12
+            },
+            "style": {
+              "display": "inline-block",
+              "backgroundColor": "rgb(146, 28, 54)",
+              "width": "12px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "line",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z",
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 37.125,
+              "y": 5,
+              "width": 12,
+              "height": 12
+            },
+            "style": {
+              "display": "inline-block",
+              "backgroundColor": "rgb(146, 28, 54)",
+              "width": "12px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "line",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z",
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "missing": true,
+            "count": 1
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/flow-inline.tsx#Inline@0 · line",
+            "src/flow-inline.tsx#Inline@0.1 · icon"
+          ],
+          "text": "가 A  z",
+          "probes": [
+            {
+              "name": "line",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 21
+              },
+              "text": "가 A z",
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 37.125,
+                "y": 5,
+                "width": 12,
+                "height": 12
+              },
+              "style": {
+                "display": "inline-block",
+                "backgroundColor": "rgb(146, 28, 54)",
+                "width": "12px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "line",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 21
+              },
+              "text": "가 A z",
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 37.125,
+                "y": 5,
+                "width": 12,
+                "height": 12
+              },
+              "style": {
+                "display": "inline-block",
+                "backgroundColor": "rgb(146, 28, 54)",
+                "width": "12px"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "layout.axis": {
+      "390": {
+        "files": {
+          "chrome": "layout-axis-390-chrome.png",
+          "chromeRepeat": "layout-axis-390-chrome-repeat.png",
+          "negative": "layout-axis-390-negative.png",
+          "baseline": "layout-axis-390-baseline.png",
+          "candidate": "layout-axis-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "row",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 38
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "row"
+            }
+          },
+          {
+            "name": "label",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 358,
+              "height": 38
+            },
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            },
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "row",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 38
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "row"
+            }
+          },
+          {
+            "name": "label",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 358,
+              "height": 38
+            },
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            },
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "row",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 70
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "column"
+            }
+          },
+          {
+            "name": "label",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 38
+            },
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 46,
+              "width": 24,
+              "height": 24
+            },
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/layout-axis.tsx#Axis@0 · row",
+            "src/layout-axis.tsx#Axis@0.0 · label",
+            "src/layout-axis.tsx#Axis@0.1 · icon"
+          ],
+          "text": "Flexible label under pressure wraps on a narrow row only",
+          "probes": [
+            {
+              "name": "row",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 38
+              },
+              "style": {
+                "display": "flex",
+                "flexDirection": "row"
+              }
+            },
+            {
+              "name": "label",
+              "tag": "SPAN",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 358,
+                "height": 38
+              },
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 366,
+                "y": 7,
+                "width": 24,
+                "height": 24
+              },
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "row",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 38
+              },
+              "style": {
+                "display": "flex",
+                "flexDirection": "row"
+              }
+            },
+            {
+              "name": "label",
+              "tag": "SPAN",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 358,
+                "height": 38
+              },
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 366,
+                "y": 7,
+                "width": 24,
+                "height": 24
+              },
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "layout-axis-1440-chrome.png",
+          "chromeRepeat": "layout-axis-1440-chrome-repeat.png",
+          "negative": "layout-axis-1440-negative.png",
+          "baseline": "layout-axis-1440-baseline.png",
+          "candidate": "layout-axis-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "row",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 24
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "row"
+            }
+          },
+          {
+            "name": "label",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 2.5,
+              "width": 1408,
+              "height": 19
+            },
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 1416,
+              "y": 0,
+              "width": 24,
+              "height": 24
+            },
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "row",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 24
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "row"
+            }
+          },
+          {
+            "name": "label",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 2.5,
+              "width": 1408,
+              "height": 19
+            },
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 1416,
+              "y": 0,
+              "width": 24,
+              "height": 24
+            },
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "row",
+            "tag": "SECTION",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 51
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "column"
+            }
+          },
+          {
+            "name": "label",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 19
+            },
+            "style": {}
+          },
+          {
+            "name": "icon",
+            "tag": "SPAN",
+            "rect": {
+              "x": 0,
+              "y": 27,
+              "width": 24,
+              "height": 24
+            },
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/layout-axis.tsx#Axis@0 · row",
+            "src/layout-axis.tsx#Axis@0.0 · label",
+            "src/layout-axis.tsx#Axis@0.1 · icon"
+          ],
+          "text": "Flexible label under pressure wraps on a narrow row only",
+          "probes": [
+            {
+              "name": "row",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 24
+              },
+              "style": {
+                "display": "flex",
+                "flexDirection": "row"
+              }
+            },
+            {
+              "name": "label",
+              "tag": "SPAN",
+              "rect": {
+                "x": 0,
+                "y": 2.5,
+                "width": 1408,
+                "height": 19
+              },
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 1416,
+                "y": 0,
+                "width": 24,
+                "height": 24
+              },
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "row",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 24
+              },
+              "style": {
+                "display": "flex",
+                "flexDirection": "row"
+              }
+            },
+            {
+              "name": "label",
+              "tag": "SPAN",
+              "rect": {
+                "x": 0,
+                "y": 2.5,
+                "width": 1408,
+                "height": 19
+              },
+              "style": {}
+            },
+            {
+              "name": "icon",
+              "tag": "SPAN",
+              "rect": {
+                "x": 1416,
+                "y": 0,
+                "width": 24,
+                "height": 24
+              },
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "layout.grid": {
+      "390": {
+        "files": {
+          "chrome": "layout-grid-390-chrome.png",
+          "chromeRepeat": "layout-grid-390-chrome-repeat.png",
+          "negative": "layout-grid-390-negative.png",
+          "baseline": "layout-grid-390-baseline.png",
+          "candidate": "layout-grid-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "fixed",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "40px 60px",
+              "columnGap": "8px",
+              "rowGap": "8px"
+            }
+          },
+          {
+            "name": "span",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 108,
+              "height": 18
+            },
+            "style": {
+              "gridColumn": "span 2"
+            }
+          },
+          {
+            "name": "fit",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 52,
+              "width": 390,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "91.5px 91.5px 91.5px 91.5px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "fixed",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "40px 60px",
+              "columnGap": "8px",
+              "rowGap": "8px"
+            }
+          },
+          {
+            "name": "span",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 108,
+              "height": 18
+            },
+            "style": {
+              "gridColumn": "span 2"
+            }
+          },
+          {
+            "name": "fit",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 52,
+              "width": 390,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "91.5px 91.5px 91.5px 91.5px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "fixed",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 54
+            },
+            "style": {
+              "display": "block",
+              "gridTemplateColumns": "none",
+              "columnGap": "normal",
+              "rowGap": "normal"
+            }
+          },
+          {
+            "name": "span",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 18
+            },
+            "style": {
+              "gridColumn": "auto"
+            }
+          },
+          {
+            "name": "fit",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 54,
+              "width": 160,
+              "height": 108
+            },
+            "style": {
+              "display": "block",
+              "gridTemplateColumns": "none"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/layout-grid.tsx#Grid@0.0 · grid-template-columns: 40px 60px;",
+            "src/layout-grid.tsx#Grid@0.0 · fixed",
+            "src/layout-grid.tsx#Grid@0.0.0 · span",
+            "src/layout-grid.tsx#Grid@0.0.1 · cell",
+            "src/layout-grid.tsx#Grid@0.0.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1 · fit",
+            "src/layout-grid.tsx#Grid@0.1.0 · cell",
+            "src/layout-grid.tsx#Grid@0.1.1 · cell",
+            "src/layout-grid.tsx#Grid@0.1.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1.3 · cell",
+            "src/layout-grid.tsx#Grid@0.1.4 · cell",
+            "src/layout-grid.tsx#Grid@0.1.5 · cell"
+          ],
+          "text": "Span\nB\nC\n1\n2\n3\n4\n5\n6",
+          "probes": [
+            {
+              "name": "fixed",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 70
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "160px",
+                "columnGap": "8px",
+                "rowGap": "8px"
+              }
+            },
+            {
+              "name": "span",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 18
+              },
+              "style": {
+                "gridColumn": "auto"
+              }
+            },
+            {
+              "name": "fit",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 78,
+                "width": 390,
+                "height": 44
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "91.5px 91.5px 91.5px 91.5px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 0,
+          "probes": [
+            {
+              "name": "fixed",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 44
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "40px 60px",
+                "columnGap": "8px",
+                "rowGap": "8px"
+              }
+            },
+            {
+              "name": "span",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 108,
+                "height": 18
+              },
+              "style": {
+                "gridColumn": "span 2"
+              }
+            },
+            {
+              "name": "fit",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 52,
+                "width": 390,
+                "height": 44
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "91.5px 91.5px 91.5px 91.5px"
+              }
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "1440": {
+        "files": {
+          "chrome": "layout-grid-1440-chrome.png",
+          "chromeRepeat": "layout-grid-1440-chrome-repeat.png",
+          "negative": "layout-grid-1440-negative.png",
+          "baseline": "layout-grid-1440-baseline.png",
+          "candidate": "layout-grid-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "fixed",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "40px 60px",
+              "columnGap": "8px",
+              "rowGap": "8px"
+            }
+          },
+          {
+            "name": "span",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 108,
+              "height": 18
+            },
+            "style": {
+              "gridColumn": "span 2"
+            }
+          },
+          {
+            "name": "fit",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 52,
+              "width": 1440,
+              "height": 18
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "233.328px 233.328px 233.328px 233.344px 233.328px 233.328px 0px 0px 0px 0px 0px 0px 0px 0px 0px 0px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "fixed",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "40px 60px",
+              "columnGap": "8px",
+              "rowGap": "8px"
+            }
+          },
+          {
+            "name": "span",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 108,
+              "height": 18
+            },
+            "style": {
+              "gridColumn": "span 2"
+            }
+          },
+          {
+            "name": "fit",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 52,
+              "width": 1440,
+              "height": 18
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "233.328px 233.328px 233.328px 233.344px 233.328px 233.328px 0px 0px 0px 0px 0px 0px 0px 0px 0px 0px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "fixed",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 54
+            },
+            "style": {
+              "display": "block",
+              "gridTemplateColumns": "none",
+              "columnGap": "normal",
+              "rowGap": "normal"
+            }
+          },
+          {
+            "name": "span",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 18
+            },
+            "style": {
+              "gridColumn": "auto"
+            }
+          },
+          {
+            "name": "fit",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 54,
+              "width": 160,
+              "height": 108
+            },
+            "style": {
+              "display": "block",
+              "gridTemplateColumns": "none"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/layout-grid.tsx#Grid@0.0 · grid-template-columns: 40px 60px;",
+            "src/layout-grid.tsx#Grid@0.0 · fixed",
+            "src/layout-grid.tsx#Grid@0.0.0 · span",
+            "src/layout-grid.tsx#Grid@0.0.1 · cell",
+            "src/layout-grid.tsx#Grid@0.0.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1 · fit",
+            "src/layout-grid.tsx#Grid@0.1.0 · cell",
+            "src/layout-grid.tsx#Grid@0.1.1 · cell",
+            "src/layout-grid.tsx#Grid@0.1.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1.3 · cell",
+            "src/layout-grid.tsx#Grid@0.1.4 · cell",
+            "src/layout-grid.tsx#Grid@0.1.5 · cell"
+          ],
+          "text": "Span\nB\nC\n1\n2\n3\n4\n5\n6",
+          "probes": [
+            {
+              "name": "fixed",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 70
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "160px",
+                "columnGap": "8px",
+                "rowGap": "8px"
+              }
+            },
+            {
+              "name": "span",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 18
+              },
+              "style": {
+                "gridColumn": "auto"
+              }
+            },
+            {
+              "name": "fit",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 78,
+                "width": 1440,
+                "height": 18
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "233.328px 233.328px 233.328px 233.344px 233.328px 233.328px 0px 0px 0px 0px 0px 0px 0px 0px 0px 0px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 0,
+          "probes": [
+            {
+              "name": "fixed",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 44
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "40px 60px",
+                "columnGap": "8px",
+                "rowGap": "8px"
+              }
+            },
+            {
+              "name": "span",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 108,
+                "height": 18
+              },
+              "style": {
+                "gridColumn": "span 2"
+              }
+            },
+            {
+              "name": "fit",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 52,
+                "width": 1440,
+                "height": 18
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "233.328px 233.328px 233.328px 233.344px 233.328px 233.328px 0px 0px 0px 0px 0px 0px 0px 0px 0px 0px"
+              }
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "targeted": true
+    },
+    "layout.overlay": {
+      "390": {
+        "files": {
+          "chrome": "layout-overlay-390-chrome.png",
+          "chromeRepeat": "layout-overlay-390-chrome-repeat.png",
+          "negative": "layout-overlay-390-negative.png",
+          "baseline": "layout-overlay-390-baseline.png",
+          "candidate": "layout-overlay-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "stage",
+            "tag": "SECTION",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "style": {
+              "marginLeft": "28px",
+              "marginTop": "18px",
+              "position": "relative"
+            }
+          },
+          {
+            "name": "badge",
+            "tag": "DIV",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "absolute",
+              "left": "24px",
+              "top": "16px",
+              "marginLeft": "0px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "stage",
+            "tag": "SECTION",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "style": {
+              "marginLeft": "28px",
+              "marginTop": "18px",
+              "position": "relative"
+            }
+          },
+          {
+            "name": "badge",
+            "tag": "DIV",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "absolute",
+              "left": "24px",
+              "top": "16px",
+              "marginLeft": "0px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "stage",
+            "tag": "SECTION",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "style": {
+              "marginLeft": "28px",
+              "marginTop": "18px",
+              "position": "relative"
+            }
+          },
+          {
+            "name": "badge",
+            "tag": "DIV",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "static",
+              "left": "auto",
+              "top": "auto",
+              "marginLeft": "0px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+            "src/layout-overlay.tsx#Overlay@0 · stage",
+            "src/layout-overlay.tsx#Overlay@0.0 · badge"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "stage",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "style": {
+                "marginLeft": "0px",
+                "marginTop": "18px",
+                "position": "relative"
+              }
+            },
+            {
+              "name": "badge",
+              "tag": "DIV",
+              "rect": {
+                "x": 24,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "style": {
+                "position": "absolute",
+                "left": "24px",
+                "top": "16px",
+                "marginLeft": "0px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 0,
+          "probes": [
+            {
+              "name": "stage",
+              "tag": "SECTION",
+              "rect": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "style": {
+                "marginLeft": "28px",
+                "marginTop": "18px",
+                "position": "relative"
+              }
+            },
+            {
+              "name": "badge",
+              "tag": "DIV",
+              "rect": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "style": {
+                "position": "absolute",
+                "left": "24px",
+                "top": "16px",
+                "marginLeft": "0px"
+              }
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "1440": {
+        "files": {
+          "chrome": "layout-overlay-1440-chrome.png",
+          "chromeRepeat": "layout-overlay-1440-chrome-repeat.png",
+          "negative": "layout-overlay-1440-negative.png",
+          "baseline": "layout-overlay-1440-baseline.png",
+          "candidate": "layout-overlay-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "stage",
+            "tag": "SECTION",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "style": {
+              "marginLeft": "28px",
+              "marginTop": "18px",
+              "position": "relative"
+            }
+          },
+          {
+            "name": "badge",
+            "tag": "DIV",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "absolute",
+              "left": "24px",
+              "top": "16px",
+              "marginLeft": "0px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "stage",
+            "tag": "SECTION",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "style": {
+              "marginLeft": "28px",
+              "marginTop": "18px",
+              "position": "relative"
+            }
+          },
+          {
+            "name": "badge",
+            "tag": "DIV",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "absolute",
+              "left": "24px",
+              "top": "16px",
+              "marginLeft": "0px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "stage",
+            "tag": "SECTION",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "style": {
+              "marginLeft": "28px",
+              "marginTop": "18px",
+              "position": "relative"
+            }
+          },
+          {
+            "name": "badge",
+            "tag": "DIV",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "static",
+              "left": "auto",
+              "top": "auto",
+              "marginLeft": "0px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+            "src/layout-overlay.tsx#Overlay@0 · stage",
+            "src/layout-overlay.tsx#Overlay@0.0 · badge"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "stage",
+              "tag": "SECTION",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "style": {
+                "marginLeft": "0px",
+                "marginTop": "18px",
+                "position": "relative"
+              }
+            },
+            {
+              "name": "badge",
+              "tag": "DIV",
+              "rect": {
+                "x": 24,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "style": {
+                "position": "absolute",
+                "left": "24px",
+                "top": "16px",
+                "marginLeft": "0px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 0,
+          "probes": [
+            {
+              "name": "stage",
+              "tag": "SECTION",
+              "rect": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "style": {
+                "marginLeft": "28px",
+                "marginTop": "18px",
+                "position": "relative"
+              }
+            },
+            {
+              "name": "badge",
+              "tag": "DIV",
+              "rect": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "style": {
+                "position": "absolute",
+                "left": "24px",
+                "top": "16px",
+                "marginLeft": "0px"
+              }
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "targeted": true
+    },
+    "text.run": {
+      "390": {
+        "files": {
+          "chrome": "text-run-390-chrome.png",
+          "chromeRepeat": "text-run-390-chrome-repeat.png",
+          "negative": "text-run-390-negative.png",
+          "baseline": "text-run-390-baseline.png",
+          "candidate": "text-run-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "run",
+            "tag": "P",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 90,
+              "height": 96
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "90px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "run",
+            "tag": "P",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 90,
+              "height": 96
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "90px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "run",
+            "tag": "P",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 420,
+              "height": 24
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "420px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/text-run.tsx#Run@0 · run"
+          ],
+          "text": "Wrap boundary for glyph ink.",
+          "probes": [
+            {
+              "name": "run",
+              "tag": "P",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 90,
+                "height": 96
+              },
+              "text": "Wrap boundary for glyph ink.",
+              "lines": 1,
+              "style": {
+                "width": "90px",
+                "fontSize": "16px",
+                "lineHeight": "24px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "run",
+              "tag": "P",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 90,
+                "height": 96
+              },
+              "text": "Wrap boundary for glyph ink.",
+              "lines": 1,
+              "style": {
+                "width": "90px",
+                "fontSize": "16px",
+                "lineHeight": "24px"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "text-run-1440-chrome.png",
+          "chromeRepeat": "text-run-1440-chrome-repeat.png",
+          "negative": "text-run-1440-negative.png",
+          "baseline": "text-run-1440-baseline.png",
+          "candidate": "text-run-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "run",
+            "tag": "P",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 90,
+              "height": 96
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "90px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "run",
+            "tag": "P",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 90,
+              "height": 96
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "90px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "run",
+            "tag": "P",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 420,
+              "height": 24
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "420px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/text-run.tsx#Run@0 · run"
+          ],
+          "text": "Wrap boundary for glyph ink.",
+          "probes": [
+            {
+              "name": "run",
+              "tag": "P",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 90,
+                "height": 96
+              },
+              "text": "Wrap boundary for glyph ink.",
+              "lines": 1,
+              "style": {
+                "width": "90px",
+                "fontSize": "16px",
+                "lineHeight": "24px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "run",
+              "tag": "P",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 90,
+                "height": 96
+              },
+              "text": "Wrap boundary for glyph ink.",
+              "lines": 1,
+              "style": {
+                "width": "90px",
+                "fontSize": "16px",
+                "lineHeight": "24px"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "image.fit": {
+      "390": {
+        "files": {
+          "chrome": "image-fit-390-chrome.png",
+          "chromeRepeat": "image-fit-390-chrome-repeat.png",
+          "negative": "image-fit-390-negative.png",
+          "baseline": "image-fit-390-baseline.png",
+          "candidate": "image-fit-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24
+            },
+            "style": {
+              "objectFit": "cover",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24
+            },
+            "style": {
+              "objectFit": "cover",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "img",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "img"
+          ],
+          "text": "[img]",
+          "probes": [
+            {
+              "name": "img",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "fallback",
+              "tag": "SECTION",
+              "text": "[img]",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 1,
+          "probes": [
+            {
+              "name": "img",
+              "tag": "IMG",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.453125,
+                "height": 19
+              },
+              "box": {
+                "naturalWidth": 0,
+                "naturalHeight": 0
+              },
+              "style": {
+                "objectFit": "cover",
+                "width": "55.4531px",
+                "height": "19px",
+                "backgroundColor": "rgb(231, 225, 214)"
+              },
+              "attr": {
+                "alt": "Mark"
+              }
+            },
+            {
+              "name": "fallback",
+              "tag": "SECTION",
+              "text": "",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "1440": {
+        "files": {
+          "chrome": "image-fit-1440-chrome.png",
+          "chromeRepeat": "image-fit-1440-chrome-repeat.png",
+          "negative": "image-fit-1440-negative.png",
+          "baseline": "image-fit-1440-baseline.png",
+          "candidate": "image-fit-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24
+            },
+            "style": {
+              "objectFit": "cover",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24
+            },
+            "style": {
+              "objectFit": "cover",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "img",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "img"
+          ],
+          "text": "[img]",
+          "probes": [
+            {
+              "name": "img",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "fallback",
+              "tag": "SECTION",
+              "text": "[img]",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 1,
+          "probes": [
+            {
+              "name": "img",
+              "tag": "IMG",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.453125,
+                "height": 19
+              },
+              "box": {
+                "naturalWidth": 0,
+                "naturalHeight": 0
+              },
+              "style": {
+                "objectFit": "cover",
+                "width": "55.4531px",
+                "height": "19px",
+                "backgroundColor": "rgb(231, 225, 214)"
+              },
+              "attr": {
+                "alt": "Mark"
+              }
+            },
+            {
+              "name": "fallback",
+              "tag": "SECTION",
+              "text": "",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "targeted": true
+    },
+    "control.edit": {
+      "390": {
+        "files": {
+          "chrome": "control-edit-390-chrome.png",
+          "focused": "control-edit-390-focused.png",
+          "chromeRepeat": "control-edit-390-chrome-repeat.png",
+          "negative": "control-edit-390-negative.png",
+          "baseline": "control-edit-390-baseline.png",
+          "candidate": "control-edit-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "empty",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "Ada"
+            }
+          },
+          {
+            "name": "section",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "empty",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "Ada"
+            }
+          },
+          {
+            "name": "section",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "empty",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": ""
+            }
+          },
+          {
+            "name": "section",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "input"
+          ],
+          "text": "[input][input]",
+          "probes": [
+            {
+              "name": "empty",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "filled",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "section",
+              "tag": "SECTION",
+              "text": "[input][input]",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "empty",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "filled",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "section",
+              "tag": "SECTION",
+              "text": "[input][input]",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "control-edit-1440-chrome.png",
+          "focused": "control-edit-1440-focused.png",
+          "chromeRepeat": "control-edit-1440-chrome-repeat.png",
+          "negative": "control-edit-1440-negative.png",
+          "baseline": "control-edit-1440-baseline.png",
+          "candidate": "control-edit-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "empty",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "Ada"
+            }
+          },
+          {
+            "name": "section",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "empty",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "Ada"
+            }
+          },
+          {
+            "name": "section",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "empty",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "tag": "INPUT",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "style": {},
+            "attr": {
+              "value": ""
+            }
+          },
+          {
+            "name": "section",
+            "tag": "SECTION",
+            "text": "",
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "input"
+          ],
+          "text": "[input][input]",
+          "probes": [
+            {
+              "name": "empty",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "filled",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "section",
+              "tag": "SECTION",
+              "text": "[input][input]",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "empty",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "filled",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "section",
+              "tag": "SECTION",
+              "text": "[input][input]",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "control.action": {
+      "390": {
+        "files": {
+          "chrome": "control-action-390-chrome.png",
+          "chromeRepeat": "control-action-390-chrome-repeat.png",
+          "negative": "control-action-390-negative.png",
+          "baseline": "control-action-390-baseline.png",
+          "candidate": "control-action-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "button",
+            "tag": "BUTTON",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": ""
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "button",
+            "tag": "BUTTON",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": ""
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "button",
+            "tag": "BUTTON",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": null
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ],
+          "text": "Save",
+          "probes": [
+            {
+              "name": "button",
+              "tag": "BUTTON",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.28125,
+                "height": 25
+              },
+              "text": "Save",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)"
+              },
+              "attr": {
+                "disabled": null
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "button",
+              "tag": "BUTTON",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.28125,
+                "height": 25
+              },
+              "text": "Save",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)"
+              },
+              "attr": {
+                "disabled": null
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "control-action-1440-chrome.png",
+          "chromeRepeat": "control-action-1440-chrome-repeat.png",
+          "negative": "control-action-1440-negative.png",
+          "baseline": "control-action-1440-baseline.png",
+          "candidate": "control-action-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "button",
+            "tag": "BUTTON",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": ""
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "button",
+            "tag": "BUTTON",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": ""
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "button",
+            "tag": "BUTTON",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": null
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ],
+          "text": "Save",
+          "probes": [
+            {
+              "name": "button",
+              "tag": "BUTTON",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.28125,
+                "height": 25
+              },
+              "text": "Save",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)"
+              },
+              "attr": {
+                "disabled": null
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "button",
+              "tag": "BUTTON",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.28125,
+                "height": 25
+              },
+              "text": "Save",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)"
+              },
+              "attr": {
+                "disabled": null
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "list.items": {
+      "390": {
+        "files": {
+          "chrome": "list-items-390-chrome.png",
+          "chromeRepeat": "list-items-390-chrome-repeat.png",
+          "negative": "list-items-390-negative.png",
+          "baseline": "list-items-390-baseline.png",
+          "candidate": "list-items-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "list",
+            "tag": "UL",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 390,
+              "height": 42
+            },
+            "text": "Alpha Gamma",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "tag": "LI",
+            "text": "Alpha",
+            "style": {}
+          },
+          {
+            "name": "second",
+            "tag": "LI",
+            "text": "Gamma",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "list",
+            "tag": "UL",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 390,
+              "height": 42
+            },
+            "text": "Alpha Gamma",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "tag": "LI",
+            "text": "Alpha",
+            "style": {}
+          },
+          {
+            "name": "second",
+            "tag": "LI",
+            "text": "Gamma",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "list",
+            "tag": "UL",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 390,
+              "height": 0
+            },
+            "text": "",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "second",
+            "missing": true,
+            "count": 0
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [],
+          "text": "Alpha\nGamma",
+          "probes": [
+            {
+              "name": "list",
+              "tag": "UL",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 42
+              },
+              "text": "Alpha Gamma",
+              "style": {
+                "marginTop": "0px",
+                "paddingLeft": "40px"
+              }
+            },
+            {
+              "name": "first",
+              "tag": "LI",
+              "text": "Alpha",
+              "style": {}
+            },
+            {
+              "name": "second",
+              "tag": "LI",
+              "text": "Gamma",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "list",
+              "tag": "UL",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 42
+              },
+              "text": "Alpha Gamma",
+              "style": {
+                "marginTop": "0px",
+                "paddingLeft": "40px"
+              }
+            },
+            {
+              "name": "first",
+              "tag": "LI",
+              "text": "Alpha",
+              "style": {}
+            },
+            {
+              "name": "second",
+              "tag": "LI",
+              "text": "Gamma",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "list-items-1440-chrome.png",
+          "chromeRepeat": "list-items-1440-chrome-repeat.png",
+          "negative": "list-items-1440-negative.png",
+          "baseline": "list-items-1440-baseline.png",
+          "candidate": "list-items-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "list",
+            "tag": "UL",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 1440,
+              "height": 42
+            },
+            "text": "Alpha Gamma",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "tag": "LI",
+            "text": "Alpha",
+            "style": {}
+          },
+          {
+            "name": "second",
+            "tag": "LI",
+            "text": "Gamma",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "list",
+            "tag": "UL",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 1440,
+              "height": 42
+            },
+            "text": "Alpha Gamma",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "tag": "LI",
+            "text": "Alpha",
+            "style": {}
+          },
+          {
+            "name": "second",
+            "tag": "LI",
+            "text": "Gamma",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "list",
+            "tag": "UL",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 1440,
+              "height": 0
+            },
+            "text": "",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "second",
+            "missing": true,
+            "count": 0
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [],
+          "text": "Alpha\nGamma",
+          "probes": [
+            {
+              "name": "list",
+              "tag": "UL",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 42
+              },
+              "text": "Alpha Gamma",
+              "style": {
+                "marginTop": "0px",
+                "paddingLeft": "40px"
+              }
+            },
+            {
+              "name": "first",
+              "tag": "LI",
+              "text": "Alpha",
+              "style": {}
+            },
+            {
+              "name": "second",
+              "tag": "LI",
+              "text": "Gamma",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "list",
+              "tag": "UL",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 42
+              },
+              "text": "Alpha Gamma",
+              "style": {
+                "marginTop": "0px",
+                "paddingLeft": "40px"
+              }
+            },
+            {
+              "name": "first",
+              "tag": "LI",
+              "text": "Alpha",
+              "style": {}
+            },
+            {
+              "name": "second",
+              "tag": "LI",
+              "text": "Gamma",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "scroll.axis": {
+      "390": {
+        "files": {
+          "chrome": "scroll-axis-390-chrome.png",
+          "chromeRepeat": "scroll-axis-390-chrome-repeat.png",
+          "negative": "scroll-axis-390-negative.png",
+          "baseline": "scroll-axis-390-baseline.png",
+          "candidate": "scroll-axis-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "x",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "hidden"
+            }
+          },
+          {
+            "name": "y",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "auto",
+              "overflowY": "auto"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "x",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "hidden"
+            }
+          },
+          {
+            "name": "y",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "auto",
+              "overflowY": "auto"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "x",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "visible"
+            }
+          },
+          {
+            "name": "y",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "visible",
+              "overflowY": "visible"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/scroll-axis.tsx#Scroll@0.0 · xport",
+            "src/scroll-axis.tsx#Scroll@0.0.0 · wide",
+            "src/scroll-axis.tsx#Scroll@0.1 · yport",
+            "src/scroll-axis.tsx#Scroll@0.1.0 · tall"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "x",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 30
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 30,
+                "scrollWidth": 160,
+                "scrollHeight": 30
+              },
+              "style": {
+                "overflowX": "hidden"
+              }
+            },
+            {
+              "name": "y",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 38,
+                "width": 80,
+                "height": 36
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 36,
+                "scrollWidth": 80,
+                "scrollHeight": 90
+              },
+              "style": {
+                "overflowX": "auto",
+                "overflowY": "auto"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "x",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 30
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 30,
+                "scrollWidth": 160,
+                "scrollHeight": 30
+              },
+              "style": {
+                "overflowX": "hidden"
+              }
+            },
+            {
+              "name": "y",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 38,
+                "width": 80,
+                "height": 36
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 36,
+                "scrollWidth": 80,
+                "scrollHeight": 90
+              },
+              "style": {
+                "overflowX": "auto",
+                "overflowY": "auto"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "scroll-axis-1440-chrome.png",
+          "chromeRepeat": "scroll-axis-1440-chrome-repeat.png",
+          "negative": "scroll-axis-1440-negative.png",
+          "baseline": "scroll-axis-1440-baseline.png",
+          "candidate": "scroll-axis-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "x",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "hidden"
+            }
+          },
+          {
+            "name": "y",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "auto",
+              "overflowY": "auto"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "x",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "hidden"
+            }
+          },
+          {
+            "name": "y",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "auto",
+              "overflowY": "auto"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "x",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "visible"
+            }
+          },
+          {
+            "name": "y",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "visible",
+              "overflowY": "visible"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/scroll-axis.tsx#Scroll@0.0 · xport",
+            "src/scroll-axis.tsx#Scroll@0.0.0 · wide",
+            "src/scroll-axis.tsx#Scroll@0.1 · yport",
+            "src/scroll-axis.tsx#Scroll@0.1.0 · tall"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "x",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 30
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 30,
+                "scrollWidth": 160,
+                "scrollHeight": 30
+              },
+              "style": {
+                "overflowX": "hidden"
+              }
+            },
+            {
+              "name": "y",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 38,
+                "width": 80,
+                "height": 36
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 36,
+                "scrollWidth": 80,
+                "scrollHeight": 90
+              },
+              "style": {
+                "overflowX": "auto",
+                "overflowY": "auto"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "x",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 30
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 30,
+                "scrollWidth": 160,
+                "scrollHeight": 30
+              },
+              "style": {
+                "overflowX": "hidden"
+              }
+            },
+            {
+              "name": "y",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 38,
+                "width": 80,
+                "height": 36
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 36,
+                "scrollWidth": 80,
+                "scrollHeight": 90
+              },
+              "style": {
+                "overflowX": "auto",
+                "overflowY": "auto"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "navigation.destination": {
+      "390": {
+        "files": {
+          "chrome": "navigation-destination-390-chrome.png",
+          "chromeRepeat": "navigation-destination-390-chrome-repeat.png",
+          "negative": "navigation-destination-390-negative.png",
+          "baseline": "navigation-destination-390-baseline.png",
+          "candidate": "navigation-destination-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "inbox",
+            "tag": "A",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            },
+            "text": "Inbox",
+            "style": {
+              "color": "rgb(29, 78, 137)"
+            },
+            "attr": {
+              "href": "/inbox"
+            }
+          },
+          {
+            "name": "archive",
+            "tag": "A",
+            "text": "Archive",
+            "style": {},
+            "attr": {
+              "href": "/archive"
+            }
+          },
+          {
+            "name": "nav",
+            "tag": "NAV",
+            "text": "InboxArchive",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "inbox",
+            "tag": "A",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            },
+            "text": "Inbox",
+            "style": {
+              "color": "rgb(29, 78, 137)"
+            },
+            "attr": {
+              "href": "/inbox"
+            }
+          },
+          {
+            "name": "archive",
+            "tag": "A",
+            "text": "Archive",
+            "style": {},
+            "attr": {
+              "href": "/archive"
+            }
+          },
+          {
+            "name": "nav",
+            "tag": "NAV",
+            "text": "InboxArchive",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "inbox",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "archive",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "nav",
+            "tag": "NAV",
+            "text": "InboxArchive",
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ],
+          "text": "InboxArchive",
+          "probes": [
+            {
+              "name": "inbox",
+              "tag": "A",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 43.78125,
+                "height": 19
+              },
+              "text": "Inbox",
+              "style": {
+                "color": "rgb(29, 78, 137)"
+              },
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "archive",
+              "tag": "A",
+              "text": "Archive",
+              "style": {},
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "nav",
+              "tag": "NAV",
+              "text": "InboxArchive",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "inbox",
+              "tag": "A",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 43.78125,
+                "height": 19
+              },
+              "text": "Inbox",
+              "style": {
+                "color": "rgb(29, 78, 137)"
+              },
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "archive",
+              "tag": "A",
+              "text": "Archive",
+              "style": {},
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "nav",
+              "tag": "NAV",
+              "text": "InboxArchive",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "navigation-destination-1440-chrome.png",
+          "chromeRepeat": "navigation-destination-1440-chrome-repeat.png",
+          "negative": "navigation-destination-1440-negative.png",
+          "baseline": "navigation-destination-1440-baseline.png",
+          "candidate": "navigation-destination-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "inbox",
+            "tag": "A",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            },
+            "text": "Inbox",
+            "style": {
+              "color": "rgb(29, 78, 137)"
+            },
+            "attr": {
+              "href": "/inbox"
+            }
+          },
+          {
+            "name": "archive",
+            "tag": "A",
+            "text": "Archive",
+            "style": {},
+            "attr": {
+              "href": "/archive"
+            }
+          },
+          {
+            "name": "nav",
+            "tag": "NAV",
+            "text": "InboxArchive",
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "inbox",
+            "tag": "A",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            },
+            "text": "Inbox",
+            "style": {
+              "color": "rgb(29, 78, 137)"
+            },
+            "attr": {
+              "href": "/inbox"
+            }
+          },
+          {
+            "name": "archive",
+            "tag": "A",
+            "text": "Archive",
+            "style": {},
+            "attr": {
+              "href": "/archive"
+            }
+          },
+          {
+            "name": "nav",
+            "tag": "NAV",
+            "text": "InboxArchive",
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "inbox",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "archive",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "nav",
+            "tag": "NAV",
+            "text": "InboxArchive",
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ],
+          "text": "InboxArchive",
+          "probes": [
+            {
+              "name": "inbox",
+              "tag": "A",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 43.78125,
+                "height": 19
+              },
+              "text": "Inbox",
+              "style": {
+                "color": "rgb(29, 78, 137)"
+              },
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "archive",
+              "tag": "A",
+              "text": "Archive",
+              "style": {},
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "nav",
+              "tag": "NAV",
+              "text": "InboxArchive",
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "inbox",
+              "tag": "A",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 43.78125,
+                "height": 19
+              },
+              "text": "Inbox",
+              "style": {
+                "color": "rgb(29, 78, 137)"
+              },
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "archive",
+              "tag": "A",
+              "text": "Archive",
+              "style": {},
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "nav",
+              "tag": "NAV",
+              "text": "InboxArchive",
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "style.winner": {
+      "390": {
+        "files": {
+          "chrome": "style-winner-390-chrome.png",
+          "chromeRepeat": "style-winner-390-chrome-repeat.png",
+          "negative": "style-winner-390-negative.png",
+          "baseline": "style-winner-390-baseline.png",
+          "candidate": "style-winner-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "card",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 55
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "paddingTop": "18px",
+              "color": "rgb(255, 255, 255)",
+              "paddingBottom": "18px",
+              "paddingInlineStart": "18px",
+              "paddingInlineEnd": "18px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "card",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 55
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "paddingTop": "18px",
+              "color": "rgb(255, 255, 255)",
+              "paddingBottom": "18px",
+              "paddingInlineStart": "18px",
+              "paddingInlineEnd": "18px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "card",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 27
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "paddingTop": "4px",
+              "color": "rgb(255, 255, 255)",
+              "paddingBottom": "4px",
+              "paddingInlineStart": "4px",
+              "paddingInlineEnd": "4px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/style-winner.tsx#Winner@0 · background-color: #921c36 !important;",
+            "src/style-winner.tsx#Winner@0 · padding-top: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-bottom: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-start: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-end: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · card"
+          ],
+          "text": "Layer",
+          "probes": [
+            {
+              "name": "card",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 19
+              },
+              "text": "Layer",
+              "style": {
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "paddingTop": "0px",
+                "color": "rgb(255, 255, 255)",
+                "paddingBottom": "0px",
+                "paddingInlineStart": "0px",
+                "paddingInlineEnd": "0px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 0,
+          "probes": [
+            {
+              "name": "card",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 55
+              },
+              "text": "Layer",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "paddingTop": "18px",
+                "color": "rgb(255, 255, 255)",
+                "paddingBottom": "18px",
+                "paddingInlineStart": "18px",
+                "paddingInlineEnd": "18px"
+              }
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "1440": {
+        "files": {
+          "chrome": "style-winner-1440-chrome.png",
+          "chromeRepeat": "style-winner-1440-chrome-repeat.png",
+          "negative": "style-winner-1440-negative.png",
+          "baseline": "style-winner-1440-baseline.png",
+          "candidate": "style-winner-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "card",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 55
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "paddingTop": "18px",
+              "color": "rgb(255, 255, 255)",
+              "paddingBottom": "18px",
+              "paddingInlineStart": "18px",
+              "paddingInlineEnd": "18px"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "card",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 55
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "paddingTop": "18px",
+              "color": "rgb(255, 255, 255)",
+              "paddingBottom": "18px",
+              "paddingInlineStart": "18px",
+              "paddingInlineEnd": "18px"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "card",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 27
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "paddingTop": "4px",
+              "color": "rgb(255, 255, 255)",
+              "paddingBottom": "4px",
+              "paddingInlineStart": "4px",
+              "paddingInlineEnd": "4px"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/style-winner.tsx#Winner@0 · background-color: #921c36 !important;",
+            "src/style-winner.tsx#Winner@0 · padding-top: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-bottom: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-start: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-end: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · card"
+          ],
+          "text": "Layer",
+          "probes": [
+            {
+              "name": "card",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 19
+              },
+              "text": "Layer",
+              "style": {
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "paddingTop": "0px",
+                "color": "rgb(255, 255, 255)",
+                "paddingBottom": "0px",
+                "paddingInlineStart": "0px",
+                "paddingInlineEnd": "0px"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": true,
+          "images": 0,
+          "probes": [
+            {
+              "name": "card",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 55
+              },
+              "text": "Layer",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "paddingTop": "18px",
+                "color": "rgb(255, 255, 255)",
+                "paddingBottom": "18px",
+                "paddingInlineStart": "18px",
+                "paddingInlineEnd": "18px"
+              }
+            }
+          ]
+        },
+        "replayed": true
+      },
+      "targeted": true
+    },
+    "style.default": {
+      "390": {
+        "files": {
+          "chrome": "style-default-390-chrome.png",
+          "chromeRepeat": "style-default-390-chrome-repeat.png",
+          "negative": "style-default-390-negative.png",
+          "baseline": "style-default-390-baseline.png",
+          "candidate": "style-default-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "init",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 25.578125,
+              "height": 19
+            },
+            "style": {
+              "display": "inline",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "tag": "DIV",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "kid",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "sib",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "init",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 25.578125,
+              "height": 19
+            },
+            "style": {
+              "display": "inline",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "tag": "DIV",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "kid",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "sib",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "init",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 16
+            },
+            "style": {
+              "display": "block",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "tag": "DIV",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(17, 17, 17)"
+            }
+          },
+          {
+            "name": "kid",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(17, 17, 17)"
+            }
+          },
+          {
+            "name": "sib",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(17, 17, 17)"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/style-default.tsx#Defaults@0.0 · display: initial;",
+            "src/style-default.tsx#Defaults@0.0 · init",
+            "src/style-default.tsx#Defaults@0.1 · display: revert;",
+            "src/style-default.tsx#Defaults@0.1 · revert",
+            "src/style-default.tsx#Defaults@0.2 · wrap",
+            "src/style-default.tsx#Defaults@0.2.0 · plain",
+            "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+            "src/style-default.tsx#Defaults@0.2.1 · kid",
+            "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+            "src/style-default.tsx#Defaults@0.2.2 · sib"
+          ],
+          "text": "Init\nRevert\nPlainKidSib",
+          "probes": [
+            {
+              "name": "init",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 16
+              },
+              "style": {
+                "display": "block",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "revert",
+              "tag": "DIV",
+              "style": {
+                "display": "block"
+              }
+            },
+            {
+              "name": "plain",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "kid",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "sib",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "init",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 16
+              },
+              "style": {
+                "display": "block",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "revert",
+              "tag": "DIV",
+              "style": {
+                "display": "block"
+              }
+            },
+            {
+              "name": "plain",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "kid",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "sib",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "style-default-1440-chrome.png",
+          "chromeRepeat": "style-default-1440-chrome-repeat.png",
+          "negative": "style-default-1440-negative.png",
+          "baseline": "style-default-1440-baseline.png",
+          "candidate": "style-default-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "init",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 25.578125,
+              "height": 19
+            },
+            "style": {
+              "display": "inline",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "tag": "DIV",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "kid",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "sib",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "init",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 25.578125,
+              "height": 19
+            },
+            "style": {
+              "display": "inline",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "tag": "DIV",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "kid",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "sib",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "init",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 16
+            },
+            "style": {
+              "display": "block",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "tag": "DIV",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(17, 17, 17)"
+            }
+          },
+          {
+            "name": "kid",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(17, 17, 17)"
+            }
+          },
+          {
+            "name": "sib",
+            "tag": "SPAN",
+            "style": {
+              "color": "rgb(17, 17, 17)"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/style-default.tsx#Defaults@0.0 · display: initial;",
+            "src/style-default.tsx#Defaults@0.0 · init",
+            "src/style-default.tsx#Defaults@0.1 · display: revert;",
+            "src/style-default.tsx#Defaults@0.1 · revert",
+            "src/style-default.tsx#Defaults@0.2 · wrap",
+            "src/style-default.tsx#Defaults@0.2.0 · plain",
+            "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+            "src/style-default.tsx#Defaults@0.2.1 · kid",
+            "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+            "src/style-default.tsx#Defaults@0.2.2 · sib"
+          ],
+          "text": "Init\nRevert\nPlainKidSib",
+          "probes": [
+            {
+              "name": "init",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 16
+              },
+              "style": {
+                "display": "block",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "revert",
+              "tag": "DIV",
+              "style": {
+                "display": "block"
+              }
+            },
+            {
+              "name": "plain",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "kid",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "sib",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "init",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 16
+              },
+              "style": {
+                "display": "block",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "revert",
+              "tag": "DIV",
+              "style": {
+                "display": "block"
+              }
+            },
+            {
+              "name": "plain",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "kid",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "sib",
+              "tag": "SPAN",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "length.resolve": {
+      "390": {
+        "files": {
+          "chrome": "length-resolve-390-chrome.png",
+          "chromeRepeat": "length-resolve-390-chrome-repeat.png",
+          "negative": "length-resolve-390-negative.png",
+          "baseline": "length-resolve-390-baseline.png",
+          "candidate": "length-resolve-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "pct",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "em",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "rem",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "vw",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 39,
+              "height": 16
+            },
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "pct",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "em",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "rem",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "vw",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 39,
+              "height": 16
+            },
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "pct",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "em",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "rem",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "vw",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/length-resolve.tsx#Lengths@0 · bound",
+            "src/length-resolve.tsx#Lengths@0.0 · pct",
+            "src/length-resolve.tsx#Lengths@0.1 · em",
+            "src/length-resolve.tsx#Lengths@0.2 · rem",
+            "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+            "src/length-resolve.tsx#Lengths@0.3 · vw"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "pct",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "em",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "rem",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 32,
+                "width": 64,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "vw",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "width": 200,
+                "height": 16
+              },
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "pct",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "em",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "rem",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 32,
+                "width": 64,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "vw",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "width": 200,
+                "height": 16
+              },
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "length-resolve-1440-chrome.png",
+          "chromeRepeat": "length-resolve-1440-chrome-repeat.png",
+          "negative": "length-resolve-1440-negative.png",
+          "baseline": "length-resolve-1440-baseline.png",
+          "candidate": "length-resolve-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "pct",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "em",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "rem",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "vw",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 144,
+              "height": 16
+            },
+            "style": {}
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "pct",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "em",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "rem",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 80,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "vw",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 144,
+              "height": 16
+            },
+            "style": {}
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "pct",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "em",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "rem",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          },
+          {
+            "name": "vw",
+            "tag": "DIV",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 10,
+              "height": 16
+            },
+            "style": {}
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/length-resolve.tsx#Lengths@0 · bound",
+            "src/length-resolve.tsx#Lengths@0.0 · pct",
+            "src/length-resolve.tsx#Lengths@0.1 · em",
+            "src/length-resolve.tsx#Lengths@0.2 · rem",
+            "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+            "src/length-resolve.tsx#Lengths@0.3 · vw"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "pct",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "em",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "rem",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 32,
+                "width": 64,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "vw",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "width": 200,
+                "height": 16
+              },
+              "style": {}
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "pct",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "em",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "rem",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 32,
+                "width": 64,
+                "height": 16
+              },
+              "style": {}
+            },
+            {
+              "name": "vw",
+              "tag": "DIV",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "width": 200,
+                "height": 16
+              },
+              "style": {}
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    },
+    "paint.order": {
+      "390": {
+        "files": {
+          "chrome": "paint-order-390-chrome.png",
+          "chromeRepeat": "paint-order-390-chrome-repeat.png",
+          "negative": "paint-order-390-negative.png",
+          "baseline": "paint-order-390-baseline.png",
+          "candidate": "paint-order-390-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "group",
+            "tag": "DIV",
+            "style": {
+              "zIndex": "2"
+            }
+          },
+          {
+            "name": "inner",
+            "tag": "DIV",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "tag": "DIV",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "group",
+            "tag": "DIV",
+            "style": {
+              "zIndex": "2"
+            }
+          },
+          {
+            "name": "inner",
+            "tag": "DIV",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "tag": "DIV",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "group",
+            "tag": "DIV",
+            "style": {
+              "zIndex": "0"
+            }
+          },
+          {
+            "name": "inner",
+            "tag": "DIV",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "tag": "DIV",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/paint-order.tsx#Paint@0 · stage",
+            "src/paint-order.tsx#Paint@0.0 · group",
+            "src/paint-order.tsx#Paint@0.0.0 · inner",
+            "src/paint-order.tsx#Paint@0.1 · outer"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "group",
+              "tag": "DIV",
+              "style": {
+                "zIndex": "2"
+              }
+            },
+            {
+              "name": "inner",
+              "tag": "DIV",
+              "rect": {
+                "x": 8,
+                "y": 8,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "outer",
+              "tag": "DIV",
+              "rect": {
+                "x": 36,
+                "y": 28,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "group",
+              "tag": "DIV",
+              "style": {
+                "zIndex": "2"
+              }
+            },
+            {
+              "name": "inner",
+              "tag": "DIV",
+              "rect": {
+                "x": 8,
+                "y": 8,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "outer",
+              "tag": "DIV",
+              "rect": {
+                "x": 36,
+                "y": 28,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "1440": {
+        "files": {
+          "chrome": "paint-order-1440-chrome.png",
+          "chromeRepeat": "paint-order-1440-chrome-repeat.png",
+          "negative": "paint-order-1440-negative.png",
+          "baseline": "paint-order-1440-baseline.png",
+          "candidate": "paint-order-1440-candidate.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "group",
+            "tag": "DIV",
+            "style": {
+              "zIndex": "2"
+            }
+          },
+          {
+            "name": "inner",
+            "tag": "DIV",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "tag": "DIV",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "chromeRepeatProbe": [
+          {
+            "name": "group",
+            "tag": "DIV",
+            "style": {
+              "zIndex": "2"
+            }
+          },
+          {
+            "name": "inner",
+            "tag": "DIV",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "tag": "DIV",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "negativeProbe": [
+          {
+            "name": "group",
+            "tag": "DIV",
+            "style": {
+              "zIndex": "0"
+            }
+          },
+          {
+            "name": "inner",
+            "tag": "DIV",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "tag": "DIV",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "baselineProbe": {
+          "unresolved": [
+            "src/paint-order.tsx#Paint@0 · stage",
+            "src/paint-order.tsx#Paint@0.0 · group",
+            "src/paint-order.tsx#Paint@0.0.0 · inner",
+            "src/paint-order.tsx#Paint@0.1 · outer"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "group",
+              "tag": "DIV",
+              "style": {
+                "zIndex": "2"
+              }
+            },
+            {
+              "name": "inner",
+              "tag": "DIV",
+              "rect": {
+                "x": 8,
+                "y": 8,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "outer",
+              "tag": "DIV",
+              "rect": {
+                "x": 36,
+                "y": 28,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1"
+              }
+            }
+          ]
+        },
+        "candidateProbe": {
+          "replayed": false,
+          "probes": [
+            {
+              "name": "group",
+              "tag": "DIV",
+              "style": {
+                "zIndex": "2"
+              }
+            },
+            {
+              "name": "inner",
+              "tag": "DIV",
+              "rect": {
+                "x": 8,
+                "y": 8,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "outer",
+              "tag": "DIV",
+              "rect": {
+                "x": 36,
+                "y": 28,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1"
+              }
+            }
+          ]
+        },
+        "replayed": false
+      },
+      "targeted": false
+    }
+  }
+}
