@@ -458,7 +458,7 @@ fn uses_alias(request: &str, aliases: &[Alias]) -> bool {
         .any(|alias| alias_match(&alias.pattern, request).is_some())
 }
 
-fn module_candidates(path: PathBuf) -> Vec<PathBuf> {
+pub(super) fn module_candidates(path: PathBuf) -> Vec<PathBuf> {
     let mut paths = vec![path.clone()];
     if !matches!(
         path.extension().and_then(|ext| ext.to_str()),

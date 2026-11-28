@@ -49,7 +49,7 @@ Built CSS preserves physical edge border widths, colors and styles, table border
 
 Intrinsic JSX fragments preserve their children without a layout box. Built CSS supports positioning, stacking order, physical offsets and circular corner radii. Dot backgrounds with equal hard stops and two explicit tile dimensions are represented as model colors and lengths. A complete CSS `box-shadow` list is represented as `boxShadow`, a canonical serialized list after custom-property resolution; unsupported grammar or an unknown winning value remains unresolved rather than dropping layers.
 
-For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages.
+For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages. A package without an exports map can import its own source subpath through a verified installation link, including a hoisted link pointing back into the selected package.
 
 ## 1. Principles
 

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 #[derive(Default)]
 pub(super) struct WorkspacePackages {
-    dependencies: BTreeMap<PathBuf, BTreeSet<String>>,
+    owners: BTreeMap<PathBuf, Owner>,
     packages: BTreeMap<(PathBuf, String), Option<(PathBuf, Value)>>,
 }
 
@@ -65,14 +65,26 @@ fn linked_package(root: &Path, importer: &Path, name: &str) -> Option<(PathBuf, 
     None
 }
 
-fn workspace_dependencies(root: &Path, importer: &Path) -> BTreeSet<String> {
+#[derive(Default)]
+struct Owner {
+    workspace_dependencies: BTreeSet<String>,
+    unexported_self: Option<(String, PathBuf)>,
+}
+
+fn owner(root: &Path, importer: &Path) -> Owner {
     let owner = importer
         .ancestors()
         .take_while(|dir| dir.starts_with(root))
         .find(|dir| dir.join("package.json").is_file())
-        .and_then(manifest);
-    let mut names = BTreeSet::new();
-    if let Some(owner) = owner {
+        .and_then(|dir| Some((dir, manifest(dir)?)));
+    let mut info = Owner::default();
+    if let Some((dir, owner)) = owner {
+        if owner.get("exports").is_none() {
+            info.unexported_self = owner
+                .get("name")
+                .and_then(Value::as_str)
+                .map(|name| (name.into(), dir.to_owned()));
+        }
         for field in [
             "dependencies",
             "devDependencies",
@@ -85,13 +97,13 @@ fn workspace_dependencies(root: &Path, importer: &Path) -> BTreeSet<String> {
                         .as_str()
                         .is_some_and(|value| value.starts_with("workspace:"))
                     {
-                        names.insert(name.clone());
+                        info.workspace_dependencies.insert(name.clone());
                     }
                 }
             }
         }
     }
-    names
+    info
 }
 
 fn source_file(path: &Path) -> bool {
@@ -104,16 +116,60 @@ fn source_file(path: &Path) -> bool {
         .is_some_and(|name| name.ends_with(".d.ts"))
 }
 
+/// For packages without an exports map, a self import still has to resolve through the installed
+/// package link. A hoisted link may live above the selected root; only its identity is inspected.
+/// Source files must canonicalize into the importing package and the selected root.
+fn linked_self_subpath(
+    root: &Path,
+    importer: &Path,
+    package: &Path,
+    name: &str,
+    subpath: &str,
+) -> Option<String> {
+    let link = importer
+        .ancestors()
+        .map(|dir| dir.join("node_modules").join(name))
+        .find(|path| fs::symlink_metadata(path).is_ok())?;
+    if !fs::symlink_metadata(&link).ok()?.is_symlink() || link.canonicalize().ok()? != package {
+        return None;
+    }
+    super::syntax::module_candidates(package.join(subpath))
+        .into_iter()
+        .find_map(|candidate| {
+            let file = candidate.canonicalize().ok()?;
+            let relative = file.strip_prefix(package).ok()?;
+            if !file.is_file()
+                || !source_file(&file)
+                || relative
+                    .components()
+                    .any(|part| part.as_os_str() == "node_modules")
+            {
+                return None;
+            }
+            Some(
+                file.strip_prefix(root)
+                    .ok()?
+                    .to_str()?
+                    .replace(std::path::MAIN_SEPARATOR, "/"),
+            )
+        })
+}
+
 impl WorkspacePackages {
     pub(super) fn resolve(&mut self, root: &Path, from: &str, request: &str) -> Option<String> {
         let (name, subpath) = package_request(request)?;
         let dir = root.join(from).parent()?.to_owned();
-        if !self
-            .dependencies
+        let owner = self
+            .owners
             .entry(dir.clone())
-            .or_insert_with(|| workspace_dependencies(root, &dir))
-            .contains(name)
+            .or_insert_with(|| owner(root, &dir));
+        if let Some((self_name, package)) = &owner.unexported_self
+            && self_name == name
+            && !subpath.is_empty()
         {
+            return linked_self_subpath(root, &dir, package, name, subpath);
+        }
+        if !owner.workspace_dependencies.contains(name) {
             return None;
         }
         let (package, exports) = self
