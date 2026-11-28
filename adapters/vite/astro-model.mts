@@ -157,10 +157,39 @@ function rel(path: string): string {
 function sha(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
+// Index each document once. Production builds often put an entire page on one
+// line, so scanning the line prefix for every node makes extraction quadratic.
+let indexedText: string | undefined;
+let newlines: number[] = [];
+let surrogateTails: number[] = [];
+function preceding(offsets: number[], position: number): number {
+  let lo = 0;
+  let hi = offsets.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (offsets[mid] < position) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 function lineCol(text: string, start: number): { line: number; column: number } {
-  const before = text.slice(0, start);
-  const lines = before.split(/\r?\n/);
-  return { line: lines.length, column: [...lines[lines.length - 1]].length + 1 };
+  if (text !== indexedText) {
+    indexedText = text;
+    newlines = [];
+    surrogateTails = [];
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code === 10) newlines.push(i);
+      if (code >= 0xdc00 && code <= 0xdfff) {
+        const lead = text.charCodeAt(i - 1);
+        if (lead >= 0xd800 && lead <= 0xdbff) surrogateTails.push(i);
+      }
+    }
+  }
+  const line = preceding(newlines, start);
+  const begin = line === 0 ? 0 : newlines[line - 1] + 1;
+  const pairs = preceding(surrogateTails, start) - preceding(surrogateTails, begin);
+  return { line: line + 1, column: start - begin - pairs + 1 };
 }
 function location(file: string, text: string, start: number, end: number) {
   const at = lineCol(text, start);
