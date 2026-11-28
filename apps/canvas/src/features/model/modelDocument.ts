@@ -1,4 +1,5 @@
-// Draw the versioned model in an inert document. Source tags, attributes and CSS never pass through.
+// Draw the versioned model in an inert document. Source tags and CSS never pass through.
+// Attributes are written only from supported model props. Reserved viewer attributes stay put.
 import { Ajv2020 } from "ajv/dist/2020.js";
 import schema from "../../../../../schemas/source-model.v1.schema.json" with { type: "json" };
 
@@ -225,6 +226,64 @@ const tags = new Set(
     " ",
   ),
 );
+const visualAttributes = new Set([
+  "aria-label",
+  "aria-sort",
+  "aria-expanded",
+  "aria-selected",
+  "aria-checked",
+  "aria-pressed",
+  "aria-haspopup",
+  "aria-busy",
+  "role",
+  "type",
+  "checked",
+  "disabled",
+  "placeholder",
+  "value",
+  "selected",
+  "multiple",
+  "rows",
+  "cols",
+  "min",
+  "max",
+  "step",
+  "alt",
+  "title",
+  "colspan",
+  "rowspan",
+  "for",
+  "href",
+  "width",
+  "height",
+  "open",
+]);
+const reservedViewerAttribute = /^(?:data-model-|data-dui-)/;
+const sourceStateDataAttribute = /^data-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Value to write for one model prop on an inert card.
+ * `null` leaves the attribute absent: unsupported names, reserved viewer names,
+ * boolean false on non-ARIA attributes, and unknown values.
+ */
+export function mountedAttributeValue(name: string, raw: unknown): string | null {
+  if (reservedViewerAttribute.test(name.toLowerCase())) return null;
+  if (sourceStateDataAttribute.test(name)) {
+    if (typeof raw === "boolean") return raw ? "true" : null;
+    if (typeof raw === "string") return raw;
+    if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+    return null;
+  }
+  if (!visualAttributes.has(name)) return null;
+  if (typeof raw === "boolean") {
+    if (name.startsWith("aria-")) return String(raw);
+    return raw ? "" : null;
+  }
+  if (typeof raw === "string") return raw;
+  if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+  return null;
+}
+
 const directCss: Record<string, string> = {
   display: "display",
   order: "order",
@@ -1232,37 +1291,6 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     }
 
     function applyProps(el: HTMLElement, n: Node, scope: Scope) {
-      const visualAttributes = new Set([
-        "aria-label",
-        "aria-sort",
-        "aria-expanded",
-        "aria-selected",
-        "aria-checked",
-        "aria-pressed",
-        "aria-haspopup",
-        "role",
-        "type",
-        "checked",
-        "disabled",
-        "placeholder",
-        "value",
-        "selected",
-        "multiple",
-        "rows",
-        "cols",
-        "min",
-        "max",
-        "step",
-        "alt",
-        "title",
-        "colspan",
-        "rowspan",
-        "for",
-        "href",
-        "width",
-        "height",
-        "open",
-      ]);
       for (const [name, raw] of resolvedPropEntries(n, scope)) {
         if (
           name === "className" &&
@@ -1288,14 +1316,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           }
           continue;
         }
-        if (!visualAttributes.has(name)) continue;
-        const attr = name;
-        if (typeof raw === "boolean") {
-          if (name.startsWith("aria-")) el.setAttribute(attr, String(raw));
-          else if (raw) el.setAttribute(attr, "");
-        } else if (typeof raw === "string" || typeof raw === "number") {
-          el.setAttribute(attr, String(raw));
-        }
+        const value = mountedAttributeValue(name, raw);
+        if (value !== null) el.setAttribute(name, value);
       }
       const assetSrc = resolvedPropEntries(n, scope).find(([name]) => name === "assetSrc")?.[1];
       if (
