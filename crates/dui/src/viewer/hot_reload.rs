@@ -400,7 +400,23 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             }
             let watched_extension = matches!(
                 path.extension().and_then(|ext| ext.to_str()),
-                Some("ts" | "tsx" | "css" | "html" | "woff" | "woff2" | "ttf" | "otf")
+                Some(
+                    "ts" | "tsx"
+                        | "css"
+                        | "html"
+                        | "htm"
+                        | "woff"
+                        | "woff2"
+                        | "ttf"
+                        | "otf"
+                        | "png"
+                        | "jpg"
+                        | "jpeg"
+                        | "gif"
+                        | "webp"
+                        | "avif"
+                        | "svg"
+                )
             );
             let root_resolution_config = path
                 .strip_prefix(root)
@@ -611,6 +627,24 @@ fn publish_state(inner: &Inner, update: impl FnOnce(&mut HotState)) {
     }
 }
 
+fn html_entry(entries: &[PathBuf]) -> Option<&Path> {
+    match entries {
+        [entry] if matches!(entry.extension().and_then(|e| e.to_str()), Some("html" | "htm")) => Some(entry),
+        _ => None,
+    }
+}
+
+fn projected_state(inner: &Inner, model: &SourceModel, entries: &[PathBuf]) -> tsx_map::SourceProjection {
+    if html_entry(entries).is_some() {
+        return crate::html_map::project_model(model);
+    }
+    let mut projection = tsx_map::project_model(model);
+    (projection.nodes, projection.edges) = crate::nextjs::merge_projected_graph(
+        &state_nodes(inner), &state_edges(inner), model,
+    );
+    projection
+}
+
 fn extract_current(
     project: &Path,
     entries: &[PathBuf],
@@ -619,6 +653,11 @@ fn extract_current(
     changed: &[String],
     dependency_structure_changed: bool,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
+    if let Some(entry) = html_entry(entries) {
+        let model = dui_lang_html::extract(project, entry)?;
+        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+        return Ok((model, dui_lang_typescript::LoadStats { parsed, reused: Vec::new() }));
+    }
     let (extracted, stats) = if let [entry] = entries {
         extract_incremental_watched(project, entry, cache, dependency_structure_changed)?
     } else {
@@ -657,24 +696,19 @@ fn watch_loop(
                 if model != previous {
                     let (patch, model_changed) =
                         diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
-                    let projection = tsx_map::project_model(&model);
+                    let projection = projected_state(&inner, &model, &entries);
                     let (graph_patch, nodes, edges, discovery) = {
-                        let (merged_nodes, merged_edges) = crate::nextjs::merge_projected_graph(
-                            &state_nodes(&inner),
-                            &state_edges(&inner),
-                            &model,
-                        );
                         (
                             diff_graph(
                                 &state_nodes(&inner),
                                 &state_edges(&inner),
                                 &state_discovery(&inner),
-                                &merged_nodes,
-                                &merged_edges,
+                                &projection.nodes,
+                                &projection.edges,
                                 &projection.discovery,
                             ),
-                            merged_nodes,
-                            merged_edges,
+                            projection.nodes,
+                            projection.edges,
                             projection.discovery,
                         )
                     };
@@ -758,18 +792,13 @@ fn watch_loop(
                         continue;
                     }
                     let projection_started = Instant::now();
-                    let projection = tsx_map::project_model(&model);
-                    let (merged_nodes, merged_edges) = crate::nextjs::merge_projected_graph(
-                        &state_nodes(&inner),
-                        &state_edges(&inner),
-                        &model,
-                    );
+                    let projection = projected_state(&inner, &model, &entries);
                     let graph_patch = diff_graph(
                         &state_nodes(&inner),
                         &state_edges(&inner),
                         &state_discovery(&inner),
-                        &merged_nodes,
-                        &merged_edges,
+                        &projection.nodes,
+                        &projection.edges,
                         &projection.discovery,
                     );
                     let projection_ms = projection_started.elapsed().as_secs_f64() * 1000.0;
@@ -780,8 +809,8 @@ fn watch_loop(
                         state.watch_status = "ready";
                         state.reason = None;
                         state.model = Arc::clone(&model);
-                        state.nodes = merged_nodes;
-                        state.edges = merged_edges;
+                        state.nodes = projection.nodes;
+                        state.edges = projection.edges;
                         state.discovery = projection.discovery;
                         if model_changed {
                             let mut patch = patch;

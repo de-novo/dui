@@ -2,6 +2,7 @@
 members = [
   "crates/dui-core",
   "crates/dui-ports",
+  "crates/dui-lang-html",
   "crates/dui-lang-typescript",
   "crates/dui-storage",
   "crates/dui-app",
@@ -17,9 +18,12 @@ version = "0.2.0"
 [workspace.dependencies]
 ureq = { version = "3.5.2", default-features = false, features = ["native-tls-no-default"] }
 brotli-decompressor = { version = "6.2.0", default-features = false, features = ["std"] }
+dui-lang-html = { path = "crates/dui-lang-html" }
 dui-lang-typescript = { path = "crates/dui-lang-typescript" }
 tree-sitter = "0.25.10"
 tree-sitter-css = "0.25.0"
+tree-sitter-html = "0.23.2"
+html-escape = "0.2.15"
 tree-sitter-typescript = "0.23.2"
 base64 = "0.22"
 csv = "1"
