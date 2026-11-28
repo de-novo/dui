@@ -571,6 +571,9 @@ impl SurfaceAdapter for NextJsWebSurface {
     }
 
     fn run(&self, project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
+        // Discovery turns an invalid appRoot into no routes, so the map would still
+        // publish a successful plan. Fail the command before that plan is written.
+        app_root(project).map_err(|error| failure(2, &error))?;
         let manifest_spec: Value =
             serde_json::from_slice(&fs::read(spec).map_err(|e| failure(2, &e.to_string()))?)
                 .map_err(|e| failure(2, &e.to_string()))?;
