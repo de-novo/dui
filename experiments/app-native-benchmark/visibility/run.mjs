@@ -17,6 +17,13 @@ const cases = [
   "scrolled",
   "rotated-clip",
   "scaled",
+  "pointer-events-cover",
+  "inert-cover",
+  "transparent-cover",
+  "shadow-cover",
+  "empty-stack",
+  "multiline",
+  "multiline-second",
 ];
 const viewports = [
   { id: "desktop", width: 1440, height: 920 },
@@ -173,12 +180,21 @@ function checkRow(viewport, measurement, failures) {
   }
   if (measurement.caseId === "fully-visible" || measurement.caseId === "scaled") {
     for (const target of [card, native]) {
+      expect(target.hitTestCandidate === true, `${prefix} ${target.id} hit candidate`, failures);
       expect(target.readableTarget === true, `${prefix} ${target.id} readable`, failures);
+      expect(target.readability === "readable", `${prefix} ${target.id} readability ${target.readability}`, failures);
+      expect(target.hitTestFalseClear === false, `${prefix} ${target.id} false clear`, failures);
+      expect(target.paint.confirmedOpaque === false, `${prefix} ${target.id} painted cover`, failures);
       expect(target.scrolledVisibility === false, `${prefix} ${target.id} not scrolled`, failures);
       expect(target.geometricFraction >= 0.9, `${prefix} ${target.id} fraction ${target.geometricFraction}`, failures);
       expect(target.falsePositive === false, `${prefix} ${target.id} false positive`, failures);
       expect((target.raw.matches[0]?.unsupportedTransforms ?? []).length === 0, `${prefix} ${target.id} transform`, failures);
     }
+  }
+  if (measurement.caseId === "fully-visible") {
+    expect(card.paint.documentRetarget === true, `${prefix} card retarget`, failures);
+    expect(native.paint.documentRetarget === false, `${prefix} native retarget`, failures);
+    expect(card.paint.lineCount === 1, `${prefix} card lines ${card.paint.lineCount}`, failures);
   }
   if (measurement.caseId === "fully-clipped") {
     for (const target of [card, native]) {
@@ -193,6 +209,9 @@ function checkRow(viewport, measurement, failures) {
     const second = byId.get("card-second");
     for (const target of [card, native]) {
       expect(target.readableTarget === false, `${prefix} ${target.id} readable`, failures);
+      expect(target.readability === "geometry", `${prefix} ${target.id} readability ${target.readability}`, failures);
+      expect(target.hitTestCandidate === false, `${prefix} ${target.id} hit candidate`, failures);
+      expect(target.paint.emptyHitStack === true, `${prefix} ${target.id} empty stack`, failures);
       expect(target.maxVisibleCssHeight > 0.5 && target.maxVisibleCssHeight <= 1.05, `${prefix} ${target.id} height ${target.maxVisibleCssHeight}`, failures);
       expect(target.falsePositive === true, `${prefix} ${target.id} presence false positive`, failures);
     }
@@ -222,10 +241,68 @@ function checkRow(viewport, measurement, failures) {
   }
   if (measurement.caseId === "rotated-clip") {
     for (const target of [card, native]) {
+      expect(target.hitTestCandidate === null, `${prefix} ${target.id} hit withheld`, failures);
       expect(target.readableTarget === null, `${prefix} ${target.id} withheld`, failures);
       expect((target.raw.matches[0]?.unsupportedTransforms ?? []).length > 0, `${prefix} ${target.id} unsupported`, failures);
       expect(target.falsePositive === false, `${prefix} ${target.id} not a presence false positive class`, failures);
     }
+  }
+  if (measurement.caseId === "pointer-events-cover" || measurement.caseId === "inert-cover" || measurement.caseId === "shadow-cover") {
+    const coverId = measurement.caseId === "pointer-events-cover" ? "pointer-cover" : measurement.caseId === "inert-cover" ? "inert-cover" : "shadow-cover";
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate ${card.hitTestCandidate}`, failures);
+    expect(card.readableTarget === false, `${prefix} card readable`, failures);
+    expect(card.readability === "unhittable-opaque", `${prefix} card readability ${card.readability}`, failures);
+    expect(card.hitTestFalseClear === true, `${prefix} card false clear`, failures);
+    expect(card.paint.confirmedOpaque === true, `${prefix} card opaque`, failures);
+    expect(card.paint.coverIds.includes(coverId), `${prefix} card cover ${card.paint.coverIds.join(",")}`, failures);
+    expect(card.falsePositive === true, `${prefix} card presence false positive`, failures);
+    expect(card.geometricFraction >= 0.9, `${prefix} card fraction`, failures);
+    expect(native.hitTestCandidate === true, `${prefix} native hit candidate`, failures);
+    expect(native.readableTarget === true, `${prefix} native readable`, failures);
+    expect(native.paint.confirmedOpaque === false, `${prefix} native cover`, failures);
+  }
+  if (measurement.caseId === "shadow-cover") {
+    expect(card.paint.documentRetarget === true, `${prefix} shadow retarget`, failures);
+    expect(card.raw.matches[0].hitTests.every((point) => point.stack.every((entry) => entry.id !== "shadow-cover")), `${prefix} shadow cover hidden from hit stack`, failures);
+  }
+  if (measurement.caseId === "transparent-cover") {
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate`, failures);
+    expect(card.readableTarget === true, `${prefix} card readable`, failures);
+    expect(card.paint.confirmedOpaque === false, `${prefix} transparent counted painted`, failures);
+    expect(card.paint.ignoredTransparent === true, `${prefix} transparent seen`, failures);
+    expect(card.paint.transparentIds.includes("transparent-cover"), `${prefix} transparent id`, failures);
+    expect(card.hitTestFalseClear === false, `${prefix} transparent false clear`, failures);
+    expect(native.readableTarget === true, `${prefix} native readable`, failures);
+  }
+  if (measurement.caseId === "empty-stack") {
+    for (const target of [card, native]) {
+      expect(target.geometricFraction >= 0.9, `${prefix} ${target.id} fraction ${target.geometricFraction}`, failures);
+      expect(target.maxVisibleCssHeight > 1, `${prefix} ${target.id} height`, failures);
+      expect(target.hitTestCandidate === true, `${prefix} ${target.id} hit candidate`, failures);
+      expect(target.readableTarget === null, `${prefix} ${target.id} readable`, failures);
+      expect(target.readability === "withheld-empty-hit-stack", `${prefix} ${target.id} readability ${target.readability}`, failures);
+      expect(target.paint.emptyHitStack === true, `${prefix} ${target.id} empty`, failures);
+      expect(target.paint.confirmedOpaque === false, `${prefix} ${target.id} opaque`, failures);
+      expect(target.hitTestFalseClear === true, `${prefix} ${target.id} false clear`, failures);
+      expect(target.falsePositive === false, `${prefix} ${target.id} presence class`, failures);
+    }
+  }
+  if (measurement.caseId === "multiline") {
+    expect(card.paint.lineCount >= 2, `${prefix} lines ${card.paint.lineCount}`, failures);
+    expect(card.paint.lineIndexes.includes(0) && card.paint.lineIndexes.includes(1), `${prefix} line points ${card.paint.lineIndexes.join(",")}`, failures);
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate`, failures);
+    expect(card.readableTarget === true, `${prefix} card readable`, failures);
+    expect(native.readableTarget === true, `${prefix} native readable`, failures);
+  }
+  if (measurement.caseId === "multiline-second") {
+    const points = card.raw.matches[0].hitTests;
+    expect(card.paint.lineCount >= 2, `${prefix} lines ${card.paint.lineCount}`, failures);
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate ${card.hitTestCandidate}`, failures);
+    expect(card.readableTarget === false, `${prefix} card readable`, failures);
+    expect(card.readability === "unhittable-opaque", `${prefix} card readability ${card.readability}`, failures);
+    expect(card.hitTestFalseClear === true, `${prefix} card false clear`, failures);
+    expect(points.some((point) => point.lineIndex === 0 && !point.paintCovers.some((cover) => cover.id === "line-cover" && cover.opaque === true)), `${prefix} first line clear`, failures);
+    expect(points.some((point) => point.lineIndex === 1 && point.paintCovers.some((cover) => cover.id === "line-cover" && cover.opaque === true)), `${prefix} second line covered`, failures);
   }
 }
 
@@ -251,8 +328,23 @@ try {
 }
 
 const falsePositives = [];
+const hitTestFalseClears = [];
 for (const row of rows) {
   for (const target of row.measurement.observation?.targets ?? []) {
+    if (target.hitTestFalseClear) {
+      hitTestFalseClears.push({
+        viewport: row.viewport.id,
+        width: row.viewport.width,
+        height: row.viewport.height,
+        caseId: row.measurement.caseId,
+        target: target.id,
+        surface: target.surface,
+        hitTestCandidate: target.hitTestCandidate,
+        readableTarget: target.readableTarget,
+        readability: target.readability,
+        paint: target.paint,
+      });
+    }
     if (!target.falsePositive) continue;
     falsePositives.push({
       viewport: row.viewport.id,
@@ -264,7 +356,11 @@ for (const row of rows) {
       priorMetric: target.priorPresenceOnly.name,
       priorPresent: target.priorPresenceOnly.present,
       domExists: target.domExists,
+      hitTestCandidate: target.hitTestCandidate,
       readableTarget: target.readableTarget,
+      readability: target.readability,
+      hitTestFalseClear: target.hitTestFalseClear,
+      paint: target.paint,
       scrolledVisibility: target.scrolledVisibility,
       geometricFraction: target.geometricFraction,
       unoccludedFraction: target.unoccludedFraction,
@@ -286,10 +382,23 @@ const result = {
   platform: process.platform,
   failures,
   falsePositives,
+  hitTestFalseClears,
   rows,
 };
 fs.writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
-console.log(JSON.stringify({ out, failures: failures.length, falsePositives: falsePositives.length, browser: chrome.browser }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      out,
+      failures: failures.length,
+      falsePositives: falsePositives.length,
+      hitTestFalseClears: hitTestFalseClears.length,
+      browser: chrome.browser,
+    },
+    null,
+    2,
+  ),
+);
 if (failures.length) {
   for (const failure of failures) console.error(failure);
   process.exit(1);

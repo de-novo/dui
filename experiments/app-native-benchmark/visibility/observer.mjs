@@ -145,6 +145,173 @@ function elementPaints(element) {
   return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0;
 }
 
+function colorAlpha(color) {
+  if (!color || color === "transparent") return 0;
+  const match = color.match(/rgba?\(([^)]+)\)/);
+  if (!match) return null;
+  const parts = match[1].split(/[,\s/]+/).filter((part) => part.length > 0);
+  if (parts.length < 3) return null;
+  const alpha = parts.length >= 4 ? Number(parts[3]) : 1;
+  return Number.isFinite(alpha) ? alpha : null;
+}
+
+// DOM paint only. This is not a pixel sample: images, shadows, filters, masks,
+// and partial opacity stay unsupported so they cannot be called readable or painted.
+function paintFact(element) {
+  const style = getComputedStyle(element);
+  if (style.display === "none" || style.visibility === "hidden") return { kind: "suppressed", paints: false, opaque: false };
+  const opacity = Number(style.opacity);
+  if (!(opacity > 0)) return { kind: "opacity-0", paints: false, opaque: false };
+  const backdrop = style.backdropFilter || style.webkitBackdropFilter;
+  if (style.filter !== "none" || style.mixBlendMode !== "normal" || (backdrop && backdrop !== "none")) {
+    return { kind: "unsupported-effect", paints: null, opaque: null };
+  }
+  const mask = style.maskImage || style.webkitMaskImage;
+  if (mask && mask !== "none") return { kind: "unsupported-mask", paints: null, opaque: null };
+  if (style.backgroundImage !== "none") return { kind: "background-image", paints: null, opaque: null };
+  if (style.boxShadow !== "none") return { kind: "box-shadow", paints: null, opaque: null };
+  const background = colorAlpha(style.backgroundColor);
+  if (background === null) return { kind: "unknown-color", paints: null, opaque: null };
+  if (opacity < 1 && background > 0) return { kind: "partial-opacity", paints: true, opaque: false };
+  if (background >= 1 && opacity >= 1) return { kind: "opaque", paints: true, opaque: true };
+  if (background > 0) return { kind: "translucent", paints: true, opaque: false };
+  return { kind: "transparent", paints: false, opaque: false };
+}
+
+function hitSkip(element) {
+  const style = getComputedStyle(element);
+  if (style.pointerEvents === "none") return "pointer-events-none";
+  if (inertInFlatTree(element)) return "inert";
+  return null;
+}
+
+function eachElement(visitor) {
+  const visit = (node) => {
+    if (node.nodeType === 1) {
+      visitor(node);
+      if (node.shadowRoot) visit(node.shadowRoot);
+      for (const child of node.children) visit(child);
+      return;
+    }
+    if (node instanceof ShadowRoot) {
+      for (const child of node.children) visit(child);
+    }
+  };
+  visit(document.documentElement);
+}
+
+function stackingZ(element) {
+  for (const node of flatAncestors(element)) {
+    const style = getComputedStyle(node);
+    if (style.position !== "static" && style.zIndex !== "auto") {
+      const value = Number(style.zIndex);
+      return Number.isFinite(value) ? value : null;
+    }
+  }
+  return 0;
+}
+
+function rootHost(node) {
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot ? root.host : node;
+}
+
+function paintsAfter(reference, candidate) {
+  if (reference === candidate) return false;
+  if (flatContains(reference, candidate)) return true;
+  const position = reference.compareDocumentPosition(candidate);
+  if (position & Node.DOCUMENT_POSITION_FOLLOWING) return true;
+  if (position & Node.DOCUMENT_POSITION_PRECEDING) return false;
+  if (position & Node.DOCUMENT_POSITION_DISCONNECTED) {
+    const hostA = rootHost(reference);
+    const hostB = rootHost(candidate);
+    if (hostA === reference && hostB === candidate) return null;
+    if (hostA === hostB) return null;
+    return paintsAfter(hostA, hostB);
+  }
+  return null;
+}
+
+function aboveTarget(candidate, textElement) {
+  if (candidate === textElement || flatContains(candidate, textElement)) return false;
+  const candidateZ = stackingZ(candidate);
+  const targetZ = stackingZ(textElement);
+  if (candidateZ === null || targetZ === null) return null;
+  if (candidateZ !== targetZ) return candidateZ > targetZ;
+  return paintsAfter(textElement, candidate);
+}
+
+function collectPaintCandidates(textElement) {
+  const candidates = [];
+  eachElement((element) => {
+    if (element === textElement || flatContains(element, textElement)) return;
+    const tag = element.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "HEAD" || tag === "META" || tag === "LINK" || tag === "TITLE") return;
+    const box = element.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    const above = aboveTarget(element, textElement);
+    if (above === false) return;
+    const fact = paintFact(element);
+    candidates.push({
+      element,
+      tag,
+      id: element.id || null,
+      box,
+      kind: fact.kind,
+      opaque: fact.opaque,
+      paints: fact.paints,
+      above,
+      skip: hitSkip(element),
+    });
+  });
+  return candidates;
+}
+
+function coversAtPoint(candidates, point, stackElements) {
+  const covers = [];
+  for (const candidate of candidates) {
+    const box = candidate.box;
+    if (point.x < box.left || point.y < box.top || point.x >= box.right || point.y >= box.bottom) continue;
+    const inStack = stackElements.has(candidate.element);
+    if (!candidate.skip && inStack) continue;
+    covers.push({
+      tag: candidate.tag,
+      id: candidate.id,
+      kind: candidate.kind,
+      opaque: candidate.opaque,
+      paints: candidate.paints,
+      above: candidate.above,
+      skip: candidate.skip,
+    });
+  }
+  return covers;
+}
+
+function classifyCovers(covers) {
+  let confirmed = false;
+  let unknown = false;
+  let transparent = false;
+  const ids = [];
+  const transparentIds = [];
+  for (const cover of covers) {
+    const ignored = cover.kind === "transparent" || cover.kind === "suppressed" || cover.kind === "opacity-0" || cover.paints === false;
+    if (ignored) {
+      if (cover.above === true) {
+        transparent = true;
+        if (cover.id) transparentIds.push(cover.id);
+      }
+      continue;
+    }
+    if (cover.above === true && cover.opaque === true) {
+      confirmed = true;
+      if (cover.id) ids.push(cover.id);
+      continue;
+    }
+    unknown = true;
+  }
+  return { confirmed, unknown, transparent, ids, transparentIds };
+}
+
 function clipChain(element) {
   const clips = [];
   const unsupportedTransforms = [];
@@ -202,35 +369,61 @@ function interiorPoints(rect) {
   return points;
 }
 
-function hitTest(point, textElement) {
-  const stack = document.elementsFromPoint(point.x, point.y).map((element) => {
-    const containsTarget = element === textElement || flatContains(element, textElement);
+function hitTest(point, textElement, lineIndex, candidates) {
+  const elements = document.elementsFromPoint(point.x, point.y);
+  const stack = elements.map((element) => {
+    const fact = paintFact(element);
     return {
       tag: element.tagName,
       id: element.id || null,
       inert: inertInFlatTree(element),
       paints: elementPaints(element),
-      containsTarget,
+      containsTarget: element === textElement || flatContains(element, textElement),
+      paint: fact.kind,
+      opaque: fact.opaque,
     };
   });
   let top = null;
-  for (const entry of stack) {
-    // An inert preview that does not contain this text is not an occluder. The mounted
-    // card host is inert and does contain its text, so it still counts as the target surface.
+  let topElement = null;
+  for (let index = 0; index < stack.length; index += 1) {
+    const entry = stack[index];
+    // An inert preview that does not contain this text is not a hit-test occluder.
+    // The mounted card host is inert and does contain its text, so a document ancestor
+    // can still be returned as the shared retarget of everything inside the shadow tree.
     if (entry.inert && !entry.containsTarget) continue;
     if (!entry.paints) continue;
     top = entry;
+    topElement = elements[index];
     break;
   }
+  const root = textElement.getRootNode();
   return {
     x: point.x,
     y: point.y,
-    // An empty stack is not an occluder. Chrome can return none on a 1px viewport-edge sliver.
+    lineIndex,
+    // Hit-test occlusion only. An empty stack is a miss, not proof the paint is clear.
     occluded: Boolean(top) && !top.containsTarget,
     missed: !top,
+    documentRetarget: Boolean(topElement) && root instanceof ShadowRoot && !root.contains(topElement),
     top,
     stack,
+    paintCovers: coversAtPoint(candidates, point, new Set(elements)),
   };
+}
+
+function stackVisual(hit) {
+  if (!hit.occluded || !hit.top) return "clear";
+  if (hit.top.paint === "transparent" || hit.top.paint === "suppressed" || hit.top.paint === "opacity-0") return "clear";
+  if (hit.top.opaque === true) return "opaque";
+  return "unknown";
+}
+
+// Chrome returns no elements in the last half pixel of the viewport. Inside the
+// viewport it still returns the document element after pointer-events:none or
+// inert removes every other box. Neither stack identifies the paint.
+function unconfirmedHit(hit) {
+  if (hit.missed || hit.stack.length === 0) return true;
+  return hit.stack.every((entry) => entry.tag === "HTML" || entry.tag === "BODY");
 }
 
 function scrollableContainers(element) {
@@ -369,7 +562,11 @@ function measureTarget(target) {
     const totalArea = clientRects.reduce((sum, rect) => sum + area(rect), 0);
     const visibleRects = intersections.map((entry) => entry.visible).filter(Boolean);
     const visibleArea = visibleRects.reduce((sum, rect) => sum + area(rect), 0);
-    const hitTests = visibleRects.flatMap((rect) => interiorPoints(rect).map((point) => hitTest(point, element)));
+    const candidates = visibleRects.length > 0 && element ? collectPaintCandidates(element) : [];
+    const hitTests = [];
+    visibleRects.forEach((rect, lineIndex) => {
+      for (const point of interiorPoints(rect)) hitTests.push(hitTest(point, element, lineIndex, candidates));
+    });
     const tested = hitTests.filter((point) => !point.missed);
     const unoccluded = tested.filter((point) => !point.occluded).length;
     const geometricFraction = totalArea === 0 ? 0 : visibleArea / totalArea;
@@ -410,21 +607,71 @@ function measureTarget(target) {
   }
   const match = matches[0] ?? null;
   const unsupported = match?.unsupportedTransforms ?? [];
-  const readableTarget = !match
+  const hitTests = match?.hitTests ?? [];
+  const coverSummary = classifyCovers(hitTests.flatMap((point) => point.paintCovers));
+  const stackKinds = hitTests.map(stackVisual);
+  const stackOpaque = stackKinds.includes("opaque");
+  const stackUnknown = stackKinds.includes("unknown");
+  const emptyHitStack = hitTests.length > 0 && hitTests.every(unconfirmedHit);
+  const documentRetarget = hitTests.some((point) => point.documentRetarget);
+  const geometryClear = Boolean(
+    match && match.geometricFraction >= READABLE_MIN_FRACTION && match.maxVisibleCssHeight > READABLE_MIN_CSS_PX,
+  );
+  // Previous positive result. It treats a hit-test miss, a pointer-events:none cover,
+  // an inert cover, and a shadow retarget to a containing ancestor as clear.
+  const hitTestCandidate = !match
     ? false
     : unsupported.length > 0 || match.paintHidden
       ? null
       : match.unoccludedFraction >= READABLE_MIN_FRACTION &&
         match.maxVisibleCssHeight > READABLE_MIN_CSS_PX &&
-        match.hitTests.length > 0 &&
-        match.hitTests.every((point) => !point.occluded);
+        hitTests.length > 0 &&
+        hitTests.every((point) => !point.occluded);
+  let readableTarget = false;
+  let readability = "absent";
+  if (!match) {
+    readableTarget = false;
+    readability = "absent";
+  } else if (unsupported.length > 0 || match.paintHidden) {
+    readableTarget = null;
+    readability = "withheld";
+  } else if (!geometryClear) {
+    readableTarget = false;
+    readability = "geometry";
+  } else if (stackOpaque || coverSummary.confirmed) {
+    readableTarget = false;
+    readability = stackOpaque ? "hit-occluded" : "unhittable-opaque";
+  } else if (stackUnknown || coverSummary.unknown) {
+    readableTarget = null;
+    readability = "withheld-unsupported-paint";
+  } else if (emptyHitStack) {
+    readableTarget = null;
+    readability = "withheld-empty-hit-stack";
+  } else {
+    readableTarget = true;
+    readability = "readable";
+  }
+  const paint = {
+    confirmedOpaque: Boolean(stackOpaque || coverSummary.confirmed),
+    unsupportedPaint: Boolean(stackUnknown || coverSummary.unknown),
+    emptyHitStack,
+    documentRetarget,
+    ignoredTransparent: coverSummary.transparent,
+    coverIds: [...new Set(coverSummary.ids)],
+    transparentIds: [...new Set(coverSummary.transparentIds)],
+    lineCount: match?.clientRects.length ?? 0,
+    lineIndexes: [...new Set(hitTests.map((point) => point.lineIndex))],
+  };
   return {
     id: target.id,
     text: target.text,
     surface: target.surface,
     domExists: nodes.length > 0,
     priorPresenceOnly,
+    hitTestCandidate,
     readableTarget,
+    readability,
+    paint,
     scrolledVisibility: Boolean(match?.scrolledVisibility),
     partiallyScrolled: Boolean(match?.partiallyScrolled),
     occluded: Boolean(match?.occluded),
@@ -432,10 +679,12 @@ function measureTarget(target) {
     unoccludedFraction: match?.unoccludedFraction ?? 0,
     maxVisibleCssHeight: match?.maxVisibleCssHeight ?? 0,
     falsePositive: Boolean(priorPresenceOnly.present && readableTarget === false),
+    hitTestFalseClear: hitTestCandidate === true && readableTarget !== true,
     readableRule: {
       minUnoccludedFraction: READABLE_MIN_FRACTION,
       minVisibleCssPx: READABLE_MIN_CSS_PX,
-      withheldWhen: "non-axis-aligned transform, opacity 0, visibility hidden, or display none",
+      withheldWhen:
+        "non-axis-aligned transform, suppressed paint, unsupported paint, or an empty elementsFromPoint stack when geometry would otherwise pass",
     },
     raw: {
       matchCount: matches.length,
@@ -452,11 +701,14 @@ function observeVisibility(request) {
       devicePixelRatio: window.devicePixelRatio,
     },
     limitations: [
+      "hitTestCandidate is the previous hit-test positive. It is not readability. A positive hitTestCandidate can be a false clear.",
+      "readableTarget is true only when geometry and a supported paint stack agree. Opaque pointer-events:none and inert covers are not readable.",
+      "An empty elementsFromPoint stack does not clear the text. Chrome also returns only html or body when every other box is inert or pointer-events:none. That fallback is the same as an empty stack: when geometry would otherwise pass, readableTarget is null.",
+      "elementsFromPoint can retarget every shadow-internal paint to one document ancestor that contains the target. That retarget is not proof the glyphs are clear.",
+      "Fully transparent covers are not paint. Background images, shadows, filters, masks, partial opacity, and unresolved stacking withhold readableTarget. This is not a pixel proof.",
       "Clip intersection is axis-aligned. Rotated, skewed, and perspective transforms are recorded and readableTarget is null.",
-      "Occlusion samples up to nine interior points per visible rect. A sliver between samples can be missed. An empty elementsFromPoint stack is not an occluder.",
-      "pointer-events: none occluders are omitted by elementsFromPoint and are not treated as occlusion.",
-      "Inert elements that do not contain the target are not occluders, so an inert preview shell does not hide its own text.",
-      "Opacity 0 and visibility hidden suppress readability but do not remove DOM existence.",
+      "Samples are up to nine interior points on each line box. A sliver between samples can be missed. Single-line and multiline text are sampled separately.",
+      "Opacity 0, visibility hidden, and display none suppress readability but do not remove DOM existence.",
     ],
     targets: request.targets.map(measureTarget),
   };

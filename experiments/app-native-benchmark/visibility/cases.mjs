@@ -45,6 +45,61 @@ function stage() {
   return element;
 }
 
+function visibleCard() {
+  const root = stage();
+  const { host, shadow } = mountedCard();
+  host.style.width = "100%";
+  host.style.height = "100%";
+  const title = textElement("p", "card-title", CARD_TITLE);
+  title.style.position = "absolute";
+  title.style.left = "24px";
+  title.style.top = "24px";
+  shadow.append(title);
+  const button = nativeControl();
+  button.style.position = "absolute";
+  button.style.left = "24px";
+  button.style.top = "80px";
+  root.append(host, button);
+  document.body.append(root);
+  return { root, host, shadow, title, button };
+}
+
+function fixedCover(id, rect) {
+  const cover = document.createElement("div");
+  cover.id = id;
+  cover.style.position = "fixed";
+  cover.style.left = `${rect.x}px`;
+  cover.style.top = `${rect.y}px`;
+  cover.style.width = `${Math.max(rect.width, 1)}px`;
+  cover.style.height = `${Math.max(rect.height, 1)}px`;
+  cover.style.margin = "0";
+  cover.style.padding = "0";
+  cover.style.border = "0";
+  cover.style.boxShadow = "none";
+  cover.style.backgroundImage = "none";
+  cover.style.zIndex = "5";
+  document.body.append(cover);
+  return cover;
+}
+
+function lineBoxes(title) {
+  const range = document.createRange();
+  range.selectNodeContents(title.firstChild);
+  return [...range.getClientRects()];
+}
+
+function wrapTitle(title) {
+  title.style.whiteSpace = "normal";
+  title.style.height = "auto";
+  title.style.width = "110px";
+  let boxes = lineBoxes(title);
+  if (boxes.length < 2) {
+    title.style.width = "80px";
+    boxes = lineBoxes(title);
+  }
+  return boxes;
+}
+
 function clearDocument() {
   document.body.replaceChildren();
   document.body.style.margin = "0";
@@ -95,21 +150,7 @@ function buildCase(caseId) {
   const placement = { caseId };
 
   if (caseId === "fully-visible") {
-    const root = stage();
-    const { host, shadow } = mountedCard();
-    host.style.width = "100%";
-    host.style.height = "100%";
-    const title = textElement("p", "card-title", CARD_TITLE);
-    title.style.position = "absolute";
-    title.style.left = "24px";
-    title.style.top = "24px";
-    shadow.append(title);
-    const button = nativeControl();
-    button.style.position = "absolute";
-    button.style.left = "24px";
-    button.style.top = "80px";
-    root.append(host, button);
-    document.body.append(root);
+    visibleCard();
     return placement;
   }
 
@@ -241,6 +282,75 @@ function buildCase(caseId) {
     clip.append(host, button);
     root.append(clip);
     document.body.append(root);
+    return placement;
+  }
+
+  if (caseId === "pointer-events-cover" || caseId === "inert-cover" || caseId === "transparent-cover") {
+    const { title } = visibleCard();
+    const cover = fixedCover(
+      caseId === "pointer-events-cover" ? "pointer-cover" : caseId === "inert-cover" ? "inert-cover" : "transparent-cover",
+      textRangeRect(title),
+    );
+    if (caseId === "transparent-cover") {
+      cover.style.backgroundColor = "transparent";
+      cover.style.pointerEvents = "none";
+    } else {
+      cover.style.backgroundColor = "#ffffff";
+      if (caseId === "pointer-events-cover") cover.style.pointerEvents = "none";
+      else cover.inert = true;
+    }
+    placement.cover = rectSnapshot(cover);
+    return placement;
+  }
+
+  if (caseId === "shadow-cover") {
+    const { root, shadow, title } = visibleCard();
+    const rect = textRangeRect(title);
+    const origin = root.getBoundingClientRect();
+    const cover = document.createElement("div");
+    cover.id = "shadow-cover";
+    cover.style.position = "absolute";
+    cover.style.left = `${rect.x - origin.x}px`;
+    cover.style.top = `${rect.y - origin.y}px`;
+    cover.style.width = `${rect.width}px`;
+    cover.style.height = `${rect.height}px`;
+    cover.style.margin = "0";
+    cover.style.padding = "0";
+    cover.style.border = "0";
+    cover.style.boxShadow = "none";
+    cover.style.backgroundImage = "none";
+    cover.style.backgroundColor = "#ffffff";
+    cover.style.zIndex = "2";
+    shadow.append(cover);
+    placement.cover = rectSnapshot(cover);
+    return placement;
+  }
+
+  if (caseId === "empty-stack") {
+    // Chrome keeps the document element after every other box opts out of hit testing.
+    // The text stays geometrically visible. The root fallback must not count as clear.
+    const { root, title, button } = visibleCard();
+    for (const element of [document.documentElement, document.body, root, title, button]) {
+      element.style.setProperty("pointer-events", "none", "important");
+    }
+    return placement;
+  }
+
+  if (caseId === "multiline" || caseId === "multiline-second") {
+    const { title } = visibleCard();
+    const boxes = wrapTitle(title);
+    placement.lineCount = boxes.length;
+    if (caseId === "multiline-second" && boxes[1]) {
+      const cover = fixedCover("line-cover", {
+        x: boxes[1].x,
+        y: boxes[1].y,
+        width: boxes[1].width,
+        height: boxes[1].height,
+      });
+      cover.style.backgroundColor = "#ffffff";
+      cover.style.pointerEvents = "none";
+      placement.cover = rectSnapshot(cover);
+    }
     return placement;
   }
 

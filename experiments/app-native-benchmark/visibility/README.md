@@ -6,17 +6,20 @@ This directory does not change product rendering or other benchmark collectors. 
 
 ## Metric
 
-`observer.mjs` separates three facts and keeps the raw rectangles, fractions, clip chain, and hit points:
+`observer.mjs` keeps DOM existence, hit testing, and readability separate. Raw rectangles, fractions, clip chains, and hit points stay on the result.
 
 | Fact | Meaning |
 |---|---|
 | DOM existence | A text node in the mounted shadow tree or the native control contains the string. |
-| Readable target | More than half of the text-range area is inside the viewport and every ancestor clip, the visible band is taller than 1 CSS pixel, and interior hit points are not covered. |
+| Hit-test candidate | The previous positive result. Geometry clears the 1px and half-area gates, and no `elementsFromPoint` sample is covered. A miss, a `pointer-events: none` cover, an inert cover, and a shadow retarget all look clear here. This field is not readability. |
+| Readable target | True only when that geometry also has a supported paint stack. False when an opaque unhittable cover or a normal hit occluder is confirmed. Null when the paint stack is unsupported, including an empty hit stack on text that would otherwise pass. |
 | Scrolled visibility | The whole text range sits in a scroll container's overflow, outside the current scrollport. |
 
-`presenceOnly` repeats the old shadow `textContent` check. A row is a false positive when that check is true and the readable target is false.
+`presenceOnly` repeats the old shadow `textContent` check. A row is a presence false positive when that check is true and `readableTarget` is false. `hitTestFalseClear` is the hole in the previous positive: `hitTestCandidate` is true and `readableTarget` is not.
 
-Hit testing walks `elementsFromPoint`. An inert element that does not contain the text is not an occluder, so an inert preview shell does not hide its own text. Opacity 0 and `visibility: hidden` suppress readability. Non-axis-aligned transforms are recorded and `readableTarget` is null, because clip intersection uses axis-aligned boxes.
+On the original synthetic card the title lives in an open shadow under an inert host. `elementsFromPoint` returns `#stage`, which contains the title, so the old positive calls the title readable even when a later shadow sibling paints over it. The same miss happens for an opaque `pointer-events: none` cover and a sibling inert cover. A fully transparent cover is recorded and is not paint. An empty hit stack on a geometrically visible target withholds readability instead of clearing it. Chrome's root-element fallback, html or body alone, is that same empty stack. The 1px clip stays a geometry negative. Multiline text is sampled per line box, so a cover on the second line does not clear the first line's points and does not get missed by a single union box.
+
+Opacity 0, `visibility: hidden`, and `display: none` still suppress readability. Non-axis-aligned transforms are recorded and both `hitTestCandidate` and `readableTarget` are null. Background images, shadows, filters, masks, partial opacity, and unresolved stacking also withhold `readableTarget`. That is not a pixel proof.
 
 ## Run
 
@@ -25,4 +28,6 @@ node experiments/app-native-benchmark/visibility/run.mjs \
   --out experiments/app-native-benchmark/visibility/results/linux-chrome.json
 ```
 
-The runner opens the synthetic card and native control in Chrome at 1440×920 and 390×844. Cases: fully visible, fully clipped, 1px visible, occluded, scrolled, plus a rotated clip (unsupported transform) and an axis-aligned scale. The command exits non-zero when an expectation fails. Output is public measurement JSON only.
+The runner opens the synthetic card and native control in Chrome at 1440×920 and 390×844 with `deviceScaleFactor` 1 and mobile emulation off. Cases: fully visible, fully clipped, 1px visible, occluded, scrolled, rotated clip, axis-aligned scale, opaque `pointer-events: none` cover, sibling inert cover, transparent cover, shadow-internal cover, empty hit stack, multiline, and a second-line cover. The command exits non-zero when an expectation fails. Output is public measurement JSON only.
+
+To measure an existing page without changing it, inject `observer.mjs` and call `duiVisibility.observeVisibility` on the same document. Do not write the result back into the page and do not treat that call as a parity capture. Read `readableTarget` and `readability`. Use `hitTestCandidate` only to show what the old hit test would have cleared. `null` means the helper does not know; it is neither readable nor a confirmed cover.
