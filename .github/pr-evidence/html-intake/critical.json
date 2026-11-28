@@ -22,7 +22,7 @@
     },
     "missingHeadings": [],
     "tablesEqual": true,
-    "matchingPixelFraction": 0.7590458937198068
+    "matchingPixelFraction": 0.7590232487922706
   },
   "desktop:cli": {
     "expected": {
@@ -93,7 +93,7 @@
     },
     "actual": {
       "headings": [
-        "CLIMCP Reference",
+        "CLI & MCP Reference",
         "Commands",
         "MCP Server Configuration"
       ],
@@ -107,12 +107,12 @@
           [
             "dui map [PROJECT]",
             "map(project)",
-            "Auto-discover routesmodals (Vite, Next.js, static HTML), merge optionaldui.json, and capture every width."
+            "Auto-discover routes & modals (Vite, Next.js, static HTML), merge optional dui.json, and capture every width."
           ],
           [
             "dui run [PROJECT] [MANIFEST]",
             "run(project, manifest)",
-            "Execute an explicitdui.jsonmanifest directly."
+            "Execute an explicit dui.json manifest directly."
           ],
           [
             "dui scan [PROJECT]",
@@ -127,12 +127,12 @@
           [
             "dui desktop",
             "—",
-            "Open the native GPUI desktop viewer directly over~/.dui/dui.db."
+            "Open the native GPUI desktop viewer directly over ~/.dui/dui.db."
           ],
           [
             "dui diff --base BRANCH [--markdown]",
             "diff(before, after)",
-            "Compare runs with element-levelrenderDiffand lazy PNG pixel diff."
+            "Compare runs with element-level renderDiff and lazy PNG pixel diff."
           ],
           [
             "dui audit RUN_DIR [--goal N]",
@@ -140,28 +140,26 @@
             "Report verification coverage, gap reasons, and unresolved review comments."
           ],
           [
-            "dui commentadd|list|resolve|reopen",
+            "dui comment <add|list|resolve|reopen>",
             "comment_*",
             "Manage review comments anchored to screens, states, widths, or transitions."
           ],
           [
             "dui auth login URL --out FILE",
             "—",
-            "Launch Chromium for interactive login and save0600storageState.json."
+            "Launch Chromium for interactive login and save 0600 storageState.json."
           ],
           [
             "dui toolchains",
             "—",
-            "Probe installed official compilers (tsc,rustc,go,swiftc,kotlinc,dart)."
+            "Probe installed official compilers (tsc, rustc, go, swiftc, kotlinc, dart)."
           ]
         ]
       ]
     },
-    "missingHeadings": [
-      "CLI & MCP Reference"
-    ],
-    "tablesEqual": false,
-    "matchingPixelFraction": 0.9078925120772947
+    "missingHeadings": [],
+    "tablesEqual": true,
+    "matchingPixelFraction": 0.9092164855072464
   },
   "desktop:architecture": {
     "expected": {
@@ -252,18 +250,18 @@
           ],
           [
             "dui-ports",
-            "Three core ports (TypeOracle,Host,Renderer),SurfaceAdapter,SurfaceRegistry,AppStore",
+            "Three core ports (TypeOracle, Host, Renderer), SurfaceAdapter, SurfaceRegistry, AppStore",
             "dui-core"
           ],
           [
             "dui-storage",
             "SQLite (~/.dui/dui.db) + content-addressed PNG blob archive (SqliteStore)",
-            "dui-core,dui-ports"
+            "dui-core, dui-ports"
           ],
           [
             "dui-app",
-            "Port-driven use cases:audit,cache,comments,diff,graph_view,inspect,compiler_oracle",
-            "dui-core,dui-ports(0 adapters)"
+            "Port-driven use cases: audit, cache, comments, diff, graph_view, inspect, compiler_oracle",
+            "dui-core, dui-ports (0 adapters)"
           ],
           [
             "dui",
@@ -301,8 +299,8 @@
       ]
     },
     "missingHeadings": [],
-    "tablesEqual": false,
-    "matchingPixelFraction": 0.8972380736714975
+    "tablesEqual": true,
+    "matchingPixelFraction": 0.8971882548309179
   },
   "desktop:examples": {
     "expected": {
@@ -319,7 +317,7 @@
     },
     "missingHeadings": [],
     "tablesEqual": true,
-    "matchingPixelFraction": 0.9002370169082126
+    "matchingPixelFraction": 0.9019248188405797
   },
   "desktop:overlay": {
     "expected": {
@@ -336,7 +334,7 @@
     },
     "missingHeadings": [],
     "tablesEqual": true,
-    "matchingPixelFraction": 0.9375377415458938
+    "matchingPixelFraction": 0.9427762681159421
   },
   "mobile:index": {
     "expected": {
@@ -361,7 +359,7 @@
     },
     "missingHeadings": [],
     "tablesEqual": true,
-    "matchingPixelFraction": 0.7888291408433589
+    "matchingPixelFraction": 0.7886620488516223
   },
   "mobile:cli": {
     "expected": {
@@ -432,7 +430,7 @@
     },
     "actual": {
       "headings": [
-        "CLIMCP Reference",
+        "CLI & MCP Reference",
         "Commands",
         "MCP Server Configuration"
       ],
@@ -446,12 +444,12 @@
           [
             "dui map [PROJECT]",
             "map(project)",
-            "Auto-discover routesmodals (Vite, Next.js, static HTML), merge optionaldui.json, and capture every width."
+            "Auto-discover routes & modals (Vite, Next.js, static HTML), merge optional dui.json, and capture every width."
           ],
           [
             "dui run [PROJECT] [MANIFEST]",
             "run(project, manifest)",
-            "Execute an explicitdui.jsonmanifest directly."
+            "Execute an explicit dui.json manifest directly."
           ],
           [
             "dui scan [PROJECT]",
@@ -466,12 +464,12 @@
           [
             "dui desktop",
             "—",
-            "Open the native GPUI desktop viewer directly over~/.dui/dui.db."
+            "Open the native GPUI desktop viewer directly over ~/.dui/dui.db."
           ],
           [
             "dui diff --base BRANCH [--markdown]",
             "diff(before, after)",
-            "Compare runs with element-levelrenderDiffand lazy PNG pixel diff."
+            "Compare runs with element-level renderDiff and lazy PNG pixel diff."
           ],
           [
             "dui audit RUN_DIR [--goal N]",
@@ -479,28 +477,26 @@
             "Report verification coverage, gap reasons, and unresolved review comments."
           ],
           [
-            "dui commentadd|list|resolve|reopen",
+            "dui comment <add|list|resolve|reopen>",
             "comment_*",
             "Manage review comments anchored to screens, states, widths, or transitions."
           ],
           [
             "dui auth login URL --out FILE",
             "—",
-            "Launch Chromium for interactive login and save0600storageState.json."
+            "Launch Chromium for interactive login and save 0600 storageState.json."
           ],
           [
             "dui toolchains",
             "—",
-            "Probe installed official compilers (tsc,rustc,go,swiftc,kotlinc,dart)."
+            "Probe installed official compilers (tsc, rustc, go, swiftc, kotlinc, dart)."
           ]
         ]
       ]
     },
-    "missingHeadings": [
-      "CLI & MCP Reference"
-    ],
-    "tablesEqual": false,
-    "matchingPixelFraction": 0.9167881881152024
+    "missingHeadings": [],
+    "tablesEqual": true,
+    "matchingPixelFraction": 0.9205583910560213
   },
   "mobile:architecture": {
     "expected": {
@@ -591,18 +587,18 @@
           ],
           [
             "dui-ports",
-            "Three core ports (TypeOracle,Host,Renderer),SurfaceAdapter,SurfaceRegistry,AppStore",
+            "Three core ports (TypeOracle, Host, Renderer), SurfaceAdapter, SurfaceRegistry, AppStore",
             "dui-core"
           ],
           [
             "dui-storage",
             "SQLite (~/.dui/dui.db) + content-addressed PNG blob archive (SqliteStore)",
-            "dui-core,dui-ports"
+            "dui-core, dui-ports"
           ],
           [
             "dui-app",
-            "Port-driven use cases:audit,cache,comments,diff,graph_view,inspect,compiler_oracle",
-            "dui-core,dui-ports(0 adapters)"
+            "Port-driven use cases: audit, cache, comments, diff, graph_view, inspect, compiler_oracle",
+            "dui-core, dui-ports (0 adapters)"
           ],
           [
             "dui",
@@ -640,8 +636,8 @@
       ]
     },
     "missingHeadings": [],
-    "tablesEqual": false,
-    "matchingPixelFraction": 0.8852047636407826
+    "tablesEqual": true,
+    "matchingPixelFraction": 0.8822548304775792
   },
   "mobile:examples": {
     "expected": {
@@ -658,7 +654,7 @@
     },
     "missingHeadings": [],
     "tablesEqual": true,
-    "matchingPixelFraction": 0.8685380969741159
+    "matchingPixelFraction": 0.8714303074492649
   },
   "mobile:overlay": {
     "expected": {
@@ -675,6 +671,6 @@
     },
     "missingHeadings": [],
     "tablesEqual": true,
-    "matchingPixelFraction": 0.9325343298092114
+    "matchingPixelFraction": 0.9298456677603597
   }
 }
