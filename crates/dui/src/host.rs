@@ -196,7 +196,7 @@ pub(crate) fn run_vite_web_with_facts(
     // shell, so screens come from the router and nothing is fetched.
     if crate::html_map::HtmlLinks::wanted(spec) {
         let mut links = crate::html_map::HtmlLinks::new(Box::new(|| Ok(None)));
-        return analysis::exercise_with_renderer(
+        let result = analysis::exercise_with_renderer(
             Some(&mut links),
             facts,
             spec,
@@ -205,6 +205,13 @@ pub(crate) fn run_vite_web_with_facts(
             None,
             force,
         );
+        return match result {
+            Ok(mut report) => {
+                crate::vue::integrate_source_model(project, out, &mut report)?;
+                Ok(report)
+            }
+            error => error,
+        };
     }
     let exe = crate::chromium::executable();
     let browser_version = crate::chromium::version_tag(&exe);
@@ -219,7 +226,7 @@ pub(crate) fn run_vite_web_with_facts(
         pool: Vec::new(),
     };
     let renderer = exe.is_file().then_some(&mut lazy as &mut dyn Renderer);
-    analysis::exercise_with_renderer(
+    let result = analysis::exercise_with_renderer(
         renderer,
         facts.clone(),
         spec,
@@ -227,7 +234,14 @@ pub(crate) fn run_vite_web_with_facts(
         out,
         browser_version,
         force,
-    )
+    );
+    match result {
+        Ok(mut report) => {
+            crate::vue::integrate_source_model(project, out, &mut report)?;
+            Ok(report)
+        }
+        error => error,
+    }
 }
 
 pub(crate) struct ViteHost;

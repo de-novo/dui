@@ -72,7 +72,7 @@ flowchart LR
 | --- | --- |
 | `schemaVersion` | `1` |
 | `extractor` | 모델을 쓴 어댑터의 `name`과 `version` |
-| `files` | 프로젝트 기준 `path`(`/` 구분자), `language`(`typescript`, `swift`, `kotlin`, `dart`, `css`), 읽은 바이트의 `sha256`, 이 파일이 `imports`하는 프로젝트 파일. 핫 리로드가 다이제스트와 import 그래프를 쓴다 |
+| `files` | 프로젝트 기준 `path`(`/` 구분자), `language`(`typescript`, `vue`, `swift`, `kotlin`, `dart`, `css`), 읽은 바이트의 `sha256`, 이 파일이 `imports`하는 프로젝트 파일. 핫 리로드가 다이제스트와 import 그래프를 쓴다 |
 | `screens` | `id`, `name`, 라우터가 선언하면 `route`, 루트 `component`, `origin`, `location` |
 | `components` | `id`, `name`, `location`, `slots`, 루트 노드 하나 `root` |
 | `itemSchemas` | 컬렉션 아이템의 모양: `id`, `name`, `fields`(`name`, `type`, `optional`), `origin`, `location` |
