@@ -1,0 +1,240 @@
+{
+  "native": [
+    [
+      "",
+      "username",
+      "Email",
+      "PhoneNumber",
+      "Status",
+      "Role",
+      ""
+    ],
+    [
+      "",
+      "maya.chen",
+      "maya.chen@example.com",
+      "+1 415 555 0142",
+      "Active",
+      "Superadmin",
+      ""
+    ],
+    [
+      "",
+      "noah.patel",
+      "noah.patel@example.com",
+      "+1 206 555 0198",
+      "Active",
+      "Admin",
+      ""
+    ],
+    [
+      "",
+      "olivia.morgan",
+      "olivia.morgan@example.com",
+      "+1 312 555 0171",
+      "Invited",
+      "Manager",
+      ""
+    ],
+    [
+      "",
+      "liam.rivera",
+      "liam.rivera@example.com",
+      "+1 718 555 0107",
+      "Inactive",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "emma.wilson",
+      "emma.wilson@example.com",
+      "+1 503 555 0125",
+      "Active",
+      "Manager",
+      ""
+    ],
+    [
+      "",
+      "ethan.brooks",
+      "ethan.brooks@example.com",
+      "+1 617 555 0186",
+      "Suspended",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "ava.johnson",
+      "ava.johnson@example.com",
+      "+1 646 555 0134",
+      "Active",
+      "Admin",
+      ""
+    ],
+    [
+      "",
+      "lucas.kim",
+      "lucas.kim@example.com",
+      "+1 213 555 0164",
+      "Invited",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "sophia.garcia",
+      "sophia.garcia@example.com",
+      "+1 305 555 0159",
+      "Active",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "mason.taylor",
+      "mason.taylor@example.com",
+      "+1 404 555 0116",
+      "Inactive",
+      "Manager",
+      ""
+    ]
+  ],
+  "mounted": [
+    [
+      "",
+      "username",
+      "Email",
+      "PhoneNumber",
+      "Status",
+      "Role",
+      ""
+    ],
+    [
+      "",
+      "maya.chen",
+      "maya.chen@example.com",
+      "+1 415 555 0142",
+      "Active",
+      "Superadmin",
+      ""
+    ],
+    [
+      "",
+      "noah.patel",
+      "noah.patel@example.com",
+      "+1 206 555 0198",
+      "Active",
+      "Admin",
+      ""
+    ],
+    [
+      "",
+      "olivia.morgan",
+      "olivia.morgan@example.com",
+      "+1 312 555 0171",
+      "Invited",
+      "Manager",
+      ""
+    ],
+    [
+      "",
+      "liam.rivera",
+      "liam.rivera@example.com",
+      "+1 718 555 0107",
+      "Inactive",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "emma.wilson",
+      "emma.wilson@example.com",
+      "+1 503 555 0125",
+      "Active",
+      "Manager",
+      ""
+    ],
+    [
+      "",
+      "ethan.brooks",
+      "ethan.brooks@example.com",
+      "+1 617 555 0186",
+      "Suspended",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "ava.johnson",
+      "ava.johnson@example.com",
+      "+1 646 555 0134",
+      "Active",
+      "Admin",
+      ""
+    ],
+    [
+      "",
+      "lucas.kim",
+      "lucas.kim@example.com",
+      "+1 213 555 0164",
+      "Invited",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "sophia.garcia",
+      "sophia.garcia@example.com",
+      "+1 305 555 0159",
+      "Active",
+      "Cashier",
+      ""
+    ],
+    [
+      "",
+      "mason.taylor",
+      "mason.taylor@example.com",
+      "+1 404 555 0116",
+      "Inactive",
+      "Manager",
+      ""
+    ]
+  ],
+  "nativeActions": [
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu",
+    "Open menu"
+  ],
+  "mountedActions": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "geometry": {
+    "x": 963.1876220703125,
+    "y": 707.276611328125,
+    "width": 178.0115966796875,
+    "height": 113.7296142578125,
+    "layoutWidth": 1440,
+    "layoutHeight": 920,
+    "viewport": [
+      1440,
+      920
+    ]
+  }
+}
