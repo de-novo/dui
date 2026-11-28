@@ -824,6 +824,52 @@ export function resolveModelExpression(
     expressions: new Map(Object.entries(values.expressions ?? {})),
   });
 }
+
+function isSpreadRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Keys contributed by a conditional object spread whose condition did not resolve.
+ *  `null` means an arm is not a closed object and may override every earlier prop.
+ *  A key missing from one arm, or present with different values, is unresolved.
+ *  The same proven value on every arm stays that value. */
+export function unresolvedSpreadFields(
+  expr: Expr,
+  resolve: (expr: Expr) => { known: boolean; value?: unknown },
+): Record<string, { known: boolean; value?: unknown }> | null {
+  if (expr.kind === "object") {
+    const fields: Record<string, { known: boolean; value?: unknown }> = {};
+    for (const [key, property] of Object.entries(expr.properties)) fields[key] = resolve(property);
+    return fields;
+  }
+  if (expr.kind === "literal" && isSpreadRecord(expr.value)) {
+    const fields: Record<string, { known: boolean; value?: unknown }> = {};
+    for (const [key, value] of Object.entries(expr.value)) fields[key] = { known: true, value };
+    return fields;
+  }
+  if (expr.kind === "conditional") {
+    const condition = resolve(expr.condition);
+    if (condition.known)
+      return unresolvedSpreadFields(
+        truthy(condition.value) ? expr.consequent : expr.alternate,
+        resolve,
+      );
+    const consequent = unresolvedSpreadFields(expr.consequent, resolve);
+    const alternate = unresolvedSpreadFields(expr.alternate, resolve);
+    if (!consequent || !alternate) return null;
+    const merged: Record<string, { known: boolean; value?: unknown }> = {};
+    for (const key of new Set([...Object.keys(consequent), ...Object.keys(alternate)])) {
+      const left = consequent[key];
+      const right = alternate[key];
+      merged[key] =
+        left?.known && right?.known && sameJson(left.value, right.value)
+          ? left
+          : { known: false };
+    }
+    return merged;
+  }
+  return null;
+}
 function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
   if (e.kind === "viewportMatches") return "viewport width";
@@ -1385,12 +1431,19 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           if (value !== null && typeof value === "object" && !Array.isArray(value)) {
             for (const [key, field] of Object.entries(value)) props.set(key, field);
           } else {
-            // An unresolved record can shadow any preceding prop or supply an optional prop.
-            openProps = true;
-            for (const key of props.keys()) props.set(key, unknownProperty);
-            for (const slot of target?.slots ?? []) {
-              if (slot.kind === "prop" && !slot.name.startsWith("..."))
-                props.set(slot.name, unknownProperty);
+            const fields = unresolvedSpreadFields(source, (expr) => resolveExpr(expr, scope));
+            if (fields) {
+              // Absent keys do not replace earlier props. Conflicting or one-sided keys stay unknown.
+              for (const [key, field] of Object.entries(fields))
+                props.set(key, field.known ? field.value : unknownProperty);
+            } else {
+              // An unresolved record can shadow any preceding prop or supply an optional prop.
+              openProps = true;
+              for (const key of props.keys()) props.set(key, unknownProperty);
+              for (const slot of target?.slots ?? []) {
+                if (slot.kind === "prop" && !slot.name.startsWith("..."))
+                  props.set(slot.name, unknownProperty);
+              }
             }
           }
         }

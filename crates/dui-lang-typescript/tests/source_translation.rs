@@ -1659,3 +1659,253 @@ fn optional_member_and_subscript_preserve_known_nullish_receivers() {
             .contains("optionalIndex")
     );
 }
+
+fn element_text(node: &m::Node) -> String {
+    match node {
+        m::Node::Text(text) => text
+            .parts
+            .iter()
+            .filter_map(|part| match part {
+                m::Expr::Literal { value } => value.as_str().map(str::trim).map(str::to_owned),
+                _ => None,
+            })
+            .filter(|text| !text.is_empty())
+            .collect::<Vec<_>>()
+            .join(""),
+        m::Node::Element(element) => element
+            .children
+            .iter()
+            .map(element_text)
+            .filter(|text| !text.is_empty())
+            .collect::<Vec<_>>()
+            .join(" "),
+        m::Node::Instance(instance) => instance
+            .children
+            .iter()
+            .map(element_text)
+            .filter(|text| !text.is_empty())
+            .collect::<Vec<_>>()
+            .join(" "),
+        _ => String::new(),
+    }
+}
+
+fn object_props(expr: &m::Expr) -> &std::collections::BTreeMap<String, m::Expr> {
+    match expr {
+        m::Expr::Object { properties } => properties,
+        other => panic!("expected object, got {other:?}"),
+    }
+}
+
+#[test]
+fn conditional_object_spreads_keep_authored_children_and_source_order() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+function Frame({ children, tone, label }: { children?: React.ReactNode; tone?: string; label?: string }) {
+  return <article><h2>{label}</h2><p>{tone}</p>{children}</article>;
+}
+export default function App({ compact, extra }: { compact: boolean; extra: Record<string, unknown> }) {
+  const quiet = compact ? { tone: "quiet" } : {};
+  return <main>
+    <Frame label="Kept" {...(compact ? { tone: "quiet" } : {})}>
+      <h1>Train timetable</h1>
+    </Frame>
+    <Frame {...(compact ? { tone: "quiet" } : { tone: "loud" })} label="After">
+      <h1>Known branch</h1>
+    </Frame>
+    <Frame label="Before" {...(compact ? { tone: "quiet" } : extra)}>
+      <h1>Unknown branch</h1>
+    </Frame>
+    <Frame {...(compact ? { label: "Same", tone: "quiet" } : { label: "Same", tone: "loud" })}>
+      <h1>Both keys</h1>
+    </Frame>
+    <Frame {...(compact ? { children: "Spread child", tone: "quiet" } : { tone: "loud" })}>
+      <h1>Explicit child</h1>
+    </Frame>
+    <Frame {...quiet}>
+      <h1>Const spread</h1>
+    </Frame>
+  </main>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(root) = &app.root else {
+        panic!("root");
+    };
+    let frames: Vec<_> = root
+        .children
+        .iter()
+        .filter_map(|node| match node {
+            m::Node::Instance(instance) => Some(instance),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        frames.len(),
+        6,
+        "every conditional spread stays an instance"
+    );
+    assert!(model.components.iter().any(|component| {
+        component.name == "Frame" && component.slots.iter().any(|slot| slot.name == "children")
+    }));
+
+    let timetable = frames[0];
+    assert_eq!(
+        element_text(&m::Node::Instance(timetable.clone())),
+        "Train timetable"
+    );
+    assert!(timetable.props.is_empty());
+    let kept = object_props(&timetable.prop_sources[0]);
+    assert_eq!(
+        kept.get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("Kept")
+        })
+    );
+    let m::Expr::Conditional {
+        condition,
+        consequent,
+        alternate,
+    } = &timetable.prop_sources[1]
+    else {
+        panic!("present/absent spread");
+    };
+    assert!(matches!(condition.as_ref(), m::Expr::Slot { slot, .. } if slot.ends_with(".compact")));
+    assert_eq!(
+        object_props(consequent).get("tone"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("quiet")
+        })
+    );
+    assert!(
+        object_props(alternate).is_empty(),
+        "absent arm adds no keys"
+    );
+
+    let known = frames[1];
+    assert_eq!(
+        element_text(&m::Node::Instance(known.clone())),
+        "Known branch"
+    );
+    assert_eq!(
+        known.props.get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("After")
+        }),
+        "a later explicit prop overrides both arms"
+    );
+    let m::Expr::Conditional {
+        consequent,
+        alternate,
+        ..
+    } = &known.prop_sources[0]
+    else {
+        panic!("known arms");
+    };
+    assert_eq!(
+        object_props(consequent).get("tone"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("quiet")
+        })
+    );
+    assert_eq!(
+        object_props(alternate).get("tone"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("loud")
+        })
+    );
+
+    let unknown = frames[2];
+    assert_eq!(
+        element_text(&m::Node::Instance(unknown.clone())),
+        "Unknown branch"
+    );
+    assert_eq!(
+        object_props(&unknown.prop_sources[0]).get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("Before")
+        })
+    );
+    let m::Expr::Conditional {
+        consequent,
+        alternate,
+        ..
+    } = &unknown.prop_sources[1]
+    else {
+        panic!("unknown arm");
+    };
+    assert!(matches!(
+        object_props(consequent).get("tone"),
+        Some(m::Expr::Literal { .. })
+    ));
+    assert!(
+        matches!(alternate.as_ref(), m::Expr::Slot { slot, .. } if slot.ends_with(".extra")),
+        "the unknown arm stays a slot read"
+    );
+
+    let both = frames[3];
+    assert_eq!(element_text(&m::Node::Instance(both.clone())), "Both keys");
+    let m::Expr::Conditional {
+        consequent,
+        alternate,
+        ..
+    } = &both.prop_sources[0]
+    else {
+        panic!("both keys");
+    };
+    for arm in [consequent.as_ref(), alternate.as_ref()] {
+        assert_eq!(
+            object_props(arm).get("label"),
+            Some(&m::Expr::Literal {
+                value: serde_json::json!("Same")
+            })
+        );
+    }
+    assert_ne!(
+        object_props(consequent).get("tone"),
+        object_props(alternate).get("tone")
+    );
+
+    let explicit = frames[4];
+    assert_eq!(
+        element_text(&m::Node::Instance(explicit.clone())),
+        "Explicit child"
+    );
+    let m::Expr::Conditional { consequent, .. } = &explicit.prop_sources[0] else {
+        panic!("explicit child");
+    };
+    assert_eq!(
+        object_props(consequent).get("children"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("Spread child")
+        }),
+        "the spread still records its children value"
+    );
+    assert!(
+        explicit
+            .children
+            .iter()
+            .any(|child| element_text(child) == "Explicit child"),
+        "authored JSX children stay on the instance"
+    );
+
+    let via_const = frames[5];
+    assert_eq!(
+        element_text(&m::Node::Instance(via_const.clone())),
+        "Const spread"
+    );
+    assert!(matches!(
+        &via_const.prop_sources[0],
+        m::Expr::Conditional { consequent, alternate, .. }
+            if object_props(consequent).contains_key("tone") && object_props(alternate).is_empty()
+    ));
+}

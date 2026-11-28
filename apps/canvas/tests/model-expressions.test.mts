@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { resolveModelExpression, type Expr } from "../src/features/model/modelDocument.ts";
+import {
+  resolveModelExpression,
+  unresolvedSpreadFields,
+  type Expr,
+} from "../src/features/model/modelDocument.ts";
 
 const rowsSlot = "src/App.tsx#Rows.rows";
 const idSlot = "src/App.tsx#Row.id";
@@ -184,6 +188,50 @@ test("modeled width queries use the logical width and the initial font for rem",
       value: match,
     });
   }
+});
+
+test("conditional object spreads keep agreed keys and leave absent keys unresolved", () => {
+  const compact: Expr = { kind: "slot", slot: "compact" };
+  const literal = (value: string): Expr => ({ kind: "literal", value });
+  const spread: Expr = {
+    kind: "conditional",
+    condition: compact,
+    consequent: {
+      kind: "object",
+      properties: { label: literal("Same"), tone: literal("quiet") },
+    },
+    alternate: {
+      kind: "object",
+      properties: { label: literal("Same"), tone: literal("loud") },
+    },
+  };
+  const unresolved = unresolvedSpreadFields(spread, (expr) => resolveModelExpression(expr));
+  assert.equal(unresolved?.label.known, true);
+  assert.equal(unresolved?.label.value, "Same");
+  assert.equal(unresolved?.tone.known, false);
+  const absent: Expr = {
+    kind: "conditional",
+    condition: compact,
+    consequent: { kind: "object", properties: { tone: literal("quiet") } },
+    alternate: { kind: "object", properties: {} },
+  };
+  const oneSided = unresolvedSpreadFields(absent, (expr) => resolveModelExpression(expr));
+  assert.equal(oneSided?.tone.known, false);
+  assert.equal(Object.hasOwn(oneSided ?? {}, "label"), false);
+  const selected = unresolvedSpreadFields(absent, (expr) =>
+    resolveModelExpression(expr, { slots: { compact: false } }),
+  );
+  assert.deepEqual(selected, {});
+  const unknownArm: Expr = {
+    kind: "conditional",
+    condition: compact,
+    consequent: { kind: "object", properties: { tone: literal("quiet") } },
+    alternate: { kind: "slot", slot: "extra" },
+  };
+  assert.equal(
+    unresolvedSpreadFields(unknownArm, (expr) => resolveModelExpression(expr)),
+    null,
+  );
 });
 
 test("optional keyed reads short-circuit known null and preserve unknown receivers", () => {
