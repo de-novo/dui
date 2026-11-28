@@ -1,0 +1,94 @@
+[
+  {
+    "name": "bare",
+    "width": 1440,
+    "height": 920,
+    "bounds": {
+      "x": 264.8626403808594,
+      "y": 751.276123046875,
+      "width": 152.31265258789062,
+      "height": 97.31085205078125
+    },
+    "samples": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "name": "bare",
+    "width": 390,
+    "height": 844,
+    "bounds": {
+      "x": 19.59375,
+      "y": 139.328125,
+      "width": 350.8125,
+      "height": 759.1942138671875
+    },
+    "samples": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "name": "fixture",
+    "width": 1440,
+    "height": 920,
+    "bounds": {
+      "x": 264.8626403808594,
+      "y": 751.276123046875,
+      "width": 152.31265258789062,
+      "height": 97.31085205078125
+    },
+    "samples": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "name": "fixture",
+    "width": 390,
+    "height": 844,
+    "bounds": {
+      "x": 19.59375,
+      "y": 139.328125,
+      "width": 350.8125,
+      "height": 759.1942138671875
+    },
+    "samples": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  }
+]

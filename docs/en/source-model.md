@@ -121,6 +121,10 @@ An **expression** says where a value comes from.
 
 | Expression `kind` | Meaning |
 | --- | --- |
+| `array` | An ordered array of modeled values. |
+| `template` | A render-function node that captures slots, list items and parameters in its declaring scope. |
+| `project` | A bounded array projection over one lexical parameter. |
+| `entries` | A string-keyed lookup built from an array of pairs. |
 | `literal` | A JSON `value` written in the source |
 | `slot` | A read of a slot of the same component, with an optional field `path` such as `["length"]` |
 | `item` | A read of the current item of an enclosing `list` node, with a field `path`. These are the field-to-UI bindings |

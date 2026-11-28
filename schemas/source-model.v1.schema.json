@@ -610,6 +610,85 @@
               "$ref": "#/$defs/expr"
             }
           }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "kind": {
+              "const": "array"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "node"
+          ],
+          "properties": {
+            "kind": {
+              "const": "template"
+            },
+            "node": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/node"
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "renderFunction"
+                    }
+                  },
+                  "type": "object"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "parameter",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "const": "project"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            },
+            "parameter": {
+              "$ref": "#/$defs/text"
+            },
+            "body": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "kind": {
+              "const": "entries"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            }
+          }
         }
       ]
     },

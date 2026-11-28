@@ -10,6 +10,10 @@ export type Expr =
   | { kind: "slot"; slot: string; path?: string[] }
   | { kind: "item"; list: string; path?: string[] }
   | { kind: "binding"; name: string; path?: string[] }
+  | { kind: "project"; source: Expr; parameter: string; body: Expr }
+  | { kind: "entries"; source: Expr }
+  | { kind: "array"; items: Expr[] }
+  | { kind: "template"; node: Node }
   | { kind: "object"; properties: Record<string, Expr> }
   | { kind: "index"; object: Expr; key: Expr }
   | { kind: "unary"; operator: string; value: Expr }
@@ -559,6 +563,7 @@ function tableRuntime(value: unknown) {
       canPreviousPage: pageIndex > 0,
       canNextPage: pageIndex + 1 < pageCount,
       columns,
+      visibleColumns: visibleColumns.map(columnContext),
       state,
     },
   };
@@ -620,10 +625,56 @@ function lookupPath(value: unknown, path: string[] | undefined): Resolved {
       return { known: false };
     current = (current as Record<string, unknown>)[key];
   }
-  return { known: true, value: current };
+  return current === unknownProperty ? { known: false } : { known: true, value: current };
 }
-function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
+const unknownProperty = Symbol("unresolved model property");
+
+function resolveExpr(
+  e: Expr,
+  scope: Scope,
+  listLimit?: number,
+  budget = { remaining: 16_384 },
+): Resolved {
+  if (--budget.remaining < 0) return { known: false };
+  const read = (operand: Expr, lexical = scope) => resolveExpr(operand, lexical, undefined, budget);
   if (e.kind === "literal") return { known: true, value: e.value };
+  if (e.kind === "project" || e.kind === "entries") {
+    const source = read(e.source);
+    if (!source.known || !Array.isArray(source.value) || source.value.length > 2048)
+      return { known: false };
+    if (e.kind === "entries") {
+      if (
+        !source.value.every(
+          (entry: unknown) =>
+            Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string",
+        )
+      )
+        return { known: false };
+      return { known: true, value: Object.fromEntries(source.value) };
+    }
+    const items = [];
+    const inner = copyScope(scope);
+    for (const value of source.value) {
+      inner.bindings.set(e.parameter, value);
+      const result = read(e.body, inner);
+      if (!result.known) return result;
+      items.push(result.value);
+    }
+    return { known: true, value: items };
+  }
+  if (e.kind === "template") {
+    const callback = asFunctionContent(e.node, scope);
+    return callback ? { known: true, value: callback } : { known: false };
+  }
+  if (e.kind === "array") {
+    const items = [];
+    for (const item of e.items) {
+      const resolved = read(item);
+      if (!resolved.known) return resolved;
+      items.push(resolved.value);
+    }
+    return { known: true, value: items };
+  }
   if (e.kind === "context") {
     const value = scope.contexts?.get(e.context);
     return value?.known ? lookupPath(value.value, e.path) : { known: false };
@@ -657,9 +708,9 @@ function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
     return { known: true, value: scope.expressions.get(e.text) };
   }
   if (e.kind === "index") {
-    const object = resolveExpr(e.object, scope);
+    const object = read(e.object);
     if (!object.known) return { known: false };
-    const keyValue = resolveExpr(e.key, scope);
+    const keyValue = read(e.key);
     if (!keyValue.known) return { known: false };
     const key =
       typeof keyValue.value === "string"
@@ -674,47 +725,41 @@ function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
       !Object.hasOwn(object.value, key)
     )
       return { known: false };
-    return {
-      known: true,
-      value: (object.value as Record<string, unknown>)[key],
-    };
+    return lookupPath(object.value, [key]);
   }
   if (e.kind === "object") {
-    const value: Record<string, unknown> = {};
+    const value: Record<string, unknown> = Object.create(null);
     for (const [key, property] of Object.entries(e.properties)) {
-      const resolved = resolveExpr(property, scope);
-      if (!resolved.known) return { known: false };
-      value[key] = resolved.value;
+      const resolved = read(property);
+      value[key] = resolved.known ? resolved.value : unknownProperty;
     }
     return { known: true, value };
   }
   if (e.kind === "unary") {
     if (e.operator !== "!") return { known: false };
-    const value = resolveExpr(e.value, scope);
+    const value = read(e.value);
     return value.known ? { known: true, value: !truthy(value.value) } : value;
   }
   if (e.kind === "conditional") {
-    const condition = resolveExpr(e.condition, scope);
-    return condition.known
-      ? resolveExpr(truthy(condition.value) ? e.consequent : e.alternate, scope)
-      : condition;
+    const condition = read(e.condition);
+    return condition.known ? read(truthy(condition.value) ? e.consequent : e.alternate) : condition;
   }
   if (e.kind === "binary") {
-    const left = resolveExpr(e.left, scope);
+    const left = read(e.left);
     if (e.operator === "&&") {
       if (left.known && !truthy(left.value)) return left;
-      const right = resolveExpr(e.right, scope);
+      const right = read(e.right);
       if (!left.known && right.known && !truthy(right.value)) return { known: true, value: false };
       return left.known ? right : { known: false };
     }
     if (e.operator === "||") {
       if (left.known && truthy(left.value)) return left;
-      const right = resolveExpr(e.right, scope);
+      const right = read(e.right);
       if (!left.known && right.known && truthy(right.value)) return { known: true, value: true };
       return left.known ? right : { known: false };
     }
     if (!left.known) return { known: false };
-    const right = resolveExpr(e.right, scope);
+    const right = read(e.right);
     if (!right.known) return { known: false };
     if (e.operator === "??") return left.value === null || left.value === undefined ? right : left;
     if (e.operator === "+" && typeof left.value === "number" && typeof right.value === "number")
@@ -757,6 +802,10 @@ export function resolveModelExpression(
 }
 function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
+  if (e.kind === "template") return "render function";
+  if (e.kind === "entries") return exprLabel(e.source);
+  if (e.kind === "project") return exprLabel(e.source) + ".map";
+  if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";
   if (e.kind === "context") return [e.context, ...(e.path ?? [])].join(".");
   if (e.kind === "record") return "record";
   if (e.kind === "opaque") return e.text.length > 42 ? e.text.slice(0, 41) + "…" : e.text;
@@ -1363,10 +1412,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         (callable.parameters ?? []).forEach((parameter, index) => {
           const argument = args[index];
           if (parameter.kind === "identifier") {
+            nested.bindings.delete(parameter.name);
             if (argument?.known) nested.bindings.set(parameter.name, argument.value);
             return;
           }
           for (const [key, name] of Object.entries(parameter.properties)) {
+            nested.bindings.delete(name);
             if (!argument?.known) continue;
             const property = lookupPath(argument.value, [key]);
             if (property.known) nested.bindings.set(name, property.value);

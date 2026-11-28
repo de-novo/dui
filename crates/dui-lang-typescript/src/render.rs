@@ -527,6 +527,15 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             push_direct_reads(object, reads);
             push_direct_reads(key, reads);
         }
+        m::Expr::Project { source, .. } | m::Expr::Entries { source } => {
+            push_direct_reads(source, reads)
+        }
+        m::Expr::Array { items } => {
+            for item in items {
+                push_direct_reads(item, reads);
+            }
+        }
+        m::Expr::Template { .. } => {}
         m::Expr::Object { properties } => {
             for value in properties.values() {
                 push_direct_reads(value, reads);
@@ -557,6 +566,9 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         m::Expr::Context { .. } | m::Expr::Literal { .. } | m::Expr::Opaque { .. } => {}
     }
 }
+
+#[path = "render_callbacks.rs"]
+mod callbacks;
 
 impl Context<'_> {
     fn component(&self, name: &str) -> Option<String> {
@@ -1236,6 +1248,7 @@ impl Context<'_> {
             ),
             (".getRowModel().rows", &["rowModel", "rows"][..]),
             (".getCanSort()", &["canSort"][..]),
+            (".getVisibleLeafColumns()", &["visibleColumns"][..]),
             (".getHeaderGroups()", &["headerGroups"][..]),
             (".getVisibleCells()", &["visibleCells"][..]),
             (".getPageCount()", &["pageCount"][..]),
@@ -1447,6 +1460,24 @@ impl Context<'_> {
                     == Some("map") =>
             {
                 self.list(n, id)
+            }
+            "call_expression"
+                if self.table_chain(n).is_none()
+                    && let Some(function) = field(n, "function")
+                    && function.kind() == "member_expression"
+                    && let Some(callee) = self.binding(function) =>
+            {
+                m::Node::Invoke(m::Invoke {
+                    id,
+                    callee,
+                    arguments: field(n, "arguments")
+                        .map(children)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|argument| self.expr(argument))
+                        .collect(),
+                    location: loc,
+                })
             }
             "jsx_text" => m::Node::Text(m::Text {
                 id,
@@ -1729,7 +1760,8 @@ impl Context<'_> {
             } else {
                 name
             };
-        let name = resolved_name;
+        let resolved_name = resolved_name.to_owned();
+        let name = resolved_name.as_str();
         let component = self.component(name);
         let binding = self.file.bindings.get(name);
         let router = binding
@@ -2034,7 +2066,16 @@ impl Context<'_> {
             }
             let expr = parts
                 .get(1)
-                .map(|v| self.expr(*v))
+                .map(|value| {
+                    let value = unwrap_expr(*value);
+                    if component.is_some() && !key.starts_with("on") {
+                        if let Some(input) = self.callback_input(value, &format!("{id}.prop.{key}"))
+                        {
+                            return input;
+                        }
+                    }
+                    self.expr(value)
+                })
                 .unwrap_or(m::Expr::Literal { value: true.into() });
             el.props.insert(key.into(), expr);
         }
