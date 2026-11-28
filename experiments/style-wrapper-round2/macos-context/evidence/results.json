@@ -1,0 +1,1188 @@
+{
+  "columns" : {
+    "appkit" : {
+      "id" : "appkit",
+      "path" : "experiments\/platform-style-rules\/platforms\/appkit.json",
+      "sha256" : "67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f"
+    },
+    "macos-swiftui" : {
+      "id" : "macos-swiftui",
+      "path" : "experiments\/platform-style-rules\/platforms\/macos-swiftui.json",
+      "sha256" : "5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25"
+    }
+  },
+  "counts" : {
+    "measured-match" : 14,
+    "plan-only-diverged" : 4,
+    "unresolved-diagnostic" : 2
+  },
+  "definition" : {
+    "crop" : {
+      "height" : 300,
+      "width" : 360,
+      "x" : 0,
+      "y" : 0
+    },
+    "lengthRule" : "widthAnchor multiplier only when unit is multiplier and reference is parent.widthAnchor. pt uses equalToConstant. % is unresolved at its source location and is not a multiplier.",
+    "measured-match" : "delta>20 does not exceed the SwiftUI repeat",
+    "mismatch" : "max absolute RGB channel difference",
+    "nonblank" : "any channel < 250",
+    "over20" : "max channel absolute difference > 20",
+    "plan-only-diverged" : "sourceDeclaration bitmap matches the held source and plan.fields bitmap does not",
+    "unresolved-diagnostic" : "percent input draws no child on either side and keeps its source location"
+  },
+  "environment" : "brand=Apple M1 Pro\narch=arm64\nProductName:\t\tmacOS\nProductVersion:\t\t26.5.2\nBuildVersion:\t\t25F84\nXcode 26.6\nBuild version 17F113\nsdkPath=\/Applications\/Xcode.app\/Contents\/Developer\/Platforms\/MacOSX.platform\/Developer\/SDKs\/MacOSX26.5.sdk\nsdkVersion=26.5\nApple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nsimulator=not-started\nboat=not-used\nwindow=not-ordered\n",
+  "failures" : [
+
+  ],
+  "host" : {
+    "activationPolicy" : "accessory",
+    "appActive" : false,
+    "appearance" : "NSAppearance.aqua is set and is not the ink carrier",
+    "arch" : "arm64",
+    "backingScaleFactor" : 2,
+    "bitmap" : "SwiftUI.ImageRenderer and owned NSView CGContext",
+    "boat" : "not used",
+    "brand" : "Apple M1 Pro",
+    "candidateInput" : "plan.fields",
+    "locale" : "ko_KR",
+    "referenceInput" : "sourceDeclaration.values",
+    "renderScale" : 1,
+    "simulator" : "not started",
+    "windowCreated" : false
+  },
+  "rows" : [
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "ddb02999fcd89788e305b67d4db5b8082483f9a8472e2af37686692a63cf4e9b",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "inherit-navy",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "inherit",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "inherit",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#1f4e79",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#1f4e79",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "inherit",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "ed7facdc2959afb2ec4aac32a125cd9cbd7d10d90ae84f6c47a3088edc4bde0a",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "62d3f65235394854fa73348c42080308748c503352e3eb7507d33d44e75689fa",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "inherit-navy",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "inherit",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "inherit",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#1f4e79",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#1f4e79",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "inherit",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "309e5de26e3e59681328f6af1311d48c8d299ddd8b5b9255d43a8724a0bfc59d",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "cc6df914e951ca376cd95cd7e126f697c7101f191e1ee1c2a6126190ab9c2ac8",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "inherit-mark",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "inherit",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "parent-change",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#921c36",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#921c36",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "inherit",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "0bf33495b189a4cdf6c738a7ccec02978c4381071e563b2602d7662af424d88c",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "2641ba159333e400a93ddaa3e7dfd2fd5a31caca6c446d1bfea7733992645516",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "inherit-mark",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "inherit",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "parent-change",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#921c36",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#921c36",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "inherit",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "ac5b84e940c15385848d1293310ed232931edb95ff7535e0de0e4292bb353ef3",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "d33c36a9bbcae8bf3952d145866ac3bbf2901a8023d04111535655fddc09c2b7",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "initial",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "initial",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "initial",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#111111",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#111111",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "initial",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "199614ca6de006cb88eeeb107ffd6098abe0f3e5a08e4a1250b0b886bbd02bf5",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "3502b92b6adf2a18a14f862b994a31090c424231c028d8c752c9597bf38c53b3",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "initial",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "initial",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "initial",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#111111",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#111111",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "initial",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "bc015be58e3f522d9fe53d82fc98d04b97ed66e1e0d35d883fa6feec60ece80e",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 720,
+          "deltaOver20" : 720,
+          "maxDelta" : 60,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 720,
+          "deltaOver20" : 720,
+          "maxDelta" : 60,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "70c0a7ac898c7d7dd5d2a375b3fb433d71a9b4fd497d4f83355050047c13994b",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "plan-only",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "inherit",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "plan-only",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#5b2a86",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#1f4e79",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "inherit",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "ed7facdc2959afb2ec4aac32a125cd9cbd7d10d90ae84f6c47a3088edc4bde0a",
+      "verdict" : "plan-only-diverged",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 720,
+          "deltaOver20" : 720,
+          "maxDelta" : 60,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 720,
+          "deltaOver20" : 720,
+          "maxDelta" : 60,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 2160,
+      "appkitSha256" : "7d8fa33d9f58f70bc774abc3855fbfe82002de24939181f5d04811d6f990b59f",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "plan-only",
+      "meaning" : "style.default",
+      "planPolicyOrUnit" : "inherit",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "plan-only",
+      "samples" : {
+        "appkit" : {
+          "inherited" : "#5b2a86",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        },
+        "swiftui" : {
+          "inherited" : "#1f4e79",
+          "nested" : "#2f6f4e",
+          "sibling" : "#c4492c"
+        }
+      },
+      "sourcePolicyOrUnit" : "inherit",
+      "swiftuiNonblank" : 2160,
+      "swiftuiSha256" : "309e5de26e3e59681328f6af1311d48c8d299ddd8b5b9255d43a8724a0bfc59d",
+      "verdict" : "plan-only-diverged",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "4cf82e2f9558c0466e477e5da8c621f6ff26feda3f951afa9b1469fff01502ea",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "multiplier-w200",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "multiplier",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "parent-relative",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "multiplier",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "af0a4e77249321f3945f980f6c54c4293aa2edee82c646c5a1d53a72e3c9feda",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "bf085de86526e35bbb47722f1f18e63f7589cd610de88bc073c9c7f9ae6426b8",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "multiplier-w200",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "multiplier",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "parent-relative",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "multiplier",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "cc867986a7c489d21234744c1f84daa71d559f2a6704fa202ffd4b0e3825f7cb",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 11200,
+      "appkitSha256" : "1ef5ffc8a588eef2b463b5880ffe44dce54679510026f02bdc5a949f287c50dc",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "multiplier-w280",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "multiplier",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "parent-change",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#1f4e79",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#1f4e79",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "multiplier",
+      "swiftuiNonblank" : 11200,
+      "swiftuiSha256" : "f0f08d233299226bbe389d946e7eabd20a579b12fb9c771bc7b6e0332c32309b",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 11200,
+      "appkitSha256" : "efa8d6376afa38fe1ffdcc1dc75e72316f747b556f06bcecff9d455f61aeffd1",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "multiplier-w280",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "multiplier",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "parent-change",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#1f4e79",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#1f4e79",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "multiplier",
+      "swiftuiNonblank" : 11200,
+      "swiftuiSha256" : "b5509ac828e84b26ff9727340407813bb2e5285f2867f45ff16c90f4601a6f69",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "60dfb11c32c2e97d318137349bcb4b7a1464745d5790f37881cc624a167c7144",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "points-w200",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "pt",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "constant",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "pt",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "564879fc4778a49aee6d1f13d704f78ff9353f308c9dd20ade1f153f1dcc0cc0",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "93692e522867be4f8df0c6d413eeaac5730ed8d4b67d6a021192789bccc1a2e9",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "points-w200",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "pt",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "constant",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "pt",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "eceb96d326c713a5a36c39ac3d2a1864a55253210fa55d323655129cde5d31d5",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 11200,
+      "appkitSha256" : "cf4c93a7d80c24325e8fa3b49ea18aba43794a243b9a33706c180c1d6607205f",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "points-w280",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "pt",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "constant-parent-change",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "pt",
+      "swiftuiNonblank" : 11200,
+      "swiftuiSha256" : "c9423b270ba1b59f625e4d865a7648262d9e8c17ade4c5be28418f883bea7865",
+      "verdict" : "measured-match",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 11200,
+      "appkitSha256" : "a92dfd382ffd6d327417eb73ad750831b6c342e6074339c4380fdc2fb036922c",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "points-w280",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "pt",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "constant-parent-change",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "pt",
+      "swiftuiNonblank" : 11200,
+      "swiftuiSha256" : "0e53706cc4e08a81fe2c3a8a4c02d87654758180782d0ab9529046921b4cd700",
+      "verdict" : "measured-match",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "9ba0cea08f03cd2f46d25cc094d36b1ed9baa6af878ea0d839d736f0cc85d293",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "unresolved-percent",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "%",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "unresolved",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#e7e1d6",
+          "last" : "#e7e1d6",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#e7e1d6",
+          "last" : "#e7e1d6",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "%",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "a6f9c20456db4b5b66da28cb064ffd595c426cac9ec0975eab9a03c5ccc98816",
+      "verdict" : "unresolved-diagnostic",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "0396b69375fc9fbd833089966dd421105492bc7dbbcfc648a03e3cf1bf348a17",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "unresolved-percent",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "%",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "unresolved",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#e7e1d6",
+          "last" : "#e7e1d6",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#e7e1d6",
+          "last" : "#e7e1d6",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "%",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "208833bdbd064183a741cbecc0c662370ab57890504371378cf368e63192ef8b",
+      "verdict" : "unresolved-diagnostic",
+      "width" : 1440
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 800,
+          "deltaOver20" : 800,
+          "maxDelta" : 200,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 800,
+          "deltaOver20" : 800,
+          "maxDelta" : 200,
+          "pixels" : 329160
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "60dfb11c32c2e97d318137349bcb4b7a1464745d5790f37881cc624a167c7144",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "height" : 844,
+      "id" : "plan-only",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "pt",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "plan-only",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "multiplier",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "af0a4e77249321f3945f980f6c54c4293aa2edee82c646c5a1d53a72e3c9feda",
+      "verdict" : "plan-only-diverged",
+      "width" : 390
+    },
+    {
+      "against" : {
+        "crop" : {
+          "deltaOver0" : 800,
+          "deltaOver20" : 800,
+          "maxDelta" : 200,
+          "pixels" : 108000
+        },
+        "full" : {
+          "deltaOver0" : 800,
+          "deltaOver20" : 800,
+          "maxDelta" : 200,
+          "pixels" : 1324800
+        }
+      },
+      "appkitNonblank" : 8000,
+      "appkitSha256" : "93692e522867be4f8df0c6d413eeaac5730ed8d4b67d6a021192789bccc1a2e9",
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "height" : 920,
+      "id" : "plan-only",
+      "meaning" : "length.resolve",
+      "planPolicyOrUnit" : "pt",
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "plan-only",
+      "samples" : {
+        "appkit" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        },
+        "swiftui" : {
+          "below" : "#e7e1d6",
+          "child" : "#1f4e79",
+          "last" : "#1f4e79",
+          "marker" : "#e7e1d6",
+          "outside" : "#ffffff",
+          "past" : "#e7e1d6"
+        }
+      },
+      "sourcePolicyOrUnit" : "multiplier",
+      "swiftuiNonblank" : 8000,
+      "swiftuiSha256" : "cc867986a7c489d21234744c1f84daa71d559f2a6704fa202ffd4b0e3825f7cb",
+      "verdict" : "plan-only-diverged",
+      "width" : 1440
+    }
+  ],
+  "scope" : {
+    "adjacentExperiments" : "not modified",
+    "cases" : 10,
+    "directory" : "experiments\/style-wrapper-round2\/macos-context",
+    "engines" : [
+      "swiftui",
+      "appkit"
+    ],
+    "meanings" : [
+      "style.default",
+      "length.resolve"
+    ],
+    "passes" : [
+      "a",
+      "b"
+    ],
+    "pngs" : 80,
+    "registry" : "read-only",
+    "viewports" : 2
+  }
+}

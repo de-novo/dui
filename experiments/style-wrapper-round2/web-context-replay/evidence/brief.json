@@ -1,0 +1,927 @@
+{
+  "chrome": "Chrome/151.0.7922.108",
+  "uname": "Linux 6.8.0-117-generic x86_64",
+  "node": "v24.22.1",
+  "plates": {
+    "plate-390.png": {
+      "sha256": "d55290e2eb2add7f3224e4da94f844b9223ba7d9c20b9a6dadfd40ec62659e7a",
+      "size": {
+        "w": 1632,
+        "h": 1576
+      },
+      "bytes": 83831
+    },
+    "plate-1440.png": {
+      "sha256": "008b1035ac784e19f5bd4dcd748907f3e50e5fe7ec1c3708636620d801f0b03b",
+      "size": {
+        "w": 1632,
+        "h": 1576
+      },
+      "bytes": 83724
+    }
+  },
+  "brief": {
+    "390": {
+      "text-run": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 1506,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 1506,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 1625,
+            "candidate": 1625,
+            "negative": 185,
+            "repeat": 1625
+          }
+        },
+        "influence": {
+          "text.run:src/text-run.tsx#Run@0:text text": true,
+          "text.run:src/text-run.tsx#Run@0:text font.size": true,
+          "text.run:src/text-run.tsx#Run@0:text font.lineHeight": true,
+          "text.run:src/text-run.tsx#Run@0:text language": false,
+          "text.run:src/text-run.tsx#Run@0:text direction": true,
+          "style.default:src/text-run.tsx#Run@0:margin policy": true
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px"
+      },
+      "list-items": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 383,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 383,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 3851,
+            "candidate": 3851,
+            "negative": 3850,
+            "repeat": 3851
+          }
+        },
+        "influence": {
+          "list.items:src/list-items.tsx#Items@0:items items": true,
+          "list.items:src/list-items.tsx#Items@0:items keys": false,
+          "style.default:src/list-items.tsx#Items@0:margin policy": true
+        },
+        "identity": {
+          "recorded": true,
+          "before": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "after": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "k",
+              "text": "row",
+              "identity": null
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "inserted": {
+            "key": "k",
+            "text": "row"
+          },
+          "preserved": [
+            "a",
+            "c"
+          ],
+          "orderKept": true,
+          "pixelComparison": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px"
+      },
+      "layout-overlay": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 840,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 840,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 14400,
+            "candidate": 14400,
+            "negative": 14400,
+            "repeat": 14400
+          }
+        },
+        "influence": {
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.x": true,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.y": true,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets children": true,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets alignment": false,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets childClip": false
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px"
+      },
+      "style-default": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 2352,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 2352,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 2490,
+            "candidate": 2490,
+            "negative": 3276,
+            "repeat": 2490
+          }
+        },
+        "influence": {
+          "style.default:src/style-default.tsx#Defaults@0.0:display policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.1:display policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color inheritedValue": false,
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color inheritedValue": false,
+          "text.run:src/style-default.tsx#Defaults@0.0:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.0:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.0:text direction": false,
+          "text.run:src/style-default.tsx#Defaults@0.1:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.1:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.1:text direction": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text direction": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text direction": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text direction": false
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px"
+      },
+      "length-resolve": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 432,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 432,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 432,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 432,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 4784,
+            "candidate": 4784,
+            "negative": 4352,
+            "repeat": 4784
+          }
+        },
+        "influence": {
+          "length.resolve:root:font-size value": true,
+          "length.resolve:root:font-size unit": true,
+          "length.resolve:root:font-size reference": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width unit": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width reference": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width unit": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width reference": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width unit": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width reference": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width unit": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width reference": true
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "20px"
+      }
+    },
+    "1440": {
+      "text-run": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 1506,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 1506,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 1625,
+            "candidate": 1625,
+            "negative": 185,
+            "repeat": 1625
+          }
+        },
+        "influence": {
+          "text.run:src/text-run.tsx#Run@0:text text": true,
+          "text.run:src/text-run.tsx#Run@0:text font.size": true,
+          "text.run:src/text-run.tsx#Run@0:text font.lineHeight": true,
+          "text.run:src/text-run.tsx#Run@0:text language": false,
+          "text.run:src/text-run.tsx#Run@0:text direction": true,
+          "style.default:src/text-run.tsx#Run@0:margin policy": true
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px"
+      },
+      "list-items": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 383,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 383,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 3851,
+            "candidate": 3851,
+            "negative": 3850,
+            "repeat": 3851
+          }
+        },
+        "influence": {
+          "list.items:src/list-items.tsx#Items@0:items items": true,
+          "list.items:src/list-items.tsx#Items@0:items keys": false,
+          "style.default:src/list-items.tsx#Items@0:margin policy": true
+        },
+        "identity": {
+          "recorded": true,
+          "before": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "after": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "k",
+              "text": "row",
+              "identity": null
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "inserted": {
+            "key": "k",
+            "text": "row"
+          },
+          "preserved": [
+            "a",
+            "c"
+          ],
+          "orderKept": true,
+          "pixelComparison": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px"
+      },
+      "layout-overlay": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 840,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 840,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 14400,
+            "candidate": 14400,
+            "negative": 14400,
+            "repeat": 14400
+          }
+        },
+        "influence": {
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.x": true,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.y": true,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets children": true,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets alignment": false,
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets childClip": false
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px"
+      },
+      "style-default": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 2352,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 2352,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 2490,
+            "candidate": 2490,
+            "negative": 3276,
+            "repeat": 2490
+          }
+        },
+        "influence": {
+          "style.default:src/style-default.tsx#Defaults@0.0:display policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.1:display policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color inheritedValue": false,
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color policy": true,
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color inheritedValue": false,
+          "text.run:src/style-default.tsx#Defaults@0.0:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.0:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.0:text direction": false,
+          "text.run:src/style-default.tsx#Defaults@0.1:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.1:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.1:text direction": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text direction": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text direction": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text text": true,
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text language": false,
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text direction": false
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px"
+      },
+      "length-resolve": {
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 1616,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 1616,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 1616,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 1616,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 6464,
+            "candidate": 6464,
+            "negative": 4848,
+            "repeat": 6464
+          }
+        },
+        "influence": {
+          "length.resolve:root:font-size value": true,
+          "length.resolve:root:font-size unit": true,
+          "length.resolve:root:font-size reference": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width unit": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width reference": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width unit": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width reference": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width unit": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width reference": false,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width value": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width unit": true,
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width reference": true
+        },
+        "identity": {
+          "recorded": false
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "20px"
+      }
+    }
+  }
+}

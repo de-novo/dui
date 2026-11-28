@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/control-edit.css",
+      "language": "css",
+      "sha256": "ddef4ff2ef9e84394c4c6a7cce6ce92ae7858e7eab6496daa6e96013c1db3421"
+    },
+    {
+      "path": "src/control-edit.tsx",
+      "language": "typescript",
+      "sha256": "363d2924e5feff2bab4219d9e7c8eb4aa2a4e100eade6c1124a4fd5e20428bbc"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/control-edit.tsx#Edit",
+      "name": "Edit",
+      "component": "src/control-edit.tsx#Edit",
+      "origin": "syntax",
+      "location": {
+        "file": "src/control-edit.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 182
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/control-edit.tsx#Edit",
+      "name": "Edit",
+      "location": {
+        "file": "src/control-edit.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 182
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/control-edit.tsx#Edit@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/control-edit.tsx#Edit@0.0",
+            "tag": "input",
+            "props": {
+              "aria-label": {
+                "kind": "literal",
+                "value": "Name"
+              },
+              "defaultValue": {
+                "kind": "literal",
+                "value": ""
+              }
+            },
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "block"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: block;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 9,
+                    "start": 8,
+                    "end": 23
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 120,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 120px;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 25,
+                    "start": 24,
+                    "end": 37
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 28,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 28px;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 39,
+                    "start": 38,
+                    "end": 51
+                  }
+                }
+              },
+              {
+                "property": "marginBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-bottom: 8px;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 53,
+                    "start": 52,
+                    "end": 71
+                  }
+                }
+              }
+            ],
+            "location": {
+              "file": "src/control-edit.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 64,
+              "end": 107
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/control-edit.tsx#Edit@0.1",
+            "tag": "input",
+            "props": {
+              "aria-label": {
+                "kind": "literal",
+                "value": "Name"
+              },
+              "defaultValue": {
+                "kind": "literal",
+                "value": "Ada"
+              }
+            },
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "block"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: block;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 9,
+                    "start": 8,
+                    "end": 23
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 120,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 120px;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 25,
+                    "start": 24,
+                    "end": 37
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 28,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 28px;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 39,
+                    "start": 38,
+                    "end": 51
+                  }
+                }
+              },
+              {
+                "property": "marginBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-bottom: 8px;",
+                  "location": {
+                    "file": "src/control-edit.css",
+                    "line": 1,
+                    "column": 53,
+                    "start": 52,
+                    "end": 71
+                  }
+                }
+              }
+            ],
+            "location": {
+              "file": "src/control-edit.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 114,
+              "end": 160
+            }
+          }
+        ],
+        "location": {
+          "file": "src/control-edit.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 48,
+          "end": 175
+        }
+      }
+    }
+  ]
+}

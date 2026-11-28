@@ -1,0 +1,13 @@
+command=python3 scripts/ios_simulator.py ios-navigation-cause -- experiments/style-wrapper-round2/ios-navigation-cause/capture.sh
+score=swiftc -O experiments/style-wrapper-round2/ios-navigation-cause/score.swift -o /tmp/ios-navigation-cause-score && /tmp/ios-navigation-cause-score experiments/style-wrapper-round2/ios-navigation-cause/evidence experiments/style-wrapper-round2/ios-navigation-cause/evidence
+device=iPhone 17
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+udid=31516C0D-FA06-4DBB-AAAF-EEEEF14C6988
+created=dui-ios-navigation-cause-cb83ef44
+state=Booted
+ProductName:		macOS
+ProductVersion:		26.5.2
+BuildVersion:		25F84
+arm64
+Xcode 26.6
+Build version 17F113

@@ -1,0 +1,38 @@
+{
+  "vm": "bx_yvwx9hk6",
+  "name": "dui-render-grid",
+  "inbound": "boat-only",
+  "transfer": "PUT/GET /api/v1/sandboxes/bx_yvwx9hk6/files encoding base64; boat exec. push and scp were not used.",
+  "ttlSeconds": 1800,
+  "noEnv": true,
+  "chrome": "/usr/bin/google-chrome",
+  "chromeVersion": "Google Chrome 151.0.7922.108 stable",
+  "node": "v24.22.1",
+  "uname": "Linux box-node-cf2408e247a51c0d 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May 5 19:26:24 UTC 2026 x86_64",
+  "capturedAt": "2026-11-28T19:35:33.884Z",
+  "limitsBeforeResume": {
+    "checkedAt": "2026-11-28T19:35:24Z",
+    "counts": [0, 38, 144],
+    "caps": [8, 45, 150],
+    "vmHoursRemaining": 301.49,
+    "vmHours": 555.56,
+    "nextStartDollars": 0,
+    "keepGoing": false,
+    "stateBefore": "stopped"
+  },
+  "resumeLog": "2026-11-28T19:35:24Z resume bx_yvwx9hk6 web-registered-input control.edit TTL1800 no-env counts=[0, 38, 144]",
+  "stop": {
+    "id": "stop_c5e6b4b687bc86ca",
+    "forced": false,
+    "status": "completed",
+    "state": "stopped",
+    "snapshot": "completed",
+    "snapshotCompletedAt": "2026-11-28T19:35:47.277Z",
+    "log": "2026-11-28T19:35:49Z stop bx_yvwx9hk6 web-registered-input state=stopped snapshot=completed"
+  },
+  "earlierAttempt": {
+    "resume": "2026-11-28T19:33:55Z",
+    "stop": "2026-11-28T19:34:06Z",
+    "note": "Reader test failed before capture. No pixel evidence from that resume."
+  }
+}

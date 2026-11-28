@@ -1,0 +1,5539 @@
+{
+  "definition" : {
+    "baseline" : "UILabel baseline is Core Text on the attributed string placed in the label frame. The SwiftUI figure is a Core Text prediction of the same source string, not a baseline read from the bitmap.",
+    "candidateExceedsReferenceRepeat" : "whole-frame delta above 20 against SwiftUI pass a is greater than SwiftUI pass a against pass b",
+    "construction" : {
+      "rejectedSurrogate" : "HStack and UIStackView",
+      "swiftui" : "Text.+ with per-run font weight and foregroundStyle",
+      "uikit" : "one UILabel.attributedText from one NSAttributedString"
+    },
+    "imagesShifted" : false,
+    "mismatch" : "max absolute RGB channel difference",
+    "nonblank" : "any channel below 250",
+    "over20" : "a pixel counts above 20 when the max absolute RGB channel difference is greater than 20",
+    "plate" : "top-left 360×180 of the unshifted bitmap. Red is a channel delta above 20. Blue is a delta from 1 through 20.",
+    "region" : {
+      "height" : 300,
+      "width" : 360,
+      "x" : 0,
+      "y" : 0
+    }
+  },
+  "emptyRenders" : 0,
+  "planOnlyReferenceIsolated" : 2,
+  "planOnlyRows" : 2,
+  "rows" : [
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1300,
+        "deltaOver0" : 267,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 44.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 33,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 21.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 44.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 33,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 21.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "order-ltr",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 479,
+        "uikitB" : 479
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "order",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "가W",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1300,
+        "deltaOver0" : 267,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 44.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 33,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 21.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 44.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 33,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 21.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "order-ltr",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 479,
+        "uikitB" : 479
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "order",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "가W",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 1440
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1300,
+        "deltaOver0" : 267,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 20.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 9,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 47.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 35,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 20.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 9,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 47.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 35,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "order-reversed",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 479,
+        "uikitB" : 479
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "order",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 26.25
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "W가",
+          "texts" : [
+            "W",
+            "가"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "W가",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 26.25
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "W가",
+          "texts" : [
+            "W",
+            "가"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1300,
+        "deltaOver0" : 267,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 267,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 20.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 9,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 47.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 35,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 20.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 9,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 47.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 35,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "order-reversed",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 479,
+        "uikitB" : 479
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "order",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 26.25
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "W가",
+          "texts" : [
+            "W",
+            "가"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "W가",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 26.25
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "W가",
+          "texts" : [
+            "W",
+            "가"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 1440
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1250,
+        "deltaOver0" : 217,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 217,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 217,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 21.287128712871286,
+              "y" : 22.386138613861387
+            },
+            "color" : "#123a73",
+            "count" : 101,
+            "rect" : {
+              "height" : 24,
+              "width" : 22,
+              "x" : 10,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 45,
+              "y" : 24.543778801843317
+            },
+            "color" : "#921c36",
+            "count" : 217,
+            "rect" : {
+              "height" : 19,
+              "width" : 25,
+              "x" : 33,
+              "y" : 16
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 21.287128712871286,
+              "y" : 22.386138613861387
+            },
+            "color" : "#123a73",
+            "count" : 101,
+            "rect" : {
+              "height" : 24,
+              "width" : 22,
+              "x" : 10,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 44.972477064220186,
+              "y" : 24.559633027522935
+            },
+            "color" : "#921c36",
+            "count" : 218,
+            "rect" : {
+              "height" : 19,
+              "width" : 25,
+              "x" : 33,
+              "y" : 16
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "weight-color",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 491,
+          "rect" : {
+            "height" : 25,
+            "width" : 50,
+            "x" : 9,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 492,
+          "rect" : {
+            "height" : 25,
+            "width" : 50,
+            "x" : 9,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 491,
+        "swiftuiB" : 491,
+        "uikitA" : 492,
+        "uikitB" : 492
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "weight-color",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 27.412109375,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 51.632109374999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 51.632109374999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "가W",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 27.412109375,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 51.632109374999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 51.632109374999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1250,
+        "deltaOver0" : 217,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 217,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 217,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 21.287128712871286,
+              "y" : 22.386138613861387
+            },
+            "color" : "#123a73",
+            "count" : 101,
+            "rect" : {
+              "height" : 24,
+              "width" : 22,
+              "x" : 10,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 45,
+              "y" : 24.543778801843317
+            },
+            "color" : "#921c36",
+            "count" : 217,
+            "rect" : {
+              "height" : 19,
+              "width" : 25,
+              "x" : 33,
+              "y" : 16
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 21.287128712871286,
+              "y" : 22.386138613861387
+            },
+            "color" : "#123a73",
+            "count" : 101,
+            "rect" : {
+              "height" : 24,
+              "width" : 22,
+              "x" : 10,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 44.972477064220186,
+              "y" : 24.559633027522935
+            },
+            "color" : "#921c36",
+            "count" : 218,
+            "rect" : {
+              "height" : 19,
+              "width" : 25,
+              "x" : 33,
+              "y" : 16
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "weight-color",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 491,
+          "rect" : {
+            "height" : 25,
+            "width" : 50,
+            "x" : 9,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 492,
+          "rect" : {
+            "height" : 25,
+            "width" : 50,
+            "x" : 9,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 491,
+        "swiftuiB" : 491,
+        "uikitA" : 492,
+        "uikitB" : 492
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "weight-color",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 27.412109375,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 51.632109374999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 51.632109374999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "가W",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 27.412109375,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 51.632109374999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 51.632109374999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 1440
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 4700,
+        "deltaOver0" : 974,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 974,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 974,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 172.64166666666668,
+              "y" : 24.491666666666667
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 46,
+              "x" : 150,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 107.56997971602433,
+              "y" : 25.657200811359026
+            },
+            "color" : "#921c36",
+            "count" : 493,
+            "rect" : {
+              "height" : 22,
+              "width" : 63,
+              "x" : 78,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 172.64166666666668,
+              "y" : 24.491666666666667
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 46,
+              "x" : 150,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 107.56997971602433,
+              "y" : 25.657200811359026
+            },
+            "color" : "#921c36",
+            "count" : 493,
+            "rect" : {
+              "height" : 22,
+              "width" : 63,
+              "x" : 78,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "bidi-ltr",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 1819,
+          "rect" : {
+            "height" : 25,
+            "width" : 188,
+            "x" : 9,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 1822,
+          "rect" : {
+            "height" : 25,
+            "width" : 188,
+            "x" : 9,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 1819,
+        "swiftuiB" : 1819,
+        "uikitA" : 1822,
+        "uikitB" : 1822
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "bidi",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 68.25
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 134.9208984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 140.8408203125
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 320
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "Hello שלום 한글",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 68.25
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 134.9208984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 140.8408203125
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 320,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 4700,
+        "deltaOver0" : 974,
+        "deltaOver20" : 0,
+        "maxDelta" : 1,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 974,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 974,
+          "deltaOver20" : 0,
+          "maxDelta" : 1,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : false,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 172.64166666666668,
+              "y" : 24.491666666666667
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 46,
+              "x" : 150,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 107.56997971602433,
+              "y" : 25.657200811359026
+            },
+            "color" : "#921c36",
+            "count" : 493,
+            "rect" : {
+              "height" : 22,
+              "width" : 63,
+              "x" : 78,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 172.64166666666668,
+              "y" : 24.491666666666667
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 46,
+              "x" : 150,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 107.56997971602433,
+              "y" : 25.657200811359026
+            },
+            "color" : "#921c36",
+            "count" : 493,
+            "rect" : {
+              "height" : 22,
+              "width" : 63,
+              "x" : 78,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "bidi-ltr",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 1819,
+          "rect" : {
+            "height" : 25,
+            "width" : 188,
+            "x" : 9,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 1822,
+          "rect" : {
+            "height" : 25,
+            "width" : 188,
+            "x" : 9,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 1819,
+        "swiftuiB" : 1819,
+        "uikitA" : 1822,
+        "uikitB" : 1822
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "bidi",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 68.25
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 134.9208984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 140.8408203125
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 320
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "Hello שלום 한글",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 68.25
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 134.9208984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 140.8408203125
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 320,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 1440
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 4675,
+        "deltaOver0" : 2728,
+        "deltaOver20" : 2567,
+        "maxDelta" : 237,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 129,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 3427,
+          "deltaOver20" : 3145,
+          "maxDelta" : 237,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 3427,
+          "deltaOver20" : 3145,
+          "maxDelta" : 237,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : true,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 38.938709677419354,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 11,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 173.32083333333333,
+              "y" : 24.716666666666665
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 45,
+              "x" : 151,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 107.42772277227722,
+              "y" : 25.750495049504952
+            },
+            "color" : "#921c36",
+            "count" : 505,
+            "rect" : {
+              "height" : 22,
+              "width" : 63,
+              "x" : 78,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 295.93870967741935,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 268,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 162.32083333333333,
+              "y" : 24.716666666666665
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 45,
+              "x" : 140,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 224.19838056680163,
+              "y" : 25.726720647773281
+            },
+            "color" : "#921c36",
+            "count" : 494,
+            "rect" : {
+              "height" : 22,
+              "width" : 62,
+              "x" : 195,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "bidi-rtl",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 1833,
+          "rect" : {
+            "height" : 25,
+            "width" : 187,
+            "x" : 10,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 1812,
+          "rect" : {
+            "height" : 25,
+            "width" : 188,
+            "x" : 139,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 1,
+        "x" : 129,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 1833,
+        "swiftuiB" : 1833,
+        "uikitA" : 1812,
+        "uikitB" : 1812
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "bidi",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 130.7191796875,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 130.7191796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 179.1591796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 185.0791015625
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 6.125,
+                  "x" : 251.75
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello",
+                  "width" : 62.125,
+                  "x" : 257.875
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "rtl",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 320
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "Hello שלום 한글",
+        "baseWritingDirection" : "rtl",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 130.7191796875,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 130.7191796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 179.1591796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 185.0791015625
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 6.125,
+                  "x" : 251.75
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello",
+                  "width" : 62.125,
+                  "x" : 257.875
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "rtl",
+        "frame" : {
+          "height" : 34,
+          "width" : 320,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "right"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 4675,
+        "deltaOver0" : 2728,
+        "deltaOver20" : 2567,
+        "maxDelta" : 237,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 129,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 3427,
+          "deltaOver20" : 3145,
+          "maxDelta" : 237,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 3427,
+          "deltaOver20" : 3145,
+          "maxDelta" : 237,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : true,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 38.938709677419354,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 11,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 173.32083333333333,
+              "y" : 24.716666666666665
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 45,
+              "x" : 151,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 107.42772277227722,
+              "y" : 25.750495049504952
+            },
+            "color" : "#921c36",
+            "count" : 505,
+            "rect" : {
+              "height" : 22,
+              "width" : 63,
+              "x" : 78,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 295.93870967741935,
+              "y" : 26.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 268,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 162.32083333333333,
+              "y" : 24.716666666666665
+            },
+            "color" : "#1f7a4d",
+            "count" : 240,
+            "rect" : {
+              "height" : 23,
+              "width" : 45,
+              "x" : 140,
+              "y" : 13
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 224.19838056680163,
+              "y" : 25.726720647773281
+            },
+            "color" : "#921c36",
+            "count" : 494,
+            "rect" : {
+              "height" : 22,
+              "width" : 62,
+              "x" : 195,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "bidi-rtl",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 1833,
+          "rect" : {
+            "height" : 25,
+            "width" : 187,
+            "x" : 10,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 1812,
+          "rect" : {
+            "height" : 25,
+            "width" : 188,
+            "x" : 139,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 1,
+        "x" : 129,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 1833,
+        "swiftuiB" : 1833,
+        "uikitA" : 1812,
+        "uikitB" : 1812
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "bidi",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 130.7191796875,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 130.7191796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 179.1591796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 185.0791015625
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 6.125,
+                  "x" : 251.75
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello",
+                  "width" : 62.125,
+                  "x" : 257.875
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "rtl",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 320
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "Hello שלום 한글",
+        "baseWritingDirection" : "rtl",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 130.7191796875,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "한글",
+                  "width" : 48.439999999999998,
+                  "x" : 130.7191796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 179.1591796875
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 185.0791015625
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 6.125,
+                  "x" : 251.75
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello",
+                  "width" : 62.125,
+                  "x" : 257.875
+                }
+              ],
+              "width" : 189.2808203125
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 189.2808203125
+        },
+        "direction" : "rtl",
+        "frame" : {
+          "height" : 34,
+          "width" : 320,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 3,
+          "logical" : "Hello שלום 한글",
+          "texts" : [
+            "Hello ",
+            "שלום ",
+            "한글"
+          ],
+          "weights" : [
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "right"
+      },
+      "width" : 1440
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 9072,
+        "deltaOver0" : 1775,
+        "deltaOver20" : 959,
+        "maxDelta" : 237,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 1
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 4,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 4,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 1838,
+          "deltaOver20" : 867,
+          "maxDelta" : 224,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 1838,
+          "deltaOver20" : 867,
+          "maxDelta" : 224,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : true,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 60.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 50
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 32.857707509881422,
+              "y" : 124.55731225296442
+            },
+            "color" : "#1f7a4d",
+            "count" : 253,
+            "rect" : {
+              "height" : 24,
+              "width" : 46,
+              "x" : 10,
+              "y" : 114
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 42,
+              "y" : 59.08654848800834
+            },
+            "color" : "#921c36",
+            "count" : 959,
+            "rect" : {
+              "height" : 89,
+              "width" : 71,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 60.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 50
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 45.772093023255813,
+              "y" : 112.25116279069768
+            },
+            "color" : "#1f7a4d",
+            "count" : 215,
+            "rect" : {
+              "height" : 58,
+              "width" : 94,
+              "x" : 10,
+              "y" : 80
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 42.030176899063477,
+              "y" : 59.655567117585846
+            },
+            "color" : "#921c36",
+            "count" : 961,
+            "rect" : {
+              "height" : 88,
+              "width" : 71,
+              "x" : 9,
+              "y" : 14
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "wrap",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 2467,
+          "rect" : {
+            "height" : 126,
+            "width" : 72,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 2461,
+          "rect" : {
+            "height" : 125,
+            "width" : 97,
+            "x" : 8,
+            "y" : 13
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : -1,
+        "width" : 25,
+        "x" : 0,
+        "y" : 1
+      },
+      "lineBands" : {
+        "swiftui" : 4,
+        "uikit" : 4
+      },
+      "nonblank" : {
+        "swiftuiA" : 2467,
+        "swiftuiB" : 2467,
+        "uikitA" : 2461,
+        "uikitB" : 2461
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "wrap",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 4,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가나다",
+                  "width" : 72.659999999999997,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 72.659999999999997
+                }
+              ],
+              "width" : 78.579921874999997
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 62,
+              "descent" : 6.75390625,
+              "index" : 1,
+              "leading" : 0,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                }
+              ],
+              "width" : 68.25
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 96,
+              "descent" : 6.75390625,
+              "index" : 2,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 66.6708984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "라",
+                  "width" : 24.219999999999999,
+                  "x" : 72.5908203125
+                }
+              ],
+              "width" : 96.810820312499999
+            },
+            {
+              "ascent" : 24.080000000000002,
+              "baselineFromTop" : 131,
+              "descent" : 3.9199999999999999,
+              "index" : 3,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "마",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                }
+              ],
+              "width" : 24.219999999999999
+            }
+          ],
+          "pathHeight" : 135,
+          "suggestedHeight" : 135,
+          "suggestedWidth" : 96.810820312499999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 4,
+          "logical" : "가나다 Hello שלום 라마",
+          "texts" : [
+            "가나다 ",
+            "Hello ",
+            "שלום ",
+            "라마"
+          ],
+          "weights" : [
+            "bold",
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 120
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "가나다 Hello שלום 라마",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 4,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가나다",
+                  "width" : 72.659999999999997,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 72.659999999999997
+                }
+              ],
+              "width" : 78.579921874999997
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 62,
+              "descent" : 6.75390625,
+              "index" : 1,
+              "leading" : 0,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                }
+              ],
+              "width" : 68.25
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 96,
+              "descent" : 6.75390625,
+              "index" : 2,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 66.6708984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "라",
+                  "width" : 24.219999999999999,
+                  "x" : 72.5908203125
+                }
+              ],
+              "width" : 96.810820312499999
+            },
+            {
+              "ascent" : 24.080000000000002,
+              "baselineFromTop" : 131,
+              "descent" : 3.9199999999999999,
+              "index" : 3,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "마",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                }
+              ],
+              "width" : 24.219999999999999
+            }
+          ],
+          "pathHeight" : 135,
+          "suggestedHeight" : 135,
+          "suggestedWidth" : 96.810820312499999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 134,
+          "width" : 120,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 4,
+          "logical" : "가나다 Hello שלום 라마",
+          "texts" : [
+            "가나다 ",
+            "Hello ",
+            "שלום ",
+            "라마"
+          ],
+          "weights" : [
+            "bold",
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 9072,
+        "deltaOver0" : 1775,
+        "deltaOver20" : 959,
+        "maxDelta" : 237,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 1
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 4,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 4,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 1838,
+          "deltaOver20" : 867,
+          "maxDelta" : 224,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 1838,
+          "deltaOver20" : 867,
+          "maxDelta" : 224,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : true,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 60.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 50
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 32.857707509881422,
+              "y" : 124.55731225296442
+            },
+            "color" : "#1f7a4d",
+            "count" : 253,
+            "rect" : {
+              "height" : 24,
+              "width" : 46,
+              "x" : 10,
+              "y" : 114
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 42,
+              "y" : 59.08654848800834
+            },
+            "color" : "#921c36",
+            "count" : 959,
+            "rect" : {
+              "height" : 89,
+              "width" : 71,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 37.938709677419354,
+              "y" : 60.038709677419355
+            },
+            "color" : "#123a73",
+            "count" : 310,
+            "rect" : {
+              "height" : 19,
+              "width" : 58,
+              "x" : 10,
+              "y" : 50
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 45.772093023255813,
+              "y" : 112.25116279069768
+            },
+            "color" : "#1f7a4d",
+            "count" : 215,
+            "rect" : {
+              "height" : 58,
+              "width" : 94,
+              "x" : 10,
+              "y" : 80
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 42.030176899063477,
+              "y" : 59.655567117585846
+            },
+            "color" : "#921c36",
+            "count" : 961,
+            "rect" : {
+              "height" : 88,
+              "width" : 71,
+              "x" : 9,
+              "y" : 14
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "wrap",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 2467,
+          "rect" : {
+            "height" : 126,
+            "width" : 72,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 2461,
+          "rect" : {
+            "height" : 125,
+            "width" : 97,
+            "x" : 8,
+            "y" : 13
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : -1,
+        "width" : 25,
+        "x" : 0,
+        "y" : 1
+      },
+      "lineBands" : {
+        "swiftui" : 4,
+        "uikit" : 4
+      },
+      "nonblank" : {
+        "swiftuiA" : 2467,
+        "swiftuiB" : 2467,
+        "uikitA" : 2461,
+        "uikitB" : 2461
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "wrap",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 4,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가나다",
+                  "width" : 72.659999999999997,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 72.659999999999997
+                }
+              ],
+              "width" : 78.579921874999997
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 62,
+              "descent" : 6.75390625,
+              "index" : 1,
+              "leading" : 0,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                }
+              ],
+              "width" : 68.25
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 96,
+              "descent" : 6.75390625,
+              "index" : 2,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 66.6708984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "라",
+                  "width" : 24.219999999999999,
+                  "x" : 72.5908203125
+                }
+              ],
+              "width" : 96.810820312499999
+            },
+            {
+              "ascent" : 24.080000000000002,
+              "baselineFromTop" : 131,
+              "descent" : 3.9199999999999999,
+              "index" : 3,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "마",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                }
+              ],
+              "width" : 24.219999999999999
+            }
+          ],
+          "pathHeight" : 135,
+          "suggestedHeight" : 135,
+          "suggestedWidth" : 96.810820312499999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 4,
+          "logical" : "가나다 Hello שלום 라마",
+          "texts" : [
+            "가나다 ",
+            "Hello ",
+            "שלום ",
+            "라마"
+          ],
+          "weights" : [
+            "bold",
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 120
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "가나다 Hello שלום 라마",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 4,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가나다",
+                  "width" : 72.659999999999997,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 72.659999999999997
+                }
+              ],
+              "width" : 78.579921874999997
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 62,
+              "descent" : 6.75390625,
+              "index" : 1,
+              "leading" : 0,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "Hello ",
+                  "width" : 68.25,
+                  "x" : 0
+                }
+              ],
+              "width" : 68.25
+            },
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 96,
+              "descent" : 6.75390625,
+              "index" : 2,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "שלום",
+                  "width" : 66.6708984375,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : " ",
+                  "width" : 5.919921875,
+                  "x" : 66.6708984375
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "라",
+                  "width" : 24.219999999999999,
+                  "x" : 72.5908203125
+                }
+              ],
+              "width" : 96.810820312499999
+            },
+            {
+              "ascent" : 24.080000000000002,
+              "baselineFromTop" : 131,
+              "descent" : 3.9199999999999999,
+              "index" : 3,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "마",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                }
+              ],
+              "width" : 24.219999999999999
+            }
+          ],
+          "pathHeight" : 135,
+          "suggestedHeight" : 135,
+          "suggestedWidth" : 96.810820312499999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 134,
+          "width" : 120,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73",
+            "#921c36",
+            "#1f7a4d"
+          ],
+          "count" : 4,
+          "logical" : "가나다 Hello שלום 라마",
+          "texts" : [
+            "가나다 ",
+            "Hello ",
+            "שלום ",
+            "라마"
+          ],
+          "weights" : [
+            "bold",
+            "regular",
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 1440
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1300,
+        "deltaOver0" : 737,
+        "deltaOver20" : 704,
+        "maxDelta" : 237,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 737,
+          "deltaOver20" : 704,
+          "maxDelta" : 237,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 737,
+          "deltaOver20" : 704,
+          "maxDelta" : 237,
+          "pixels" : 329160
+        }
+      },
+      "candidateExceedsReferenceRepeat" : true,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 44.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 33,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 21.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 20.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 9,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 47.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 35,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 844,
+      "id" : "plan-only-runs",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 479,
+        "uikitB" : 479
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          390,
+          844
+        ],
+        "uikit" : [
+          390,
+          844
+        ]
+      },
+      "planOnly" : {
+        "candidateDiffersFromUnmutatedSibling" : true,
+        "candidateMatchesReversedSibling" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        },
+        "field" : "runs",
+        "mutation" : "reverse run order after lower",
+        "referenceIsolated" : true,
+        "referenceMatchesUnmutatedSibling" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160
+        }
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 329160
+      },
+      "role" : "plan-only",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        },
+        {
+          "candidateInput" : "plan.fields",
+          "field" : "runs",
+          "isolates" : "sourceDeclaration.values and fact.fields",
+          "paintContext" : "fixed copy of authored fontSize, origin, and width",
+          "referenceInput" : "sourceDeclaration.values",
+          "step" : "plan-only-mutation"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "W가",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 26.25
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "W가",
+          "texts" : [
+            "W",
+            "가"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 390
+    },
+    {
+      "alignedGlyphDiagnostic" : {
+        "appliedToImages" : false,
+        "area" : 1300,
+        "deltaOver0" : 737,
+        "deltaOver20" : 704,
+        "maxDelta" : 237,
+        "note" : "Diagnostic after aligning ink origins. The captured PNGs were not moved.",
+        "shift" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "baseline" : {
+        "swiftuiPrediction" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "Core Text prediction of the source string, not the SwiftUI bitmap"
+        },
+        "uikit" : {
+          "ascent" : 26.66015625,
+          "baselineFromControlTop" : 27,
+          "baselineInViewport" : 35,
+          "descent" : 6.75390625,
+          "lineCount" : 1,
+          "source" : "UILabel attributed string via Core Text"
+        }
+      },
+      "candidateAgainstReference" : {
+        "region360x300" : {
+          "deltaOver0" : 737,
+          "deltaOver20" : 704,
+          "maxDelta" : 237,
+          "pixels" : 108000
+        },
+        "whole" : {
+          "deltaOver0" : 737,
+          "deltaOver20" : 704,
+          "maxDelta" : 237,
+          "pixels" : 1324800
+        }
+      },
+      "candidateExceedsReferenceRepeat" : true,
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "colors" : {
+        "swiftui" : [
+          {
+            "centroid" : {
+              "x" : 44.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 33,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 21.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 9,
+              "y" : 13
+            }
+          }
+        ],
+        "uikit" : [
+          {
+            "centroid" : {
+              "x" : 20.70967741935484,
+              "y" : 24.572580645161292
+            },
+            "color" : "#123a73",
+            "count" : 124,
+            "rect" : {
+              "height" : 19,
+              "width" : 24,
+              "x" : 9,
+              "y" : 16
+            }
+          },
+          {
+            "centroid" : {
+              "x" : 47.164473684210527,
+              "y" : 23.07236842105263
+            },
+            "color" : "#921c36",
+            "count" : 152,
+            "rect" : {
+              "height" : 24,
+              "width" : 23,
+              "x" : 35,
+              "y" : 13
+            }
+          }
+        ]
+      },
+      "height" : 920,
+      "id" : "plan-only-runs",
+      "imagesShifted" : false,
+      "inkBounds" : {
+        "swiftui" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        },
+        "uikit" : {
+          "count" : 479,
+          "rect" : {
+            "height" : 26,
+            "width" : 50,
+            "x" : 8,
+            "y" : 12
+          }
+        }
+      },
+      "inkBoundsDelta" : {
+        "height" : 0,
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      "lineBands" : {
+        "swiftui" : 1,
+        "uikit" : 1
+      },
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 479,
+        "uikitB" : 479
+      },
+      "pixelSize" : {
+        "swiftui" : [
+          1440,
+          920
+        ],
+        "uikit" : [
+          1440,
+          920
+        ]
+      },
+      "planOnly" : {
+        "candidateDiffersFromUnmutatedSibling" : true,
+        "candidateMatchesReversedSibling" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        },
+        "field" : "runs",
+        "mutation" : "reverse run order after lower",
+        "referenceIsolated" : true,
+        "referenceMatchesUnmutatedSibling" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800
+        }
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1324800
+      },
+      "role" : "plan-only",
+      "swiftui" : {
+        "construction" : "Text.+",
+        "coreTextNote" : "Core Text on the source string. It is not the SwiftUI bitmap baseline.",
+        "coreTextPrediction" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 24.219999999999999
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "fontSize" : 28,
+        "input" : "sourceDeclaration.values",
+        "kind" : "swiftui-image-renderer",
+        "origin" : {
+          "x" : 8,
+          "y" : 8
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#921c36",
+            "#123a73"
+          ],
+          "count" : 2,
+          "logical" : "가W",
+          "texts" : [
+            "가",
+            "W"
+          ],
+          "weights" : [
+            "bold",
+            "regular"
+          ]
+        },
+        "scale" : 1,
+        "width" : 140
+      },
+      "trace" : [
+        {
+          "registry" : "experiments\/platform-style-rules\/registry.mjs",
+          "step" : "compile",
+          "table" : "experiments\/platform-style-rules\/table.mjs"
+        },
+        {
+          "dropped" : [
+            "fontSize",
+            "origin",
+            "width"
+          ],
+          "kept" : [
+            "runs",
+            "direction"
+          ],
+          "operation" : "Text.concatenated",
+          "platform" : "swiftui",
+          "step" : "extract"
+        },
+        {
+          "losses" : {
+            "swiftui" : "inline-view-limit",
+            "uikit" : "attachment-metrics"
+          },
+          "operation" : "attributed-text",
+          "step" : "lower",
+          "target" : "uikit"
+        },
+        {
+          "candidateInput" : "plan.fields",
+          "field" : "runs",
+          "isolates" : "sourceDeclaration.values and fact.fields",
+          "paintContext" : "fixed copy of authored fontSize, origin, and width",
+          "referenceInput" : "sourceDeclaration.values",
+          "step" : "plan-only-mutation"
+        }
+      ],
+      "uikit" : {
+        "attributedString" : "W가",
+        "baseWritingDirection" : "ltr",
+        "construction" : "UILabel.attributedText",
+        "coreText" : {
+          "lineCount" : 1,
+          "lines" : [
+            {
+              "ascent" : 26.66015625,
+              "baselineFromTop" : 27,
+              "descent" : 6.75390625,
+              "index" : 0,
+              "leading" : 0.83999999999999997,
+              "originX" : 0,
+              "runs" : [
+                {
+                  "ascent" : 26.66015625,
+                  "descent" : 6.75390625,
+                  "text" : "W",
+                  "width" : 26.25,
+                  "x" : 0
+                },
+                {
+                  "ascent" : 24.080000000000002,
+                  "descent" : 3.9199999999999999,
+                  "text" : "가",
+                  "width" : 24.219999999999999,
+                  "x" : 26.25
+                }
+              ],
+              "width" : 50.469999999999999
+            }
+          ],
+          "pathHeight" : 34,
+          "suggestedHeight" : 34,
+          "suggestedWidth" : 50.469999999999999
+        },
+        "direction" : "ltr",
+        "frame" : {
+          "height" : 34,
+          "width" : 140,
+          "x" : 8,
+          "y" : 8
+        },
+        "input" : "plan.fields",
+        "kind" : "uikit-layer-render",
+        "labelCount" : 1,
+        "numberOfLines" : 0,
+        "paintContext" : "fixed fontSize, origin, width",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "runs" : {
+          "colors" : [
+            "#123a73",
+            "#921c36"
+          ],
+          "count" : 2,
+          "logical" : "W가",
+          "texts" : [
+            "W",
+            "가"
+          ],
+          "weights" : [
+            "regular",
+            "bold"
+          ]
+        },
+        "scale" : 1,
+        "stackCount" : 0,
+        "textAlignment" : "left"
+      },
+      "width" : 1440
+    },
+    {
+      "candidateAgainstReference" : {
+        "whole" : {
+          "deltaOver0" : 812,
+          "deltaOver20" : 569,
+          "maxDelta" : 237,
+          "pixels" : 1316640
+        }
+      },
+      "candidateRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1316640
+      },
+      "expectedPixel" : [
+        780,
+        1688
+      ],
+      "height" : 844,
+      "id" : "scale2",
+      "imagesShifted" : false,
+      "note" : "Scale 2 is a separate bitmap size. It is not compared to the scale-1 buffer.",
+      "pixelSize" : {
+        "swiftui" : [
+          780,
+          1688
+        ],
+        "uikit" : [
+          780,
+          1688
+        ]
+      },
+      "referenceRepeat" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "pixels" : 1316640
+      },
+      "role" : "scale",
+      "scale" : 2,
+      "scaleSizeMatches" : true,
+      "width" : 390
+    }
+  ]
+}

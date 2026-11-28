@@ -1,0 +1,10 @@
+device=iPhone 17
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+udid=4E4840A6-86E4-4573-A2C5-21FBA0B64584
+arch=arm64
+Apple M1 Pro
+ProductName:		macOS
+ProductVersion:		26.5.2
+BuildVersion:		25F84
+Xcode 26.6
+Build version 17F113

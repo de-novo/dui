@@ -1,0 +1,20 @@
+✔ the frozen model bytes are the published control.edit fixture (0.752929ms)
+✔ the live table keys are input:text, text-input, and value hint enabled (0.368094ms)
+✔ literal defaultValue and the empty string stay distinct from an absent value (0.242266ms)
+✔ a runtime value stays unknown and is not replaced by defaultValue or an empty string (0.424981ms)
+✔ a literal controlled value, including empty, outranks defaultValue (0.090992ms)
+✔ arbitrary and unknown input types are not lowered to text (0.368424ms)
+✔ an explicit text input lowers hint and enabled (0.131978ms)
+✔ the same child index in another component stays on its own card (0.271441ms)
+✔ plan edits change only the named field (0.320223ms)
+✔ the drawer refuses fields outside value, hint, and enabled (3.401027ms)
+✔ the registry round trip keeps the lowered fields and the residual source (0.156976ms)
+✔ the drawer and the box do not carry fixture or oracle constants (0.192473ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.894245

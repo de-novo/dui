@@ -1,0 +1,6215 @@
+{
+  "chrome": "Chrome/151.0.7922.108",
+  "uname": "Linux 6.8.0-117-generic x86_64",
+  "node": "v24.22.1",
+  "channelDelta": 20,
+  "crop": {
+    "w": 360,
+    "h": 300
+  },
+  "scope": "text.run, list.items, layout.overlay, style.default, and length.resolve only. Not a general CSS or UI implementation.",
+  "plates": {
+    "plate-390.png": {
+      "sha256": "d55290e2eb2add7f3224e4da94f844b9223ba7d9c20b9a6dadfd40ec62659e7a",
+      "size": {
+        "w": 1632,
+        "h": 1576
+      },
+      "bytes": 83831
+    },
+    "plate-1440.png": {
+      "sha256": "008b1035ac784e19f5bd4dcd748907f3e50e5fe7ec1c3708636620d801f0b03b",
+      "size": {
+        "w": 1632,
+        "h": 1576
+      },
+      "bytes": 83724
+    }
+  },
+  "widths": {
+    "390": {
+      "text-run": {
+        "files": {
+          "0-text.run-text": "text-run-390-field-0-text.run-text.png",
+          "1-text.run-font.size": "text-run-390-field-1-text.run-font.size.png",
+          "2-text.run-font.lineHeight": "text-run-390-field-2-text.run-font.lineHeight.png",
+          "3-text.run-language": "text-run-390-field-3-text.run-language.png",
+          "4-text.run-direction": "text-run-390-field-4-text.run-direction.png",
+          "5-style.default-policy": "text-run-390-field-5-style.default-policy.png",
+          "reference": "text-run-390-reference.png",
+          "repeat": "text-run-390-reference-repeat.png",
+          "candidate": "text-run-390-candidate.png",
+          "negative": "text-run-390-negative.png"
+        },
+        "hashes": {
+          "model390": "4bb29ec3bf291b69caf9116e074e3d169fbd38743aae1d181d0ff479e1c7e015",
+          "model1440": "4bb29ec3bf291b69caf9116e074e3d169fbd38743aae1d181d0ff479e1c7e015",
+          "modelsAgree": true,
+          "css": "dadb72a9e30208d3f335c437bf0ecb12672be82d824f7d47c9f66eb7859d35de",
+          "oracle": "33e573fe25bee7909bc5a167fb2fea19be6d1f3e577201ccb84ca72e8f748471"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 1506,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 1506,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 1625,
+            "candidate": 1625,
+            "negative": 185,
+            "repeat": 1625
+          },
+          "size": [
+            390,
+            844
+          ],
+          "fields": {
+            "0-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 1506,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 1506,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 185
+            },
+            "1-text.run-font.size": {
+              "versusCandidate": {
+                "mismatch": 1559,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 1559,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 114
+            },
+            "2-text.run-font.lineHeight": {
+              "versusCandidate": {
+                "mismatch": 2216,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2216,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 1046
+            },
+            "3-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 1625
+            },
+            "4-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 2504,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2504,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 1669
+            },
+            "5-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 2808,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2808,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 1625
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "text.run:src/text-run.tsx#Run@0:text",
+          "field": "text"
+        },
+        "influence": {
+          "text.run:src/text-run.tsx#Run@0:text text": {
+            "field": "text",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1506,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 1506,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text font.size": {
+            "field": "font.size",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1559,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 1559,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text font.lineHeight": {
+            "field": "font.lineHeight",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2216,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2216,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text language": {
+            "field": "language",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2504,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2504,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/text-run.tsx#Run@0:margin policy": {
+            "field": "policy",
+            "factId": "style.default:src/text-run.tsx#Run@0:margin",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2808,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2808,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "P",
+            "text": {
+              "reference": "Wrap boundary for glyph ink.",
+              "candidate": "Wrap boundary for glyph ink.",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 16,
+                "width": 90,
+                "height": 96
+              },
+              "candidate": {
+                "x": 0,
+                "y": 16,
+                "width": 90,
+                "height": 96
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(26, 26, 26)",
+                "fontSize": "16px",
+                "width": "90px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(26, 26, 26)",
+                "fontSize": "16px",
+                "width": "90px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [
+            "Wrap boundary for glyph ink."
+          ],
+          "candidate": [
+            "Wrap boundary for glyph ink."
+          ],
+          "nonblank": {
+            "reference": 1625,
+            "candidate": 1625,
+            "negative": 185,
+            "repeat": 1625
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [
+          {
+            "code": "card-author-conflict",
+            "detail": "p margin is set by the card author stylesheet and is absent from the authored css",
+            "nodeId": "src/text-run.tsx#Run@0",
+            "property": "margin"
+          }
+        ],
+        "unresolved": [
+          "src/text-run.tsx#Run@0 · run"
+        ]
+      },
+      "list-items": {
+        "files": {
+          "0-list.items-items": "list-items-390-field-0-list.items-items.png",
+          "1-list.items-keys": "list-items-390-field-1-list.items-keys.png",
+          "2-style.default-policy": "list-items-390-field-2-style.default-policy.png",
+          "reference": "list-items-390-reference.png",
+          "repeat": "list-items-390-reference-repeat.png",
+          "candidate": "list-items-390-candidate.png",
+          "negative": "list-items-390-negative.png"
+        },
+        "hashes": {
+          "model390": "947ff0ed95b794600ac564131426657f475df1f12a8d4b0ad7c4f09ffad08a2a",
+          "model1440": "947ff0ed95b794600ac564131426657f475df1f12a8d4b0ad7c4f09ffad08a2a",
+          "modelsAgree": true,
+          "css": "890acce4db8bce9b2b9b3caf7263de734f18931a63619ccbf610d501db3e9544",
+          "oracle": "720c2801310c7787dc561ff2115ec33a52ad1597778109c0900773e5e9c79da4"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 383,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 383,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 3851,
+            "candidate": 3851,
+            "negative": 3850,
+            "repeat": 3851
+          },
+          "size": [
+            390,
+            844
+          ],
+          "fields": {
+            "0-list.items-items": {
+              "versusCandidate": {
+                "mismatch": 383,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 383,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3850
+            },
+            "1-list.items-keys": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3851
+            },
+            "2-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 4583,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 4583,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3851
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "list.items:src/list-items.tsx#Items@0:items",
+          "field": "items"
+        },
+        "influence": {
+          "list.items:src/list-items.tsx#Items@0:items items": {
+            "field": "items",
+            "factId": "list.items:src/list-items.tsx#Items@0:items",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 383,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 383,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "list.items:src/list-items.tsx#Items@0:items keys": {
+            "field": "keys",
+            "factId": "list.items:src/list-items.tsx#Items@0:items",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/list-items.tsx#Items@0:margin policy": {
+            "field": "policy",
+            "factId": "style.default:src/list-items.tsx#Items@0:margin",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 4583,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 4583,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "UL",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 16,
+                "width": 390,
+                "height": 42
+              },
+              "candidate": {
+                "x": 0,
+                "y": 16,
+                "width": 390,
+                "height": 42
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "390px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "390px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "LI",
+            "text": {
+              "reference": "Alpha",
+              "candidate": "Alpha",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 40,
+                "y": 16,
+                "width": 100,
+                "height": 19
+              },
+              "candidate": {
+                "x": 40,
+                "y": 16,
+                "width": 100,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              1
+            ],
+            "tag": "LI",
+            "text": {
+              "reference": "Gamma",
+              "candidate": "Gamma",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 40,
+                "y": 39,
+                "width": 100,
+                "height": 19
+              },
+              "candidate": {
+                "x": 40,
+                "y": 39,
+                "width": 100,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [
+            "Alpha",
+            "Gamma"
+          ],
+          "candidate": [
+            "Alpha",
+            "Gamma"
+          ],
+          "nonblank": {
+            "reference": 3851,
+            "candidate": 3851,
+            "negative": 3850,
+            "repeat": 3851
+          }
+        },
+        "identity": {
+          "recorded": true,
+          "before": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "after": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "k",
+              "text": "row",
+              "identity": null
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "inserted": {
+            "key": "k",
+            "text": "row"
+          },
+          "preserved": [
+            "a",
+            "c"
+          ],
+          "orderKept": true,
+          "pixelComparison": false
+        },
+        "diagnostics": [
+          {
+            "code": "opaque-list",
+            "detail": "list source is opaque, so insertion identity is not in the frozen model",
+            "component": "src/list-items.tsx#Inserted",
+            "list": "src/list-items.tsx#Inserted@0.0",
+            "source": "inserted",
+            "keyPath": [
+              "id"
+            ]
+          },
+          {
+            "code": "opaque-list",
+            "detail": "list source is opaque, so insertion identity is not in the frozen model",
+            "component": "src/list-items.tsx#Keyed",
+            "list": "src/list-items.tsx#Keyed@0.0",
+            "source": "rows",
+            "keyPath": [
+              "id"
+            ]
+          },
+          {
+            "code": "card-author-conflict",
+            "detail": "ul margin is set by the card author stylesheet and is absent from the authored css",
+            "nodeId": "src/list-items.tsx#Items@0",
+            "property": "margin"
+          }
+        ],
+        "unresolved": []
+      },
+      "layout-overlay": {
+        "files": {
+          "0-layout.overlay-offsets.x": "layout-overlay-390-field-0-layout.overlay-offsets.x.png",
+          "1-layout.overlay-offsets.y": "layout-overlay-390-field-1-layout.overlay-offsets.y.png",
+          "2-layout.overlay-children": "layout-overlay-390-field-2-layout.overlay-children.png",
+          "3-layout.overlay-alignment": "layout-overlay-390-field-3-layout.overlay-alignment.png",
+          "4-layout.overlay-childClip": "layout-overlay-390-field-4-layout.overlay-childClip.png",
+          "reference": "layout-overlay-390-reference.png",
+          "repeat": "layout-overlay-390-reference-repeat.png",
+          "candidate": "layout-overlay-390-candidate.png",
+          "negative": "layout-overlay-390-negative.png"
+        },
+        "hashes": {
+          "model390": "8b9a98a1e8c063cd77a32a35327ece4588da6aed5395e62665a150ee9c478650",
+          "model1440": "8b9a98a1e8c063cd77a32a35327ece4588da6aed5395e62665a150ee9c478650",
+          "modelsAgree": true,
+          "css": "47144ec5d46c1bb8b97f0b24f2fcd986c6e629c149271baed6592a60dd54a3f7",
+          "oracle": "3fb7a185bed5f977d6a9a130d94265753081424c7d0e062af022c632f5a43e44"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 840,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 840,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 14400,
+            "candidate": 14400,
+            "negative": 14400,
+            "repeat": 14400
+          },
+          "size": [
+            390,
+            844
+          ],
+          "fields": {
+            "0-layout.overlay-offsets.x": {
+              "versusCandidate": {
+                "mismatch": 840,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 840,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 14400
+            },
+            "1-layout.overlay-offsets.y": {
+              "versusCandidate": {
+                "mismatch": 936,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 936,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 14400
+            },
+            "2-layout.overlay-children": {
+              "versusCandidate": {
+                "mismatch": 720,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 720,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 14400
+            },
+            "3-layout.overlay-alignment": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 14400
+            },
+            "4-layout.overlay-childClip": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 14400
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+          "field": "offsets.x"
+        },
+        "influence": {
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.x": {
+            "field": "offsets.x",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 840,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 840,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.y": {
+            "field": "offsets.y",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 936,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 936,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets children": {
+            "field": "children",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 720,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 720,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets alignment": {
+            "field": "alignment",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets childClip": {
+            "field": "childClip",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "SECTION",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "candidate": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "relative",
+                "marginTop": "18px",
+                "marginLeft": "28px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "160px",
+                "left": "0px",
+                "top": "0px"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "relative",
+                "marginTop": "18px",
+                "marginLeft": "28px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "160px",
+                "left": "0px",
+                "top": "0px"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "candidate": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "absolute",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "36px",
+                "left": "24px",
+                "top": "16px"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "absolute",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "36px",
+                "left": "24px",
+                "top": "16px"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [],
+          "candidate": [],
+          "nonblank": {
+            "reference": 14400,
+            "candidate": 14400,
+            "negative": 14400,
+            "repeat": 14400
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [
+          {
+            "code": "ambiguous-model-binding",
+            "detail": "marginStart, marginEnd",
+            "property": "margin-left",
+            "nodeId": "src/layout-overlay.tsx#Overlay@0",
+            "text": "margin-left: 28px;"
+          }
+        ],
+        "unresolved": [
+          "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+          "src/layout-overlay.tsx#Overlay@0 · stage",
+          "src/layout-overlay.tsx#Overlay@0.0 · badge"
+        ]
+      },
+      "style-default": {
+        "files": {
+          "0-style.default-policy": "style-default-390-field-0-style.default-policy.png",
+          "1-style.default-policy": "style-default-390-field-1-style.default-policy.png",
+          "2-style.default-policy": "style-default-390-field-2-style.default-policy.png",
+          "3-style.default-inheritedValue": "style-default-390-field-3-style.default-inheritedValue.png",
+          "4-style.default-policy": "style-default-390-field-4-style.default-policy.png",
+          "5-style.default-inheritedValue": "style-default-390-field-5-style.default-inheritedValue.png",
+          "6-text.run-text": "style-default-390-field-6-text.run-text.png",
+          "7-text.run-language": "style-default-390-field-7-text.run-language.png",
+          "8-text.run-direction": "style-default-390-field-8-text.run-direction.png",
+          "9-text.run-text": "style-default-390-field-9-text.run-text.png",
+          "10-text.run-language": "style-default-390-field-10-text.run-language.png",
+          "11-text.run-direction": "style-default-390-field-11-text.run-direction.png",
+          "12-text.run-text": "style-default-390-field-12-text.run-text.png",
+          "13-text.run-language": "style-default-390-field-13-text.run-language.png",
+          "14-text.run-direction": "style-default-390-field-14-text.run-direction.png",
+          "15-text.run-text": "style-default-390-field-15-text.run-text.png",
+          "16-text.run-language": "style-default-390-field-16-text.run-language.png",
+          "17-text.run-direction": "style-default-390-field-17-text.run-direction.png",
+          "18-text.run-text": "style-default-390-field-18-text.run-text.png",
+          "19-text.run-language": "style-default-390-field-19-text.run-language.png",
+          "20-text.run-direction": "style-default-390-field-20-text.run-direction.png",
+          "reference": "style-default-390-reference.png",
+          "repeat": "style-default-390-reference-repeat.png",
+          "candidate": "style-default-390-candidate.png",
+          "negative": "style-default-390-negative.png"
+        },
+        "hashes": {
+          "model390": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+          "model1440": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+          "modelsAgree": true,
+          "css": "f1cc1ab2d38b0960f785397161eda509076230c6ad84e2e049322e5b1f03cbd2",
+          "oracle": "9ddfbf6172a8f407ed12f8d4ddf6e6b970a9c729c92b9ba2dca82cebfc21a609"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 2352,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 2352,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 2490,
+            "candidate": 2490,
+            "negative": 3276,
+            "repeat": 2490
+          },
+          "size": [
+            390,
+            844
+          ],
+          "fields": {
+            "0-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 2352,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2352,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3276
+            },
+            "1-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 2944,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2944,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2200
+            },
+            "2-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 165,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 165,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2494
+            },
+            "3-style.default-inheritedValue": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "4-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 154,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 154,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2495
+            },
+            "5-style.default-inheritedValue": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "6-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 135,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 135,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2452
+            },
+            "7-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "8-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "9-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 310,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 310,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "10-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "11-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 524,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 524,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2492
+            },
+            "12-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 733,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 733,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2353
+            },
+            "13-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "14-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "15-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 404,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 404,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2463
+            },
+            "16-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "17-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "18-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 166,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 166,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2466
+            },
+            "19-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            },
+            "20-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 2490
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "style.default:src/style-default.tsx#Defaults@0.0:display",
+          "field": "policy"
+        },
+        "influence": {
+          "style.default:src/style-default.tsx#Defaults@0.0:display policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.0:display",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2352,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2352,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.1:display policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.1:display",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2944,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2944,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.1:color",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 165,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 165,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color inheritedValue": {
+            "field": "inheritedValue",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.1:color",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.2:color",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 154,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 154,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color inheritedValue": {
+            "field": "inheritedValue",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.2:color",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.0:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 135,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 135,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.0:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.0:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.1:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.1:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 310,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 310,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.1:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.1:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.1:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.1:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 524,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 524,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 733,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 733,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.1:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 404,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 404,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.1:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.1:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.2:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 166,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 166,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.2:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.2:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "SECTION",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 54
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 54
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "390px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "390px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "Init",
+              "candidate": "Init",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 25.578125,
+                "height": 19
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 25.578125,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              1
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "Revert",
+              "candidate": "Revert",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 19,
+                "width": 80,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 19,
+                "width": 80,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 35,
+                "width": 390,
+                "height": 19
+              },
+              "candidate": {
+                "x": 0,
+                "y": 35,
+                "width": 390,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "390px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "390px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2,
+              0
+            ],
+            "tag": "SPAN",
+            "text": {
+              "reference": "Plain",
+              "candidate": "Plain",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 35,
+                "width": 38.484375,
+                "height": 19
+              },
+              "candidate": {
+                "x": 0,
+                "y": 35,
+                "width": 38.484375,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2,
+              1
+            ],
+            "tag": "SPAN",
+            "text": {
+              "reference": "Kid",
+              "candidate": "Kid",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 38.484375,
+                "y": 35,
+                "width": 25.09375,
+                "height": 19
+              },
+              "candidate": {
+                "x": 38.484375,
+                "y": 35,
+                "width": 25.09375,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2,
+              2
+            ],
+            "tag": "SPAN",
+            "text": {
+              "reference": "Sib",
+              "candidate": "Sib",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 63.578125,
+                "y": 35,
+                "width": 24.765625,
+                "height": 19
+              },
+              "candidate": {
+                "x": 63.578125,
+                "y": 35,
+                "width": 24.765625,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [
+            "Init",
+            "Revert",
+            "Plain",
+            "Kid",
+            "Sib"
+          ],
+          "candidate": [
+            "Init",
+            "Revert",
+            "Plain",
+            "Kid",
+            "Sib"
+          ],
+          "nonblank": {
+            "reference": 2490,
+            "candidate": 2490,
+            "negative": 3276,
+            "repeat": 2490
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [],
+        "unresolved": [
+          "src/style-default.tsx#Defaults@0.0 · display: initial;",
+          "src/style-default.tsx#Defaults@0.0 · init",
+          "src/style-default.tsx#Defaults@0.1 · display: revert;",
+          "src/style-default.tsx#Defaults@0.1 · revert",
+          "src/style-default.tsx#Defaults@0.2 · wrap",
+          "src/style-default.tsx#Defaults@0.2.0 · plain",
+          "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+          "src/style-default.tsx#Defaults@0.2.1 · kid",
+          "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+          "src/style-default.tsx#Defaults@0.2.2 · sib"
+        ]
+      },
+      "length-resolve": {
+        "files": {
+          "0-length.resolve-value": "length-resolve-390-field-0-length.resolve-value.png",
+          "1-length.resolve-unit": "length-resolve-390-field-1-length.resolve-unit.png",
+          "2-length.resolve-reference": "length-resolve-390-field-2-length.resolve-reference.png",
+          "3-length.resolve-value": "length-resolve-390-field-3-length.resolve-value.png",
+          "4-length.resolve-unit": "length-resolve-390-field-4-length.resolve-unit.png",
+          "5-length.resolve-reference": "length-resolve-390-field-5-length.resolve-reference.png",
+          "6-length.resolve-value": "length-resolve-390-field-6-length.resolve-value.png",
+          "7-length.resolve-unit": "length-resolve-390-field-7-length.resolve-unit.png",
+          "8-length.resolve-reference": "length-resolve-390-field-8-length.resolve-reference.png",
+          "9-length.resolve-value": "length-resolve-390-field-9-length.resolve-value.png",
+          "10-length.resolve-unit": "length-resolve-390-field-10-length.resolve-unit.png",
+          "11-length.resolve-reference": "length-resolve-390-field-11-length.resolve-reference.png",
+          "12-length.resolve-value": "length-resolve-390-field-12-length.resolve-value.png",
+          "13-length.resolve-unit": "length-resolve-390-field-13-length.resolve-unit.png",
+          "14-length.resolve-reference": "length-resolve-390-field-14-length.resolve-reference.png",
+          "reference": "length-resolve-390-reference.png",
+          "repeat": "length-resolve-390-reference-repeat.png",
+          "candidate": "length-resolve-390-candidate.png",
+          "negative": "length-resolve-390-negative.png"
+        },
+        "hashes": {
+          "model390": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+          "model1440": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+          "modelsAgree": true,
+          "css": "410a80e73f8aa4bded63a9bb9fb708dc461f187401710d13b609c4c5a9ab30e2",
+          "oracle": "73705b133640f923712eca6a9dba80fd2a0609aba98bcf0ac9900375c41b30d9"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "repeat": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "rootFont": "20px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 432,
+            "width": 390,
+            "height": 844
+          },
+          "negativeCrop": {
+            "mismatch": 432,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 432,
+            "width": 390,
+            "height": 844
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 432,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 4784,
+            "candidate": 4784,
+            "negative": 4352,
+            "repeat": 4784
+          },
+          "size": [
+            390,
+            844
+          ],
+          "fields": {
+            "0-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 1088,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 1088,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3696
+            },
+            "1-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 256,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 256,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4528
+            },
+            "2-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 256,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 256,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4528
+            },
+            "3-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 1504,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 1504,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3280
+            },
+            "4-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 4640,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 4640,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 9424
+            },
+            "5-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4784
+            },
+            "6-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 800,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 800,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3984
+            },
+            "7-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 1024,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 1024,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 3760
+            },
+            "8-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4784
+            },
+            "9-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 320,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 320,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4464
+            },
+            "10-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4784
+            },
+            "11-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4784
+            },
+            "12-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 432,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 432,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 4352
+            },
+            "13-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 2576,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2576,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 7360
+            },
+            "14-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 2576,
+                "width": 390,
+                "height": 844
+              },
+              "versusReference": {
+                "mismatch": 2576,
+                "width": 390,
+                "height": 844
+              },
+              "nonblank": 7360
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+          "field": "value"
+        },
+        "influence": {
+          "length.resolve:root:font-size value": {
+            "field": "value",
+            "factId": "length.resolve:root:font-size",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1088,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 1088,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:root:font-size unit": {
+            "field": "unit",
+            "factId": "length.resolve:root:font-size",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 256,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 256,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:root:font-size reference": {
+            "field": "reference",
+            "factId": "length.resolve:root:font-size",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 256,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 256,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.0:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1504,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 1504,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.0:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 4640,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 4640,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.0:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.1:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 800,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 800,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.1:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1024,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 1024,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.1:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.2:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 320,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 320,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.2:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.2:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 432,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 432,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2576,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2576,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2576,
+              "width": 390,
+              "height": 844
+            },
+            "versusReference": {
+              "mismatch": 2576,
+              "width": 390,
+              "height": 844
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "SECTION",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 200,
+                "height": 64
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 200,
+                "height": 64
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "200px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "200px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              1
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 32,
+                "width": 80,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 32,
+                "width": 80,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              3
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 48,
+                "width": 39,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 48,
+                "width": 39,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "39px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "39px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [],
+          "candidate": [],
+          "nonblank": {
+            "reference": 4784,
+            "candidate": 4784,
+            "negative": 4352,
+            "repeat": 4784
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [],
+        "unresolved": [
+          "src/length-resolve.tsx#Lengths@0 · bound",
+          "src/length-resolve.tsx#Lengths@0.0 · pct",
+          "src/length-resolve.tsx#Lengths@0.1 · em",
+          "src/length-resolve.tsx#Lengths@0.2 · rem",
+          "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+          "src/length-resolve.tsx#Lengths@0.3 · vw"
+        ]
+      }
+    },
+    "1440": {
+      "text-run": {
+        "files": {
+          "0-text.run-text": "text-run-1440-field-0-text.run-text.png",
+          "1-text.run-font.size": "text-run-1440-field-1-text.run-font.size.png",
+          "2-text.run-font.lineHeight": "text-run-1440-field-2-text.run-font.lineHeight.png",
+          "3-text.run-language": "text-run-1440-field-3-text.run-language.png",
+          "4-text.run-direction": "text-run-1440-field-4-text.run-direction.png",
+          "5-style.default-policy": "text-run-1440-field-5-style.default-policy.png",
+          "reference": "text-run-1440-reference.png",
+          "repeat": "text-run-1440-reference-repeat.png",
+          "candidate": "text-run-1440-candidate.png",
+          "negative": "text-run-1440-negative.png"
+        },
+        "hashes": {
+          "model390": "4bb29ec3bf291b69caf9116e074e3d169fbd38743aae1d181d0ff479e1c7e015",
+          "model1440": "4bb29ec3bf291b69caf9116e074e3d169fbd38743aae1d181d0ff479e1c7e015",
+          "modelsAgree": true,
+          "css": "dadb72a9e30208d3f335c437bf0ecb12672be82d824f7d47c9f66eb7859d35de",
+          "oracle": "33e573fe25bee7909bc5a167fb2fea19be6d1f3e577201ccb84ca72e8f748471"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 1506,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 1506,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 1506,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 1625,
+            "candidate": 1625,
+            "negative": 185,
+            "repeat": 1625
+          },
+          "size": [
+            1440,
+            920
+          ],
+          "fields": {
+            "0-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 1506,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 1506,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 185
+            },
+            "1-text.run-font.size": {
+              "versusCandidate": {
+                "mismatch": 1559,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 1559,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 114
+            },
+            "2-text.run-font.lineHeight": {
+              "versusCandidate": {
+                "mismatch": 2216,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 2216,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 1046
+            },
+            "3-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 1625
+            },
+            "4-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 2504,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 2504,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 1669
+            },
+            "5-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 2808,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 2808,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 1625
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "text.run:src/text-run.tsx#Run@0:text",
+          "field": "text"
+        },
+        "influence": {
+          "text.run:src/text-run.tsx#Run@0:text text": {
+            "field": "text",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1506,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 1506,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text font.size": {
+            "field": "font.size",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1559,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 1559,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text font.lineHeight": {
+            "field": "font.lineHeight",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2216,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 2216,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text language": {
+            "field": "language",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/text-run.tsx#Run@0:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/text-run.tsx#Run@0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2504,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 2504,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/text-run.tsx#Run@0:margin policy": {
+            "field": "policy",
+            "factId": "style.default:src/text-run.tsx#Run@0:margin",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2808,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 2808,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "P",
+            "text": {
+              "reference": "Wrap boundary for glyph ink.",
+              "candidate": "Wrap boundary for glyph ink.",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 16,
+                "width": 90,
+                "height": 96
+              },
+              "candidate": {
+                "x": 0,
+                "y": 16,
+                "width": 90,
+                "height": 96
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(26, 26, 26)",
+                "fontSize": "16px",
+                "width": "90px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(26, 26, 26)",
+                "fontSize": "16px",
+                "width": "90px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [
+            "Wrap boundary for glyph ink."
+          ],
+          "candidate": [
+            "Wrap boundary for glyph ink."
+          ],
+          "nonblank": {
+            "reference": 1625,
+            "candidate": 1625,
+            "negative": 185,
+            "repeat": 1625
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [
+          {
+            "code": "card-author-conflict",
+            "detail": "p margin is set by the card author stylesheet and is absent from the authored css",
+            "nodeId": "src/text-run.tsx#Run@0",
+            "property": "margin"
+          }
+        ],
+        "unresolved": [
+          "src/text-run.tsx#Run@0 · run"
+        ]
+      },
+      "list-items": {
+        "files": {
+          "0-list.items-items": "list-items-1440-field-0-list.items-items.png",
+          "1-list.items-keys": "list-items-1440-field-1-list.items-keys.png",
+          "2-style.default-policy": "list-items-1440-field-2-style.default-policy.png",
+          "reference": "list-items-1440-reference.png",
+          "repeat": "list-items-1440-reference-repeat.png",
+          "candidate": "list-items-1440-candidate.png",
+          "negative": "list-items-1440-negative.png"
+        },
+        "hashes": {
+          "model390": "947ff0ed95b794600ac564131426657f475df1f12a8d4b0ad7c4f09ffad08a2a",
+          "model1440": "947ff0ed95b794600ac564131426657f475df1f12a8d4b0ad7c4f09ffad08a2a",
+          "modelsAgree": true,
+          "css": "890acce4db8bce9b2b9b3caf7263de734f18931a63619ccbf610d501db3e9544",
+          "oracle": "720c2801310c7787dc561ff2115ec33a52ad1597778109c0900773e5e9c79da4"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 383,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 383,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 383,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 3851,
+            "candidate": 3851,
+            "negative": 3850,
+            "repeat": 3851
+          },
+          "size": [
+            1440,
+            920
+          ],
+          "fields": {
+            "0-list.items-items": {
+              "versusCandidate": {
+                "mismatch": 383,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 383,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 3850
+            },
+            "1-list.items-keys": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 3851
+            },
+            "2-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 4583,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 4583,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 3851
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "list.items:src/list-items.tsx#Items@0:items",
+          "field": "items"
+        },
+        "influence": {
+          "list.items:src/list-items.tsx#Items@0:items items": {
+            "field": "items",
+            "factId": "list.items:src/list-items.tsx#Items@0:items",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 383,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 383,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "list.items:src/list-items.tsx#Items@0:items keys": {
+            "field": "keys",
+            "factId": "list.items:src/list-items.tsx#Items@0:items",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/list-items.tsx#Items@0:margin policy": {
+            "field": "policy",
+            "factId": "style.default:src/list-items.tsx#Items@0:margin",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 4583,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 4583,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "UL",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 16,
+                "width": 1440,
+                "height": 42
+              },
+              "candidate": {
+                "x": 0,
+                "y": 16,
+                "width": 1440,
+                "height": 42
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "1440px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "16px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "1440px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "LI",
+            "text": {
+              "reference": "Alpha",
+              "candidate": "Alpha",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 40,
+                "y": 16,
+                "width": 100,
+                "height": 19
+              },
+              "candidate": {
+                "x": 40,
+                "y": 16,
+                "width": 100,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              1
+            ],
+            "tag": "LI",
+            "text": {
+              "reference": "Gamma",
+              "candidate": "Gamma",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 40,
+                "y": 39,
+                "width": 100,
+                "height": 19
+              },
+              "candidate": {
+                "x": 40,
+                "y": 39,
+                "width": 100,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "list-item",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [
+            "Alpha",
+            "Gamma"
+          ],
+          "candidate": [
+            "Alpha",
+            "Gamma"
+          ],
+          "nonblank": {
+            "reference": 3851,
+            "candidate": 3851,
+            "negative": 3850,
+            "repeat": 3851
+          }
+        },
+        "identity": {
+          "recorded": true,
+          "before": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "after": [
+            {
+              "key": "a",
+              "text": "Alpha",
+              "identity": "a"
+            },
+            {
+              "key": "k",
+              "text": "row",
+              "identity": null
+            },
+            {
+              "key": "c",
+              "text": "Gamma",
+              "identity": "c"
+            }
+          ],
+          "inserted": {
+            "key": "k",
+            "text": "row"
+          },
+          "preserved": [
+            "a",
+            "c"
+          ],
+          "orderKept": true,
+          "pixelComparison": false
+        },
+        "diagnostics": [
+          {
+            "code": "opaque-list",
+            "detail": "list source is opaque, so insertion identity is not in the frozen model",
+            "component": "src/list-items.tsx#Inserted",
+            "list": "src/list-items.tsx#Inserted@0.0",
+            "source": "inserted",
+            "keyPath": [
+              "id"
+            ]
+          },
+          {
+            "code": "opaque-list",
+            "detail": "list source is opaque, so insertion identity is not in the frozen model",
+            "component": "src/list-items.tsx#Keyed",
+            "list": "src/list-items.tsx#Keyed@0.0",
+            "source": "rows",
+            "keyPath": [
+              "id"
+            ]
+          },
+          {
+            "code": "card-author-conflict",
+            "detail": "ul margin is set by the card author stylesheet and is absent from the authored css",
+            "nodeId": "src/list-items.tsx#Items@0",
+            "property": "margin"
+          }
+        ],
+        "unresolved": []
+      },
+      "layout-overlay": {
+        "files": {
+          "0-layout.overlay-offsets.x": "layout-overlay-1440-field-0-layout.overlay-offsets.x.png",
+          "1-layout.overlay-offsets.y": "layout-overlay-1440-field-1-layout.overlay-offsets.y.png",
+          "2-layout.overlay-children": "layout-overlay-1440-field-2-layout.overlay-children.png",
+          "3-layout.overlay-alignment": "layout-overlay-1440-field-3-layout.overlay-alignment.png",
+          "4-layout.overlay-childClip": "layout-overlay-1440-field-4-layout.overlay-childClip.png",
+          "reference": "layout-overlay-1440-reference.png",
+          "repeat": "layout-overlay-1440-reference-repeat.png",
+          "candidate": "layout-overlay-1440-candidate.png",
+          "negative": "layout-overlay-1440-negative.png"
+        },
+        "hashes": {
+          "model390": "8b9a98a1e8c063cd77a32a35327ece4588da6aed5395e62665a150ee9c478650",
+          "model1440": "8b9a98a1e8c063cd77a32a35327ece4588da6aed5395e62665a150ee9c478650",
+          "modelsAgree": true,
+          "css": "47144ec5d46c1bb8b97f0b24f2fcd986c6e629c149271baed6592a60dd54a3f7",
+          "oracle": "3fb7a185bed5f977d6a9a130d94265753081424c7d0e062af022c632f5a43e44"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 840,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 840,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 840,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 14400,
+            "candidate": 14400,
+            "negative": 14400,
+            "repeat": 14400
+          },
+          "size": [
+            1440,
+            920
+          ],
+          "fields": {
+            "0-layout.overlay-offsets.x": {
+              "versusCandidate": {
+                "mismatch": 840,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 840,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 14400
+            },
+            "1-layout.overlay-offsets.y": {
+              "versusCandidate": {
+                "mismatch": 936,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 936,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 14400
+            },
+            "2-layout.overlay-children": {
+              "versusCandidate": {
+                "mismatch": 720,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 720,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 14400
+            },
+            "3-layout.overlay-alignment": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 14400
+            },
+            "4-layout.overlay-childClip": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 14400
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+          "field": "offsets.x"
+        },
+        "influence": {
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.x": {
+            "field": "offsets.x",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 840,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 840,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets offsets.y": {
+            "field": "offsets.y",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 936,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 936,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets children": {
+            "field": "children",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 720,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 720,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets alignment": {
+            "field": "alignment",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets childClip": {
+            "field": "childClip",
+            "factId": "layout.overlay:src/layout-overlay.tsx#Overlay@0.0:offsets",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "SECTION",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "candidate": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "relative",
+                "marginTop": "18px",
+                "marginLeft": "28px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "160px",
+                "left": "0px",
+                "top": "0px"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "relative",
+                "marginTop": "18px",
+                "marginLeft": "28px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "160px",
+                "left": "0px",
+                "top": "0px"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "candidate": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "absolute",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "36px",
+                "left": "24px",
+                "top": "16px"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "absolute",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "36px",
+                "left": "24px",
+                "top": "16px"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [],
+          "candidate": [],
+          "nonblank": {
+            "reference": 14400,
+            "candidate": 14400,
+            "negative": 14400,
+            "repeat": 14400
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [
+          {
+            "code": "ambiguous-model-binding",
+            "detail": "marginStart, marginEnd",
+            "property": "margin-left",
+            "nodeId": "src/layout-overlay.tsx#Overlay@0",
+            "text": "margin-left: 28px;"
+          }
+        ],
+        "unresolved": [
+          "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+          "src/layout-overlay.tsx#Overlay@0 · stage",
+          "src/layout-overlay.tsx#Overlay@0.0 · badge"
+        ]
+      },
+      "style-default": {
+        "files": {
+          "0-style.default-policy": "style-default-1440-field-0-style.default-policy.png",
+          "1-style.default-policy": "style-default-1440-field-1-style.default-policy.png",
+          "2-style.default-policy": "style-default-1440-field-2-style.default-policy.png",
+          "3-style.default-inheritedValue": "style-default-1440-field-3-style.default-inheritedValue.png",
+          "4-style.default-policy": "style-default-1440-field-4-style.default-policy.png",
+          "5-style.default-inheritedValue": "style-default-1440-field-5-style.default-inheritedValue.png",
+          "6-text.run-text": "style-default-1440-field-6-text.run-text.png",
+          "7-text.run-language": "style-default-1440-field-7-text.run-language.png",
+          "8-text.run-direction": "style-default-1440-field-8-text.run-direction.png",
+          "9-text.run-text": "style-default-1440-field-9-text.run-text.png",
+          "10-text.run-language": "style-default-1440-field-10-text.run-language.png",
+          "11-text.run-direction": "style-default-1440-field-11-text.run-direction.png",
+          "12-text.run-text": "style-default-1440-field-12-text.run-text.png",
+          "13-text.run-language": "style-default-1440-field-13-text.run-language.png",
+          "14-text.run-direction": "style-default-1440-field-14-text.run-direction.png",
+          "15-text.run-text": "style-default-1440-field-15-text.run-text.png",
+          "16-text.run-language": "style-default-1440-field-16-text.run-language.png",
+          "17-text.run-direction": "style-default-1440-field-17-text.run-direction.png",
+          "18-text.run-text": "style-default-1440-field-18-text.run-text.png",
+          "19-text.run-language": "style-default-1440-field-19-text.run-language.png",
+          "20-text.run-direction": "style-default-1440-field-20-text.run-direction.png",
+          "reference": "style-default-1440-reference.png",
+          "repeat": "style-default-1440-reference-repeat.png",
+          "candidate": "style-default-1440-candidate.png",
+          "negative": "style-default-1440-negative.png"
+        },
+        "hashes": {
+          "model390": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+          "model1440": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+          "modelsAgree": true,
+          "css": "f1cc1ab2d38b0960f785397161eda509076230c6ad84e2e049322e5b1f03cbd2",
+          "oracle": "9ddfbf6172a8f407ed12f8d4ddf6e6b970a9c729c92b9ba2dca82cebfc21a609"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "16px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 2352,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 2352,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 2352,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 2490,
+            "candidate": 2490,
+            "negative": 3276,
+            "repeat": 2490
+          },
+          "size": [
+            1440,
+            920
+          ],
+          "fields": {
+            "0-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 2352,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 2352,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 3276
+            },
+            "1-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 2944,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 2944,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2200
+            },
+            "2-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 165,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 165,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2494
+            },
+            "3-style.default-inheritedValue": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "4-style.default-policy": {
+              "versusCandidate": {
+                "mismatch": 154,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 154,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2495
+            },
+            "5-style.default-inheritedValue": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "6-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 135,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 135,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2452
+            },
+            "7-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "8-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "9-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 310,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 310,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "10-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "11-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 524,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 524,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2492
+            },
+            "12-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 733,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 733,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2353
+            },
+            "13-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "14-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "15-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 404,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 404,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2463
+            },
+            "16-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "17-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "18-text.run-text": {
+              "versusCandidate": {
+                "mismatch": 166,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 166,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2466
+            },
+            "19-text.run-language": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            },
+            "20-text.run-direction": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 2490
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "style.default:src/style-default.tsx#Defaults@0.0:display",
+          "field": "policy"
+        },
+        "influence": {
+          "style.default:src/style-default.tsx#Defaults@0.0:display policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.0:display",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2352,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 2352,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.1:display policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.1:display",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 2944,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 2944,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.1:color",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 165,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 165,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.1:color inheritedValue": {
+            "field": "inheritedValue",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.1:color",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color policy": {
+            "field": "policy",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.2:color",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 154,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 154,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "style.default:src/style-default.tsx#Defaults@0.2.2:color inheritedValue": {
+            "field": "inheritedValue",
+            "factId": "style.default:src/style-default.tsx#Defaults@0.2.2:color",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.0:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 135,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 135,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.0:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.0:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.1:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.1:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 310,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 310,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.1:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.1:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.1:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.1:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 524,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 524,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.0:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 733,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 733,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.0:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.0:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.1:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 404,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 404,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.1:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.1:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.1:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text text": {
+            "field": "text",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.2:text",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 166,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 166,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text language": {
+            "field": "language",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.2:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "text.run:src/style-default.tsx#Defaults@0.2.2:text direction": {
+            "field": "direction",
+            "factId": "text.run:src/style-default.tsx#Defaults@0.2.2:text",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "SECTION",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 54
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 54
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "1440px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "1440px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "Init",
+              "candidate": "Init",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 25.578125,
+                "height": 19
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 25.578125,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              1
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "Revert",
+              "candidate": "Revert",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 19,
+                "width": 80,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 19,
+                "width": 80,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "16px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 35,
+                "width": 1440,
+                "height": 19
+              },
+              "candidate": {
+                "x": 0,
+                "y": 35,
+                "width": 1440,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "1440px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "1440px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2,
+              0
+            ],
+            "tag": "SPAN",
+            "text": {
+              "reference": "Plain",
+              "candidate": "Plain",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 35,
+                "width": 38.484375,
+                "height": 19
+              },
+              "candidate": {
+                "x": 0,
+                "y": 35,
+                "width": 38.484375,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2,
+              1
+            ],
+            "tag": "SPAN",
+            "text": {
+              "reference": "Kid",
+              "candidate": "Kid",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 38.484375,
+                "y": 35,
+                "width": 25.09375,
+                "height": 19
+              },
+              "candidate": {
+                "x": 38.484375,
+                "y": 35,
+                "width": 25.09375,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2,
+              2
+            ],
+            "tag": "SPAN",
+            "text": {
+              "reference": "Sib",
+              "candidate": "Sib",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 63.578125,
+                "y": 35,
+                "width": 24.765625,
+                "height": 19
+              },
+              "candidate": {
+                "x": 63.578125,
+                "y": 35,
+                "width": 24.765625,
+                "height": 19
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "inline",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(146, 28, 54)",
+                "fontSize": "16px",
+                "width": "auto",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [
+            "Init",
+            "Revert",
+            "Plain",
+            "Kid",
+            "Sib"
+          ],
+          "candidate": [
+            "Init",
+            "Revert",
+            "Plain",
+            "Kid",
+            "Sib"
+          ],
+          "nonblank": {
+            "reference": 2490,
+            "candidate": 2490,
+            "negative": 3276,
+            "repeat": 2490
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [],
+        "unresolved": [
+          "src/style-default.tsx#Defaults@0.0 · display: initial;",
+          "src/style-default.tsx#Defaults@0.0 · init",
+          "src/style-default.tsx#Defaults@0.1 · display: revert;",
+          "src/style-default.tsx#Defaults@0.1 · revert",
+          "src/style-default.tsx#Defaults@0.2 · wrap",
+          "src/style-default.tsx#Defaults@0.2.0 · plain",
+          "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+          "src/style-default.tsx#Defaults@0.2.1 · kid",
+          "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+          "src/style-default.tsx#Defaults@0.2.2 · sib"
+        ]
+      },
+      "length-resolve": {
+        "files": {
+          "0-length.resolve-value": "length-resolve-1440-field-0-length.resolve-value.png",
+          "1-length.resolve-unit": "length-resolve-1440-field-1-length.resolve-unit.png",
+          "2-length.resolve-reference": "length-resolve-1440-field-2-length.resolve-reference.png",
+          "3-length.resolve-value": "length-resolve-1440-field-3-length.resolve-value.png",
+          "4-length.resolve-unit": "length-resolve-1440-field-4-length.resolve-unit.png",
+          "5-length.resolve-reference": "length-resolve-1440-field-5-length.resolve-reference.png",
+          "6-length.resolve-value": "length-resolve-1440-field-6-length.resolve-value.png",
+          "7-length.resolve-unit": "length-resolve-1440-field-7-length.resolve-unit.png",
+          "8-length.resolve-reference": "length-resolve-1440-field-8-length.resolve-reference.png",
+          "9-length.resolve-value": "length-resolve-1440-field-9-length.resolve-value.png",
+          "10-length.resolve-unit": "length-resolve-1440-field-10-length.resolve-unit.png",
+          "11-length.resolve-reference": "length-resolve-1440-field-11-length.resolve-reference.png",
+          "12-length.resolve-value": "length-resolve-1440-field-12-length.resolve-value.png",
+          "13-length.resolve-unit": "length-resolve-1440-field-13-length.resolve-unit.png",
+          "14-length.resolve-reference": "length-resolve-1440-field-14-length.resolve-reference.png",
+          "reference": "length-resolve-1440-reference.png",
+          "repeat": "length-resolve-1440-reference-repeat.png",
+          "candidate": "length-resolve-1440-candidate.png",
+          "negative": "length-resolve-1440-negative.png"
+        },
+        "hashes": {
+          "model390": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+          "model1440": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+          "modelsAgree": true,
+          "css": "410a80e73f8aa4bded63a9bb9fb708dc461f187401710d13b609c4c5a9ab30e2",
+          "oracle": "73705b133640f923712eca6a9dba80fd2a0609aba98bcf0ac9900375c41b30d9"
+        },
+        "viewport": {
+          "reference": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "repeat": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "rootFont": "20px",
+        "pixels": {
+          "repeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "repeatCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "candidate": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920
+          },
+          "candidateCrop": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300
+          },
+          "negative": {
+            "mismatch": 1616,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeCrop": {
+            "mismatch": 1616,
+            "width": 360,
+            "height": 300
+          },
+          "negativeVsCandidate": {
+            "mismatch": 1616,
+            "width": 1440,
+            "height": 920
+          },
+          "negativeVsCandidateCrop": {
+            "mismatch": 1616,
+            "width": 360,
+            "height": 300
+          },
+          "nonblank": {
+            "reference": 6464,
+            "candidate": 6464,
+            "negative": 4848,
+            "repeat": 6464
+          },
+          "size": [
+            1440,
+            920
+          ],
+          "fields": {
+            "0-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 1088,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 1088,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 5376
+            },
+            "1-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 256,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 256,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6208
+            },
+            "2-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 256,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 256,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6208
+            },
+            "3-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 1504,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 1504,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 4960
+            },
+            "4-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 6400,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 6400,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 12864
+            },
+            "5-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6464
+            },
+            "6-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 800,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 800,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 5664
+            },
+            "7-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 1024,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 1024,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 5440
+            },
+            "8-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6464
+            },
+            "9-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 320,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 320,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6144
+            },
+            "10-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6464
+            },
+            "11-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 6464
+            },
+            "12-length.resolve-value": {
+              "versusCandidate": {
+                "mismatch": 1616,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 1616,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 4848
+            },
+            "13-length.resolve-unit": {
+              "versusCandidate": {
+                "mismatch": 896,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 896,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 7360
+            },
+            "14-length.resolve-reference": {
+              "versusCandidate": {
+                "mismatch": 896,
+                "width": 1440,
+                "height": 920
+              },
+              "versusReference": {
+                "mismatch": 896,
+                "width": 1440,
+                "height": 920
+              },
+              "nonblank": 7360
+            }
+          }
+        },
+        "gates": {
+          "reference-repeat": true,
+          "candidate-within-repeat": true,
+          "negative-distinguishes": true,
+          "negative-has-ink": true,
+          "reference-has-ink": true
+        },
+        "negative": {
+          "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+          "field": "value"
+        },
+        "influence": {
+          "length.resolve:root:font-size value": {
+            "field": "value",
+            "factId": "length.resolve:root:font-size",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1088,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 1088,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:root:font-size unit": {
+            "field": "unit",
+            "factId": "length.resolve:root:font-size",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 256,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 256,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:root:font-size reference": {
+            "field": "reference",
+            "factId": "length.resolve:root:font-size",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 256,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 256,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.0:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1504,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 1504,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.0:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 6400,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 6400,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.0:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.0:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.1:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 800,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 800,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.1:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1024,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 1024,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.1:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.1:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.2:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 320,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 320,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.2:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.2:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.2:width",
+            "influencesDrawing": false,
+            "versusCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width value": {
+            "field": "value",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 1616,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 1616,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width unit": {
+            "field": "unit",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 896,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 896,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          },
+          "length.resolve:src/length-resolve.tsx#Lengths@0.3:width reference": {
+            "field": "reference",
+            "factId": "length.resolve:src/length-resolve.tsx#Lengths@0.3:width",
+            "influencesDrawing": true,
+            "versusCandidate": {
+              "mismatch": 896,
+              "width": 1440,
+              "height": 920
+            },
+            "versusReference": {
+              "mismatch": 896,
+              "width": 1440,
+              "height": 920
+            },
+            "error": null
+          }
+        },
+        "geometry": [
+          {
+            "path": [],
+            "tag": "SECTION",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 200,
+                "height": 64
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 200,
+                "height": 64
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "200px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "200px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              0
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "100px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              1
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              2
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 32,
+                "width": 80,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 32,
+                "width": 80,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "80px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          },
+          {
+            "path": [
+              3
+            ],
+            "tag": "DIV",
+            "text": {
+              "reference": "",
+              "candidate": "",
+              "same": true
+            },
+            "rect": {
+              "reference": {
+                "x": 0,
+                "y": 48,
+                "width": 144,
+                "height": 16
+              },
+              "candidate": {
+                "x": 0,
+                "y": 48,
+                "width": 144,
+                "height": 16
+              },
+              "same": true
+            },
+            "computed": {
+              "reference": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "144px",
+                "left": "auto",
+                "top": "auto"
+              },
+              "candidate": {
+                "display": "block",
+                "position": "static",
+                "marginTop": "0px",
+                "marginLeft": "0px",
+                "color": "rgb(0, 0, 0)",
+                "fontSize": "10px",
+                "width": "144px",
+                "left": "auto",
+                "top": "auto"
+              }
+            }
+          }
+        ],
+        "ink": {
+          "reference": [],
+          "candidate": [],
+          "nonblank": {
+            "reference": 6464,
+            "candidate": 6464,
+            "negative": 4848,
+            "repeat": 6464
+          }
+        },
+        "identity": {
+          "recorded": false
+        },
+        "diagnostics": [],
+        "unresolved": [
+          "src/length-resolve.tsx#Lengths@0 · bound",
+          "src/length-resolve.tsx#Lengths@0.0 · pct",
+          "src/length-resolve.tsx#Lengths@0.1 · em",
+          "src/length-resolve.tsx#Lengths@0.2 · rem",
+          "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+          "src/length-resolve.tsx#Lengths@0.3 · vw"
+        ]
+      }
+    }
+  }
+}

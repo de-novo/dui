@@ -1,0 +1,2032 @@
+{
+  "scope": {
+    "directory": "experiments/style-wrapper-round2/macos-context",
+    "meanings": [
+      "style.default",
+      "length.resolve"
+    ],
+    "cases": 10,
+    "viewports": 2,
+    "passes": [
+      "a",
+      "b"
+    ],
+    "engines": [
+      "swiftui",
+      "appkit"
+    ],
+    "pngs": 80,
+    "registry": "read-only",
+    "adjacentExperiments": "not modified"
+  },
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "columns": {
+    "macos-swiftui": {
+      "path": "experiments/platform-style-rules/platforms/macos-swiftui.json",
+      "sha256": "5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25",
+      "id": "macos-swiftui"
+    },
+    "appkit": {
+      "path": "experiments/platform-style-rules/platforms/appkit.json",
+      "sha256": "67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f",
+      "id": "appkit"
+    }
+  },
+  "sourcePlatform": "macos-swiftui",
+  "targetPlatform": "appkit",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "scale": 1,
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "background": "#ffffff",
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "referenceInput": "sourceDeclaration",
+  "candidateInput": "plan.fields",
+  "lengthRule": "widthAnchor multiplier only when unit is multiplier and reference is parent.widthAnchor. pt uses equalToConstant. % is unresolved at its source location and is not a multiplier.",
+  "cases": [
+    {
+      "meaning": "style.default",
+      "id": "inherit-navy",
+      "role": "inherit",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "EnvironmentValues",
+        "values": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79",
+          "origin": {
+            "x": 16,
+            "y": 16
+          },
+          "swatch": {
+            "width": 36,
+            "height": 20
+          },
+          "gap": 8,
+          "initialInk": "#111111",
+          "explicitSibling": "#c4492c",
+          "nestedOverride": "#2f6f4e"
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 121,
+          "fixture": "inherit-navy"
+        }
+      },
+      "consumed": [
+        "inheritedValue",
+        "policy",
+        "property"
+      ],
+      "dropped": [
+        "explicitSibling",
+        "gap",
+        "initialInk",
+        "nestedOverride",
+        "origin",
+        "swatch"
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 121,
+            "fixture": "inherit-navy"
+          },
+          "residual": {
+            "origin": {
+              "x": 16,
+              "y": 16
+            },
+            "swatch": {
+              "width": 36,
+              "height": 20
+            },
+            "gap": 8,
+            "initialInk": "#111111",
+            "explicitSibling": "#c4492c",
+            "nestedOverride": "#2f6f4e"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-appearance",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "EnvironmentValues",
+          "draw": "resolve-environment",
+          "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+        },
+        "target": {
+          "read": "NSAppearance",
+          "draw": "resolve-appearance",
+          "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "swatch": {
+          "width": 36,
+          "height": 20
+        },
+        "gap": 8,
+        "initialInk": "#111111",
+        "explicitSibling": "#c4492c",
+        "nestedOverride": "#2f6f4e"
+      }
+    },
+    {
+      "meaning": "style.default",
+      "id": "inherit-mark",
+      "role": "parent-change",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "EnvironmentValues",
+        "values": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#921c36",
+          "origin": {
+            "x": 16,
+            "y": 16
+          },
+          "swatch": {
+            "width": 36,
+            "height": 20
+          },
+          "gap": 8,
+          "initialInk": "#111111",
+          "explicitSibling": "#c4492c",
+          "nestedOverride": "#2f6f4e"
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 123,
+          "fixture": "inherit-mark"
+        }
+      },
+      "consumed": [
+        "inheritedValue",
+        "policy",
+        "property"
+      ],
+      "dropped": [
+        "explicitSibling",
+        "gap",
+        "initialInk",
+        "nestedOverride",
+        "origin",
+        "swatch"
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#921c36"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 123,
+            "fixture": "inherit-mark"
+          },
+          "residual": {
+            "origin": {
+              "x": 16,
+              "y": 16
+            },
+            "swatch": {
+              "width": 36,
+              "height": 20
+            },
+            "gap": 8,
+            "initialInk": "#111111",
+            "explicitSibling": "#c4492c",
+            "nestedOverride": "#2f6f4e"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-appearance",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#921c36"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 123,
+              "fixture": "inherit-mark"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "EnvironmentValues",
+          "draw": "resolve-environment",
+          "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+        },
+        "target": {
+          "read": "NSAppearance",
+          "draw": "resolve-appearance",
+          "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "swatch": {
+          "width": 36,
+          "height": 20
+        },
+        "gap": 8,
+        "initialInk": "#111111",
+        "explicitSibling": "#c4492c",
+        "nestedOverride": "#2f6f4e"
+      }
+    },
+    {
+      "meaning": "style.default",
+      "id": "initial",
+      "role": "initial",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "EnvironmentValues",
+        "values": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#1f4e79",
+          "origin": {
+            "x": 16,
+            "y": 16
+          },
+          "swatch": {
+            "width": 36,
+            "height": 20
+          },
+          "gap": 8,
+          "initialInk": "#111111",
+          "explicitSibling": "#c4492c",
+          "nestedOverride": "#2f6f4e"
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 125,
+          "fixture": "initial"
+        }
+      },
+      "consumed": [
+        "inheritedValue",
+        "policy",
+        "property"
+      ],
+      "dropped": [
+        "explicitSibling",
+        "gap",
+        "initialInk",
+        "nestedOverride",
+        "origin",
+        "swatch"
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#1f4e79"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 125,
+            "fixture": "initial"
+          },
+          "residual": {
+            "origin": {
+              "x": 16,
+              "y": 16
+            },
+            "swatch": {
+              "width": 36,
+              "height": 20
+            },
+            "gap": 8,
+            "initialInk": "#111111",
+            "explicitSibling": "#c4492c",
+            "nestedOverride": "#2f6f4e"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-appearance",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#1f4e79"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 125,
+              "fixture": "initial"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "EnvironmentValues",
+          "draw": "resolve-environment",
+          "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+        },
+        "target": {
+          "read": "NSAppearance",
+          "draw": "resolve-appearance",
+          "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "swatch": {
+          "width": 36,
+          "height": 20
+        },
+        "gap": 8,
+        "initialInk": "#111111",
+        "explicitSibling": "#c4492c",
+        "nestedOverride": "#2f6f4e"
+      }
+    },
+    {
+      "meaning": "style.default",
+      "id": "plan-only",
+      "role": "plan-only",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "EnvironmentValues",
+        "values": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79",
+          "origin": {
+            "x": 16,
+            "y": 16
+          },
+          "swatch": {
+            "width": 36,
+            "height": 20
+          },
+          "gap": 8,
+          "initialInk": "#111111",
+          "explicitSibling": "#c4492c",
+          "nestedOverride": "#2f6f4e"
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 121,
+          "fixture": "inherit-navy"
+        }
+      },
+      "consumed": [
+        "inheritedValue",
+        "policy",
+        "property"
+      ],
+      "dropped": [
+        "explicitSibling",
+        "gap",
+        "initialInk",
+        "nestedOverride",
+        "origin",
+        "swatch"
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 121,
+            "fixture": "inherit-navy"
+          },
+          "residual": {
+            "origin": {
+              "x": 16,
+              "y": 16
+            },
+            "swatch": {
+              "width": 36,
+              "height": 20
+            },
+            "gap": 8,
+            "initialInk": "#111111",
+            "explicitSibling": "#c4492c",
+            "nestedOverride": "#2f6f4e"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-appearance",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#5b2a86"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "swatch",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "initialInk",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "explicitSibling",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "nestedOverride",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 121,
+              "fixture": "inherit-navy"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "EnvironmentValues",
+          "draw": "resolve-environment",
+          "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+        },
+        "target": {
+          "read": "NSAppearance",
+          "draw": "resolve-appearance",
+          "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "swatch": {
+          "width": 36,
+          "height": 20
+        },
+        "gap": 8,
+        "initialInk": "#111111",
+        "explicitSibling": "#c4492c",
+        "nestedOverride": "#2f6f4e"
+      },
+      "heldSource": "inherit-navy"
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "multiplier-w200",
+      "role": "parent-relative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 200,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 146,
+          "fixture": "multiplier-w200"
+        }
+      },
+      "consumed": [
+        "reference",
+        "unit",
+        "value"
+      ],
+      "dropped": [
+        "child",
+        "parent"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 146,
+            "fixture": "multiplier-w200"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 200,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 200,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "multiplier-w280",
+      "role": "parent-change",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 280,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 152,
+          "fixture": "multiplier-w280"
+        }
+      },
+      "consumed": [
+        "reference",
+        "unit",
+        "value"
+      ],
+      "dropped": [
+        "child",
+        "parent"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 152,
+            "fixture": "multiplier-w280"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 280,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 152,
+              "fixture": "multiplier-w280"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 152,
+              "fixture": "multiplier-w280"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 152,
+              "fixture": "multiplier-w280"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 152,
+              "fixture": "multiplier-w280"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 152,
+              "fixture": "multiplier-w280"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 152,
+              "fixture": "multiplier-w280"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 280,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "points-w200",
+      "role": "constant",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "constant",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 200,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 158,
+          "fixture": "points-w200"
+        }
+      },
+      "consumed": [
+        "reference",
+        "unit",
+        "value"
+      ],
+      "dropped": [
+        "child",
+        "parent"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "constant"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 158,
+            "fixture": "points-w200"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 200,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 158,
+              "fixture": "points-w200"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 158,
+              "fixture": "points-w200"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "constant"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 158,
+              "fixture": "points-w200"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 158,
+              "fixture": "points-w200"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 158,
+              "fixture": "points-w200"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 158,
+              "fixture": "points-w200"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 200,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "points-w280",
+      "role": "constant-parent-change",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "constant",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 280,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 164,
+          "fixture": "points-w280"
+        }
+      },
+      "consumed": [
+        "reference",
+        "unit",
+        "value"
+      ],
+      "dropped": [
+        "child",
+        "parent"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "constant"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 164,
+            "fixture": "points-w280"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 280,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 164,
+              "fixture": "points-w280"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 164,
+              "fixture": "points-w280"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "constant"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 164,
+              "fixture": "points-w280"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 164,
+              "fixture": "points-w280"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 164,
+              "fixture": "points-w280"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 164,
+              "fixture": "points-w280"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 280,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "unresolved-percent",
+      "role": "unresolved",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 200,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 170,
+          "fixture": "unresolved-percent"
+        }
+      },
+      "consumed": [
+        "reference",
+        "unit",
+        "value"
+      ],
+      "dropped": [
+        "child",
+        "parent"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 170,
+            "fixture": "unresolved-percent"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 200,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          },
+          {
+            "code": "unresolved-length",
+            "field": "unit",
+            "unit": "%",
+            "detail": "This unit is not an authored parent.widthAnchor multiplier and is not a pt constant. It was not converted to a multiplier and the child was not drawn.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 170,
+              "fixture": "unresolved-percent"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 200,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      },
+      "unresolved": {
+        "code": "unresolved-length",
+        "field": "unit",
+        "unit": "%",
+        "detail": "This unit is not an authored parent.widthAnchor multiplier and is not a pt constant. It was not converted to a multiplier and the child was not drawn.",
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 170,
+          "fixture": "unresolved-percent"
+        }
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "plan-only",
+      "role": "plan-only",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 200,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        },
+        "location": {
+          "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+          "line": 146,
+          "fixture": "multiplier-w200"
+        }
+      },
+      "consumed": [
+        "reference",
+        "unit",
+        "value"
+      ],
+      "dropped": [
+        "child",
+        "parent"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 0.5,
+          "unit": "multiplier",
+          "reference": "parent.widthAnchor"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+            "line": 146,
+            "fixture": "multiplier-w200"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 200,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent.widthAnchor"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-context/plan.mjs",
+              "line": 146,
+              "fixture": "multiplier-w200"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 200,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      },
+      "heldSource": "multiplier-w200"
+    }
+  ]
+}

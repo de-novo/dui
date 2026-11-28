@@ -1,0 +1,1731 @@
+{
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "plate": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 180
+  },
+  "scale": 1,
+  "background": "#ffffff",
+  "mismatch": "a pixel counts above 20 when the max absolute RGB channel difference is greater than 20",
+  "nonblank": "any channel below 250",
+  "referenceInput": "sourceDeclaration.values",
+  "candidateInput": "plan.fields plus the fixed paint context for fontSize, origin, and width",
+  "construction": {
+    "swiftui": "Text.+ with per-run font weight and foregroundStyle",
+    "uikit": "one UILabel.attributedText from one NSAttributedString",
+    "rejectedSurrogate": "HStack and UIStackView"
+  },
+  "colors": {
+    "wine": "#921c36",
+    "navy": "#123a73",
+    "green": "#1f7a4d"
+  },
+  "scaleControl": {
+    "id": "order-ltr",
+    "scale": 2,
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "expect": {
+      "pixel": {
+        "width": 780,
+        "height": 1688
+      }
+    },
+    "note": "Scale 2 is a separate bitmap. It is not compared with the scale-1 buffer."
+  },
+  "cases": [
+    {
+      "id": "order-ltr",
+      "meaning": "flow.inline",
+      "role": "order",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 140
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 48,
+            "fixture": "flow.inline/order-ltr"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 140
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 140
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "order-reversed",
+      "meaning": "flow.inline",
+      "role": "order",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 140
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 49,
+            "fixture": "flow.inline/order-reversed"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 140
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 49,
+              "fixture": "flow.inline/order-reversed"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 140
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "weight-color",
+      "meaning": "flow.inline",
+      "role": "weight-color",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "W",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 140
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "W",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 50,
+            "fixture": "flow.inline/weight-color"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 140
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "W",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 50,
+              "fixture": "flow.inline/weight-color"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 140
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "bidi-ltr",
+      "meaning": "flow.inline",
+      "role": "bidi",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "한글",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 320
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "한글",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 51,
+            "fixture": "flow.inline/bidi-ltr"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 320
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "한글",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 51,
+              "fixture": "flow.inline/bidi-ltr"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 320
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "bidi-rtl",
+      "meaning": "flow.inline",
+      "role": "bidi",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "한글",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "rtl",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 320
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "한글",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "rtl"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 52,
+            "fixture": "flow.inline/bidi-rtl"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 320
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "한글",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "rtl"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 52,
+              "fixture": "flow.inline/bidi-rtl"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 320
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "wrap",
+      "meaning": "flow.inline",
+      "role": "wrap",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "가나다 ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "라마",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 120
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "가나다 ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "라마",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 53,
+            "fixture": "flow.inline/wrap"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 120
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "가나다 ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "Hello ",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "שלום ",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "라마",
+              "color": "#1f7a4d",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 53,
+              "fixture": "flow.inline/wrap"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 120
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "plan-only-runs",
+      "meaning": "flow.inline",
+      "role": "plan-only",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Text.concatenated",
+        "values": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr",
+          "fontSize": 28,
+          "origin": {
+            "x": 8,
+            "y": 8
+          },
+          "width": 140
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "fontSize",
+        "origin",
+        "width"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            },
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+            "line": 48,
+            "fixture": "flow.inline/order-ltr"
+          },
+          "residual": {
+            "fontSize": 28,
+            "origin": {
+              "x": 8,
+              "y": 8
+            },
+            "width": 140
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "W",
+              "color": "#123a73",
+              "weight": "regular"
+            },
+            {
+              "text": "가",
+              "color": "#921c36",
+              "weight": "bold"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-inline/plan.mjs",
+              "line": 48,
+              "fixture": "flow.inline/order-ltr"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "fontSize": 28,
+        "origin": {
+          "x": 8,
+          "y": 8
+        },
+        "width": 140
+      },
+      "column": {
+        "source": {
+          "read": "Text.concatenated",
+          "draw": "styled-text",
+          "loss": "inline-view-limit"
+        },
+        "target": {
+          "read": "NSAttributedString",
+          "draw": "attributed-text",
+          "loss": "attachment-metrics"
+        }
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "kept": [
+            "runs",
+            "direction"
+          ],
+          "dropped": [
+            "fontSize",
+            "origin",
+            "width"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "attributed-text",
+          "losses": {
+            "swiftui": "inline-view-limit",
+            "uikit": "attachment-metrics"
+          }
+        },
+        {
+          "step": "plan-only-mutation",
+          "field": "runs",
+          "isolates": "sourceDeclaration.values and fact.fields",
+          "referenceInput": "sourceDeclaration.values",
+          "candidateInput": "plan.fields",
+          "paintContext": "fixed copy of authored fontSize, origin, and width"
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ],
+      "planOnly": {
+        "heldSource": true,
+        "sibling": "order-ltr",
+        "reversedSibling": "order-reversed",
+        "field": "runs",
+        "mutation": "reverse run order after lower",
+        "sourceRuns": [
+          {
+            "text": "가",
+            "color": "#921c36",
+            "weight": "bold"
+          },
+          {
+            "text": "W",
+            "color": "#123a73",
+            "weight": "regular"
+          }
+        ],
+        "planRuns": [
+          {
+            "text": "W",
+            "color": "#123a73",
+            "weight": "regular"
+          },
+          {
+            "text": "가",
+            "color": "#921c36",
+            "weight": "bold"
+          }
+        ]
+      }
+    }
+  ]
+}

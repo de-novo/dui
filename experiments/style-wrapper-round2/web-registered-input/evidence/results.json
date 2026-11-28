@@ -1,0 +1,4221 @@
+{
+  "fixture": "control.edit",
+  "path": "registry input:text → control.edit → text-input",
+  "vm": "bx_yvwx9hk6",
+  "chrome": "Chrome/151.0.7922.108",
+  "node": "v24.22.1",
+  "protocol": "1.3",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+  "capturedAt": "2026-11-28T19:35:33.884Z",
+  "channelDelta": 20,
+  "crop": {
+    "w": 360,
+    "h": 300
+  },
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      920
+    ]
+  ],
+  "componentId": "src/control-edit.tsx#Edit",
+  "rootId": "src/control-edit.tsx#Edit@0",
+  "table": {
+    "meaning": "control.edit",
+    "fields": [
+      "value",
+      "hint",
+      "enabled"
+    ],
+    "read": "input:text",
+    "draw": "text-input",
+    "loss": "ua-appearance-ime"
+  },
+  "scope": {
+    "aria": "aria-label is a residual platform field. The independent page keeps it. The drawer does not copy residual fields, so the registered input's aria-label is absent.",
+    "focus": "Focus is not a control.edit field. This capture does not call focus(). The probed active element is the body.",
+    "ime": "ua-appearance-ime. IME, composition, caret, and selection are outside the frozen model and are not drawn.",
+    "exercised": {
+      "focus": false,
+      "ime": false,
+      "ariaCopied": false
+    }
+  },
+  "edits": {
+    "value": {
+      "id": "src/control-edit.tsx#Edit@0.1",
+      "field": "value",
+      "value": "Bea"
+    },
+    "hint": {
+      "id": "src/control-edit.tsx#Edit@0.0",
+      "field": "hint",
+      "value": "Hint"
+    },
+    "enabled": {
+      "id": "src/control-edit.tsx#Edit@0.1",
+      "field": "enabled",
+      "value": false
+    }
+  },
+  "hashes": {
+    "model": "7c587f4688bc17258d3fd93fe075ae45a71fac6b025f822a7178cbe59f3488ac",
+    "read": "772b2cb0431e01d7406cb3298dbbde11c24c12996bcf3d35db997cb47de62d5e",
+    "drawer": "16dc204c0eb13c694ec7700b7e5dded980f89e8b3626d3250b4926f31e0c80a6",
+    "box": "d050f861b39782f965982902a30e352b3477681fead919d3818efaca9ac1820a",
+    "cases": "b587e044cde36ff029f28c9f0500904fa900b9b43d4780637779c3aa62ed034d",
+    "capture": "01bef02c497fb7115dc2590c1abae572b0a77fc36fddc77b9e1d568b0fff9b83",
+    "test": "ab48dce3c8241fbbcbd09d0f3369d50c07018164f8da96b2c5c353123c7bff0f",
+    "registry": "acc7473ee9b016f951d2546ffff1bbd34df08132fa3c59e7eab917c929d19631",
+    "table": "8b439d29b2c2a2db50d1dd5512e3b7b2d46bfb97b3eb5682cfdea3f8bee3d7c0",
+    "meanings": "0e7188d71c11d4862ea7a88c6f554cd8eb2cbbf53b162b1bc75ca381eaab6f67",
+    "web": "fddcef533398e7ab19dd6a494bf8e0481656ea418c2eace3395d5f34ef743cdc",
+    "bundle": "9687a4adf0f3b8ab99971f956ea5678627056117501d65aa227ef65d33a49b1c",
+    "card": "b962ad8ed830afc11645ab22ff5850f51a7add4c772881c22799b0b4fbd0f19c",
+    "references": {
+      "chrome": "c8dc7ec0d59bfad3ece048f34721a4bdf9da6dc3b78c1a8b41d34feb71dd5a29",
+      "value": "faea9ccbd54acef14150d4a074bd31707621b6a862b0e697aee49837e79e743b",
+      "hint": "a3f2e5f36fa1aebf0d5563161f43ff4c2d1019ab3764b5a231264583b6cf1252",
+      "disabled": "05dfc5489adf50c7406dbf60309f2c63a638bb81d29203ee8c429725d313306f"
+    }
+  },
+  "classification": {
+    "frozen": {
+      "componentId": "src/control-edit.tsx#Edit",
+      "rootId": "src/control-edit.tsx#Edit@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "componentId": "src/control-edit.tsx#Edit",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "typeSource": "absent",
+          "valueFrom": "defaultValue",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": ""
+          },
+          "residual": {
+            "defaultValue": "",
+            "aria-label": "Name"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 4,
+                "column": 7
+              }
+            },
+            {
+              "code": "platform-specific-field",
+              "field": "aria-label",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 4,
+                "column": 7
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "componentId": "src/control-edit.tsx#Edit",
+          "path": [
+            1
+          ],
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "typeSource": "absent",
+          "valueFrom": "defaultValue",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": "Ada"
+          },
+          "residual": {
+            "defaultValue": "Ada",
+            "aria-label": "Name"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 5,
+                "column": 7
+              }
+            },
+            {
+              "code": "platform-specific-field",
+              "field": "aria-label",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 5,
+                "column": 7
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "emptyDefault": {
+      "componentId": "src/sample.tsx#Empty",
+      "rootId": "src/sample.tsx#Empty@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Empty@0.0",
+          "componentId": "src/sample.tsx#Empty",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "absent",
+          "valueFrom": "defaultValue",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": ""
+          },
+          "residual": {
+            "defaultValue": ""
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "absentValue": {
+      "componentId": "src/sample.tsx#Absent",
+      "rootId": "src/sample.tsx#Absent@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Absent@0.0",
+          "componentId": "src/sample.tsx#Absent",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "text",
+          "valueFrom": "absent",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {},
+          "residual": {},
+          "loss": "ua-appearance-ime",
+          "diagnostics": []
+        }
+      ]
+    },
+    "runtimeValue": {
+      "componentId": "src/sample.tsx#Runtime",
+      "rootId": "src/sample.tsx#Runtime@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Runtime@0.0",
+          "componentId": "src/sample.tsx#Runtime",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "text",
+          "valueFrom": "unknown",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {},
+          "residual": {
+            "defaultValue": "Kept"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            },
+            {
+              "code": "runtime-unknown",
+              "field": "value",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "controlledEmpty": {
+      "componentId": "src/sample.tsx#Controlled",
+      "rootId": "src/sample.tsx#Controlled@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Controlled@0.0",
+          "componentId": "src/sample.tsx#Controlled",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "absent",
+          "valueFrom": "value",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": ""
+          },
+          "residual": {
+            "defaultValue": "Kept"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "checkbox": {
+      "componentId": "src/sample.tsx#Check",
+      "rootId": "src/sample.tsx#Check@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Check@0.0",
+          "componentId": "src/sample.tsx#Check",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "unsupported",
+          "valueFrom": "defaultValue",
+          "supported": false,
+          "operation": "input:checkbox",
+          "meaning": null,
+          "fields": {},
+          "residual": {
+            "value": "no",
+            "defaultValue": "no"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "unsupported-source-operation",
+              "field": null,
+              "key": "web/input:checkbox",
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            },
+            {
+              "code": "unsupported-input-type",
+              "field": "type",
+              "key": null,
+              "detail": "checkbox",
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "password": {
+      "componentId": "src/sample.tsx#Secret",
+      "rootId": "src/sample.tsx#Secret@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Secret@0.0",
+          "componentId": "src/sample.tsx#Secret",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "unsupported",
+          "valueFrom": "value",
+          "supported": false,
+          "operation": "input:password",
+          "meaning": null,
+          "fields": {},
+          "residual": {
+            "value": "secret"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "unsupported-source-operation",
+              "field": null,
+              "key": "web/input:password",
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            },
+            {
+              "code": "unsupported-input-type",
+              "field": "type",
+              "key": null,
+              "detail": "password",
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "email": {
+      "componentId": "src/sample.tsx#Mail",
+      "rootId": "src/sample.tsx#Mail@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Mail@0.0",
+          "componentId": "src/sample.tsx#Mail",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "unsupported",
+          "valueFrom": "absent",
+          "supported": false,
+          "operation": "input:email",
+          "meaning": null,
+          "fields": {},
+          "residual": {},
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "unsupported-source-operation",
+              "field": null,
+              "key": "web/input:email",
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            },
+            {
+              "code": "unsupported-input-type",
+              "field": "type",
+              "key": null,
+              "detail": "email",
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "runtimeType": {
+      "componentId": "src/sample.tsx#Type",
+      "rootId": "src/sample.tsx#Type@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Type@0.0",
+          "componentId": "src/sample.tsx#Type",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "unknown",
+          "valueFrom": "defaultValue",
+          "supported": false,
+          "operation": "input:unknown",
+          "meaning": null,
+          "fields": {},
+          "residual": {
+            "value": "Kept",
+            "defaultValue": "Kept"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "unsupported-source-operation",
+              "field": null,
+              "key": "web/input:unknown",
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            },
+            {
+              "code": "runtime-unknown",
+              "field": "type",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "explicitText": {
+      "componentId": "src/sample.tsx#Text",
+      "rootId": "src/sample.tsx#Text@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Text@0.0",
+          "componentId": "src/sample.tsx#Text",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "text",
+          "valueFrom": "value",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": "Ok",
+            "hint": "",
+            "enabled": true
+          },
+          "residual": {},
+          "loss": "ua-appearance-ime",
+          "diagnostics": []
+        }
+      ]
+    },
+    "badDisabled": {
+      "componentId": "src/sample.tsx#Bad",
+      "rootId": "src/sample.tsx#Bad@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/sample.tsx#Bad@0.0",
+          "componentId": "src/sample.tsx#Bad",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/sample.tsx",
+            "line": 1,
+            "column": 1
+          },
+          "typeSource": "text",
+          "valueFrom": "absent",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {},
+          "residual": {},
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "runtime-unknown",
+              "field": "enabled",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            },
+            {
+              "code": "dropped-handler",
+              "field": "onChange",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/sample.tsx",
+                "line": 1,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "twinEdit": {
+      "componentId": "src/control-edit.tsx#Edit",
+      "rootId": "src/control-edit.tsx#Edit@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "componentId": "src/control-edit.tsx#Edit",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "typeSource": "absent",
+          "valueFrom": "defaultValue",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": ""
+          },
+          "residual": {
+            "defaultValue": "",
+            "aria-label": "Name"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 4,
+                "column": 7
+              }
+            },
+            {
+              "code": "platform-specific-field",
+              "field": "aria-label",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 4,
+                "column": 7
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "componentId": "src/control-edit.tsx#Edit",
+          "path": [
+            1
+          ],
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "typeSource": "absent",
+          "valueFrom": "defaultValue",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": "Ada"
+          },
+          "residual": {
+            "defaultValue": "Ada",
+            "aria-label": "Name"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 5,
+                "column": 7
+              }
+            },
+            {
+              "code": "platform-specific-field",
+              "field": "aria-label",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/control-edit.tsx",
+                "line": 5,
+                "column": 7
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "twinOther": {
+      "componentId": "src/other.tsx#Twin",
+      "rootId": "src/other.tsx#Twin@0",
+      "table": {
+        "meaning": "control.edit",
+        "fields": [
+          "value",
+          "hint",
+          "enabled"
+        ],
+        "read": "input:text",
+        "draw": "text-input",
+        "loss": "ua-appearance-ime"
+      },
+      "nodes": [
+        {
+          "id": "src/other.tsx#Twin@0.0",
+          "componentId": "src/other.tsx#Twin",
+          "path": [
+            0
+          ],
+          "location": {
+            "file": "src/other.tsx",
+            "line": 2,
+            "column": 1
+          },
+          "typeSource": "absent",
+          "valueFrom": "defaultValue",
+          "supported": true,
+          "operation": "text-input",
+          "meaning": "control.edit",
+          "fields": {
+            "value": "Other"
+          },
+          "residual": {
+            "defaultValue": "Other"
+          },
+          "loss": "ua-appearance-ime",
+          "diagnostics": [
+            {
+              "code": "platform-specific-field",
+              "field": "defaultValue",
+              "key": null,
+              "detail": null,
+              "location": {
+                "file": "src/other.tsx",
+                "line": 2,
+                "column": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "scopeProbe": {
+    "applied": {
+      "applied": true,
+      "count": 2,
+      "replaced": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "previous": "[input]"
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "previous": "[input]"
+        }
+      ],
+      "skipped": []
+    },
+    "boxed": {
+      "applied": true,
+      "count": 2
+    },
+    "loose": "[input]",
+    "decoyTag": "SMALL",
+    "decoyText": "[input]",
+    "inputs": [
+      {
+        "id": "src/control-edit.tsx#Edit@0.0",
+        "type": "text",
+        "value": "",
+        "placeholder": null,
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "src/control-edit.tsx#Edit@0.1",
+        "type": "text",
+        "value": "Ada",
+        "placeholder": null,
+        "disabled": false,
+        "aria": null
+      }
+    ]
+  },
+  "metrics": {
+    "390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "chrome-repeat": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ],
+        "lowered": [
+          390,
+          844
+        ],
+        "registered": [
+          390,
+          844
+        ],
+        "registered-repeat": [
+          390,
+          844
+        ],
+        "value": [
+          390,
+          844
+        ],
+        "chrome-value": [
+          390,
+          844
+        ],
+        "hint": [
+          390,
+          844
+        ],
+        "chrome-hint": [
+          390,
+          844
+        ],
+        "disabled": [
+          390,
+          844
+        ],
+        "chrome-disabled": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "card": {
+          "whole": 727,
+          "crop": 727
+        },
+        "lowered": {
+          "whole": 967,
+          "crop": 930
+        },
+        "registered": {
+          "whole": 735,
+          "crop": 735
+        },
+        "registered-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "chrome-hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "disabled": {
+          "whole": 3644,
+          "crop": 3644
+        },
+        "chrome-disabled": {
+          "whole": 3644,
+          "crop": 3644
+        }
+      },
+      "whole": {
+        "chromeRepeat": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "cardVsChrome": {
+          "mismatch": 1332,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0.004046664236237696
+        },
+        "loweredVsChrome": {
+          "mismatch": 1390,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0.004222870336614413
+        },
+        "registeredVsChrome": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "registeredRepeat": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "valueVsRegistered": {
+          "mismatch": 111,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0.00033722201968647465
+        },
+        "valueVsChromeValue": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "hintVsRegistered": {
+          "mismatch": 139,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0.00042228703366144123
+        },
+        "hintVsChromeHint": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "disabledVsRegistered": {
+          "mismatch": 403,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0.0012243285939968404
+        },
+        "disabledVsChromeDisabled": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        }
+      },
+      "crop": {
+        "chromeRepeat": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "cardVsChrome": {
+          "mismatch": 1332,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.012333333333333333
+        },
+        "loweredVsChrome": {
+          "mismatch": 1353,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.012527777777777778
+        },
+        "registeredVsChrome": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "registeredRepeat": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "valueVsRegistered": {
+          "mismatch": 111,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.0010277777777777778
+        },
+        "valueVsChromeValue": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "hintVsRegistered": {
+          "mismatch": 139,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.001287037037037037
+        },
+        "hintVsChromeHint": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "disabledVsRegistered": {
+          "mismatch": 403,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.0037314814814814815
+        },
+        "disabledVsChromeDisabled": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        }
+      }
+    },
+    "1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "chrome-repeat": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ],
+        "lowered": [
+          1440,
+          920
+        ],
+        "registered": [
+          1440,
+          920
+        ],
+        "registered-repeat": [
+          1440,
+          920
+        ],
+        "value": [
+          1440,
+          920
+        ],
+        "chrome-value": [
+          1440,
+          920
+        ],
+        "hint": [
+          1440,
+          920
+        ],
+        "chrome-hint": [
+          1440,
+          920
+        ],
+        "disabled": [
+          1440,
+          920
+        ],
+        "chrome-disabled": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "card": {
+          "whole": 727,
+          "crop": 727
+        },
+        "lowered": {
+          "whole": 967,
+          "crop": 930
+        },
+        "registered": {
+          "whole": 735,
+          "crop": 735
+        },
+        "registered-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "chrome-hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "disabled": {
+          "whole": 3644,
+          "crop": 3644
+        },
+        "chrome-disabled": {
+          "whole": 3644,
+          "crop": 3644
+        }
+      },
+      "whole": {
+        "chromeRepeat": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "cardVsChrome": {
+          "mismatch": 1332,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0.0010054347826086957
+        },
+        "loweredVsChrome": {
+          "mismatch": 1390,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0.0010492149758454107
+        },
+        "registeredVsChrome": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "registeredRepeat": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "valueVsRegistered": {
+          "mismatch": 111,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0.00008378623188405798
+        },
+        "valueVsChromeValue": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "hintVsRegistered": {
+          "mismatch": 139,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0.00010492149758454107
+        },
+        "hintVsChromeHint": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "disabledVsRegistered": {
+          "mismatch": 403,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0.00030419685990338164
+        },
+        "disabledVsChromeDisabled": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        }
+      },
+      "crop": {
+        "chromeRepeat": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "cardVsChrome": {
+          "mismatch": 1332,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.012333333333333333
+        },
+        "loweredVsChrome": {
+          "mismatch": 1353,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.012527777777777778
+        },
+        "registeredVsChrome": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "registeredRepeat": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "valueVsRegistered": {
+          "mismatch": 111,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.0010277777777777778
+        },
+        "valueVsChromeValue": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "hintVsRegistered": {
+          "mismatch": 139,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.001287037037037037
+        },
+        "hintVsChromeHint": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "disabledVsRegistered": {
+          "mismatch": 403,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.0037314814814814815
+        },
+        "disabledVsChromeDisabled": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "scope-loose",
+      "ok": true,
+      "detail": {
+        "applied": {
+          "applied": true,
+          "count": 2,
+          "replaced": [
+            {
+              "id": "src/control-edit.tsx#Edit@0.0",
+              "previous": "[input]"
+            },
+            {
+              "id": "src/control-edit.tsx#Edit@0.1",
+              "previous": "[input]"
+            }
+          ],
+          "skipped": []
+        },
+        "boxed": {
+          "applied": true,
+          "count": 2
+        },
+        "loose": "[input]",
+        "decoyTag": "SMALL",
+        "decoyText": "[input]",
+        "inputs": [
+          {
+            "id": "src/control-edit.tsx#Edit@0.0",
+            "type": "text",
+            "value": "",
+            "placeholder": null,
+            "disabled": false,
+            "aria": null
+          },
+          {
+            "id": "src/control-edit.tsx#Edit@0.1",
+            "type": "text",
+            "value": "Ada",
+            "placeholder": null,
+            "disabled": false,
+            "aria": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "scope-ids",
+      "ok": true,
+      "detail": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "type": "text",
+          "value": "",
+          "placeholder": null,
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "type": "text",
+          "value": "Ada",
+          "placeholder": null,
+          "disabled": false,
+          "aria": null
+        }
+      ]
+    },
+    {
+      "name": "scope-values",
+      "ok": true,
+      "detail": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "type": "text",
+          "value": "",
+          "placeholder": null,
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "type": "text",
+          "value": "Ada",
+          "placeholder": null,
+          "disabled": false,
+          "aria": null
+        }
+      ]
+    },
+    {
+      "name": "scope-aria",
+      "ok": true,
+      "detail": {
+        "applied": true,
+        "count": 2,
+        "replaced": [
+          {
+            "id": "src/control-edit.tsx#Edit@0.0",
+            "previous": "[input]"
+          },
+          {
+            "id": "src/control-edit.tsx#Edit@0.1",
+            "previous": "[input]"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "name": "scope-previous",
+      "ok": true,
+      "detail": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "previous": "[input]"
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "previous": "[input]"
+        }
+      ]
+    },
+    {
+      "name": "card-390",
+      "ok": true,
+      "detail": "[input][input]"
+    },
+    {
+      "name": "registered-values-390",
+      "ok": true,
+      "detail": [
+        "",
+        "Ada"
+      ]
+    },
+    {
+      "name": "registered-aria-390",
+      "ok": true,
+      "detail": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "registered-active-390",
+      "ok": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "registered-type-390",
+      "ok": true,
+      "detail": [
+        "text",
+        "text"
+      ]
+    },
+    {
+      "name": "chrome-aria-390",
+      "ok": true,
+      "detail": [
+        "Name",
+        "Name"
+      ]
+    },
+    {
+      "name": "chrome-active-390",
+      "ok": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "value-dom-390",
+      "ok": true,
+      "detail": [
+        "",
+        "Bea"
+      ]
+    },
+    {
+      "name": "hint-dom-390",
+      "ok": true,
+      "detail": [
+        "Hint",
+        null
+      ]
+    },
+    {
+      "name": "disabled-dom-390",
+      "ok": true,
+      "detail": [
+        false,
+        true
+      ]
+    },
+    {
+      "name": "lowered-dom-390",
+      "ok": true,
+      "detail": [
+        "",
+        "Ada"
+      ]
+    },
+    {
+      "name": "chromeRepeat-whole-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "chromeRepeat-crop-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredVsChrome-whole-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredVsChrome-crop-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredRepeat-whole-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredRepeat-crop-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "valueVsChromeValue-whole-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "valueVsChromeValue-crop-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "hintVsChromeHint-whole-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "hintVsChromeHint-crop-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "disabledVsChromeDisabled-whole-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "disabledVsChromeDisabled-crop-390",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "cardVsChrome-crop-390",
+      "ok": true,
+      "detail": 1332
+    },
+    {
+      "name": "loweredVsChrome-crop-390",
+      "ok": true,
+      "detail": 1353
+    },
+    {
+      "name": "valueVsRegistered-crop-390",
+      "ok": true,
+      "detail": 111
+    },
+    {
+      "name": "hintVsRegistered-crop-390",
+      "ok": true,
+      "detail": 139
+    },
+    {
+      "name": "disabledVsRegistered-crop-390",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "nonblank-chrome-390",
+      "ok": true,
+      "detail": {
+        "chrome": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "card": {
+          "whole": 727,
+          "crop": 727
+        },
+        "lowered": {
+          "whole": 967,
+          "crop": 930
+        },
+        "registered": {
+          "whole": 735,
+          "crop": 735
+        },
+        "registered-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "chrome-hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "disabled": {
+          "whole": 3644,
+          "crop": 3644
+        },
+        "chrome-disabled": {
+          "whole": 3644,
+          "crop": 3644
+        }
+      }
+    },
+    {
+      "name": "card-1440",
+      "ok": true,
+      "detail": "[input][input]"
+    },
+    {
+      "name": "registered-values-1440",
+      "ok": true,
+      "detail": [
+        "",
+        "Ada"
+      ]
+    },
+    {
+      "name": "registered-aria-1440",
+      "ok": true,
+      "detail": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "registered-active-1440",
+      "ok": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "registered-type-1440",
+      "ok": true,
+      "detail": [
+        "text",
+        "text"
+      ]
+    },
+    {
+      "name": "chrome-aria-1440",
+      "ok": true,
+      "detail": [
+        "Name",
+        "Name"
+      ]
+    },
+    {
+      "name": "chrome-active-1440",
+      "ok": true,
+      "detail": "BODY"
+    },
+    {
+      "name": "value-dom-1440",
+      "ok": true,
+      "detail": [
+        "",
+        "Bea"
+      ]
+    },
+    {
+      "name": "hint-dom-1440",
+      "ok": true,
+      "detail": [
+        "Hint",
+        null
+      ]
+    },
+    {
+      "name": "disabled-dom-1440",
+      "ok": true,
+      "detail": [
+        false,
+        true
+      ]
+    },
+    {
+      "name": "lowered-dom-1440",
+      "ok": true,
+      "detail": [
+        "",
+        "Ada"
+      ]
+    },
+    {
+      "name": "chromeRepeat-whole-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "chromeRepeat-crop-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredVsChrome-whole-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredVsChrome-crop-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredRepeat-whole-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "registeredRepeat-crop-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "valueVsChromeValue-whole-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "valueVsChromeValue-crop-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "hintVsChromeHint-whole-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "hintVsChromeHint-crop-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "disabledVsChromeDisabled-whole-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "disabledVsChromeDisabled-crop-1440",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "cardVsChrome-crop-1440",
+      "ok": true,
+      "detail": 1332
+    },
+    {
+      "name": "loweredVsChrome-crop-1440",
+      "ok": true,
+      "detail": 1353
+    },
+    {
+      "name": "valueVsRegistered-crop-1440",
+      "ok": true,
+      "detail": 111
+    },
+    {
+      "name": "hintVsRegistered-crop-1440",
+      "ok": true,
+      "detail": 139
+    },
+    {
+      "name": "disabledVsRegistered-crop-1440",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "nonblank-chrome-1440",
+      "ok": true,
+      "detail": {
+        "chrome": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "card": {
+          "whole": 727,
+          "crop": 727
+        },
+        "lowered": {
+          "whole": 967,
+          "crop": 930
+        },
+        "registered": {
+          "whole": 735,
+          "crop": 735
+        },
+        "registered-repeat": {
+          "whole": 735,
+          "crop": 735
+        },
+        "value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "chrome-value": {
+          "whole": 735,
+          "crop": 735
+        },
+        "hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "chrome-hint": {
+          "whole": 898,
+          "crop": 898
+        },
+        "disabled": {
+          "whole": 3644,
+          "crop": 3644
+        },
+        "chrome-disabled": {
+          "whole": 3644,
+          "crop": 3644
+        }
+      }
+    }
+  ],
+  "observations": {
+    "widths": {
+      "390": {
+        "arms": {
+          "chrome": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-repeat": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-value": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Bea",
+                  "defaultValue": "Bea",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Bea",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-hint": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": "Hint",
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-disabled": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": true,
+                  "disabledSet": true,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(84, 84, 84)",
+                    "backgroundColor": "rgba(239, 239, 239, 0.3)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgba(118, 118, 118, 0.3)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "card": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": null,
+            "boxed": null,
+            "probe": {
+              "text": "[input][input]",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": []
+            }
+          },
+          "lowered": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": null,
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 185,
+                    "height": 21
+                  },
+                  "style": {
+                    "display": "inline-block",
+                    "width": "185px",
+                    "height": "21px",
+                    "marginBottom": "0px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 185,
+                    "y": 0,
+                    "width": 185,
+                    "height": 21
+                  },
+                  "style": {
+                    "display": "inline-block",
+                    "width": "185px",
+                    "height": "21px",
+                    "marginBottom": "0px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            },
+            "styleVsChrome": {
+              "display": {
+                "registered": "inline-block",
+                "chrome": "block"
+              },
+              "width": {
+                "registered": "185px",
+                "chrome": "120px"
+              },
+              "height": {
+                "registered": "21px",
+                "chrome": "28px"
+              },
+              "marginBottom": {
+                "registered": "0px",
+                "chrome": "8px"
+              }
+            }
+          },
+          "registered": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            },
+            "styleVsChrome": {}
+          },
+          "registered-repeat": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "value": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Bea",
+                  "defaultValue": "Bea",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Bea",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "hint": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": "Hint",
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "disabled": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": true,
+                  "disabledSet": true,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(84, 84, 84)",
+                    "backgroundColor": "rgba(239, 239, 239, 0.3)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgba(118, 118, 118, 0.3)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "1440": {
+        "arms": {
+          "chrome": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-repeat": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-value": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Bea",
+                  "defaultValue": "Bea",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Bea",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-hint": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": "Hint",
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "chrome-disabled": {
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": null,
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": true,
+                  "disabledSet": true,
+                  "attrValue": "Ada",
+                  "aria": "Name",
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(84, 84, 84)",
+                    "backgroundColor": "rgba(239, 239, 239, 0.3)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgba(118, 118, 118, 0.3)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "card": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": null,
+            "boxed": null,
+            "probe": {
+              "text": "[input][input]",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": []
+            }
+          },
+          "lowered": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": null,
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 185,
+                    "height": 21
+                  },
+                  "style": {
+                    "display": "inline-block",
+                    "width": "185px",
+                    "height": "21px",
+                    "marginBottom": "0px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 185,
+                    "y": 0,
+                    "width": 185,
+                    "height": 21
+                  },
+                  "style": {
+                    "display": "inline-block",
+                    "width": "185px",
+                    "height": "21px",
+                    "marginBottom": "0px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            },
+            "styleVsChrome": {
+              "display": {
+                "registered": "inline-block",
+                "chrome": "block"
+              },
+              "width": {
+                "registered": "185px",
+                "chrome": "120px"
+              },
+              "height": {
+                "registered": "21px",
+                "chrome": "28px"
+              },
+              "marginBottom": {
+                "registered": "0px",
+                "chrome": "8px"
+              }
+            }
+          },
+          "registered": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            },
+            "styleVsChrome": {}
+          },
+          "registered-repeat": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "value": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Bea",
+                  "defaultValue": "Bea",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Bea",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "hint": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": "Hint",
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          },
+          "disabled": {
+            "unresolved": [
+              "input"
+            ],
+            "applied": {
+              "applied": true,
+              "count": 2,
+              "replaced": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "previous": "[input]"
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "previous": "[input]"
+                }
+              ],
+              "skipped": []
+            },
+            "boxed": {
+              "applied": true,
+              "count": 2
+            },
+            "probe": {
+              "text": "",
+              "forms": 0,
+              "active": "BODY",
+              "inputs": [
+                {
+                  "id": "src/control-edit.tsx#Edit@0.0",
+                  "type": "text",
+                  "value": "",
+                  "defaultValue": "",
+                  "placeholder": null,
+                  "disabled": false,
+                  "disabledSet": false,
+                  "attrValue": "",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(0, 0, 0)",
+                    "backgroundColor": "rgb(255, 255, 255)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgb(118, 118, 118)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                },
+                {
+                  "id": "src/control-edit.tsx#Edit@0.1",
+                  "type": "text",
+                  "value": "Ada",
+                  "defaultValue": "Ada",
+                  "placeholder": null,
+                  "disabled": true,
+                  "disabledSet": true,
+                  "attrValue": "Ada",
+                  "aria": null,
+                  "focused": false,
+                  "rect": {
+                    "x": 0,
+                    "y": 36,
+                    "width": 120,
+                    "height": 28
+                  },
+                  "style": {
+                    "display": "block",
+                    "width": "120px",
+                    "height": "28px",
+                    "marginBottom": "8px",
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "color": "rgb(84, 84, 84)",
+                    "backgroundColor": "rgba(239, 239, 239, 0.3)",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "inset",
+                    "borderTopColor": "rgba(118, 118, 118, 0.3)",
+                    "paddingTop": "1px",
+                    "paddingLeft": "2px",
+                    "appearance": "auto",
+                    "outlineStyle": "none",
+                    "outlineWidth": "3px",
+                    "boxSizing": "border-box"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

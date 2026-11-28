@@ -42,10 +42,16 @@ function appleEvidence(platform, toolkit, rows, meaning) {
 
 export function verifyEvidence(ledger) {
   const ios = load('./ios/evidence/results.json');
+  const inline = load('./ios-inline/evidence/results.json');
   const mac = load('./macos/evidence/results.json');
+  const context = load('./macos-context/evidence/results.json');
   const web = load('./web-ledger/diagnostics.json');
+  const webContext = load('./web-context-replay/evidence/results.json');
+  const contextPlans = load('./web-context-replay/evidence/plan.json');
+  const input = load('./web-registered-input/evidence/results.json');
   const android = load('./android-negative-results.json');
   const clip = load('./android-clip-isolation/evidence/results.json');
+  const listNav = load('./android-list-navigation/evidence/results.json');
   for (const [meaning, displayed] of ledger) {
     const cell = web.cells.find(item => item.id === meaning);
     assert.ok(cell, `web/${meaning}`);
@@ -53,7 +59,34 @@ export function verifyEvidence(ledger) {
     const webSamples = widths.map(width => cell.widths[width].whole);
     const webLoss = webSamples.some(sample => sample.candidateVsChrome > sample.repeat);
     const webGrade = webMapped ? (webLoss ? 'L' : 'P') : 'C';
-    const webResult = `${webGrade} ${webSamples.map(s => s.candidateVsChrome).join('/')}`;
+    let webResult = `${webGrade} ${webSamples.map(s => s.candidateVsChrome).join('/')}`;
+    const contextId = meaning.replace('.', '-');
+    if (Object.hasOwn(webContext.widths[390], contextId)) {
+      for (const width of widths) {
+        const {gates, pixels} = webContext.widths[width][contextId];
+        assert.ok(Object.values(gates).every(passed => passed === true), contextId);
+        assert.equal(pixels.candidate.mismatch, 0);
+        assert.ok(pixels.negativeVsCandidate.mismatch > pixels.repeat.mismatch);
+      }
+      webResult = 'P 0/0';
+      if (meaning === 'length.resolve') {
+        const row = contextPlans.rows.find(row => row.file === contextId);
+        const em = row.facts.find(fact => fact.fields.unit === 'em');
+        assert.equal(em.fields.reference, 'containing');
+        webResult = 'L 0/0'; // CSS replay preserved the paint but the neutral basis is wrong.
+      }
+    }
+    if (meaning === 'control.edit') {
+      for (const width of widths) {
+        const {whole} = input.metrics[width];
+        assert.equal(whole.registeredVsChrome.mismatch, 0);
+        assert.equal(whole.registeredRepeat.mismatch, whole.chromeRepeat.mismatch);
+        for (const key of ['hintVsRegistered', 'valueVsRegistered', 'disabledVsRegistered']) {
+          assert.ok(whole[key].mismatch > whole.chromeRepeat.mismatch, key);
+        }
+      }
+      webResult = 'P 0/0';
+    }
 
     let androidResult = '—';
     if (meaning === 'layout.overlay') {
@@ -68,6 +101,13 @@ export function verifyEvidence(ledger) {
         }
       }
       androidResult = 'P 0/0';
+    } else if (['list.items', 'navigation.destination'].includes(meaning)) {
+      const study = listNav.rows.find(row => row.id === meaning);
+      const check = meaning === 'list.items' ? 'identity' : 'history';
+      for (const width of widths) {
+        assert.equal(study.viewports.find(row => row.width === width).checks[check], true);
+      }
+      androidResult = 'C'; // Both toolkits read the same lowered plan.
     } else {
       const rows = android.filter(item => item.id === meaning);
       assert.ok(rows.length, `android/${meaning}`);
@@ -76,11 +116,32 @@ export function verifyEvidence(ledger) {
         androidResult = `C ${counts.join('/')}`;
       }
     }
-    assert.deepEqual(displayed, [
-      webResult,
-      appleEvidence('iOS', 'uikit', ios.rows, meaning),
-      androidResult,
-      appleEvidence('macOS', 'appkit', mac.rows, meaning),
-    ], `evidence disagrees with the published ledger at ${meaning}`);
+    let iosResult = appleEvidence('iOS', 'uikit', ios.rows, meaning);
+    if (meaning === 'flow.inline') {
+      assert.ok(inline.planOnlyReferenceIsolated);
+      const counts = widths.map(width => {
+        const row = inline.rows.find(row => row.width === width && row.id === 'bidi-rtl');
+        const value = row.candidateAgainstReference.whole.deltaOver20;
+        assert.ok(value > row.referenceRepeat.deltaOver20);
+        return value;
+      });
+      iosResult = `L ${counts.join('/')}`;
+    }
+    let macResult = appleEvidence('macOS', 'appkit', mac.rows, meaning);
+    if (['style.default', 'length.resolve'].includes(meaning)) {
+      for (const width of widths) {
+        const rows = context.rows.filter(row => row.width === width && row.meaning === meaning);
+        assert.ok(rows.some(row => row.role === 'plan-only' && row.verdict === 'plan-only-diverged'));
+        const measured = rows.filter(row => row.role !== 'plan-only' && row.role !== 'unresolved');
+        assert.ok(measured.length >= 2);
+        for (const row of measured) {
+          assert.ok(row.swiftuiNonblank > 20 && row.appkitNonblank > 20);
+          assert.equal(row.against.full.deltaOver20, 0);
+        }
+      }
+      macResult = 'P 0/0';
+    }
+    assert.deepEqual(displayed, [webResult, iosResult, androidResult, macResult],
+      `evidence disagrees with the published ledger at ${meaning}`);
   }
 }

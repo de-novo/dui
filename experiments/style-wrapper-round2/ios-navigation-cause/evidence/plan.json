@@ -1,0 +1,741 @@
+{
+  "meaning": "navigation.destination",
+  "lineage": "experiments/style-wrapper-round2/ios/frozen-plan.json case nav-pushed",
+  "fixed": {
+    "sourceOperation": "NavigationLink",
+    "planOperation": "push-controller",
+    "arguments": {
+      "id": "oak"
+    },
+    "rootColor": "#e7e1d6",
+    "detailColor": "#123a73",
+    "canvas": "#ffffff",
+    "safeAreaRegions": "empty",
+    "mismatch": "max absolute RGB channel difference greater than 20",
+    "nonblank": "any channel below 250",
+    "settle": {
+      "host": 0.2,
+      "step": 0.35,
+      "after": 0.08
+    },
+    "fontSize": 17,
+    "textPadding": 12,
+    "marker": {
+      "width": 4,
+      "height": 4
+    }
+  },
+  "oracle": "The band is the union of the rows outside each arm top view-controller frame and each visible navigation-bar frame. Rect edges round outward to whole pixels. A hidden bar adds no rect. A missing top view adds no layout gap. The leading and trailing white runs are reported separately and do not define the band. Cutoffs 20 and 250 stay at the neutral-matrix values.",
+  "rule": "A probe factor accounts for the band only when that arm band-only deltaOver20 is within the SwiftUI repeat and the untouched arm keeps the matrix geometry. A destination control accounts for the band only when the band-only count moves with that destination while chrome geometry stays fixed. Remaining pixels are the disagreement outside the band. Record the counts when the factor does not account for the band.",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "plate": {
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 180
+  },
+  "arms": [
+    {
+      "id": "matrix",
+      "factor": "baseline",
+      "assertion": "Same authored detail, argument oak, and push-controller plan as the neutral matrix. Bars and underlap stay at that probe default.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "bar-hide-source",
+      "factor": "bar-visibility",
+      "assertion": "SwiftUI hides the navigation bar. UIKit stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "hidden",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "bar-hide-plan",
+      "factor": "bar-visibility",
+      "assertion": "UIKit hides the navigation bar on the unhosted matrix controller. SwiftUI stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "hidden",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "bar-show-source",
+      "factor": "bar-inverse",
+      "assertion": "Inverse of hiding the bar: SwiftUI sets the navigation bar explicitly visible. UIKit stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "visible",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "bar-show-plan",
+      "factor": "bar-inverse",
+      "assertion": "Inverse of hiding the bar: UIKit sets the navigation bar explicitly visible on the unhosted controller. SwiftUI stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "visible",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "underlap-source",
+      "factor": "underlap",
+      "assertion": "SwiftUI paints the destination color in a background that ignores the safe area. UIKit stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "background",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "underlap-plan",
+      "factor": "underlap",
+      "assertion": "UIKit is in a window, the bar is transparent, and the child extends under it. SwiftUI stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "extend",
+          "install": "push",
+          "hosted": true
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "respect-source",
+      "factor": "underlap-inverse",
+      "assertion": "Inverse of background underlap: SwiftUI forces an opaque white navigation-bar background and does not ignore the safe area. UIKit stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "respect",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "respect-plan",
+      "factor": "underlap-inverse",
+      "assertion": "Inverse of extending under the bar: UIKit is in a window, the bar is opaque white, and the child does not extend under it. SwiftUI stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "respect",
+          "install": "push",
+          "hosted": true
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "hosted-plan",
+      "factor": "underlap-host",
+      "assertion": "UIKit is in a window with the system bar and edge defaults. This separates hosting from the extend and respect flags. SwiftUI stays on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": true
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "source-only-root",
+      "factor": "source-destination",
+      "assertion": "Authored destination changes to root. The plan stays detail with argument oak. Bar, underlap, and install stay on the matrix probe.",
+      "authored": {
+        "destination": "root",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "root",
+          "readings": [
+            "root"
+          ],
+          "install": "no-push",
+          "pushed": false
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        }
+      }
+    },
+    {
+      "id": "plan-only-root",
+      "factor": "plan-destination",
+      "assertion": "Plan destination changes to root. Authored destination stays detail with argument oak. Bar, underlap, and install stay on the matrix probe.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "root",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "push",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "root",
+            "detail"
+          ],
+          "install": "push-after-appear",
+          "pushed": true
+        },
+        "uikit": {
+          "visible": "root",
+          "readings": [
+            "root"
+          ],
+          "install": "no-push",
+          "pushed": false
+        }
+      }
+    },
+    {
+      "id": "initial-path",
+      "factor": "install",
+      "assertion": "Both arms show detail as the initial stack value. Neither arm pushes after appear. Plan fields stay destination detail and argument oak.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73",
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "initial"
+        }
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "probe": {
+          "bar": "default",
+          "underlap": "default",
+          "install": "initial",
+          "hosted": false
+        }
+      },
+      "expect": {
+        "swiftui": {
+          "visible": "detail",
+          "readings": [
+            "detail",
+            "detail"
+          ],
+          "install": "initial-path",
+          "pushed": false
+        },
+        "uikit": {
+          "visible": "detail",
+          "readings": [
+            "detail",
+            "detail"
+          ],
+          "install": "initial-path",
+          "pushed": false
+        }
+      }
+    }
+  ]
+}

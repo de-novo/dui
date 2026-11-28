@@ -1,0 +1,2616 @@
+{
+  "host" : {
+    "activationPolicy" : "accessory",
+    "appActive" : false,
+    "appearance" : "NSAppearance.aqua is set and is not the ink carrier",
+    "arch" : "arm64",
+    "backingScaleFactor" : 2,
+    "bitmap" : "SwiftUI.ImageRenderer and owned NSView CGContext",
+    "boat" : "not used",
+    "brand" : "Apple M1 Pro",
+    "candidateInput" : "plan.fields",
+    "locale" : "ko_KR",
+    "referenceInput" : "sourceDeclaration.values",
+    "renderScale" : 1,
+    "simulator" : "not started",
+    "windowCreated" : false
+  },
+  "renders" : [
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#1f4e79",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "ddb02999fcd89788e305b67d4db5b8082483f9a8472e2af37686692a63cf4e9b",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "inherit-navy",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "ed7facdc2959afb2ec4aac32a125cd9cbd7d10d90ae84f6c47a3088edc4bde0a",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#1f4e79",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "ddb02999fcd89788e305b67d4db5b8082483f9a8472e2af37686692a63cf4e9b",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "inherit-navy",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "ed7facdc2959afb2ec4aac32a125cd9cbd7d10d90ae84f6c47a3088edc4bde0a",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#1f4e79",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "62d3f65235394854fa73348c42080308748c503352e3eb7507d33d44e75689fa",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "inherit-navy",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "309e5de26e3e59681328f6af1311d48c8d299ddd8b5b9255d43a8724a0bfc59d",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#1f4e79",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "62d3f65235394854fa73348c42080308748c503352e3eb7507d33d44e75689fa",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "inherit-navy",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "309e5de26e3e59681328f6af1311d48c8d299ddd8b5b9255d43a8724a0bfc59d",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#921c36",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "cc6df914e951ca376cd95cd7e126f697c7101f191e1ee1c2a6126190ab9c2ac8",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "inherit-mark",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "0bf33495b189a4cdf6c738a7ccec02978c4381071e563b2602d7662af424d88c",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#921c36",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "cc6df914e951ca376cd95cd7e126f697c7101f191e1ee1c2a6126190ab9c2ac8",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "inherit-mark",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "0bf33495b189a4cdf6c738a7ccec02978c4381071e563b2602d7662af424d88c",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#921c36",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "2641ba159333e400a93ddaa3e7dfd2fd5a31caca6c446d1bfea7733992645516",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "inherit-mark",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "ac5b84e940c15385848d1293310ed232931edb95ff7535e0de0e4292bb353ef3",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#921c36",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "2641ba159333e400a93ddaa3e7dfd2fd5a31caca6c446d1bfea7733992645516",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "inherit-mark",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "ac5b84e940c15385848d1293310ed232931edb95ff7535e0de0e4292bb353ef3",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "initial",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent",
+              "viewport",
+              "initial"
+            ],
+            "color" : "#111111",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "initial",
+            "supplierDeclaredFrom" : "fixed.initialInk"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "d33c36a9bbcae8bf3952d145866ac3bbf2901a8023d04111535655fddc09c2b7",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "initial",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "199614ca6de006cb88eeeb107ffd6098abe0f3e5a08e4a1250b0b886bbd02bf5",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "initial",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent",
+              "viewport",
+              "initial"
+            ],
+            "color" : "#111111",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "initial",
+            "supplierDeclaredFrom" : "fixed.initialInk"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "d33c36a9bbcae8bf3952d145866ac3bbf2901a8023d04111535655fddc09c2b7",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "initial",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "199614ca6de006cb88eeeb107ffd6098abe0f3e5a08e4a1250b0b886bbd02bf5",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "initial",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent",
+              "viewport",
+              "initial"
+            ],
+            "color" : "#111111",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "initial",
+            "supplierDeclaredFrom" : "fixed.initialInk"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "3502b92b6adf2a18a14f862b994a31090c424231c028d8c752c9597bf38c53b3",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "initial",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "bc015be58e3f522d9fe53d82fc98d04b97ed66e1e0d35d883fa6feec60ece80e",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "initial",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent",
+              "viewport",
+              "initial"
+            ],
+            "color" : "#111111",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "initial",
+            "supplierDeclaredFrom" : "fixed.initialInk"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "3502b92b6adf2a18a14f862b994a31090c424231c028d8c752c9597bf38c53b3",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "initial",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "bc015be58e3f522d9fe53d82fc98d04b97ed66e1e0d35d883fa6feec60ece80e",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#5b2a86",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "70c0a7ac898c7d7dd5d2a375b3fb433d71a9b4fd497d4f83355050047c13994b",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "plan-only",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "ed7facdc2959afb2ec4aac32a125cd9cbd7d10d90ae84f6c47a3088edc4bde0a",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#5b2a86",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "70c0a7ac898c7d7dd5d2a375b3fb433d71a9b4fd497d4f83355050047c13994b",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "plan-only",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "ed7facdc2959afb2ec4aac32a125cd9cbd7d10d90ae84f6c47a3088edc4bde0a",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#5b2a86",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "7d8fa33d9f58f70bc774abc3855fbfe82002de24939181f5d04811d6f990b59f",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "plan-only",
+      "meaning" : "style.default",
+      "pass" : "a",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "309e5de26e3e59681328f6af1311d48c8d299ddd8b5b9255d43a8724a0bfc59d",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "owned-view-walk",
+        "bitmapPath" : "owned NSView CGContext",
+        "input" : "plan.fields",
+        "operation" : "resolve-appearance",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "policy" : "inherit",
+        "scale" : 1,
+        "walks" : [
+          {
+            "chain" : [
+              "inherited",
+              "parent"
+            ],
+            "color" : "#5b2a86",
+            "id" : "inherited",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "parent",
+            "supplierDeclaredFrom" : "plan.fields.inheritedValue"
+          },
+          {
+            "chain" : [
+              "sibling"
+            ],
+            "color" : "#c4492c",
+            "id" : "sibling",
+            "leafDeclaredFrom" : "fixed.explicitSibling",
+            "supplier" : "sibling",
+            "supplierDeclaredFrom" : "fixed.explicitSibling"
+          },
+          {
+            "chain" : [
+              "nested-child",
+              "nested"
+            ],
+            "color" : "#2f6f4e",
+            "id" : "nested-child",
+            "leafDeclaredFrom" : "none",
+            "supplier" : "nested",
+            "supplierDeclaredFrom" : "fixed.nestedOverride"
+          }
+        ],
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "7d8fa33d9f58f70bc774abc3855fbfe82002de24939181f5d04811d6f990b59f",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "plan-only",
+      "meaning" : "style.default",
+      "pass" : "b",
+      "planOperation" : "resolve-appearance",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "EnvironmentValues",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unread",
+        "proposed" : "not-read",
+        "reads" : {
+          "inherited" : "ProbeInkKey",
+          "nested-child" : "ProbeInkKey",
+          "sibling" : "ProbeInkKey"
+        },
+        "resolved" : "not-read",
+        "scale" : 1,
+        "suppliedParent" : true
+      },
+      "swiftuiSha256" : "309e5de26e3e59681328f6af1311d48c8d299ddd8b5b9255d43a8724a0bfc59d",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 100,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 100,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "4cf82e2f9558c0466e477e5da8c621f6ff26feda3f951afa9b1469fff01502ea",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "multiplier-w200",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "af0a4e77249321f3945f980f6c54c4293aa2edee82c646c5a1d53a72e3c9feda",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 100,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 100,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "4cf82e2f9558c0466e477e5da8c621f6ff26feda3f951afa9b1469fff01502ea",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "multiplier-w200",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "af0a4e77249321f3945f980f6c54c4293aa2edee82c646c5a1d53a72e3c9feda",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 100,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 100,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "bf085de86526e35bbb47722f1f18e63f7589cd610de88bc073c9c7f9ae6426b8",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "multiplier-w200",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "cc867986a7c489d21234744c1f84daa71d559f2a6704fa202ffd4b0e3825f7cb",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 100,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 100,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "bf085de86526e35bbb47722f1f18e63f7589cd610de88bc073c9c7f9ae6426b8",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "multiplier-w200",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "cc867986a7c489d21234744c1f84daa71d559f2a6704fa202ffd4b0e3825f7cb",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 140,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 140,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "1ef5ffc8a588eef2b463b5880ffe44dce54679510026f02bdc5a949f287c50dc",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "multiplier-w280",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "GeometryReader",
+        "proposed" : 280,
+        "reads" : {
+
+        },
+        "resolved" : 140,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "f0f08d233299226bbe389d946e7eabd20a579b12fb9c771bc7b6e0332c32309b",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 140,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 140,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "1ef5ffc8a588eef2b463b5880ffe44dce54679510026f02bdc5a949f287c50dc",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "multiplier-w280",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "GeometryReader",
+        "proposed" : 280,
+        "reads" : {
+
+        },
+        "resolved" : 140,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "f0f08d233299226bbe389d946e7eabd20a579b12fb9c771bc7b6e0332c32309b",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 140,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 140,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "efa8d6376afa38fe1ffdcc1dc75e72316f747b556f06bcecff9d455f61aeffd1",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "multiplier-w280",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "GeometryReader",
+        "proposed" : 280,
+        "reads" : {
+
+        },
+        "resolved" : 140,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "b5509ac828e84b26ff9727340407813bb2e5285f2867f45ff16c90f4601a6f69",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 0,
+        "constraintKind" : "equalTo:multiplier",
+        "constraintMultiplier" : 0.5,
+        "expression" : "widthAnchor.constraint(equalTo: parent.widthAnchor, multiplier:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 140,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 140,
+        "multiplierUsed" : true,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : true,
+        "unit" : "multiplier",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "efa8d6376afa38fe1ffdcc1dc75e72316f747b556f06bcecff9d455f61aeffd1",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "multiplier-w280",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "GeometryReader",
+        "proposed" : 280,
+        "reads" : {
+
+        },
+        "resolved" : 140,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "b5509ac828e84b26ff9727340407813bb2e5285f2867f45ff16c90f4601a6f69",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "60dfb11c32c2e97d318137349bcb4b7a1464745d5790f37881cc624a167c7144",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "points-w200",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "564879fc4778a49aee6d1f13d704f78ff9353f308c9dd20ade1f153f1dcc0cc0",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "60dfb11c32c2e97d318137349bcb4b7a1464745d5790f37881cc624a167c7144",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "points-w200",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "564879fc4778a49aee6d1f13d704f78ff9353f308c9dd20ade1f153f1dcc0cc0",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "93692e522867be4f8df0c6d413eeaac5730ed8d4b67d6a021192789bccc1a2e9",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "points-w200",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "eceb96d326c713a5a36c39ac3d2a1864a55253210fa55d323655129cde5d31d5",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "93692e522867be4f8df0c6d413eeaac5730ed8d4b67d6a021192789bccc1a2e9",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "points-w200",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "eceb96d326c713a5a36c39ac3d2a1864a55253210fa55d323655129cde5d31d5",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "cf4c93a7d80c24325e8fa3b49ea18aba43794a243b9a33706c180c1d6607205f",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "points-w280",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "c9423b270ba1b59f625e4d865a7648262d9e8c17ade4c5be28418f883bea7865",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "cf4c93a7d80c24325e8fa3b49ea18aba43794a243b9a33706c180c1d6607205f",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "points-w280",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "c9423b270ba1b59f625e4d865a7648262d9e8c17ade4c5be28418f883bea7865",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "a92dfd382ffd6d327417eb73ad750831b6c342e6074339c4380fdc2fb036922c",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "points-w280",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "0e53706cc4e08a81fe2c3a8a4c02d87654758180782d0ab9529046921b4cd700",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "constant",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "a92dfd382ffd6d327417eb73ad750831b6c342e6074339c4380fdc2fb036922c",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "points-w280",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "frame-points",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : 50,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "0e53706cc4e08a81fe2c3a8a4c02d87654758180782d0ab9529046921b4cd700",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "unresolved",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintKind" : "none",
+        "diagnostic" : {
+          "code" : "unresolved-length",
+          "detail" : "This unit is not an authored parent.widthAnchor multiplier and is not a pt constant. It was not converted to a multiplier and the child was not drawn.",
+          "field" : "unit",
+          "location" : {
+            "file" : "experiments\/style-wrapper-round2\/macos-context\/plan.mjs",
+            "fixture" : "unresolved-percent",
+            "line" : 170
+          },
+          "unit" : "%"
+        },
+        "expression" : "unresolved",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : null,
+        "measuredWidth" : null,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent-content-width",
+        "scale" : 1,
+        "unit" : "%",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "9ba0cea08f03cd2f46d25cc094d36b1ed9baa6af878ea0d839d736f0cc85d293",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "unresolved-percent",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unresolved",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : "not-drawn",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "a6f9c20456db4b5b66da28cb064ffd595c426cac9ec0975eab9a03c5ccc98816",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "unresolved",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintKind" : "none",
+        "diagnostic" : {
+          "code" : "unresolved-length",
+          "detail" : "This unit is not an authored parent.widthAnchor multiplier and is not a pt constant. It was not converted to a multiplier and the child was not drawn.",
+          "field" : "unit",
+          "location" : {
+            "file" : "experiments\/style-wrapper-round2\/macos-context\/plan.mjs",
+            "fixture" : "unresolved-percent",
+            "line" : 170
+          },
+          "unit" : "%"
+        },
+        "expression" : "unresolved",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : null,
+        "measuredWidth" : null,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent-content-width",
+        "scale" : 1,
+        "unit" : "%",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "9ba0cea08f03cd2f46d25cc094d36b1ed9baa6af878ea0d839d736f0cc85d293",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "unresolved-percent",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "unresolved",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : "not-drawn",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "a6f9c20456db4b5b66da28cb064ffd595c426cac9ec0975eab9a03c5ccc98816",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "unresolved",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintKind" : "none",
+        "diagnostic" : {
+          "code" : "unresolved-length",
+          "detail" : "This unit is not an authored parent.widthAnchor multiplier and is not a pt constant. It was not converted to a multiplier and the child was not drawn.",
+          "field" : "unit",
+          "location" : {
+            "file" : "experiments\/style-wrapper-round2\/macos-context\/plan.mjs",
+            "fixture" : "unresolved-percent",
+            "line" : 170
+          },
+          "unit" : "%"
+        },
+        "expression" : "unresolved",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : null,
+        "measuredWidth" : null,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent-content-width",
+        "scale" : 1,
+        "unit" : "%",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "0396b69375fc9fbd833089966dd421105492bc7dbbcfc648a03e3cf1bf348a17",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "unresolved-percent",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unresolved",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : "not-drawn",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "208833bdbd064183a741cbecc0c662370ab57890504371378cf368e63192ef8b",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "unresolved",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintKind" : "none",
+        "diagnostic" : {
+          "code" : "unresolved-length",
+          "detail" : "This unit is not an authored parent.widthAnchor multiplier and is not a pt constant. It was not converted to a multiplier and the child was not drawn.",
+          "field" : "unit",
+          "location" : {
+            "file" : "experiments\/style-wrapper-round2\/macos-context\/plan.mjs",
+            "fixture" : "unresolved-percent",
+            "line" : 170
+          },
+          "unit" : "%"
+        },
+        "expression" : "unresolved",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : null,
+        "measuredWidth" : null,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent-content-width",
+        "scale" : 1,
+        "unit" : "%",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "0396b69375fc9fbd833089966dd421105492bc7dbbcfc648a03e3cf1bf348a17",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "unresolved-percent",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "unresolved",
+        "proposed" : "not-read",
+        "reads" : {
+
+        },
+        "resolved" : "not-drawn",
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "208833bdbd064183a741cbecc0c662370ab57890504371378cf368e63192ef8b",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "60dfb11c32c2e97d318137349bcb4b7a1464745d5790f37881cc624a167c7144",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "plan-only",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "af0a4e77249321f3945f980f6c54c4293aa2edee82c646c5a1d53a72e3c9feda",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "60dfb11c32c2e97d318137349bcb4b7a1464745d5790f37881cc624a167c7144",
+      "candidateInput" : "plan.fields",
+      "height" : 844,
+      "id" : "plan-only",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "af0a4e77249321f3945f980f6c54c4293aa2edee82c646c5a1d53a72e3c9feda",
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "93692e522867be4f8df0c6d413eeaac5730ed8d4b67d6a021192789bccc1a2e9",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "plan-only",
+      "meaning" : "length.resolve",
+      "pass" : "a",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "cc867986a7c489d21234744c1f84daa71d559f2a6704fa202ffd4b0e3825f7cb",
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "appearanceCarrier" : false,
+        "backend" : "NSLayoutConstraint",
+        "bitmapPath" : "owned NSView CGContext",
+        "constraintConstant" : 50,
+        "constraintKind" : "equalToConstant",
+        "constraintMultiplier" : 1,
+        "expression" : "widthAnchor.constraint(equalToConstant:)",
+        "formulaWidth" : null,
+        "input" : "plan.fields",
+        "measuredFrame" : {
+          "height" : 16,
+          "width" : 50,
+          "x" : 16,
+          "y" : 16
+        },
+        "measuredWidth" : 50,
+        "multiplierUsed" : false,
+        "operation" : "constrain-points",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "reference" : "parent.widthAnchor",
+        "scale" : 1,
+        "secondItemIsParent" : false,
+        "unit" : "pt",
+        "windowCreated" : false,
+        "windowOrdered" : false
+      },
+      "appkitSha256" : "93692e522867be4f8df0c6d413eeaac5730ed8d4b67d6a021192789bccc1a2e9",
+      "candidateInput" : "plan.fields",
+      "height" : 920,
+      "id" : "plan-only",
+      "meaning" : "length.resolve",
+      "pass" : "b",
+      "planOperation" : "constrain-points",
+      "referenceInput" : "sourceDeclaration.values",
+      "scale" : 1,
+      "sourceOperation" : "View.frame",
+      "swiftui" : {
+        "backend" : "SwiftUI.ImageRenderer",
+        "input" : "sourceDeclaration.values",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "probe" : "GeometryReader",
+        "proposed" : 200,
+        "reads" : {
+
+        },
+        "resolved" : 100,
+        "scale" : 1,
+        "suppliedParent" : false
+      },
+      "swiftuiSha256" : "cc867986a7c489d21234744c1f84daa71d559f2a6704fa202ffd4b0e3825f7cb",
+      "width" : 1440
+    }
+  ]
+}

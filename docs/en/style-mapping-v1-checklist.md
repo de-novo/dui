@@ -12,25 +12,25 @@ Astra 6.2 adjudicates. Grok 4.7 Fast collects sources and measurements. Completi
 
 ## Pixel evidence ledger
 
-P means a passing wrapper fixture, L a measured wrapper loss, C a captured control, and — pending paired evidence. A C can report measured pixel differences for a stock card, a substitute operation or a partial reference. The linked report names which condition applies. Counts are whole-frame mismatches at 390/1440 with a maximum RGB-channel delta above 20. Both reference repeats have zero such pixels for the recorded web and Android pairs. Android uses Robolectric SDK 33 native Canvas. Its general fixture replay takes the operation name while its separate overlay experiment reads the clipping policy. On web the overlay pixel correction consumed a parent margin from length.resolve.
+P means a passing wrapper fixture, L a measured or source-verified wrapper loss, C a captured control, and — pending paired evidence. A C can report measured pixel differences for a stock card, a substitute operation or a partial reference. The linked report names which condition applies. Counts are whole-frame mismatches at 390/1440 with a maximum RGB-channel delta above 20. Both reference repeats have zero such pixels for the recorded web and Android pairs. Android uses Robolectric SDK 33 native Canvas. Its general fixture replay takes the operation name while its separate overlay experiment reads the clipping policy. On web the overlay pixel correction consumed a parent margin from length.resolve.
 
 | ID | Web (390/1440) | iOS | Android | macOS |
 |---|---|---|---|---|
 | flow.block | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
-| flow.inline | C 0/0 | C 232/232 | C 70/70 | L 381/381 |
+| flow.inline | C 0/0 | L 3145/3145 | C 70/70 | L 381/381 |
 | layout.axis | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
 | layout.grid | P 0/0 | P 0/0 | C 972/972 | P 0/0 |
-| layout.overlay | C 0/0 | P 0/0 | P 0/0 | P 0/0 |
-| text.run | C 2808/2808 | L 778/778 | C 0/0 | L 337/337 |
+| layout.overlay | P 0/0 | P 0/0 | P 0/0 | P 0/0 |
+| text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
 | image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
-| control.edit | C 1332/1332 | L 167/167 | C 249/249 | C |
+| control.edit | P 0/0 | L 167/167 | C 249/249 | C |
 | control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
-| list.items | C 4583/4583 | L 1397/1397 | — | C |
+| list.items | P 0/0 | L 1397/1397 | C | C |
 | scroll.axis | C 0/0 | P 0/0 | C 0/0 | — |
-| navigation.destination | C 623/623 | L 46951/216151 | — | C |
+| navigation.destination | C 623/623 | L 46951/216151 | C | C |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
-| style.default | C 2352/2352 | P 0/0 | C 320/320 | C 0/0 |
-| length.resolve | C 2832/1152 | P 0/0 | C 0/0 | C 0/0 |
+| style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
+| length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
 | paint.order | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
@@ -48,8 +48,14 @@ The Android overlay now passes all three painted cases on SDK 33 software Canvas
 
 On macOS the reference read authored values and the AppKit candidate read the neutral plan. Five geometry rows passed both widths under offscreen drawing. The table reports the first named case per text, image or modifier row. RTL inline text differed by 392 pixels, the alternate text by 498, fill by 348 and reverse modifier order by 1,080. The fixed-point length and resolved-color controls matched. The percentage child and scroll reference produced no usable positive comparison. Input, button, list and destination evidence in this capture is symbolic. [Method and all cases](../../experiments/style-wrapper-round2/macos/README.md) · [390px image orientation](../../experiments/style-wrapper-round2/macos/evidence/plate-image.fit-390.png) · [1440px modifier order](../../experiments/style-wrapper-round2/macos/evidence/plate-style.winner-1440.png)
 
-The iPhone 17 simulator ran iOS 26.5 on an M1 Pro. Both capture arms repeated exactly in all 72 case/viewport pairs. UIKit matched cover; contain differed at 24 edge pixels. The navigation numbers refer to the pushed destination. The 232-pixel inline sample used two run stacks for the operation declared as concatenated text, so it remains a control. In the independent source/plan checks, changing only the lowered defaulting policy moved 1,152 pixels and changing only the lowered length unit moved 640. These deliberate differences are excluded from the loss count. [iOS source, methods and 32 comparison plates](../../experiments/style-wrapper-round2/ios/README.md)
+The iPhone 17 simulator ran iOS 26.5 on an M1 Pro. Both capture arms repeated exactly in all 72 case/viewport pairs. UIKit matched cover; contain differed at 24 edge pixels. The navigation numbers refer to the pushed destination. The 232-pixel inline sample used two run stacks for the operation declared as concatenated text, and is retained as a historical control. In the independent source/plan checks, changing only the lowered defaulting policy moved 1,152 pixels and changing only the lowered length unit moved 640. These deliberate differences are excluded from the loss count. [iOS source, methods and 32 comparison plates](../../experiments/style-wrapper-round2/ios/README.md)
 
 The web input pilot rendered the stored value in the declared native box with zero whole-frame differences. Clearing that value changed 141 pixels. Its temporary field object bypassed the registry. A separate five-row web replay measured the crop only and repeated the candidate. Both provide controls for the next paired run. [Input](../../experiments/style-wrapper-round2/web-form/README.md) · [Layout](../../experiments/style-wrapper-round2/web-layout-controls/README.md)
 
 Run `node experiments/style-wrapper-round2/checklist.mjs --evidence` to verify the grades and whole-frame counts in both languages against the captured measurements.
+
+The named-file web replay reached the registered text, list, overlay, default and length operations. All five painted within the reference repeat at both widths. The 8em width fact names a containing reference alongside the percent fact. Its width should depend on the element’s computed font size. Emitting CSS masked the wrong neutral dependency, so this row is marked L with zero visible differences. The input field used the registered value, hint and enabled flag. Plan-only edits changed 111, 139 and 403 pixels respectively and matched their own independent reference pages. [Five web rows](../../experiments/style-wrapper-round2/web-context-replay/README.md) · [Input plates and field controls](../../experiments/style-wrapper-round2/web-registered-input/README.md)
+
+A single iOS concatenated Text paired with UILabel.attributedText matched in the LTR order cases. The RTL case differed by 3,145 pixels and wrapping differed by 867. On macOS, changing only the default-color policy moved 720 pixels. Changing only a parent-relative multiplier to a point constant moved 800 pixels. Both references stayed fixed. A bare percentage without a parent relation emitted a diagnostic. [iOS inline](../../experiments/style-wrapper-round2/ios-inline/README.md) · [macOS scope and parent size](../../experiments/style-wrapper-round2/macos-context/README.md)
+
+AndroidX list identity and back-stack traces were exercised at both widths. Compose and View read the same lowered input in this control. The route-mark crops differed by 224 pixels. On the separate framebuffer trial, Boat provided KVM but sdkmanager skipped emulator installation because the SDK license had not been accepted there. [List and navigation](../../experiments/style-wrapper-round2/android-list-navigation/README.md) · [Emulator preflight](../../experiments/style-wrapper-round2/android-framebuffer/README.md)

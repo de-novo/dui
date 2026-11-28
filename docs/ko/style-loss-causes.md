@@ -56,3 +56,5 @@ Android 근거는 Robolectric native Canvas 측정이다. 이미지 디코딩 �
 | iOS 이미지·목록·이동 | 그리기와 네이티브 컨트롤. contain은 가장자리 24픽셀이 기준을 넘는다. 항목 삽입 전후 키 순서는 같지만 행 외관이 다르다. 이동 경로는 같지만 SwiftUI 목적지 위쪽에 흰 띠가 있다. | 390/1440에서 contain은 24/24픽셀, 이동 뒤 목적지는 46,951/216,151픽셀 차이. | 이미지 샘플링·셀 외관·막대와 배경 경계를 각각 독립적으로 변경해 검증한다. |
 
 [Android 클리핑 대조군](../../experiments/style-wrapper-round2/android-clip-isolation/README.md) · [macOS 입력 경로·비교 PNG](../../experiments/style-wrapper-round2/macos/README.md) · [iOS 상태 추적·비교 PNG](../../experiments/style-wrapper-round2/ios/README.md)
+
+iOS 이동 실험에서는 목적지 상태와 그리기를 분리했다. 정답의 위 여백은 상태 영역 62pt와 막대 54pt를 더한 116pt였다. 아래 여백은 390에서 4pt, 1440에서 34pt였다. 이 경계로 정답의 흰 픽셀 46,800개와 216,000개가 모두 설명됐다. 막대만 숨기면 54 × 뷰포트 너비만큼 줄었다. 목적지 배경을 안전 영역 뒤까지 그리면 전체 화면 차이는 436픽셀이었다. 목적지·인수·실제 이동 순서는 고정했다. [두 너비와 역개입](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md)
