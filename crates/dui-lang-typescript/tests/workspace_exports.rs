@@ -113,3 +113,20 @@ fn declared_workspace_export_refreshes_after_edits_and_stays_inside_project() {
         1
     );
 }
+
+#[test]
+fn rest_forwarding_to_resolved_leaf_keeps_its_closed_prop_signature() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "leaf.tsx",
+        r#"export function Label({name}: {name?: string}) { return <p>{name}</p>; }"#,
+    );
+    write(
+        root.path(),
+        "view.tsx",
+        r#"import {Label} from "./leaf"; export default function Wrap({mode,...input}: {mode:string; name?:string}) { return <Label {...input}/>; }"#,
+    );
+    let model = extract(root.path(), Path::new("view.tsx")).expect("closed leaf instance");
+    assert_eq!(model.components.len(), 2);
+}
