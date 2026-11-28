@@ -355,7 +355,7 @@ pub(crate) fn class_join(files: &super::Files, module: &str, name: &str, depth: 
                 return false;
             };
             let target = super::export_text(file.text(source));
-            let next = super::resolve_relative_module(files, &file.path, target);
+            let next = file.reexports.get(target).map_or(target, String::as_str);
             let Some(clause) = super::children(statement)
                 .into_iter()
                 .find(|n| n.kind() == "export_clause")
@@ -367,7 +367,7 @@ pub(crate) fn class_join(files: &super::Files, module: &str, name: &str, depth: 
                     return false;
                 };
                 file.name(part, "alias").unwrap_or(local) == name
-                    && class_join(files, next.as_deref().unwrap_or(target), local, depth + 1)
+                    && class_join(files, next, local, depth + 1)
             })
         })
 }

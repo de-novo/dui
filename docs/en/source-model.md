@@ -57,6 +57,8 @@ For dependencies declared with the `workspace:` protocol, TSX extraction follows
 
 Path aliases declared directly in a `tsconfig.json` or `jsconfig.json` are scoped to the nearest such file above the importing source, inside the selected root. Child projects may reuse an alias name. Editing a nested configuration refreshes the import graph. Extended configurations and compiler-inferred project membership remain outside this syntax-only rule.
 
+A relative emitted `.js` specifier selects a same-stem authored `.ts`, then `.tsx`, inside the selected source root. Declaration-only and JavaScript-only targets remain unresolved.
+
 ## 1. Principles
 
 1. **Declared, not observed.** The model holds what the code says. It runs no handlers, calls no APIs and starts no browser. Capture results stay in the [capture context](domain-model.md#2-entities-value-objects-and-identities).

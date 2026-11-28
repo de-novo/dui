@@ -1,0 +1,75 @@
+{
+  "fixed": {
+    "states": {
+      "desktop-populated": "Train departures\nNorth depot\nReserved platform",
+      "mobile-populated": "Train departures\nNorth depot\nReserved platform"
+    },
+    "samples": {
+      "desktop": [
+        218.8275679999997,
+        132.85941999999977,
+        132.89514699999927,
+        131.6121889999995,
+        133.20989999999983,
+        133.08211000000028,
+        116.55693599999995,
+        151.13999299999978,
+        150.8078259999993,
+        101.4664270000003
+      ],
+      "mobile": [
+        97.42633999999998,
+        59.37694900000042,
+        69.04325199999948,
+        69.61987999999928,
+        90.4216750000005,
+        148.9209689999998,
+        56.11870700000054,
+        72.4909719999996,
+        71.21067799999946,
+        121.3396130000001
+      ]
+    },
+    "fallback": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  "baseline": {
+    "states": {
+      "desktop-populated": "Train departures\n[Unresolved component][Unresolved component]",
+      "mobile-populated": "Train departures\n[Unresolved component][Unresolved component]"
+    },
+    "samples": {
+      "desktop": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mobile": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "fallback": {
+      "desktop": false,
+      "mobile": false
+    }
+  },
+  "sourceCommit": "9cde24f38e8704fd5c6804e119253dd6d14f8843"
+}
