@@ -437,3 +437,42 @@ fn preview_uses_only_the_returned_translator_and_its_resource_coordinates() {
         }
     }
 }
+
+#[test]
+fn jsx_const_edits_match_a_fresh_extraction() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    let source = r#"function SubmitControl({
+  children,
+  stacked = false,
+}: {
+  children?: React.ReactNode;
+  stacked?: boolean;
+}) {
+  const mark = <>{children}<small>!</small></>;
+  const echo = <>{mark}</>;
+  return <button>{stacked ? <strong>{mark}{echo}</strong> : mark}</button>;
+}
+export default function NoticePage() {
+  return <section><SubmitControl>Send notice</SubmitControl><SubmitControl stacked>Send notice</SubmitControl></section>;
+}
+"#;
+    write(root, "src/App.tsx", source);
+    let entry = root.join("src/App.tsx");
+    let mut cache = ParseCache::default();
+    let (cold, _) = extract_incremental(root, &entry, &mut cache).expect("cold");
+    let (warm, stats) = extract_incremental(root, &entry, &mut cache).expect("warm");
+    assert!(stats.parsed.is_empty(), "unchanged source reused the parse");
+    assert_eq!(warm, cold);
+    let edited = source.replace("Send notice", "Send notice 09");
+    write(root, "src/App.tsx", &edited);
+    let (updated, _) = extract_incremental(root, &entry, &mut cache).expect("edited");
+    let fresh = extract(root, &entry).expect("fresh");
+    assert_eq!(updated, fresh);
+    assert_ne!(updated, cold);
+    let cold_json = serde_json::to_string(&cold).expect("cold json");
+    let page = serde_json::to_string(&updated).expect("json");
+    assert!(cold_json.contains("Send notice"));
+    assert!(!cold_json.contains("Send notice 09"));
+    assert!(page.contains("Send notice 09"));
+}
