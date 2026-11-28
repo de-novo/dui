@@ -813,6 +813,8 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             if let Some(session) = guard.hot_sessions.get(&run_key) {
                 session.clone()
             } else {
+                let archive_source_state =
+                    read_optional_json(&root.join("astro-source-state.json"));
                 let session = hot_reload::HotSession::start(
                     project,
                     entry,
@@ -820,6 +822,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     nodes,
                     edges,
                     discovery,
+                    archive_source_state,
                 );
                 guard.hot_sessions.insert(run_key.clone(), session.clone());
                 session

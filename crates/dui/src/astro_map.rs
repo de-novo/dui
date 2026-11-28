@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::Command,
 };
 
@@ -33,9 +33,13 @@ pub(crate) fn is_astro_project(project: &Path) -> bool {
 pub(crate) struct AstroExtraction {
     pub(crate) model: SourceModel,
     routes: Vec<Value>,
+    pub(crate) source_state: Value,
 }
 
-pub(crate) fn extract(project: &Path) -> Result<AstroExtraction, (u8, Value)> {
+pub(crate) fn extract(
+    project: &Path,
+    source_state: Option<&Value>,
+) -> Result<AstroExtraction, (u8, Value)> {
     let work = tempfile::tempdir().map_err(io)?;
     let script = work.path().join("astro-model.mjs");
     fs::write(
@@ -43,11 +47,19 @@ pub(crate) fn extract(project: &Path) -> Result<AstroExtraction, (u8, Value)> {
         include_str!(concat!(env!("OUT_DIR"), "/vite/astro-model.mjs")),
     )
     .map_err(io)?;
-    let output = Command::new("node")
-        .arg(script)
-        .arg(project)
-        .output()
-        .map_err(io)?;
+    let state_path = source_state
+        .map(|state| {
+            let path = work.path().join("source-state.json");
+            fs::write(&path, serde_json::to_vec(state).map_err(io)?).map_err(io)?;
+            Ok::<PathBuf, (u8, Value)>(path)
+        })
+        .transpose()?;
+    let mut command = Command::new("node");
+    command.arg(&script).arg(project);
+    if let Some(path) = state_path {
+        command.arg(path);
+    }
+    let output = command.output().map_err(io)?;
     if !output.status.success() {
         return Err(failure(3, &String::from_utf8_lossy(&output.stderr)));
     }
@@ -78,7 +90,21 @@ pub(crate) fn extract(project: &Path) -> Result<AstroExtraction, (u8, Value)> {
     if routes.is_empty() {
         return Err(failure(3, "Astro static build contains no HTML routes"));
     }
-    Ok(AstroExtraction { model, routes })
+    let source_state = extracted
+        .get("sourceState")
+        .cloned()
+        .filter(|state| state.is_object())
+        .ok_or_else(|| {
+            failure(
+                3,
+                "Astro extraction did not produce source invalidation state",
+            )
+        })?;
+    Ok(AstroExtraction {
+        model,
+        routes,
+        source_state,
+    })
 }
 
 fn screen(route: &str) -> Value {
@@ -116,7 +142,7 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
         "host": "static",
         "root": "dist",
         "path": entry_path,
-        "widths": [375, 1280],
+        "widths": [390, 1440],
         "capture": capture,
         "htmlSnapshots": capture,
         "discoverOverlays": false,
@@ -152,6 +178,11 @@ fn attach_model(
     fs::write(
         out.join("source-model.json"),
         extraction.model.to_json().map_err(io)?,
+    )
+    .map_err(io)?;
+    fs::write(
+        out.join("astro-source-state.json"),
+        serde_json::to_vec_pretty(&extraction.source_state).map_err(io)?,
     )
     .map_err(io)?;
     let graph_path = out.join("graph.json");
@@ -253,7 +284,7 @@ fn attach_model(
 }
 
 pub(crate) fn capture(project: &Path, capture: bool) -> Reply {
-    let extraction = extract(project)?;
+    let extraction = extract(project, None)?;
     let work = tempfile::tempdir().map_err(io)?;
     let manifest_path = work.path().join("astro-map.json");
     let spec = manifest(&extraction, capture);

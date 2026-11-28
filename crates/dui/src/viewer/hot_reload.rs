@@ -400,7 +400,18 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             }
             let watched_extension = matches!(
                 path.extension().and_then(|ext| ext.to_str()),
-                Some("ts" | "tsx" | "css" | "html" | "woff" | "woff2" | "ttf" | "otf")
+                Some(
+                    "ts" | "tsx"
+                        | "astro"
+                        | "md"
+                        | "mdx"
+                        | "css"
+                        | "html"
+                        | "woff"
+                        | "woff2"
+                        | "ttf"
+                        | "otf"
+                )
             );
             let root_resolution_config = path
                 .strip_prefix(root)
@@ -477,16 +488,19 @@ fn extract_watched(
     entry: &Path,
     cache: &mut ParseCache,
     dependency_structure_changed: bool,
+    astro_state: &mut Option<Value>,
 ) -> Result<(SourceModel, LoadStats), String> {
     // Astro static models use the generated HTML files as their watch boundary. The extractor
     // remains syntax/static-build only; no server, browser or application code runs here.
     if entry.extension().is_some_and(|ext| ext == "html") {
-        let extracted = crate::astro_map::extract(project).map_err(|(_, error)| {
-            error["reason"]
-                .as_str()
-                .unwrap_or("Astro extraction failed")
-                .to_owned()
-        })?;
+        let extracted =
+            crate::astro_map::extract(project, astro_state.as_ref()).map_err(|(_, error)| {
+                error["reason"]
+                    .as_str()
+                    .unwrap_or("Astro extraction failed")
+                    .to_owned()
+            })?;
+        *astro_state = Some(extracted.source_state.clone());
         let parsed = extracted
             .model
             .files
@@ -512,6 +526,7 @@ impl HotSession {
         archive_nodes: Vec<Value>,
         archive_edges: Vec<Value>,
         archive_discovery: Value,
+        archive_source_state: Option<Value>,
     ) -> Self {
         let archive_model = Arc::new(archive_model);
         let inner = Arc::new(Inner {
@@ -532,7 +547,13 @@ impl HotSession {
         });
         let thread_inner = Arc::clone(&inner);
         thread::spawn(move || {
-            watch_loop(thread_inner, project, entry, archive_model);
+            watch_loop(
+                thread_inner,
+                project,
+                entry,
+                archive_model,
+                archive_source_state,
+            );
         });
         Self { inner }
     }
@@ -624,12 +645,14 @@ fn watch_loop(
     project: PathBuf,
     entry: PathBuf,
     archive_model: Arc<SourceModel>,
+    archive_source_state: Option<Value>,
 ) {
     let mut cache = ParseCache::default();
+    let mut astro_state = archive_source_state;
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_watched(&project, &entry, &mut cache, true) {
+        match extract_watched(&project, &entry, &mut cache, true, &mut astro_state) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
@@ -713,7 +736,13 @@ fn watch_loop(
             scan = next;
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
-            match extract_watched(&project, &entry, &mut cache, structure_changed) {
+            match extract_watched(
+                &project,
+                &entry,
+                &mut cache,
+                structure_changed,
+                &mut astro_state,
+            ) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;

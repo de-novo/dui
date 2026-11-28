@@ -298,7 +298,7 @@ export function MobileScreenDeck({
                   </div>
                 )}
 
-                {!cell && !src && sourceModel && screen.component && (
+                {!src && sourceModel && screen.component && (
                   <MobileApproximateCard
                     renderer={modelRenderer}
                     model={sourceModel}
