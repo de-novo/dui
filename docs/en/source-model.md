@@ -49,6 +49,8 @@ Built CSS preserves physical edge border widths, colors and styles, table border
 
 Intrinsic JSX fragments preserve their children without a layout box. Built CSS supports positioning, stacking order, physical offsets and circular corner radii. Dot backgrounds with equal hard stops and two explicit tile dimensions are represented as model colors and lengths. A complete CSS `box-shadow` list is represented as `boxShadow`, a canonical serialized list after custom-property resolution; unsupported grammar or an unknown winning value remains unresolved rather than dropping layers.
 
+Generated route trees may declare a screen with a named path parameter but no known values. The adapter records that pattern as `routeTemplate` and links the leaf component. A template has no concrete `route`. Discovery reports template and concrete-route counts separately. Session, loader and parameter values remain unknown until supplied.
+
 ## 1. Principles
 
 1. **Declared, not observed.** The model holds what the code says. It runs no handlers, calls no APIs and starts no browser. Capture results stay in the [capture context](domain-model.md#2-entities-value-objects-and-identities).

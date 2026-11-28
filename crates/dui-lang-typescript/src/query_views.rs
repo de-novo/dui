@@ -372,10 +372,11 @@ fn add_screen(model: &mut m::SourceModel, route: String, component: String, loca
         return;
     }
     if route == "/"
-        && let Some(existing) = model
-            .screens
-            .iter_mut()
-            .find(|screen| screen.route.is_none() && screen.component == component)
+        && let Some(existing) = model.screens.iter_mut().find(|screen| {
+            screen.route.is_none()
+                && screen.route_template.is_none()
+                && screen.component == component
+        })
     {
         existing.id = "route:/".into();
         existing.route = Some(route);
@@ -389,6 +390,7 @@ fn add_screen(model: &mut m::SourceModel, route: String, component: String, loca
         .map(|c| c.name.clone())
         .unwrap_or_else(|| component.clone());
     model.screens.push(m::Screen {
+        route_template: None,
         id: format!("route:{route}"),
         name,
         route: Some(route),
@@ -518,6 +520,7 @@ fn resolve_query_links(model: &mut m::SourceModel) {
     let screen_routes: BTreeMap<_, _> = model
         .screens
         .iter()
+        .filter(|screen| screen.route_template.is_none())
         .map(|screen| (screen.id.as_str(), screen.route.as_deref().unwrap_or("/")))
         .collect();
     let mut edge_paths: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
@@ -597,7 +600,7 @@ pub(crate) fn apply(files: &Files, entry: &str, model: &mut m::SourceModel) {
         model
             .screens
             .iter()
-            .find(|screen| screen.route.is_none())
+            .find(|screen| screen.route.is_none() && screen.route_template.is_none())
             .map(|screen| (screen.component.clone(), screen.location.clone()))
     });
     if let Some((component, location)) = host {

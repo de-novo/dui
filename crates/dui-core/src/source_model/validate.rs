@@ -417,6 +417,14 @@ impl<'a> Check<'a> {
             {
                 self.error(format!("{pointer}/route"), "must start with /");
             }
+            if let Some(template) = &screen.route_template
+                && (screen.route.is_some() || !template.starts_with('/'))
+            {
+                self.error(
+                    format!("{pointer}/routeTemplate"),
+                    "must start with / and have no concrete route",
+                );
+            }
             if !self.components.contains_key(screen.component.as_str()) {
                 self.error(
                     format!("{pointer}/component"),
