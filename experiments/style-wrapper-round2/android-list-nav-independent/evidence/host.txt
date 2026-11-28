@@ -1,0 +1,32 @@
+date=2026-11-28T19:55:00Z
+Linux box-node-a419d49b899014c0 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+JAVA_HOME=/tmp/temurin21
+ANDROID_HOME=/home/user/android-sdk
+GRADLE_USER_HOME=/tmp/android-list-nav-independent-gradle
+platforms=android-34
+emulator=
+kvm=crw-rw----+ 1 user kvm 10, 232 Nov 28 19:43 /dev/kvm
+node=/home/user/.nvm/versions/node/v24.22.1/bin/node
+v24.22.1
+wrote /tmp/listnav-independent-stage/experiments/style-wrapper-round2/android-list-nav-independent/evidence/plan.json authored-keys=a,b,c,d plan-keys=p,q,r,s
+
+------------------------------------------------------------
+Gradle 8.12
+------------------------------------------------------------
+
+Build time:    2024-12-20 15:46:53 UTC
+Revision:      a3cacb207fec727859be9354c1937da2e59004c1
+
+Kotlin:        2.0.21
+Groovy:        3.0.22
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  21.0.13.1 (Eclipse Adoptium 21.0.13.1+2-LTS)
+Daemon JVM:    /tmp/temurin21 (no JDK specified, using current Java home)
+OS:            Linux 6.8.0-117-generic amd64
+
+gradle_exit=0
+license_files_changed=no
+date_done=2026-11-28T19:55:51Z

@@ -1,0 +1,432 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "nativeEquivalent": {
+    "name": "Android View/Fragment",
+    "list": "RecyclerView stable item ids",
+    "navigation": "NavHostFragment and RouteFragment",
+    "sentence": "The named native equivalent of UIKit in this v1 is Android View for list items and Fragment for navigation."
+  },
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "pins": {
+    "composeBom": "androidx.compose:compose-bom:2024.10.01",
+    "composeUi": "1.7.5",
+    "composeFoundation": "1.7.5",
+    "composeAnimation": "1.7.5",
+    "composeUiTest": "1.7.5",
+    "activityCompose": "androidx.activity:activity-compose:1.9.3",
+    "navigationCompose": "androidx.navigation:navigation-compose:2.8.5",
+    "navigationFragment": "androidx.navigation:navigation-fragment:2.8.5",
+    "fragmentKtx": "androidx.fragment:fragment-ktx:1.6.2",
+    "recyclerview": "androidx.recyclerview:recyclerview:1.3.2",
+    "robolectric": "org.robolectric:robolectric:4.16.1",
+    "junit": "junit:junit:4.13.2",
+    "coverage": "Measurements cover only these pinned AndroidX, Robolectric, and locked transitive versions."
+  },
+  "lock": {
+    "file": "experiments/style-wrapper-round2/android-list-nav-independent/gradle.lockfile",
+    "sha256": "9eecff4869bd08aa1b0599d69cfe8a14b38b10a04bfa59573f044c640dcc38f6",
+    "priorFile": "experiments/style-wrapper-round2/android-list-navigation/gradle.lockfile",
+    "priorSha256": "9eecff4869bd08aa1b0599d69cfe8a14b38b10a04bfa59573f044c640dcc38f6",
+    "equal": true
+  },
+  "paintSources": {
+    "scenes": "3508acb5e6cfd465f6e80a8a173c0932d8dbcf88eab4d840b58cd04b504e96bc",
+    "measure": "9bed0d0ddb777ccd08ba38ec6da96110d0ad4ef7f11ffdaa346038eef1752e0b",
+    "routeFragment": "1b467e3ebcc26b84a91f704a7dce8083b45e539ba10b451cb6a4b75a98602684"
+  },
+  "oracle": {
+    "independent": true,
+    "nonblank": "A pixel counts when any RGB channel is below 250. The counter reads the bitmap only.",
+    "mismatch": "A pixel differs when the maximum absolute RGB channel delta is greater than 20.",
+    "synthetic": "A 1x1 white bitmap counts 0 and a 1x1 black bitmap counts 1.",
+    "listCrop": {
+      "xDp": 8,
+      "yDp": 8,
+      "widthDp": 100,
+      "heightDp": 30
+    },
+    "navCrop": {
+      "xDp": 8,
+      "yDp": 8,
+      "widthDp": 160,
+      "heightDp": 90
+    }
+  },
+  "marker": {
+    "policy": "Measure the mark RouteCard and RouteFragment already paint. Do not reorder modifiers or margins to shrink the difference.",
+    "priorNavigated": {
+      "pixels": 224,
+      "maxDelta": 233,
+      "box": [
+        0,
+        0,
+        19,
+        19
+      ],
+      "composeWhite": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "viewWhite": [
+        4,
+        4,
+        16,
+        16
+      ],
+      "center": [
+        22,
+        116,
+        92
+      ]
+    },
+    "priorInitial": {
+      "pixels": 512,
+      "box": [
+        0,
+        0,
+        19,
+        85
+      ],
+      "composeWhite": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "viewWhite": [
+        4,
+        70,
+        16,
+        16
+      ]
+    },
+    "priorAlternate": {
+      "pixels": 0,
+      "white": [
+        140,
+        70,
+        16,
+        16
+      ]
+    },
+    "composePaint": "Scenes.kt RouteCard. archive and inbox use size(16.dp).background(white) and then offset. other uses offset and then that mark.",
+    "viewPaint": "RouteFragment adds a 16dp white child. archive margins are 4,4. inbox margins are 4,70. other uses bottom and end margins of 4, which lands at (140,70) in the 160x90 slot."
+  },
+  "authored": {
+    "list": {
+      "items": [
+        "Alpha",
+        "Beta",
+        "Gamma",
+        "Delta"
+      ],
+      "keys": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "insertion": {
+        "index": 1,
+        "key": "e",
+        "caption": "Epsilon"
+      }
+    },
+    "navigation": {
+      "start": "inbox",
+      "destination": "archive",
+      "arguments": {
+        "from": "inbox"
+      }
+    }
+  },
+  "arms": {
+    "baseline": {
+      "list": {
+        "view": {
+          "fact": {
+            "meaning": "list.items",
+            "fields": {
+              "items": [
+                "Alpha",
+                "Beta",
+                "Gamma",
+                "Delta"
+              ],
+              "keys": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "LazyColumn",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                "line": 78,
+                "id": "list.items"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "adapter-items",
+            "fields": {
+              "items": [
+                "Alpha",
+                "Beta",
+                "Gamma",
+                "Delta"
+              ],
+              "keys": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "viewport-realization",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 78,
+                  "id": "list.items"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "adapter-binding",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 78,
+                  "id": "list.items"
+                }
+              }
+            ]
+          }
+        },
+        "viewInsertion": {
+          "index": 1,
+          "key": "e",
+          "caption": "Epsilon",
+          "source": "plan.probe"
+        }
+      },
+      "navigation": {
+        "view": {
+          "fact": {
+            "meaning": "navigation.destination",
+            "fields": {
+              "destination": "archive",
+              "arguments": {
+                "from": "inbox"
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "NavController.navigate",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                "line": 83,
+                "id": "navigation.destination"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "navigate",
+            "fields": {
+              "destination": "archive",
+              "arguments": {
+                "from": "inbox"
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "back-stack",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 83,
+                  "id": "navigation.destination"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "runtime-arguments",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 83,
+                  "id": "navigation.destination"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "plan-keys": {
+      "captionsConstant": true,
+      "list": {
+        "view": {
+          "fact": {
+            "meaning": "list.items",
+            "fields": {
+              "items": [
+                "Alpha",
+                "Beta",
+                "Gamma",
+                "Delta"
+              ],
+              "keys": [
+                "p",
+                "q",
+                "r",
+                "s"
+              ]
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "LazyColumn",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                "line": 88,
+                "id": "list.items"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "adapter-items",
+            "fields": {
+              "items": [
+                "Alpha",
+                "Beta",
+                "Gamma",
+                "Delta"
+              ],
+              "keys": [
+                "p",
+                "q",
+                "r",
+                "s"
+              ]
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "viewport-realization",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 88,
+                  "id": "list.items"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "adapter-binding",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 88,
+                  "id": "list.items"
+                }
+              }
+            ]
+          }
+        },
+        "viewInsertion": {
+          "index": 1,
+          "key": "z",
+          "caption": "Epsilon",
+          "source": "plan.probe"
+        }
+      }
+    },
+    "plan-destination": {
+      "authoredReferenceFixed": true,
+      "navigation": {
+        "view": {
+          "fact": {
+            "meaning": "navigation.destination",
+            "fields": {
+              "destination": "other",
+              "arguments": {
+                "from": "spam"
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "NavController.navigate",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                "line": 93,
+                "id": "navigation.destination"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "navigate",
+            "fields": {
+              "destination": "other",
+              "arguments": {
+                "from": "spam"
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "back-stack",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 93,
+                  "id": "navigation.destination"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "runtime-arguments",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-list-nav-independent/plan.mjs",
+                  "line": 93,
+                  "id": "navigation.destination"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

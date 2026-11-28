@@ -25,9 +25,9 @@ P는 래퍼 픽스처 통과, L은 실측 또는 소스로 확인한 래퍼 손�
 | image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
 | control.edit | P 0/0 | L 167/167 | C 249/249 | C |
 | control.action | L 836/836 | L 1710/1710 | C 321/321 | C |
-| list.items | P 0/0 | L 1397/1397 | C | C |
+| list.items | P 0/0 | L 1397/1397 | P 0/0 | C |
 | scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | — |
-| navigation.destination | L 623/623 | L 46951/216151 | C | C |
+| navigation.destination | L 623/623 | L 46951/216151 | L 224/224 | C |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
 | style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
 | length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
@@ -63,3 +63,5 @@ AndroidX 목록 식별자와 뒤로 가기 경로를 두 너비에서 확인했�
 웹 배치 다섯 행에서 전체 화면을 비교했다. 중립 표가 블록 마진, flex 크기·정렬, 축별 overflow를 잃었다. 390 화면에서 360px 크롭은 flex 아이콘 전체를 놓쳤다. 선언을 추가한 후보는 두 너비에서 세 행을 모두 복원했다. 표의 점수는 현재 등록된 필드로 그린 결과다. [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)
 
 웹 16개 행에서 등록된 래퍼 경로를 검증했다. 10개가 통과했고 6개에는 확인된 손실이 있다. 비활성 플래그를 보존하자 버튼 클릭이 차단됐고 전체 화면 차이는 960픽셀에서 836픽셀로 줄었다. 링크는 선언된 두 목적지를 전달했다. href만 복원했을 때 바뀐 픽셀은 0개였고 12px 마진 누락으로 623픽셀 차이가 남았다. 두 정답의 반복 편차는 0이었다. 별도 시제품에서 기본 컨트롤 크기와 마진을 복원한 결과는 이 표의 등록 경로와 구별해 기록했다. [390px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-390.png) · [1440px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-1440.png)
+
+AndroidX 독립 재생에서 Compose는 원본을, View 목록과 Fragment는 중립 계획을 읽었다. 양쪽 너비 모두 목록의 다섯 단계가 일치했고 View 키만 바꾸면 크롭 3,000픽셀이 달라졌다. 이동 후 화면은 방문 기록 검증을 통과했고 전체 화면에서 224픽셀이 달랐다. Compose는 16px 표식을 원점에 그렸고 View는 양축에 4px 마진을 적용했다. 초기 및 뒤로 가기 화면은 512픽셀이 달랐다. Robolectric 소프트웨어 Canvas로 측정했다. [390px](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/plate-nav-390.png) · [1440px](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/plate-nav-1440.png) · [JSON](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/stats.json)

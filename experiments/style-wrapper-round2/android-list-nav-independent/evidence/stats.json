@@ -1,0 +1,810 @@
+{
+  "status": "recorded",
+  "coverage": "Measurements cover only these pinned AndroidX, Robolectric, and locked transitive versions.",
+  "nativeEquivalent": {
+    "name": "Android View/Fragment",
+    "list": "RecyclerView stable item ids",
+    "navigation": "NavHostFragment and RouteFragment",
+    "sentence": "The named native equivalent of UIKit in this v1 is Android View for list items and Fragment for navigation."
+  },
+  "lock": {
+    "file": "experiments/style-wrapper-round2/android-list-nav-independent/gradle.lockfile",
+    "sha256": "9eecff4869bd08aa1b0599d69cfe8a14b38b10a04bfa59573f044c640dcc38f6",
+    "priorFile": "experiments/style-wrapper-round2/android-list-navigation/gradle.lockfile",
+    "priorSha256": "9eecff4869bd08aa1b0599d69cfe8a14b38b10a04bfa59573f044c640dcc38f6",
+    "equal": true
+  },
+  "syntheticOracle": {
+    "whiteNonblank": 0,
+    "blackNonblank": 1,
+    "passed": true,
+    "definition": "any RGB channel below 250, bitmap only"
+  },
+  "classpath": {
+    "recyclerView": {
+      "loadable": true,
+      "class": "androidx.recyclerview.widget.RecyclerView",
+      "jar": null
+    },
+    "navController": {
+      "loadable": true,
+      "class": "androidx.navigation.NavController",
+      "jar": null
+    },
+    "navHostFragment": {
+      "loadable": true,
+      "class": "androidx.navigation.fragment.NavHostFragment",
+      "jar": null
+    },
+    "composeNavigator": {
+      "loadable": true,
+      "class": "androidx.navigation.compose.ComposeNavigator",
+      "jar": null
+    }
+  },
+  "checks": [
+    {
+      "section": "list",
+      "width": 390,
+      "checks": {
+        "composeReadsAuthored": true,
+        "viewReadsPlanFields": true,
+        "captionsConstant": true,
+        "baselineComposeFirst": true,
+        "baselineComposeScrolledToLast": true,
+        "baselineViewFirst": true,
+        "baselineViewLastOffscreen": true,
+        "baselineViewStable": true,
+        "planKeysComposeUnmoved": true,
+        "planKeysViewMoved": true,
+        "composeRepeatCropDeltaOver20": 0,
+        "viewRepeatCropDeltaOver20": 0,
+        "composeRepeatWholeDeltaOver20": 0,
+        "viewRepeatWholeDeltaOver20": 0,
+        "identity": true,
+        "pixelsAreIdentity": false
+      }
+    },
+    {
+      "section": "list",
+      "width": 1440,
+      "checks": {
+        "composeReadsAuthored": true,
+        "viewReadsPlanFields": true,
+        "captionsConstant": true,
+        "baselineComposeFirst": true,
+        "baselineComposeScrolledToLast": true,
+        "baselineViewFirst": true,
+        "baselineViewLastOffscreen": true,
+        "baselineViewStable": true,
+        "planKeysComposeUnmoved": true,
+        "planKeysViewMoved": true,
+        "composeRepeatCropDeltaOver20": 0,
+        "viewRepeatCropDeltaOver20": 0,
+        "composeRepeatWholeDeltaOver20": 0,
+        "viewRepeatWholeDeltaOver20": 0,
+        "identity": true,
+        "pixelsAreIdentity": false
+      }
+    },
+    {
+      "section": "navigation",
+      "width": 390,
+      "checks": {
+        "composeReadsAuthored": true,
+        "viewReadsPlanFields": true,
+        "authoredReferenceFixed": true,
+        "baselineComposePush": true,
+        "baselineComposePop": true,
+        "baselineViewPush": true,
+        "baselineViewPop": true,
+        "planDestinationComposeUnmoved": true,
+        "planDestinationViewMoved": true,
+        "composeRepeatCropDeltaOver20": 0,
+        "viewRepeatCropDeltaOver20": 0,
+        "composeRepeatWholeDeltaOver20": 0,
+        "viewRepeatWholeDeltaOver20": 0,
+        "composeRepeatStack": true,
+        "viewRepeatStack": true,
+        "history": true,
+        "pixelsAreHistory": false
+      }
+    },
+    {
+      "section": "navigation",
+      "width": 1440,
+      "checks": {
+        "composeReadsAuthored": true,
+        "viewReadsPlanFields": true,
+        "authoredReferenceFixed": true,
+        "baselineComposePush": true,
+        "baselineComposePop": true,
+        "baselineViewPush": true,
+        "baselineViewPop": true,
+        "planDestinationComposeUnmoved": true,
+        "planDestinationViewMoved": true,
+        "composeRepeatCropDeltaOver20": 0,
+        "viewRepeatCropDeltaOver20": 0,
+        "composeRepeatWholeDeltaOver20": 0,
+        "viewRepeatWholeDeltaOver20": 0,
+        "composeRepeatStack": true,
+        "viewRepeatStack": true,
+        "history": true,
+        "pixelsAreHistory": false
+      }
+    }
+  ],
+  "marker": {
+    "viewports": [
+      {
+        "width": 390,
+        "height": 844,
+        "policy": "Measure the mark RouteCard and RouteFragment already paint. Do not reorder modifiers or margins to shrink the difference.",
+        "inbox": {
+          "crop": {
+            "pixels": 14400,
+            "deltaOver0": 512,
+            "deltaOver20": 512,
+            "maxDelta": 227,
+            "box": [
+              0,
+              0,
+              19,
+              85
+            ]
+          },
+          "whole": {
+            "pixels": 329160,
+            "deltaOver0": 512,
+            "deltaOver20": 512,
+            "maxDelta": 227,
+            "box": [
+              8,
+              8,
+              27,
+              93
+            ]
+          },
+          "composeWhite": {
+            "count": 256,
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          },
+          "viewWhite": {
+            "count": 256,
+            "x": 4,
+            "y": 70,
+            "width": 16,
+            "height": 16
+          },
+          "viewLayout": {
+            "present": true,
+            "space": "route-fragment",
+            "fragmentWidth": 160,
+            "fragmentHeight": 90,
+            "left": 4,
+            "top": 70,
+            "width": 16,
+            "height": 16,
+            "leftMargin": 4,
+            "topMargin": 70,
+            "rightMargin": 0,
+            "bottomMargin": 0,
+            "gravity": 8388659,
+            "background": "#ffffffff"
+          },
+          "composeSha256": "3e09a5f2fb6547e5e48eeb14a70f687f050be4a4eb8b36ecb9df8ad7b0bf073e",
+          "viewSha256": "9aea251d12b81c6a1c34cd5fee549e7086b44fcf6ebb7fdfc39d9653f9619aa1"
+        },
+        "archive": {
+          "crop": {
+            "pixels": 14400,
+            "deltaOver0": 224,
+            "deltaOver20": 224,
+            "maxDelta": 233,
+            "box": [
+              0,
+              0,
+              19,
+              19
+            ]
+          },
+          "whole": {
+            "pixels": 329160,
+            "deltaOver0": 224,
+            "deltaOver20": 224,
+            "maxDelta": 233,
+            "box": [
+              8,
+              8,
+              27,
+              27
+            ]
+          },
+          "composeWhite": {
+            "count": 256,
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          },
+          "viewWhite": {
+            "count": 256,
+            "x": 4,
+            "y": 4,
+            "width": 16,
+            "height": 16
+          },
+          "viewLayout": {
+            "present": true,
+            "space": "route-fragment",
+            "fragmentWidth": 160,
+            "fragmentHeight": 90,
+            "left": 4,
+            "top": 4,
+            "width": 16,
+            "height": 16,
+            "leftMargin": 4,
+            "topMargin": 4,
+            "rightMargin": 0,
+            "bottomMargin": 0,
+            "gravity": 8388659,
+            "background": "#ffffffff"
+          },
+          "composeSha256": "1900f460ad3bdbefc865670e2c15a470fdd3d2f87ef43f92d25bf894e09d454a",
+          "viewSha256": "e0adf05211fd39a24b1e8c2df374354ac79eb8c1b0bf958b5969b33942c0df15"
+        },
+        "other": {
+          "crop": {
+            "pixels": 14400,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "whole": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "composeWhite": {
+            "count": 256,
+            "x": 140,
+            "y": 70,
+            "width": 16,
+            "height": 16
+          },
+          "viewWhite": {
+            "count": 256,
+            "x": 140,
+            "y": 70,
+            "width": 16,
+            "height": 16
+          },
+          "viewLayout": {
+            "present": true,
+            "space": "route-fragment",
+            "fragmentWidth": 160,
+            "fragmentHeight": 90,
+            "left": 140,
+            "top": 70,
+            "width": 16,
+            "height": 16,
+            "leftMargin": 0,
+            "topMargin": 0,
+            "rightMargin": 4,
+            "bottomMargin": 4,
+            "gravity": 8388693,
+            "background": "#ffffffff"
+          },
+          "composeSha256": "3d56a7a701f0312064a92d52d0dd72b08d849a8208caf13c8e3741bec94f5b25",
+          "viewSha256": "3d56a7a701f0312064a92d52d0dd72b08d849a8208caf13c8e3741bec94f5b25"
+        }
+      },
+      {
+        "width": 1440,
+        "height": 920,
+        "policy": "Measure the mark RouteCard and RouteFragment already paint. Do not reorder modifiers or margins to shrink the difference.",
+        "inbox": {
+          "crop": {
+            "pixels": 14400,
+            "deltaOver0": 512,
+            "deltaOver20": 512,
+            "maxDelta": 227,
+            "box": [
+              0,
+              0,
+              19,
+              85
+            ]
+          },
+          "whole": {
+            "pixels": 1324800,
+            "deltaOver0": 512,
+            "deltaOver20": 512,
+            "maxDelta": 227,
+            "box": [
+              8,
+              8,
+              27,
+              93
+            ]
+          },
+          "composeWhite": {
+            "count": 256,
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          },
+          "viewWhite": {
+            "count": 256,
+            "x": 4,
+            "y": 70,
+            "width": 16,
+            "height": 16
+          },
+          "viewLayout": {
+            "present": true,
+            "space": "route-fragment",
+            "fragmentWidth": 160,
+            "fragmentHeight": 90,
+            "left": 4,
+            "top": 70,
+            "width": 16,
+            "height": 16,
+            "leftMargin": 4,
+            "topMargin": 70,
+            "rightMargin": 0,
+            "bottomMargin": 0,
+            "gravity": 8388659,
+            "background": "#ffffffff"
+          },
+          "composeSha256": "3e09a5f2fb6547e5e48eeb14a70f687f050be4a4eb8b36ecb9df8ad7b0bf073e",
+          "viewSha256": "9aea251d12b81c6a1c34cd5fee549e7086b44fcf6ebb7fdfc39d9653f9619aa1"
+        },
+        "archive": {
+          "crop": {
+            "pixels": 14400,
+            "deltaOver0": 224,
+            "deltaOver20": 224,
+            "maxDelta": 233,
+            "box": [
+              0,
+              0,
+              19,
+              19
+            ]
+          },
+          "whole": {
+            "pixels": 1324800,
+            "deltaOver0": 224,
+            "deltaOver20": 224,
+            "maxDelta": 233,
+            "box": [
+              8,
+              8,
+              27,
+              27
+            ]
+          },
+          "composeWhite": {
+            "count": 256,
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          },
+          "viewWhite": {
+            "count": 256,
+            "x": 4,
+            "y": 4,
+            "width": 16,
+            "height": 16
+          },
+          "viewLayout": {
+            "present": true,
+            "space": "route-fragment",
+            "fragmentWidth": 160,
+            "fragmentHeight": 90,
+            "left": 4,
+            "top": 4,
+            "width": 16,
+            "height": 16,
+            "leftMargin": 4,
+            "topMargin": 4,
+            "rightMargin": 0,
+            "bottomMargin": 0,
+            "gravity": 8388659,
+            "background": "#ffffffff"
+          },
+          "composeSha256": "1900f460ad3bdbefc865670e2c15a470fdd3d2f87ef43f92d25bf894e09d454a",
+          "viewSha256": "e0adf05211fd39a24b1e8c2df374354ac79eb8c1b0bf958b5969b33942c0df15"
+        },
+        "other": {
+          "crop": {
+            "pixels": 14400,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "whole": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "composeWhite": {
+            "count": 256,
+            "x": 140,
+            "y": 70,
+            "width": 16,
+            "height": 16
+          },
+          "viewWhite": {
+            "count": 256,
+            "x": 140,
+            "y": 70,
+            "width": 16,
+            "height": 16
+          },
+          "viewLayout": {
+            "present": true,
+            "space": "route-fragment",
+            "fragmentWidth": 160,
+            "fragmentHeight": 90,
+            "left": 140,
+            "top": 70,
+            "width": 16,
+            "height": 16,
+            "leftMargin": 0,
+            "topMargin": 0,
+            "rightMargin": 4,
+            "bottomMargin": 4,
+            "gravity": 8388693,
+            "background": "#ffffffff"
+          },
+          "composeSha256": "3d56a7a701f0312064a92d52d0dd72b08d849a8208caf13c8e3741bec94f5b25",
+          "viewSha256": "3d56a7a701f0312064a92d52d0dd72b08d849a8208caf13c8e3741bec94f5b25"
+        }
+      }
+    ]
+  },
+  "frameFiles": 176,
+  "shaMismatches": [],
+  "priorCrop": {
+    "list-compose-390-before": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-390-before": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-390-repeat": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-390-repeat": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-390-scrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-390-scrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-390-inserted": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-390-inserted": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-390-insertedScrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-390-insertedScrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-390-initial": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-390-initial": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-390-push": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-390-push": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-390-pop": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-390-pop": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-390-repeat": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-390-repeat": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-390-other": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-390-other": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-1440-before": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-1440-before": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-1440-repeat": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-1440-repeat": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-1440-scrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-1440-scrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-1440-inserted": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-1440-inserted": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-compose-1440-insertedScrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "list-view-1440-insertedScrolled": {
+      "pixels": 3000,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-1440-initial": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-1440-initial": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-1440-push": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-1440-push": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-1440-pop": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-1440-pop": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-1440-repeat": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-1440-repeat": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-compose-1440-other": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    },
+    "nav-view-1440-other": {
+      "pixels": 14400,
+      "deltaOver0": 0,
+      "deltaOver20": 0,
+      "maxDelta": 0,
+      "box": null
+    }
+  },
+  "plates": {
+    "plate-list-390.png": {
+      "width": 4888,
+      "height": 120,
+      "sha256": "41ad9517083ee3adae430c12e41a1d4b30d9f80c6e1be1ef2a77d6662048dad3"
+    },
+    "plate-nav-390.png": {
+      "width": 3272,
+      "height": 180,
+      "sha256": "b11a61f8a59426a76be6efa4534d4845e39a2af09671697051316d87b62cd6c0"
+    },
+    "plate-marker-390.png": {
+      "width": 1960,
+      "height": 180,
+      "sha256": "a9c7c0581906ef4f16587d8dd03975ef49ec0cadc8cc5bc7ece927c85e5ff4a7"
+    },
+    "plate-list-1440.png": {
+      "width": 4888,
+      "height": 120,
+      "sha256": "41ad9517083ee3adae430c12e41a1d4b30d9f80c6e1be1ef2a77d6662048dad3"
+    },
+    "plate-nav-1440.png": {
+      "width": 3272,
+      "height": 180,
+      "sha256": "b11a61f8a59426a76be6efa4534d4845e39a2af09671697051316d87b62cd6c0"
+    },
+    "plate-marker-1440.png": {
+      "width": 1960,
+      "height": 180,
+      "sha256": "a9c7c0581906ef4f16587d8dd03975ef49ec0cadc8cc5bc7ece927c85e5ff4a7"
+    }
+  },
+  "wrongArm": [
+    "wrong-arm/list-baseline-before-390-whole.png",
+    "wrong-arm/list-baseline-before-390-crop.png",
+    "wrong-arm/list-plan-keys-before-390-whole.png",
+    "wrong-arm/list-plan-keys-before-390-crop.png",
+    "wrong-arm/nav-baseline-push-390-whole.png",
+    "wrong-arm/nav-baseline-push-390-crop.png",
+    "wrong-arm/nav-plan-destination-push-390-whole.png",
+    "wrong-arm/nav-plan-destination-push-390-crop.png",
+    "wrong-arm/list-baseline-before-1440-whole.png",
+    "wrong-arm/list-baseline-before-1440-crop.png",
+    "wrong-arm/list-plan-keys-before-1440-whole.png",
+    "wrong-arm/list-plan-keys-before-1440-crop.png",
+    "wrong-arm/nav-baseline-push-1440-whole.png",
+    "wrong-arm/nav-baseline-push-1440-crop.png",
+    "wrong-arm/nav-plan-destination-push-1440-whole.png",
+    "wrong-arm/nav-plan-destination-push-1440-crop.png"
+  ],
+  "host": "date=2026-11-28T19:55:00Z\nLinux box-node-a419d49b899014c0 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\nopenjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\nJAVA_HOME=/tmp/temurin21\nANDROID_HOME=/home/user/android-sdk\nGRADLE_USER_HOME=/tmp/android-list-nav-independent-gradle\nplatforms=android-34\nemulator=\nkvm=crw-rw----+ 1 user kvm 10, 232 Nov 28 19:43 /dev/kvm\nnode=/home/user/.nvm/versions/node/v24.22.1/bin/node\nv24.22.1\nwrote /tmp/listnav-independent-stage/experiments/style-wrapper-round2/android-list-nav-independent/evidence/plan.json authored-keys=a,b,c,d plan-keys=p,q,r,s\n\n------------------------------------------------------------\nGradle 8.12\n------------------------------------------------------------\n\nBuild time:    2024-12-20 15:46:53 UTC\nRevision:      a3cacb207fec727859be9354c1937da2e59004c1\n\nKotlin:        2.0.21\nGroovy:        3.0.22\nAnt:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024\nLauncher JVM:  21.0.13.1 (Eclipse Adoptium 21.0.13.1+2-LTS)\nDaemon JVM:    /tmp/temurin21 (no JDK specified, using current Java home)\nOS:            Linux 6.8.0-117-generic amd64\n\ngradle_exit=0\nlicense_files_changed=no\ndate_done=2026-11-28T19:55:51Z\n"
+}

@@ -53,7 +53,7 @@ export function verifyEvidence(ledger) {
   const layout = load('./web-layout-plates/evidence/results.json');
   const android = load('./android-negative-results.json');
   const clip = load('./android-clip-isolation/evidence/results.json');
-  const listNav = load('./android-list-navigation/evidence/results.json');
+  const listNav = load('./android-list-nav-independent/evidence/results.json');
   for (const [meaning, displayed] of ledger) {
     const cell = web.cells.find(item => item.id === meaning);
     assert.ok(cell, `web/${meaning}`);
@@ -143,12 +143,28 @@ export function verifyEvidence(ledger) {
       }
       androidResult = 'P 0/0';
     } else if (['list.items', 'navigation.destination'].includes(meaning)) {
-      const study = listNav.rows.find(row => row.id === meaning);
-      const check = meaning === 'list.items' ? 'identity' : 'history';
-      for (const width of widths) {
-        assert.equal(study.viewports.find(row => row.width === width).checks[check], true);
-      }
-      androidResult = 'C'; // Both toolkits read the same lowered plan.
+      const list = meaning === 'list.items';
+      const study = list ? listNav.list : listNav.navigation;
+      const phase = list ? 'before' : 'push';
+      const counts = widths.map(width => {
+        const row = study.viewports.find(item => item.width === width);
+        assert.ok(row.checks.composeReadsAuthored && row.checks.viewReadsPlanFields);
+        assert.ok(row.checks[list ? 'identity' : 'history']);
+        assert.ok(row.checks[list ? 'planKeysComposeUnmoved' : 'planDestinationComposeUnmoved']);
+        assert.ok(row.checks[list ? 'planKeysViewMoved' : 'planDestinationViewMoved']);
+        assert.equal(row.checks.composeRepeatWholeDeltaOver20, 0);
+        assert.equal(row.checks.viewRepeatWholeDeltaOver20, 0);
+        for (const toolkit of ['compose', 'view']) {
+          assert.ok(row.baseline[toolkit].phases[phase].whole.nonblank > 20);
+        }
+        if (list) {
+          for (const comparison of Object.values(row.wrongArm.baseline)) {
+            assert.equal(comparison.whole.deltaOver20, 0);
+          }
+        }
+        return row.wrongArm.baseline[phase].whole.deltaOver20;
+      });
+      androidResult = `${counts.some(value => value > 0) ? 'L' : 'P'} ${counts.join('/')}`;
     } else {
       const rows = android.filter(item => item.id === meaning);
       assert.ok(rows.length, `android/${meaning}`);
