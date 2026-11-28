@@ -22,7 +22,7 @@ export const rules = Object.freeze([
     cell('display:grid','grid-layout','track-sizing'), cell('Grid','grid-rows','lazy-track-policy'),
     cell('UICollectionViewLayout','collection-layout','custom-layout-callback'), cell('Grid','grid-layout','lazy-span-policy'),
     cell('GridLayout','grid-layout','row-column-specs')),
-  row('layout.overlay', 'children alignment offsets',
+  row('layout.overlay', 'children alignment offsets childClip',
     cell('position:absolute','positioned-box','containing-block'), cell('ZStack','stack-layers','size-proposal'),
     cell('UIView.subviews','layered-views','constraints'), cell('Box','aligned-layers','child-constraints'),
     cell('FrameLayout','layered-views','child-gravity')),
