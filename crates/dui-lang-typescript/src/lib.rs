@@ -250,6 +250,21 @@ fn object_type_fields(files: &Files, file: &File, node: Ast<'_>) -> Vec<m::Field
             .flat_map(|part| object_type_fields(files, file, part))
             .collect();
     }
+    // A Readonly wrapper around an inline prop record preserves its declared keys.
+    // Do not apply the built-in meaning to an imported or locally redeclared name.
+    if n.kind() == "generic_type"
+        && file.name(n, "name") == Some("Readonly")
+        && !file.bindings.contains_key("Readonly")
+        && !file
+            .declarations()
+            .into_iter()
+            .any(|declaration| file.name(declaration, "name") == Some("Readonly"))
+        && let Some(args) = field(n, "type_arguments")
+        && let [record] = children(args).as_slice()
+        && record.kind() == "object_type"
+    {
+        return fields(files, file, *record);
+    }
     if n.kind() == "type_identifier"
         && let Some((target, name)) = symbol(files, file, file.text(n))
     {
@@ -1046,6 +1061,32 @@ fn statements_root(
         }
     }
     let final_return = final_return?;
+    // Only collapse multiple returns when every arm returns the same lexical JSX
+    // constant. A nested block with other statements could shadow the identifier.
+    if final_return.kind() == "identifier"
+        && let Some(value) =
+            render::enclosing_const(cx.file, final_return, cx.file.text(final_return))
+        && matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+        && conditional.iter().all(|(_, consequence)| {
+            let statement = if consequence.kind() == "statement_block" {
+                let body = children(*consequence);
+                if body.len() != 1 {
+                    return false;
+                }
+                body[0]
+            } else {
+                *consequence
+            };
+            return_expression(statement).is_some_and(|expr| {
+                expr.kind() == "identifier"
+                    && cx.file.text(expr) == cx.file.text(final_return)
+                    && value.end_byte() < expr.start_byte()
+            })
+        })
+    {
+        return Some(cx.node(value, id));
+    }
+
     let final_id = if conditional.is_empty() {
         id.clone()
     } else {

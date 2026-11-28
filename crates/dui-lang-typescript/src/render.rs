@@ -348,7 +348,7 @@ fn eval_static(
 
 // Restrict substitutions to a prior const in this exact statement block. Crossing
 // a callback or another lexical scope could capture a shadowing parameter.
-fn enclosing_const<'a>(file: &File, reference: Ast<'a>, name: &str) -> Option<Ast<'a>> {
+pub(super) fn enclosing_const<'a>(file: &File, reference: Ast<'a>, name: &str) -> Option<Ast<'a>> {
     let mut ancestor = reference.parent()?;
     loop {
         match ancestor.kind() {
@@ -777,7 +777,27 @@ impl Context<'_> {
             } else if self.class_render {
                 return None;
             } else {
-                let slot = self.slots.iter().find(|s| s.name == name)?;
+                let slot = if let Some(slot) = self.slots.iter().find(|s| s.name == name) {
+                    slot
+                } else {
+                    let Some(Segment::Static(key)) = segments.first() else {
+                        return None;
+                    };
+                    let rest = self.slots.iter().find(|s| {
+                        s.kind == m::SlotKind::Prop && s.name.strip_prefix("...") == Some(name)
+                    })?;
+                    if key == "children"
+                        && let Some(child) = self
+                            .slots
+                            .iter()
+                            .find(|s| s.name == "children" && s.location == rest.location)
+                    {
+                        segments.remove(0);
+                        child
+                    } else {
+                        rest
+                    }
+                };
                 m::Expr::Slot {
                     slot: slot.id.clone(),
                     path: vec![],
@@ -1402,6 +1422,87 @@ impl Context<'_> {
             && children(ty).into_iter().any(|member| {
                 member.kind() == "property_signature" && source.name(member, "name") == Some(key)
             })
+    }
+    /// Project a local JSX spread built from the component's named prop slots and
+    /// explicit overrides. Escaped or previously used records remain unknown.
+    fn forwarded_record(&self, usage: Ast<'_>, target: &str) -> Option<BTreeMap<String, m::Expr>> {
+        if usage.kind() != "identifier" {
+            return None;
+        }
+        let name = self.file.text(usage);
+        let obj = enclosing_const(self.file, usage, name)?;
+        if obj.kind() != "object" {
+            return None;
+        }
+        let declaration = obj.parent()?;
+        let binding_name = field(declaration, "name")?;
+        let block = declaration.parent()?.parent()?;
+        if block.kind() != "statement_block" {
+            return None;
+        }
+        let mut pending = children(block);
+        while let Some(n) = pending.pop() {
+            if n == usage || n == binding_name {
+                continue;
+            }
+            if matches!(n.kind(), "identifier" | "shorthand_property_identifier")
+                && self.file.text(n) == name
+            {
+                return None;
+            }
+            pending.extend(children(n));
+        }
+        let members = children(obj);
+        let (base, overrides) = members.split_first()?;
+        if base.kind() != "spread_element"
+            || first(*base).is_none_or(|v| {
+                v.kind() != "identifier" || Some(self.file.text(v)) != self.props_object
+            })
+        {
+            return None;
+        }
+        let accepted = &self.signatures[target];
+        if accepted.iter().any(|s| s.name.starts_with("...")) {
+            return None;
+        }
+        let accepts = |key: &str| {
+            accepted
+                .iter()
+                .any(|s| s.kind == m::SlotKind::Prop && s.name == key)
+        };
+        let mut result: BTreeMap<_, _> = self
+            .slots
+            .iter()
+            .filter(|s| s.kind == m::SlotKind::Prop && accepts(&s.name))
+            .map(|s| {
+                (
+                    s.name.clone(),
+                    m::Expr::Slot {
+                        slot: s.id.clone(),
+                        path: vec![],
+                    },
+                )
+            })
+            .collect();
+        for member in overrides {
+            let (key, value) = match member.kind() {
+                "pair" => (
+                    object_key(self.file, field(*member, "key")?)?,
+                    self.expr(field(*member, "value")?),
+                ),
+                "shorthand_property_identifier" => (
+                    self.file.text(*member).to_owned(),
+                    self.named_read(self.file.text(*member))
+                        .unwrap_or_else(|| self.expr(*member)),
+                ),
+                _ => return None,
+            };
+            if !accepts(&key) {
+                return None;
+            }
+            result.insert(key, value);
+        }
+        Some(result)
     }
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
@@ -2171,7 +2272,7 @@ impl Context<'_> {
                             }
                             return true;
                         }
-                        if self.file.text(value) == "props" {
+                        if Some(self.file.text(value)) == self.props_object {
                             for slot in self
                                 .slots
                                 .iter()
@@ -2199,6 +2300,33 @@ impl Context<'_> {
                         false
                     })
                 {
+                    continue;
+                }
+                if let Some(target) = component.as_deref()
+                    && let Some(props) = spread
+                        .and_then(first)
+                        .and_then(|usage| self.forwarded_record(usage, target))
+                {
+                    el.props.extend(props);
+                    continue;
+                }
+                // JSX body children override any children key in the spread. External
+                // component implementations stay opaque, but their authored subtree is
+                // still model evidence, just as it is for known attributes on this tag.
+                if el.module.is_some()
+                    && n.kind() == "jsx_element"
+                    && children(n).iter().any(|c| {
+                        matches!(
+                            c.kind(),
+                            "jsx_element" | "jsx_self_closing_element" | "jsx_expression"
+                        ) || c.kind() == "jsx_text" && !self.file.text(*c).trim().is_empty()
+                    })
+                {
+                    self.model.diagnostics.push(m::Diagnostic {
+                        code: "unresolved-external-props".into(),
+                        message: self.file.text(attribute).into(),
+                        location: Some(self.file.loc(attribute)),
+                    });
                     continue;
                 }
                 return self.placeholder(n, id, "Unsupported spread attributes");

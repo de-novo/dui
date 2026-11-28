@@ -1,0 +1,146 @@
+[
+  {
+    "state": "populated",
+    "width": 1440,
+    "height": 920,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 920,
+      "top": 0,
+      "right": 1440,
+      "bottom": 920,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Intro[group.profile.slug && type.schedulingType…][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t…]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh…][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh…][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n[ArrowButton][!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Deep Dive[group.profile.slug && type.schedulingType…][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t…]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh…][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh…][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n\n[deleteDialogTypeSchedulingType === Schedu…]\n\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-populated-1440.png"
+  },
+  {
+    "state": "loading",
+    "width": 1440,
+    "height": 920,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 920,
+      "top": 0,
+      "right": 1440,
+      "bottom": 920,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-loading-1440.png"
+  },
+  {
+    "state": "empty",
+    "width": 1440,
+    "height": 920,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 920,
+      "top": 0,
+      "right": 1440,
+      "bottom": 920,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[EmptyScreen][EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-empty-1440.png"
+  },
+  {
+    "state": "error",
+    "width": 1440,
+    "height": 920,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 920,
+      "top": 0,
+      "right": 1440,
+      "bottom": 920,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-error-1440.png"
+  },
+  {
+    "state": "populated",
+    "width": 390,
+    "height": 844,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Intro[group.profile.slug && type.schedulingType…][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t…]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh…][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh…][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n[ArrowButton][!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Deep Dive[group.profile.slug && type.schedulingType…][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t…]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh…][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh…][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n\n[deleteDialogTypeSchedulingType === Schedu…]\n\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-populated-390.png"
+  },
+  {
+    "state": "loading",
+    "width": 390,
+    "height": 844,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-loading-390.png"
+  },
+  {
+    "state": "empty",
+    "width": 390,
+    "height": 844,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[EmptyScreen][EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-empty-390.png"
+  },
+  {
+    "state": "error",
+    "width": 390,
+    "height": 844,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "unchanged": true,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[heading||!!backPath]\n[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]\n[MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "file": "whole-error-390.png"
+  }
+]

@@ -1,0 +1,521 @@
+{
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "binarySha256": {
+    "before": "520a405f1a9d63969938b2727b2d98c90356bd4b3cb526cb370d3d2f796ab0ee",
+    "after": "3fa0a8a744d23c2c774d1dc069335166e8f312b6b36976eacbedeb8dc5fd099f"
+  },
+  "platform": "Linux x86_64",
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "pixels": [
+    {
+      "profile": "before",
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "exact": 3,
+      "within2": 4161,
+      "pixels": 1324800,
+      "ratio": 0.003140851449275362
+    },
+    {
+      "profile": "bare",
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "exact": 1,
+      "within2": 12203,
+      "pixels": 1324800,
+      "ratio": 0.009211201690821257
+    },
+    {
+      "profile": "configured",
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "exact": 37,
+      "within2": 33101,
+      "pixels": 1324800,
+      "ratio": 0.024985658212560387
+    },
+    {
+      "profile": "before",
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "exact": 6,
+      "within2": 128,
+      "pixels": 1324800,
+      "ratio": 9.66183574879227e-05
+    },
+    {
+      "profile": "bare",
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "exact": 18,
+      "within2": 583,
+      "pixels": 1324800,
+      "ratio": 0.000440066425120773
+    },
+    {
+      "profile": "configured",
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "exact": 23,
+      "within2": 637,
+      "pixels": 1324800,
+      "ratio": 0.0004808272946859903
+    },
+    {
+      "profile": "before",
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "exact": 107172,
+      "within2": 107487,
+      "pixels": 1324800,
+      "ratio": 0.08113451086956522
+    },
+    {
+      "profile": "bare",
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "exact": 107176,
+      "within2": 107743,
+      "pixels": 1324800,
+      "ratio": 0.08132774758454106
+    },
+    {
+      "profile": "configured",
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "exact": 107185,
+      "within2": 107799,
+      "pixels": 1324800,
+      "ratio": 0.08137001811594202
+    },
+    {
+      "profile": "before",
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "exact": 107173,
+      "within2": 107489,
+      "pixels": 1324800,
+      "ratio": 0.08113602053140097
+    },
+    {
+      "profile": "bare",
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "exact": 107177,
+      "within2": 107745,
+      "pixels": 1324800,
+      "ratio": 0.08132925724637681
+    },
+    {
+      "profile": "configured",
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "exact": 107181,
+      "within2": 107784,
+      "pixels": 1324800,
+      "ratio": 0.0813586956521739
+    },
+    {
+      "profile": "before",
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "exact": 82739,
+      "within2": 83019,
+      "pixels": 329160,
+      "ratio": 0.25221472839956255
+    },
+    {
+      "profile": "bare",
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "exact": 78030,
+      "within2": 78542,
+      "pixels": 329160,
+      "ratio": 0.23861344027220804
+    },
+    {
+      "profile": "configured",
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "exact": 78018,
+      "within2": 78469,
+      "pixels": 329160,
+      "ratio": 0.23839166362863046
+    },
+    {
+      "profile": "before",
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "exact": 287653,
+      "within2": 291138,
+      "pixels": 329160,
+      "ratio": 0.8844877870944222
+    },
+    {
+      "profile": "bare",
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "exact": 235455,
+      "within2": 236970,
+      "pixels": 329160,
+      "ratio": 0.7199234414874225
+    },
+    {
+      "profile": "configured",
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "exact": 240514,
+      "within2": 242002,
+      "pixels": 329160,
+      "ratio": 0.7352108397132093
+    },
+    {
+      "profile": "before",
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "exact": 0,
+      "within2": 75,
+      "pixels": 329160,
+      "ratio": 0.00022785271600437478
+    },
+    {
+      "profile": "bare",
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "exact": 44,
+      "within2": 373,
+      "pixels": 329160,
+      "ratio": 0.0011331875075950904
+    },
+    {
+      "profile": "configured",
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "exact": 36,
+      "within2": 351,
+      "pixels": 329160,
+      "ratio": 0.0010663507109004739
+    },
+    {
+      "profile": "before",
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "exact": 82739,
+      "within2": 83032,
+      "pixels": 329160,
+      "ratio": 0.2522542228703366
+    },
+    {
+      "profile": "bare",
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "exact": 78030,
+      "within2": 78576,
+      "pixels": 329160,
+      "ratio": 0.23871673350346337
+    },
+    {
+      "profile": "configured",
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "exact": 78022,
+      "within2": 78528,
+      "pixels": 329160,
+      "ratio": 0.23857090776522055
+    }
+  ],
+  "saves": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000,
+      "profile": "before",
+      "observed": 0,
+      "median": null,
+      "p95": null
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000,
+      "profile": "before",
+      "observed": 0,
+      "median": null,
+      "p95": null
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000,
+      "profile": "bare",
+      "observed": 0,
+      "median": null,
+      "p95": null
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000,
+      "profile": "bare",
+      "observed": 0,
+      "median": null,
+      "p95": null
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        1382.1403740000005,
+        490.45956600000045,
+        731.6024849999994,
+        166.70324400000027,
+        829.6866379999992,
+        459.697236,
+        424.14378399999987,
+        540.3801380000004,
+        117.62623100000019,
+        932.777587999999
+      ],
+      "deadline": 5000,
+      "profile": "configured",
+      "observed": 10,
+      "median": 515.4198520000004,
+      "p95": 1382.1403740000005
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        1393.297587,
+        230.84050899999966,
+        155.42403300000024,
+        141.89080400000057,
+        239.3801029999995,
+        149.75364799999988,
+        116.0654340000001,
+        131.34165099999882,
+        117.63455599999907,
+        111.93634099999872
+      ],
+      "deadline": 5000,
+      "profile": "configured",
+      "observed": 10,
+      "median": 145.82222600000023,
+      "p95": 1393.297587
+    }
+  ],
+  "shellFacts": [
+    {
+      "port": 19415,
+      "width": 1440,
+      "height": 920,
+      "main": 1,
+      "nav": 0,
+      "buttons": 0,
+      "landmarks": [
+        [
+          "main",
+          null
+        ]
+      ],
+      "ids": [],
+      "sessionGuard": true,
+      "titles": [
+        false,
+        false
+      ]
+    },
+    {
+      "port": 19415,
+      "width": 390,
+      "height": 844,
+      "main": 1,
+      "nav": 0,
+      "buttons": 0,
+      "landmarks": [
+        [
+          "main",
+          null
+        ]
+      ],
+      "ids": [],
+      "sessionGuard": true,
+      "titles": [
+        false,
+        false
+      ]
+    },
+    {
+      "port": 19416,
+      "width": 1440,
+      "height": 920,
+      "main": 1,
+      "nav": 0,
+      "buttons": 0,
+      "landmarks": [
+        [
+          "main",
+          null
+        ]
+      ],
+      "ids": [],
+      "sessionGuard": false,
+      "titles": [
+        true,
+        true
+      ]
+    },
+    {
+      "port": 19416,
+      "width": 390,
+      "height": 844,
+      "main": 1,
+      "nav": 0,
+      "buttons": 0,
+      "landmarks": [
+        [
+          "main",
+          null
+        ]
+      ],
+      "ids": [],
+      "sessionGuard": false,
+      "titles": [
+        true,
+        true
+      ]
+    }
+  ],
+  "synthetic": [
+    {
+      "port": 19418,
+      "width": 1440,
+      "height": 920,
+      "text": "Service tickets\n\nUnmuted queue\n\nPublished tasks\nDynamic filter\n[!muted]Secondary",
+      "rect": {
+        "x": 239.82017517089844,
+        "y": 79.49952697753906,
+        "width": 1138.3597564697266,
+        "height": 727.2853851318359
+      },
+      "full": {
+        "same": true,
+        "logical": [
+          "1440",
+          "920"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        }
+      }
+    },
+    {
+      "port": 19418,
+      "width": 390,
+      "height": 844,
+      "text": "Service tickets\n\nUnmuted queue\n\nPublished tasks\nDynamic filter\n[!muted]Secondary",
+      "rect": {
+        "x": 19.59375,
+        "y": 338.515625,
+        "width": 350.8125,
+        "height": 759.1942138671875
+      },
+      "full": {
+        "same": true,
+        "logical": [
+          "390",
+          "844"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      }
+    }
+  ]
+}
