@@ -1,0 +1,322 @@
+{
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "candidate": "1e881294604ec5d51765a0bb78081ba7e55b8b09",
+  "binarySha256": "889d2c4328143dccdf24981730a3381274481852b425ea230559c78f60578bb0",
+  "sourceInputs": {
+    "userIdEqual": true,
+    "sharedLocalUserSha256": "422ae8ee6a156ca96d99244d413df84dee29499bdf877c5cdcbe67b934693588",
+    "rowCount": 2,
+    "orderedTitles": [
+      "Benchmark Deep Dive",
+      "Benchmark Intro"
+    ],
+    "orderedRecordsDigest": "c0a7dcd0a0f1b4f7938b26a05c33246e818b2a740728e822f2ff5e36b1c71854",
+    "pageDigest": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc",
+    "emptyDigest": "a2b272569fda076ba313fc7219b67d89e0aaff38c088c1f47657f3a3a8e39b44",
+    "modelPageDigest": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc"
+  },
+  "states": [
+    {
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "exact": 107217,
+      "within2": 107915,
+      "total": 1324800,
+      "within2Percent": 8.145757850241546,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "nativeStatus": 200,
+      "nativeQueryAction": "matched-local-fixture",
+      "nativeResponsePageSha256": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc",
+      "mountedVisibleLabelsInOrder": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "beforeQueryLengthPlaceholder": false,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": false,
+      "emptyComponentPlaceholder": false,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 2,
+        "visibleLists": 1,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "adba06babe2065adcdf9317d9b0cf6f74e175a0256d25a2b2a1cf690a66092f7",
+      "modelImageSha256": "7034eae66378ceaad0c6616ac5361b590ca0d1114ff0377e8fe9d73953012b4b"
+    },
+    {
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "exact": 78017,
+      "within2": 78489,
+      "total": 329160,
+      "within2Percent": 23.84524243528983,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "nativeStatus": 200,
+      "nativeQueryAction": "matched-local-fixture",
+      "nativeResponsePageSha256": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc",
+      "mountedVisibleLabelsInOrder": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "beforeQueryLengthPlaceholder": false,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": false,
+      "emptyComponentPlaceholder": false,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 2,
+        "visibleLists": 1,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "0e91b876612cc75fed53903133e8f808db912c3c5b99985d5791f0c53ac8c8e6",
+      "modelImageSha256": "3f340580d508e58762989dfaa49739059a082aec09b09c69367691ba8ab5d857"
+    },
+    {
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "exact": 1068238,
+      "within2": 1070077,
+      "total": 1324800,
+      "within2Percent": 80.77272041062803,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [],
+      "nativeStatus": null,
+      "nativeQueryAction": "held-open",
+      "nativeResponsePageSha256": null,
+      "mountedVisibleLabelsInOrder": [],
+      "beforeQueryLengthPlaceholder": true,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": true,
+      "emptyComponentPlaceholder": false,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "7ac1ba33e198caf5414afe5f9a3c52e0044411b1d4f849b34d3dcb8a35d81144",
+      "modelImageSha256": "af3e5c2bc080f8a3fe527c87bb8221fccf96e279162c89a9599f7258cee40db9"
+    },
+    {
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "exact": 224080,
+      "within2": 225368,
+      "total": 329160,
+      "within2Percent": 68.46761453396525,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [],
+      "nativeStatus": null,
+      "nativeQueryAction": "held-open",
+      "nativeResponsePageSha256": null,
+      "mountedVisibleLabelsInOrder": [],
+      "beforeQueryLengthPlaceholder": true,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": true,
+      "emptyComponentPlaceholder": false,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "0f47ee93f1783fffa887bc5fd838a4b30e456a637ed13be816ded9d8bda18184",
+      "modelImageSha256": "674588420111e2782823d07e1b77896a7772c51b21aab79bd0d8646fbb537335"
+    },
+    {
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "exact": 107181,
+      "within2": 107776,
+      "total": 1324800,
+      "within2Percent": 8.135265700483092,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [],
+      "nativeStatus": 200,
+      "nativeQueryAction": "matched-local-fixture",
+      "nativeResponsePageSha256": "a2b272569fda076ba313fc7219b67d89e0aaff38c088c1f47657f3a3a8e39b44",
+      "mountedVisibleLabelsInOrder": [],
+      "beforeQueryLengthPlaceholder": false,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": false,
+      "emptyComponentPlaceholder": true,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "407118dea2363de5f6d2c9aac70e8796b8a8f5a1afa15a0473d05ddb6487d684",
+      "modelImageSha256": "68d79fedea5ba5d10eb332b28f60077b167b18c28a4c9715dd2c9b4d78a6552e"
+    },
+    {
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "exact": 78023,
+      "within2": 78534,
+      "total": 329160,
+      "within2Percent": 23.85891359825009,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [],
+      "nativeStatus": 200,
+      "nativeQueryAction": "matched-local-fixture",
+      "nativeResponsePageSha256": "a2b272569fda076ba313fc7219b67d89e0aaff38c088c1f47657f3a3a8e39b44",
+      "mountedVisibleLabelsInOrder": [],
+      "beforeQueryLengthPlaceholder": false,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": false,
+      "emptyComponentPlaceholder": true,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "357dd7f6b434d630e223a9a89d96abfeb4c4bb4cbbbef62ed13c5a90ae2326b2",
+      "modelImageSha256": "75481708ed48716b38eff19bc6ae0d3a1d3d520ae3e3543c5b39283e71b14965"
+    },
+    {
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "exact": 107181,
+      "within2": 107774,
+      "total": 1324800,
+      "within2Percent": 8.135114734299517,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [],
+      "nativeStatus": 500,
+      "nativeQueryAction": "rewritten-error",
+      "nativeResponsePageSha256": null,
+      "mountedVisibleLabelsInOrder": [],
+      "beforeQueryLengthPlaceholder": true,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": false,
+      "emptyComponentPlaceholder": true,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "8552210cf2cebacb4420565f27d02415ce3e8d6541ce1e8d246c73f86310c93b",
+      "modelImageSha256": "68d79fedea5ba5d10eb332b28f60077b167b18c28a4c9715dd2c9b4d78a6552e"
+    },
+    {
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "exact": 78018,
+      "within2": 78540,
+      "total": 329160,
+      "within2Percent": 23.860736419978124,
+      "nativeAssertionsPassed": true,
+      "nativeVisibleLabelsInOrder": [],
+      "nativeStatus": 500,
+      "nativeQueryAction": "rewritten-error",
+      "nativeResponsePageSha256": null,
+      "mountedVisibleLabelsInOrder": [],
+      "beforeQueryLengthPlaceholder": true,
+      "afterQueryLengthPlaceholder": false,
+      "loadingComponentPlaceholder": false,
+      "emptyComponentPlaceholder": true,
+      "emptyMessageVisible": false,
+      "semantics": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "[t]"
+        ]
+      },
+      "nativeImageSha256": "793156e014533d0e23740f6c08a60b64161490f8f20293e4baeb750459145faf",
+      "modelImageSha256": "75481708ed48716b38eff19bc6ae0d3a1d3d520ae3e3543c5b39283e71b14965"
+    }
+  ],
+  "saves": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        745.0327610000004,
+        192.83464100000128,
+        908.0903209999997,
+        554.6753740000004,
+        138.97459700000036,
+        393.7293129999998,
+        610.903478000002,
+        138.40312500000073,
+        546.9084619999994,
+        351.98066800000015
+      ],
+      "deadline": 5000,
+      "visible": 10,
+      "medianMs": 470.3188874999996,
+      "p95Ms": 908.0903209999997
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        884.5813040000012,
+        238.530487,
+        681.9258090000003,
+        241.39798300000075,
+        171.85829100000046,
+        180.4188209999993,
+        150.74626800000078,
+        138.3177250000008,
+        169.88150499999756,
+        115.8535269999993
+      ],
+      "deadline": 5000,
+      "visible": 10,
+      "medianMs": 176.13855599999988,
+      "p95Ms": 884.5813040000012
+    }
+  ]
+}
