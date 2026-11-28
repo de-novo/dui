@@ -2,6 +2,12 @@
 // Attributes are written only from supported model props. Reserved viewer attributes stay put.
 import { Ajv2020 } from "ajv/dist/2020.js";
 import schema from "../../../../../schemas/source-model.v1.schema.json" with { type: "json" };
+import {
+  SVG_NAMESPACE,
+  isOmittedSvgResourceTag,
+  svgAttributeDecision,
+  isSvgGeometryTag,
+} from "./svgGeometry";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Expr =
@@ -1387,6 +1393,52 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (el instanceof HTMLInputElement || el instanceof HTMLButtonElement) el.tabIndex = -1;
     }
 
+    function writeSvgAttribute(
+      el: SVGElement,
+      node: Node,
+      name: string,
+      raw: unknown,
+      known: boolean,
+    ) {
+      if (!known) {
+        if (svgAttributeDecision(name, undefined).kind !== "ignore") note(node, name);
+        return;
+      }
+      const decision = svgAttributeDecision(name, raw);
+      if (decision.kind === "apply") {
+        el.setAttribute(decision.name, decision.value);
+        return;
+      }
+      if (decision.kind === "unknown") {
+        note(node, name);
+        return;
+      }
+      const reused = mountedAttributeValue(name, raw);
+      if (reused !== null) el.setAttribute(name, reused);
+    }
+
+    function applySvgGeometry(el: SVGElement, node: Node, scope: Scope) {
+      for (const [name, expr] of Object.entries(node.props ?? {})) {
+        const resolved = resolveExpr(expr, scope);
+        if (name.startsWith("...")) {
+          if (
+            !resolved.known ||
+            !resolved.value ||
+            typeof resolved.value !== "object" ||
+            Array.isArray(resolved.value)
+          ) {
+            note(node, exprLabel(expr));
+            continue;
+          }
+          for (const [key, spread] of Object.entries(resolved.value as Record<string, unknown>))
+            writeSvgAttribute(el, node, key, spread, spread !== undefined && spread !== null);
+          continue;
+        }
+        const known = resolved.known && resolved.value !== undefined && resolved.value !== null;
+        writeSvgAttribute(el, node, name, resolved.value, known);
+      }
+    }
+
     function drawChildren(
       children: Node[] | undefined,
       scope: Scope,
@@ -1629,6 +1681,32 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         else {
           note(n, `${n.module} ${n.tag ?? "component"}`);
           el.append(placeholder(n.tag ?? n.module));
+        }
+        return el;
+      }
+      if (n.tag && isOmittedSvgResourceTag(n.tag)) {
+        note(n, n.tag);
+        return doc.createDocumentFragment();
+      }
+      if (n.tag && isSvgGeometryTag(n.tag)) {
+        const el = doc.createElementNS(SVG_NAMESPACE, n.tag) as SVGElement;
+        el.dataset.modelNode = n.id;
+        applyStyles(el as unknown as HTMLElement, n, scope);
+        applySvgGeometry(el, n, scope);
+        const childrenProp = resolvedPropEntries(n, scope)
+          .reverse()
+          .find(([name]) => name === "children")?.[1];
+        if (isNodeContent(childrenProp)) {
+          drawChildren(
+            childrenProp.nodes,
+            { ...childrenProp.scope, contexts: scope.contexts },
+            childrenProp.declarationStack,
+            el,
+          );
+        } else if (typeof childrenProp === "string" || typeof childrenProp === "number") {
+          el.append(String(childrenProp));
+        } else {
+          drawChildren(n.children, scope, stack, el);
         }
         return el;
       }

@@ -1,0 +1,160 @@
+{
+  "ok": true,
+  "phase": "after",
+  "fixture": "fixtures/vector-icon",
+  "chrome": "Google Chrome 158.0.8127.37",
+  "platform": "darwin",
+  "sourceNodes": {
+    "svg": 1,
+    "g": 1,
+    "circle": 1,
+    "path": 1,
+    "foreignObject": 0
+  },
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "phase": "after",
+      "sourceNodes": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "foreignObject": 0
+      },
+      "native": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "card": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "png": {
+        "native": {
+          "width": 1440,
+          "height": 920
+        },
+        "card": {
+          "width": 1440,
+          "height": 920
+        }
+      },
+      "pixels": {
+        "width": 1440,
+        "height": 920,
+        "cardWidth": 1440,
+        "cardHeight": 920,
+        "full": {
+          "above2": 660,
+          "above20": 569
+        },
+        "icon": {
+          "above2": 0,
+          "above20": 0
+        }
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 50.2,
+        "p95Ms": 91.5,
+        "maxMs": 91.5,
+        "samplesMs": [
+          87.7,
+          91.5,
+          61,
+          43.9,
+          54.3,
+          50.1,
+          45.6,
+          36.4,
+          47.6,
+          50.3
+        ]
+      },
+      "within66": 8
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "phase": "after",
+      "sourceNodes": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "foreignObject": 0
+      },
+      "native": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "card": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "png": {
+        "native": {
+          "width": 390,
+          "height": 844
+        },
+        "card": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "pixels": {
+        "width": 390,
+        "height": 844,
+        "cardWidth": 390,
+        "cardHeight": 844,
+        "full": {
+          "above2": 0,
+          "above20": 0
+        },
+        "icon": {
+          "above2": 0,
+          "above20": 0
+        }
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 67.4,
+        "p95Ms": 132.2,
+        "maxMs": 132.2,
+        "samplesMs": [
+          53.3,
+          66,
+          115.5,
+          48.9,
+          51.4,
+          81.6,
+          58.2,
+          124.8,
+          68.8,
+          132.2
+        ]
+      },
+      "within66": 5
+    }
+  ]
+}
