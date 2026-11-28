@@ -438,7 +438,14 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
     let query = slot(&model, "Viewer", "search.run");
     assert_eq!(query.kind, SlotKind::Query);
     assert_eq!(query.initial, Some(Expr::Literal { value: Value::Null }));
-    assert!(model.screens.iter().any(|screen| screen.name == "Viewer"));
+    let viewer = model
+        .screens
+        .iter()
+        .find(|screen| screen.name == "Viewer")
+        .expect("Viewer screen");
+    assert_eq!(viewer.id, "route:/");
+    assert_eq!(viewer.route.as_deref(), Some("/"));
+    assert_eq!(viewer.component, "src/preview.tsx#Viewer");
     assert!(model.diagnostics.iter().any(|d| {
         d.code == "static-manifest"
             && d.message.contains(PUBLIC_SHA)
