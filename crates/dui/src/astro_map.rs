@@ -1,14 +1,16 @@
 //! Astro static-site source models. The default path reads source files and the static build;
 //! it never starts a browser, application server, or even the static loopback file server.
 use crate::{Reply, analysis, archive, failure, replay::io};
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{Component, Edge, Screen, SourceFile, SourceModel, validate};
 use dui_ports::SurfaceAdapter;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Child, ChildStdin, Command, Stdio},
+    sync::{Mutex, OnceLock},
 };
 
 fn package_has_astro(project: &Path) -> bool {
@@ -105,6 +107,255 @@ pub(crate) fn extract(
         routes,
         source_state,
     })
+}
+
+pub(crate) struct HotAstro {
+    pub(crate) model: SourceModel,
+    pub(crate) source_state: Value,
+    pub(crate) parsed: Vec<String>,
+    pub(crate) reused: Vec<String>,
+}
+
+/// Hot reload entry. A single unchanged-dist page text edit reuses the previous route
+/// trees. Layout, structural, and dist changes parse the whole project again.
+///
+/// `changed` is the watcher's explicit path list. `None` means that list was not
+/// computed, so the extractor hashes sources. An empty list means nothing changed.
+pub(crate) fn extract_hot(
+    project: &Path,
+    source_state: &Value,
+    previous: &SourceModel,
+    changed: Option<&[String]>,
+) -> Result<HotAstro, String> {
+    let mut request = json!({
+        "project": project,
+        "state": source_state,
+        "reuse": true,
+    });
+    if let Some(changed) = changed {
+        request["changed"] = json!(changed);
+    }
+    match worker_request(&request) {
+        Ok(value) => match apply_hot_response(value, previous) {
+            Ok(extracted) => Ok(extracted),
+            Err(_) => full_fallback(project, source_state),
+        },
+        Err(_) => full_fallback(project, source_state),
+    }
+}
+
+fn full_fallback(project: &Path, source_state: &Value) -> Result<HotAstro, String> {
+    let extracted = extract(project, Some(source_state)).map_err(|(_, error)| error.to_string())?;
+    let parsed = extracted
+        .model
+        .files
+        .iter()
+        .map(|file| file.path.clone())
+        .collect();
+    Ok(HotAstro {
+        model: extracted.model,
+        source_state: extracted.source_state,
+        parsed,
+        reused: Vec::new(),
+    })
+}
+
+fn apply_hot_response(value: Value, previous: &SourceModel) -> Result<HotAstro, String> {
+    let source_state = value
+        .get("sourceState")
+        .cloned()
+        .filter(Value::is_object)
+        .ok_or_else(|| "Astro extraction did not produce source invalidation state".to_owned())?;
+    if value["mode"] == "incremental" {
+        let parsed = string_list(&value["parsedFiles"]);
+        let model = if value["empty"].as_bool().unwrap_or(false) {
+            previous.clone()
+        } else {
+            let model = splice_route(previous, &value)?;
+            validate(&model).map_err(|errors| {
+                errors
+                    .iter()
+                    .map(|error| format!("{}: {}", error.pointer, error.message))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            })?;
+            model
+        };
+        let parsed_set: BTreeSet<_> = parsed.iter().cloned().collect();
+        let mut reused: Vec<String> = model
+            .files
+            .iter()
+            .map(|file| file.path.clone())
+            .filter(|path| !parsed_set.contains(path))
+            .collect();
+        reused.sort();
+        return Ok(HotAstro {
+            model,
+            source_state,
+            parsed,
+            reused,
+        });
+    }
+    if value["mode"] == "full" || value.get("model").is_some() {
+        let model = model_from_value(value.get("model").unwrap_or(&Value::Null))?;
+        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+        return Ok(HotAstro {
+            model,
+            source_state,
+            parsed,
+            reused: Vec::new(),
+        });
+    }
+    Err(value["error"]
+        .as_str()
+        .unwrap_or("Astro extraction failed")
+        .to_owned())
+}
+
+fn model_from_value(value: &Value) -> Result<SourceModel, String> {
+    let model: SourceModel =
+        serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
+    validate(&model).map_err(|errors| {
+        errors
+            .iter()
+            .map(|error| format!("{}: {}", error.pointer, error.message))
+            .collect::<Vec<_>>()
+            .join("; ")
+    })?;
+    Ok(model)
+}
+
+fn splice_route(previous: &SourceModel, value: &Value) -> Result<SourceModel, String> {
+    let component: Component =
+        serde_json::from_value(value["component"].clone()).map_err(|error| error.to_string())?;
+    let screen: Screen =
+        serde_json::from_value(value["screen"].clone()).map_err(|error| error.to_string())?;
+    let edges: Vec<Edge> =
+        serde_json::from_value(value["edges"].clone()).map_err(|error| error.to_string())?;
+    let files: Vec<SourceFile> =
+        serde_json::from_value(value["files"].clone()).map_err(|error| error.to_string())?;
+    let prefix = format!("{}@", component.id);
+    let mut model = previous.clone();
+    upsert(&mut model.components, component, |item| &item.id);
+    model
+        .components
+        .sort_by(|left, right| left.id.cmp(&right.id));
+    upsert(&mut model.screens, screen, |item| &item.id);
+    model.screens.sort_by(|left, right| left.id.cmp(&right.id));
+    model.edges.retain(|edge| !edge.from.starts_with(&prefix));
+    model.edges.extend(edges);
+    model.edges.sort_by(|left, right| left.id.cmp(&right.id));
+    for file in files {
+        upsert(&mut model.files, file, |item| &item.path);
+    }
+    model
+        .files
+        .sort_by(|left, right| left.path.cmp(&right.path));
+    Ok(model)
+}
+
+fn upsert<T>(items: &mut Vec<T>, next: T, id: impl Fn(&T) -> &str) {
+    let key = id(&next).to_owned();
+    if let Some(slot) = items.iter_mut().find(|item| id(item) == key) {
+        *slot = next;
+    } else {
+        items.push(next);
+    }
+}
+
+fn string_list(value: &Value) -> Vec<String> {
+    let mut paths = value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item.as_str().map(str::to_owned))
+        .collect::<Vec<_>>();
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+struct AstroWorker {
+    _dir: tempfile::TempDir,
+    child: Child,
+    stdin: ChildStdin,
+    stdout: BufReader<std::process::ChildStdout>,
+}
+
+impl AstroWorker {
+    fn spawn() -> Result<Self, String> {
+        let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
+        let script = dir.path().join("astro-model.mjs");
+        fs::write(
+            &script,
+            include_str!(concat!(env!("OUT_DIR"), "/vite/astro-model.mjs")),
+        )
+        .map_err(|error| error.to_string())?;
+        let mut child = Command::new("node")
+            .arg(&script)
+            .arg("--worker")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| error.to_string())?;
+        let stdin = child.stdin.take().ok_or("Astro worker stdin is missing")?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or("Astro worker stdout is missing")?;
+        Ok(Self {
+            _dir: dir,
+            child,
+            stdin,
+            stdout: BufReader::new(stdout),
+        })
+    }
+
+    fn ask(&mut self, request: &Value) -> Result<Value, String> {
+        let mut line = serde_json::to_vec(request).map_err(|error| error.to_string())?;
+        line.push(b'\n');
+        self.stdin
+            .write_all(&line)
+            .map_err(|error| error.to_string())?;
+        self.stdin.flush().map_err(|error| error.to_string())?;
+        let mut response = String::new();
+        let read = self
+            .stdout
+            .read_line(&mut response)
+            .map_err(|error| error.to_string())?;
+        if read == 0 {
+            return Err("Astro worker closed".to_owned());
+        }
+        serde_json::from_str(&response).map_err(|error| error.to_string())
+    }
+}
+
+impl Drop for AstroWorker {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn worker_slot() -> &'static Mutex<Option<AstroWorker>> {
+    static SLOT: OnceLock<Mutex<Option<AstroWorker>>> = OnceLock::new();
+    SLOT.get_or_init(|| Mutex::new(None))
+}
+
+fn worker_request(request: &Value) -> Result<Value, String> {
+    let mut guard = worker_slot()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    if guard.is_none() {
+        *guard = Some(AstroWorker::spawn()?);
+    }
+    let first = guard.as_mut().unwrap().ask(request);
+    if first.is_ok() {
+        return first;
+    }
+    *guard = Some(AstroWorker::spawn()?);
+    guard.as_mut().unwrap().ask(request)
 }
 
 fn screen(route: &str) -> Value {
@@ -336,5 +587,376 @@ mod tests {
         )
         .expect("package");
         assert!(is_astro_project(dir.path()));
+    }
+
+    fn write(path: &Path, body: &str) {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).expect("parent");
+        }
+        fs::write(path, body).expect("write");
+    }
+
+    fn html(heading: &str, extra: &str) -> String {
+        format!(
+            "<!doctype html><html><head><title>Document</title></head><body><main><h1>{heading}</h1>{extra}</main><footer>Shared footer phrase</footer></body></html>"
+        )
+    }
+
+    struct Fixture {
+        dir: tempfile::TempDir,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().expect("fixture");
+            let root = dir.path();
+            write(
+                &root.join("package.json"),
+                r#"{"dependencies":{"astro":"^7.0.0"}}"#,
+            );
+            write(
+                &root.join("src/layouts/Base.astro"),
+                "<html><body><main><slot /></main><footer>Shared footer phrase</footer></body></html>\n",
+            );
+            write(
+                &root.join("src/pages/index.astro"),
+                "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba</h1><a href=\"/blog\">Blog</a></Base>\n",
+            );
+            write(
+                &root.join("src/pages/blog/index.astro"),
+                "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Blog index</h1><a href=\"/blog/post\">Post</a></Base>\n",
+            );
+            write(
+                &root.join("src/pages/blog/post.astro"),
+                "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Post title</h1><p>Post body</p></Base>\n",
+            );
+            write(
+                &root.join("src/pages/about.astro"),
+                "---\nconst title = \"About title\";\n---\n<h1>{title}</h1>\n",
+            );
+            write(
+                &root.join("src/pages/[slug].astro"),
+                "<h1>Dynamic title</h1>\n",
+            );
+            write(&root.join("src/pages/notes.md"), "# Notes heading\n");
+            write(&root.join("src/styles/site.css"), "body { color: #111; }\n");
+            write(
+                &root.join("dist/index.html"),
+                &html("Mingalaba", "<a href=\"/blog\">Blog</a>"),
+            );
+            write(
+                &root.join("dist/blog/index.html"),
+                &html("Blog index", "<a href=\"/blog/post\">Post</a>"),
+            );
+            write(
+                &root.join("dist/blog/post/index.html"),
+                &html("Post title", "<p>Post body</p>"),
+            );
+            write(
+                &root.join("dist/about/index.html"),
+                &html("About title", ""),
+            );
+            Self { dir }
+        }
+
+        fn path(&self) -> &Path {
+            self.dir.path()
+        }
+
+        fn set(&self, relative: &str, body: &str) {
+            write(&self.path().join(relative), body);
+        }
+    }
+
+    fn open(project: &Path, state: Option<&Value>) -> AstroExtraction {
+        extract(project, state).unwrap_or_else(|(_, error)| panic!("extract failed: {error}"))
+    }
+
+    fn paths_of(model: &SourceModel) -> BTreeSet<String> {
+        model.files.iter().map(|file| file.path.clone()).collect()
+    }
+
+    fn assert_partition(hot: &HotAstro) {
+        let parsed: BTreeSet<_> = hot.parsed.iter().cloned().collect();
+        let reused: BTreeSet<_> = hot.reused.iter().cloned().collect();
+        assert!(
+            parsed.is_disjoint(&reused),
+            "parsed and reused overlap: {parsed:?} {reused:?}"
+        );
+        let mut union = parsed.clone();
+        union.extend(reused.iter().cloned());
+        assert_eq!(union, paths_of(&hot.model));
+    }
+
+    fn assert_full(project: &Path, state: &Value, hot: &HotAstro) {
+        assert!(
+            hot.reused.is_empty(),
+            "project-wide extract reused {:?}",
+            hot.reused
+        );
+        assert_eq!(hot.model, open(project, Some(state)).model);
+        assert_partition(hot);
+    }
+
+    #[test]
+    fn unchanged_hot_extract_matches_the_cold_model() {
+        let fixture = Fixture::new();
+        let cold = open(fixture.path(), None);
+        let scanned =
+            extract_hot(fixture.path(), &cold.source_state, &cold.model, None).expect("scan");
+        assert!(scanned.parsed.is_empty());
+        assert!(!scanned.reused.is_empty());
+        assert_eq!(scanned.model, cold.model);
+        assert_partition(&scanned);
+
+        let listed = extract_hot(fixture.path(), &cold.source_state, &cold.model, Some(&[]))
+            .expect("empty list");
+        assert!(listed.parsed.is_empty());
+        assert_eq!(listed.model, cold.model);
+        assert_eq!(listed.source_state, cold.source_state);
+    }
+
+    #[test]
+    fn one_page_text_edit_reuses_the_other_routes() {
+        let fixture = Fixture::new();
+        let cold = open(fixture.path(), None);
+        let index = "src/pages/index.astro";
+        fixture.set(
+            index,
+            "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba saved</h1><a href=\"/blog\">Blog</a></Base>\n",
+        );
+        let changed = [index.to_owned()];
+        let hot = extract_hot(
+            fixture.path(),
+            &cold.source_state,
+            &cold.model,
+            Some(&changed),
+        )
+        .expect("page edit");
+        assert_eq!(
+            hot.parsed,
+            vec![
+                "dist/index.html".to_owned(),
+                "src/pages/index.astro".to_owned()
+            ]
+        );
+        assert!(
+            hot.reused
+                .iter()
+                .any(|path| path == "src/pages/blog/post.astro")
+        );
+        assert!(
+            hot.reused
+                .iter()
+                .any(|path| path == "dist/blog/post/index.html")
+        );
+        let warm = open(fixture.path(), Some(&cold.source_state)).model;
+        assert_eq!(hot.model, warm);
+        let text = hot.model.to_json().expect("json");
+        assert!(text.contains("Mingalaba saved"));
+        assert!(text.contains("Post title"));
+        assert!(text.contains("Blog index"));
+        assert_partition(&hot);
+        assert_eq!(
+            hot.source_state["files"][index]["sha256"],
+            cold.source_state["files"][index]["sha256"]
+        );
+
+        let scanned = extract_hot(fixture.path(), &cold.source_state, &cold.model, None)
+            .expect("startup scan sees the same edit");
+        assert_eq!(scanned.parsed, hot.parsed);
+        assert_eq!(scanned.model, warm);
+
+        fixture.set(
+            index,
+            "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba twice</h1><a href=\"/blog\">Blog</a></Base>\n",
+        );
+        let again = extract_hot(
+            fixture.path(),
+            &hot.source_state,
+            &hot.model,
+            Some(&changed),
+        )
+        .expect("second edit keeps the dist baseline");
+        assert_eq!(again.parsed, hot.parsed);
+        assert_eq!(
+            again.model,
+            open(fixture.path(), Some(&cold.source_state)).model
+        );
+        let text = again.model.to_json().expect("json");
+        assert!(text.contains("Mingalaba twice"));
+        assert!(!text.contains("Mingalaba saved"));
+        assert!(text.contains("Post title"));
+    }
+
+    #[test]
+    fn shared_structural_and_build_changes_parse_everything() {
+        let fixture = Fixture::new();
+        let cold = open(fixture.path(), None);
+        let state = &cold.source_state;
+
+        fixture.set(
+            "src/layouts/Base.astro",
+            "<html><body><main><slot /></main><footer>Shared footer changed</footer></body></html>\n",
+        );
+        let layout = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&["src/layouts/Base.astro".to_owned()]),
+        )
+        .expect("layout");
+        assert_full(fixture.path(), state, &layout);
+        let layout_text = layout.model.to_json().expect("json");
+        assert!(layout_text.contains("Shared footer changed"));
+        assert!(!layout_text.contains("Shared footer phrase"));
+        fixture.set(
+            "src/layouts/Base.astro",
+            "<html><body><main><slot /></main><footer>Shared footer phrase</footer></body></html>\n",
+        );
+
+        fixture.set(
+            "src/pages/blog/post.astro",
+            "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Post title</h1><p>Post body</p><p>Extra paragraph</p></Base>\n",
+        );
+        let structural = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&["src/pages/blog/post.astro".to_owned()]),
+        )
+        .expect("structural");
+        assert_full(fixture.path(), state, &structural);
+        assert!(
+            structural
+                .model
+                .to_json()
+                .expect("json")
+                .contains("intentionally hidden")
+        );
+        fixture.set(
+            "src/pages/blog/post.astro",
+            "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Post title</h1><p>Post body</p></Base>\n",
+        );
+
+        fixture.set(
+            "src/pages/about.astro",
+            "---\nconst title = \"About renamed\";\n---\n<h1>{title}</h1>\n",
+        );
+        let expression = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&["src/pages/about.astro".to_owned()]),
+        )
+        .expect("expression");
+        assert_full(fixture.path(), state, &expression);
+        assert!(
+            expression
+                .model
+                .to_json()
+                .expect("json")
+                .contains("intentionally hidden")
+        );
+        assert!(
+            !expression
+                .model
+                .to_json()
+                .expect("json")
+                .contains("About renamed")
+        );
+        fixture.set(
+            "src/pages/about.astro",
+            "---\nconst title = \"About title\";\n---\n<h1>{title}</h1>\n",
+        );
+
+        fixture.set("src/pages/[slug].astro", "<h1>Dynamic renamed</h1>\n");
+        let dynamic = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&["src/pages/[slug].astro".to_owned()]),
+        )
+        .expect("dynamic");
+        assert_full(fixture.path(), state, &dynamic);
+        fixture.set("src/pages/[slug].astro", "<h1>Dynamic title</h1>\n");
+
+        fixture.set("src/pages/notes.md", "# Notes changed\n");
+        let markdown = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&["src/pages/notes.md".to_owned()]),
+        )
+        .expect("markdown");
+        assert_full(fixture.path(), state, &markdown);
+        fixture.set("src/pages/notes.md", "# Notes heading\n");
+
+        fixture.set(
+            "src/pages/index.astro",
+            "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba</h1><a href=\"/blog\">Journal</a></Base>\n",
+        );
+        fixture.set(
+            "src/pages/blog/index.astro",
+            "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Blog index</h1><a href=\"/blog/post\">Entry</a></Base>\n",
+        );
+        let both = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&[
+                "src/pages/blog/index.astro".to_owned(),
+                "src/pages/index.astro".to_owned(),
+            ]),
+        )
+        .expect("two pages");
+        assert_full(fixture.path(), state, &both);
+        fixture.set(
+            "src/pages/index.astro",
+            "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba</h1><a href=\"/blog\">Blog</a></Base>\n",
+        );
+        fixture.set(
+            "src/pages/blog/index.astro",
+            "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Blog index</h1><a href=\"/blog/post\">Post</a></Base>\n",
+        );
+
+        fixture.set(
+            "dist/blog/post/index.html",
+            &html("Post rebuilt", "<p>Post body</p>"),
+        );
+        let rebuilt = extract_hot(
+            fixture.path(),
+            state,
+            &cold.model,
+            Some(&["dist/blog/post/index.html".to_owned()]),
+        )
+        .expect("dist bytes");
+        assert_full(fixture.path(), state, &rebuilt);
+        let text = rebuilt.model.to_json().expect("json");
+        assert!(text.contains("Post rebuilt"));
+        assert!(!text.contains("Post title"));
+
+        let hidden = extract_hot(fixture.path(), state, &cold.model, Some(&[]))
+            .expect("empty list still hashes dist");
+        assert_eq!(hidden.model, rebuilt.model);
+        assert!(hidden.reused.is_empty());
+    }
+
+    #[test]
+    fn css_and_untouched_paths_reuse_the_previous_model() {
+        let fixture = Fixture::new();
+        let cold = open(fixture.path(), None);
+        fixture.set("src/styles/site.css", "body { color: #222; }\n");
+        let css = extract_hot(
+            fixture.path(),
+            &cold.source_state,
+            &cold.model,
+            Some(&["src/styles/site.css".to_owned()]),
+        )
+        .expect("css");
+        assert!(css.parsed.is_empty());
+        assert_eq!(css.model, cold.model);
+        assert_eq!(css.source_state, cold.source_state);
+        assert_partition(&css);
     }
 }

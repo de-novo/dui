@@ -1,19 +1,15 @@
 // Extract schema-v1 route content models from an Astro static build and correlate them
 // with the project's file-based page sources. No application code, server or browser runs.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { createInterface } from "node:readline";
 
 function cmp(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
-const [rootArg, stateArg] = process.argv.slice(2);
-if (!rootArg) throw Error("usage: astro-model PROJECT [SOURCE-STATE]");
-const root = rootArg;
-const dist = join(root, "dist");
-if (!statSync(dist, { throwIfNoEntry: false })?.isDirectory()) {
-  throw Error("Astro static build is missing: dist/ (run the project's build first)");
-}
+let root = "";
+let dist = "";
 
 type HtmlNode =
   | { type: "text"; text: string; start: number; end: number }
@@ -245,7 +241,17 @@ function dynamicScore(pattern: string, route: string): number | undefined {
   return i === got.length ? score : undefined;
 }
 
-const htmlFiles = walkFiles(dist, (name) => name.endsWith(".html"));
+function extractProject(
+  projectRoot: string,
+  stateInput: string | { version: 1 } | undefined,
+  options: { reuse?: boolean; changed?: string[] } = {},
+) {
+  root = projectRoot;
+  dist = join(root, "dist");
+  if (!statSync(dist, { throwIfNoEntry: false })?.isDirectory()) {
+    throw Error("Astro static build is missing: dist/ (run the project's build first)");
+  }
+  const htmlFiles = walkFiles(dist, (name) => name.endsWith(".html"));
 const pagesDir = join(root, "src/pages");
 const pageFiles = statSync(pagesDir, { throwIfNoEntry: false })?.isDirectory()
   ? walkFiles(pagesDir, (name) => /\.(astro|md|mdx)$/i.test(name))
@@ -271,10 +277,12 @@ function sourceFor(route: string, htmlFile: string): string {
 
 type SourceSnapshot = { sha256: string; texts: string[] };
 type CurrentSource = SourceSnapshot & { text: string };
+type RouteReuse = { route: string; html: string; source: string; edgeCount: number };
 type SourceState = {
   version: 1;
   build: Record<string, string>;
   files: Record<string, SourceSnapshot>;
+  reuse?: { clean: boolean; routes: RouteReuse[] };
 };
 type TextPatch = {
   file: string;
@@ -298,6 +306,7 @@ function readSourceState(file: string | undefined): SourceState | undefined {
       typeof parsed.files !== "object"
     )
       return undefined;
+    if (parsed.reuse && !Array.isArray(parsed.reuse.routes)) delete parsed.reuse;
     return parsed;
   } catch {
     return undefined;
@@ -308,9 +317,10 @@ function scanAstroSources(): Record<string, CurrentSource> {
   const out: Record<string, CurrentSource> = {};
   if (!statSync(src, { throwIfNoEntry: false })?.isDirectory()) return out;
   for (const file of walkFiles(src, (name) => /\.(astro|md|mdx)$/i.test(name))) {
-    const text = readFileSync(file, "utf8");
+    const bytes = readFileSync(file);
+    const text = bytes.toString("utf8");
     out[rel(file)] = {
-      sha256: sha(file),
+      sha256: createHash("sha256").update(bytes).digest("hex"),
       text,
       texts: templateStaticTexts(text),
     };
@@ -549,8 +559,14 @@ for (const row of pageRows) routeSet.add(row.route);
 
 const allRoutes = [...routeSet].sort();
 const buildFingerprint = Object.fromEntries(htmlFiles.map((file) => [rel(file), sha(file)]));
-const currentSources = scanAstroSources();
-const priorState = readSourceState(stateArg);
+const priorState =
+  stateInput && typeof stateInput === "object"
+    ? (stateInput as SourceState)
+    : readSourceState(typeof stateInput === "string" ? stateInput : undefined);
+let scannedSources: Record<string, CurrentSource> | undefined;
+const fastResult = options.reuse ? tryFastReuse() : undefined;
+if (fastResult) return fastResult;
+const currentSources = scannedSources ?? scanAstroSources();
 const baselineSources =
   priorState && sameStringRecord(priorState.build, buildFingerprint)
     ? priorState.files
@@ -717,18 +733,165 @@ function convertChildren(
   return out;
 }
 
-for (const row of pageRows) {
+function modelPaths(rows: RouteReuse[]): string[] {
+  return [...new Set(rows.flatMap((row) => [row.html, row.source]))].sort(cmp);
+}
+function readCurrentSource(file: string): CurrentSource | undefined {
+  const absolute = join(root, file);
+  if (!statSync(absolute, { throwIfNoEntry: false })?.isFile()) return undefined;
+  const bytes = readFileSync(absolute);
+  const text = bytes.toString("utf8");
+  return {
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+    text,
+    texts: templateStaticTexts(text),
+  };
+}
+function fileLanguage(path: string): string {
+  const ext = path.split(".").pop()?.toLowerCase() ?? "";
+  return ext === "html" || ext === "md" || ext === "mdx" ? "html" : "typescript";
+}
+function applyUniqueText(htmlText: string, patch: TextPatch): string | undefined {
+  const variants = [...new Set([patch.before, escapeHtmlText(patch.before)])];
+  let chosen: string | undefined;
+  let count = 0;
+  for (const variant of variants) {
+    const variantCount = countOccurrences(htmlText, variant);
+    if (variantCount > count) {
+      chosen = variant;
+      count = variantCount;
+    }
+  }
+  if (!chosen || count !== 1) return undefined;
+  return replaceOnce(htmlText, chosen, escapeHtmlText(patch.after));
+}
+function classifyReuse():
+  | { mode: "full" }
+  | { mode: "empty" }
+  | { mode: "page"; file: string; current: CurrentSource } {
+  if (options.changed) {
+    const modelChanges = options.changed.filter((file) => /\.(astro|md|mdx)$/i.test(file));
+    if (modelChanges.length > 1) return { mode: "full" };
+    if (modelChanges.length === 0) return { mode: "empty" };
+    const file = modelChanges[0];
+    if (!file.startsWith("src/pages/") || !file.endsWith(".astro") || file.includes("[")) {
+      return { mode: "full" };
+    }
+    const baseline = priorState?.files[file];
+    if (!baseline) return { mode: "full" };
+    const current = readCurrentSource(file);
+    if (!current) return { mode: "full" };
+    if (current.sha256 === baseline.sha256) return { mode: "empty" };
+    return { mode: "page", file, current };
+  }
+  const sources = scanAstroSources();
+  scannedSources = sources;
+  const dirty: string[] = [];
+  for (const [file, current] of Object.entries(sources)) {
+    const baseline = priorState?.files[file];
+    if (!baseline || baseline.sha256 !== current.sha256) dirty.push(file);
+  }
+  for (const file of Object.keys(priorState?.files ?? {})) {
+    if (!sources[file]) dirty.push(file);
+  }
+  if (dirty.length === 0) return { mode: "empty" };
+  if (dirty.length !== 1) return { mode: "full" };
+  const file = dirty[0];
+  const current = sources[file];
+  if (
+    !file.startsWith("src/pages/") ||
+    !file.endsWith(".astro") ||
+    file.includes("[") ||
+    !current ||
+    !priorState?.files[file]
+  ) {
+    return { mode: "full" };
+  }
+  return { mode: "page", file, current };
+}
+function tryFastReuse(): Record<string, unknown> | undefined {
+  if (!priorState || !sameStringRecord(priorState.build, buildFingerprint)) return undefined;
+  const reuse = priorState.reuse;
+  if (!reuse?.clean || reuse.routes.length !== pageRows.length) return undefined;
+  for (let index = 0; index < pageRows.length; index += 1) {
+    const row = pageRows[index];
+    const kept = reuse.routes[index];
+    if (
+      !kept ||
+      kept.route !== row.route ||
+      kept.html !== rel(row.file) ||
+      kept.source !== sourceFor(row.route, row.file) ||
+      !Number.isInteger(kept.edgeCount) ||
+      kept.edgeCount < 0
+    ) {
+      return undefined;
+    }
+  }
+  const decision = classifyReuse();
+  if (decision.mode === "full") return undefined;
+  if (decision.mode === "empty") {
+    return {
+      mode: "incremental",
+      empty: true,
+      parsedFiles: [],
+      reusedFiles: modelPaths(reuse.routes),
+      sourceState: priorState,
+    };
+  }
+  const baseline = priorState.files[decision.file];
+  const patch = staticTextPatch(decision.file, baseline, decision.current, allRoutes);
+  if (!patch || !("before" in patch) || !patch.routes || patch.routes.length !== 1) return undefined;
+  const route = patch.routes[0];
+  const kept = reuse.routes.find((item) => item.route === route);
+  const row = pageRows.find((item) => item.route === route);
+  if (!kept || !row || kept.source !== decision.file || kept.html !== rel(row.file)) return undefined;
+  const htmlBytes = readFileSync(row.file);
+  const htmlSha = createHash("sha256").update(htmlBytes).digest("hex");
+  if (priorState.build[kept.html] !== htmlSha) return undefined;
+  const patched = applyUniqueText(htmlBytes.toString("utf8"), patch);
+  if (patched === undefined) return undefined;
+  let edgeStart = 0;
+  for (const item of reuse.routes) {
+    if (item.route === route) break;
+    edgeStart += item.edgeCount;
+  }
+  const built = materializeRoute(row, patched, edgeStart, false);
+  if (built.edgeCount !== kept.edgeCount || built.sourceRel !== kept.source) return undefined;
+  const parsedFiles = [...new Set([built.htmlRel, built.sourceRel])].sort(cmp);
+  return {
+    mode: "incremental",
+    empty: false,
+    route,
+    component: built.component,
+    screen: built.screen,
+    edges: built.edges,
+    files: [
+      {
+        path: built.sourceRel,
+        language: fileLanguage(built.sourceRel),
+        sha256: built.sourceRel === built.htmlRel ? htmlSha : decision.current.sha256,
+        imports: [],
+      },
+    ],
+    parsedFiles,
+    reusedFiles: modelPaths(reuse.routes).filter((path) => !new Set(parsedFiles).has(path)),
+    sourceState: priorState,
+  };
+}
+function materializeRoute(
+  row: { file: string; route: string },
+  htmlText: string,
+  edgeStart: number,
+  stale: boolean,
+) {
   const htmlRel = rel(row.file);
   const sourceRel = sourceFor(row.route, row.file);
-  noteFile(htmlRel);
-  noteFile(sourceRel);
-  const htmlText = patchedHtml.get(htmlRel) ?? readFileSync(row.file, "utf8");
   const parsed = parseHtml(htmlText);
   const component = `astro:${row.route}`;
   const links: { node: string; href: string; loc: unknown }[] = [];
   const documentChildren = visibleBodyChildren(parsed);
   const pageLoc = { file: sourceRel, line: 1, column: 1, start: 0, end: 1 };
-  const children = staleRoutes.has(row.route)
+  const children = stale
     ? [
         {
           id: `${component}@stale`,
@@ -752,33 +915,16 @@ for (const row of pageRows) {
         },
       ]
     : convertChildren(documentChildren, component, htmlRel, htmlText, links, `${component}@0`);
-  components.push({
-    id: component,
-    name: row.route === "/" ? "index" : row.route.split("/").filter(Boolean).at(-1),
-    location: pageLoc,
-    slots: [],
-    root: {
-      id: `${component}#root`,
-      kind: "fragment",
-      children,
-      location: location(htmlRel, htmlText, 0, Math.min(1, htmlText.length)),
-    },
-  });
-  screens.push({
-    id: `route:${row.route}`,
-    name: row.route,
-    route: row.route,
-    component,
-    origin: "syntax",
-    location: pageLoc,
-  });
   const targets: string[] = [];
+  const routeEdges: unknown[] = [];
+  let edgeCount = 0;
   for (const link of links) {
     const target = normalizeRoute(link.href);
     if (!target) continue;
     targets.push(target);
-    edges.push({
-      id: `edge:${++edgeSeq}`,
+    edgeCount += 1;
+    routeEdges.push({
+      id: `edge:${edgeStart + edgeCount}`,
       from: link.node,
       kind: "link",
       to: routeSet.has(target)
@@ -788,12 +934,56 @@ for (const row of pageRows) {
       location: link.loc,
     });
   }
-  routes.push({
-    route: row.route,
-    html: htmlRel,
-    source: sourceRel,
-    links: [...new Set(targets)].sort(),
-  });
+  return {
+    htmlRel,
+    sourceRel,
+    edges: routeEdges,
+    edgeCount,
+    component: {
+      id: component,
+      name: row.route === "/" ? "index" : row.route.split("/").filter(Boolean).at(-1),
+      location: pageLoc,
+      slots: [],
+      root: {
+        id: `${component}#root`,
+        kind: "fragment",
+        children,
+        location: location(htmlRel, htmlText, 0, Math.min(1, htmlText.length)),
+      },
+    },
+    screen: {
+      id: `route:${row.route}`,
+      name: row.route,
+      route: row.route,
+      component,
+      origin: "syntax",
+      location: pageLoc,
+    },
+    route: {
+      route: row.route,
+      html: htmlRel,
+      source: sourceRel,
+      links: [...new Set(targets)].sort(),
+    },
+  };
+}
+const edgeCounts: number[] = [];
+for (const row of pageRows) {
+  const htmlRel = rel(row.file);
+  const built = materializeRoute(
+    row,
+    patchedHtml.get(htmlRel) ?? readFileSync(row.file, "utf8"),
+    edgeSeq,
+    staleRoutes.has(row.route),
+  );
+  noteFile(built.htmlRel);
+  noteFile(built.sourceRel);
+  components.push(built.component);
+  screens.push(built.screen);
+  edges.push(...built.edges);
+  routes.push(built.route);
+  edgeCounts.push(built.edgeCount);
+  edgeSeq += built.edgeCount;
 }
 
 components.sort((a, b) => cmp(String((a as { id: string }).id), String((b as { id: string }).id)));
@@ -818,4 +1008,72 @@ const model = {
     })),
   ],
 };
-console.log(JSON.stringify({ model, routes, sourceState }));
+sourceState.reuse = {
+  clean: reconciliationGaps.length === 0 && staleRoutes.size === 0,
+  routes: (routes as { route: string; html: string; source: string }[]).map((route, index) => ({
+    route: route.route,
+    html: route.html,
+    source: route.source,
+    edgeCount: edgeCounts[index] ?? 0,
+  })),
+};
+return {
+  mode: "full",
+  model,
+  routes,
+  sourceState,
+  parsedFiles: [...files.keys()].sort(cmp),
+  reusedFiles: [],
+};
+}
+
+function emit(value: unknown) {
+  writeSync(1, `${JSON.stringify(value)}\n`);
+}
+
+if (process.argv[2] === "--worker") {
+  const lines = createInterface({ input: process.stdin });
+  lines.on("line", (line) => {
+    if (!line.trim()) return;
+    try {
+      const request = JSON.parse(line) as {
+        project?: string;
+        state?: { version: 1 };
+        reuse?: boolean;
+        changed?: string[];
+      };
+      if (!request.project) throw Error("astro worker request is missing project");
+      emit(
+        extractProject(request.project, request.state, {
+          reuse: Boolean(request.reuse),
+          changed: Array.isArray(request.changed) ? request.changed : undefined,
+        }),
+      );
+    } catch (error) {
+      emit({ mode: "error", error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+} else {
+  const args = process.argv.slice(2);
+  let reuse = false;
+  let changed: string[] | undefined;
+  const positional: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "--reuse") {
+      reuse = true;
+    } else if (arg === "--changed" || arg.startsWith("--changed=")) {
+      const inline = arg.startsWith("--changed=") ? arg.slice("--changed=".length) : undefined;
+      const value =
+        inline ??
+        (args[index + 1] && !args[index + 1].startsWith("--") ? args[++index] : "");
+      changed = value ? value.split(",").filter(Boolean) : [];
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (!positional[0]) {
+    throw Error("usage: astro-model PROJECT [SOURCE-STATE] [--reuse] [--changed paths]");
+  }
+  emit(extractProject(positional[0], positional[1], { reuse, changed }));
+}

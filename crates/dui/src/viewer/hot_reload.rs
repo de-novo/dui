@@ -674,21 +674,21 @@ fn extract_current(
     dependency_structure_changed: bool,
     compose_next_routes: bool,
     astro_state: &mut Option<Value>,
+    previous_model: &SourceModel,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
     if let Some(baseline) = astro_state.as_ref() {
-        let extracted = crate::astro_map::extract(project, Some(baseline))
-            .map_err(|(_, error)| error.to_string())?;
-        *astro_state = Some(extracted.source_state);
-        let stats = dui_lang_typescript::LoadStats {
-            parsed: extracted
-                .model
-                .files
-                .iter()
-                .map(|file| file.path.clone())
-                .collect(),
-            reused: Vec::new(),
-        };
-        return Ok((extracted.model, stats));
+        // The first pass has not diffed the tree, so an empty list must hash sources.
+        // A later pass names every path whose mtime or length changed.
+        let listed = (!changed.is_empty()).then_some(changed);
+        let hot = crate::astro_map::extract_hot(project, baseline, previous_model, listed)?;
+        *astro_state = Some(hot.source_state);
+        return Ok((
+            hot.model,
+            dui_lang_typescript::LoadStats {
+                parsed: hot.parsed,
+                reused: hot.reused,
+            },
+        ));
     }
     let model = if let Some(entry) = html_entry(entries) {
         Some(dui_lang_html::extract(project, entry)?)
@@ -762,6 +762,7 @@ fn watch_loop(
             true,
             compose_next_routes,
             &mut astro_state,
+            previous.as_ref(),
         ) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
@@ -854,6 +855,7 @@ fn watch_loop(
                 structure_changed,
                 compose_next_routes,
                 &mut astro_state,
+                previous.as_ref(),
             ) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);
@@ -949,6 +951,7 @@ mod tests {
                 format!("export default function Panel(){{return <p>{label}</p>}}"),
             )
             .expect("entry");
+            let baseline = model(vec![], vec![]);
             let (model, _) = extract_current(
                 project,
                 std::slice::from_ref(&entry),
@@ -958,6 +961,7 @@ mod tests {
                 true,
                 false,
                 &mut None,
+                &baseline,
             )
             .expect("extract");
             assert_eq!(model.screens.len(), 1);
