@@ -317,7 +317,7 @@ fn public_fixture_records_fallback_and_explicit_action() {
     assert!(!object_fields(dictionary.get("empty").expect("empty")).contains_key("action"));
     let shown = slot(status, "shownAction");
     assert!(matches!(
-        shown.initial,
+        &shown.initial,
         Some(m::Expr::Binary { operator, .. }) if operator == "??"
     ));
 
