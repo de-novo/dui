@@ -1,0 +1,26 @@
+{
+  "renamed": {
+    "slots": [
+      "visual",
+      "heading"
+    ],
+    "caller": "placeholder",
+    "reason": "Unsupported component prop"
+  },
+  "direct": {
+    "slots": [
+      "iconName",
+      "heading"
+    ],
+    "caller": "instance",
+    "reason": null
+  },
+  "omitted": {
+    "slots": [
+      "visual",
+      "heading"
+    ],
+    "caller": "instance",
+    "reason": null
+  }
+}
