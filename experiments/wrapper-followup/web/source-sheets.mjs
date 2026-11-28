@@ -20,18 +20,23 @@ export function buildNamedPlan(model, sheets, assets = {}) {
     origins.push({file, firstLine});
     firstLine += source.split('\n').length;
   }
-  const plan = buildPlan(model, fragments.join('\n'), assets);
+  function locationOf({line, column}) {
+    const origin = origins.findLast(sheet => sheet.firstLine <= line);
+    const location = {line: line - origin.firstLine + 1, column};
+    if (typeof origin.file === 'string' && origin.file.trim()) location.file = origin.file;
+    return location;
+  }
+  const losses = [];
+  const plan = buildPlan(model, fragments.join('\n'), assets, (reason, position) => {
+    losses.push({...reason, location: locationOf(position)});
+  });
   for (const node of plan.nodes) {
     for (const fact of node.facts) {
-      const combined = fact.source.location;
-      const origin = origins.findLast(sheet => sheet.firstLine <= combined.line);
-      fact.source.location = {line: combined.line - origin.firstLine + 1, column: combined.column};
-      if (typeof origin.file === 'string' && origin.file.trim()) {
-        fact.source.location.file = origin.file;
-      } else {
+      fact.source.location = locationOf(fact.source.location);
+      if (!fact.source.location.file) {
         fact.diagnostics.push({code: 'unknown-origin', location: fact.source.location});
       }
     }
   }
-  return plan;
+  return {...plan, losses};
 }

@@ -63,3 +63,5 @@ Android 근거는 Robolectric native Canvas 측정이다. 이미지 디코딩 �
 iOS 이동 실험에서는 목적지 상태와 그리기를 분리했다. 정답의 위 여백은 상태 영역 62pt와 막대 54pt를 더한 116pt였다. 아래 여백은 390에서 4pt, 1440에서 34pt였다. 이 경계로 정답의 흰 픽셀 46,800개와 216,000개가 모두 설명됐다. 막대만 숨기면 54 × 뷰포트 너비만큼 줄었다. 목적지 배경을 안전 영역 뒤까지 그리면 전체 화면 차이는 436픽셀이었다. 목적지·인수·실제 이동 순서는 고정했다. [두 너비와 역개입](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md)
 
 [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)
+
+웹 아카이브 리더는 매핑할 수 없는 최종 선언·선택자·조건의 원본 스타일시트와 위치를 기록한다. 이미지의 플랫폼 전용 기하 정보로 남은 크기와 그리기 연산까지 도달하지 못한 크기도 구별한다. 기존 실측의 그리기 입력은 같다. [PostCSS](../../experiments/wrapper-followup/web/source-sheets.test.mjs)
