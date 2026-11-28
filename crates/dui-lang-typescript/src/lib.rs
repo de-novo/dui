@@ -2548,7 +2548,7 @@ fn extract_in_context_impl(
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
             let mut initials = cx.collection_initials(f);
-            let factories = cx.factory_initials(f);
+            let mut factories = cx.factory_initials(f);
             for slot in &mut slot_values {
                 if let Some(initial) = initials.remove(&slot.id) {
                     slot.initial = Some(initial);
