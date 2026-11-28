@@ -25,6 +25,72 @@ pub struct Context<'a> {
     pub constants: BTreeMap<String, serde_json::Value>,
     pub model: &'a mut m::SourceModel,
 }
+/// Follow module-scope constants only. A module element records the external boundary
+/// and authored children without attributing React context semantics to an opaque export.
+fn external_wrapper(
+    files: &Files,
+    file: &File,
+    name: &str,
+    depth: usize,
+) -> Option<(String, String)> {
+    if depth >= 12 {
+        return None;
+    }
+    if let Some((base, member)) = name.rsplit_once('.') {
+        let (module, export) = external_wrapper(files, file, base, depth + 1)?;
+        return Some((
+            module,
+            if export == "*" {
+                member.to_owned()
+            } else {
+                format!("{export}.{member}")
+            },
+        ));
+    }
+    if let Some((module, export)) = file.bindings.get(name) {
+        if !files.contains_key(module) {
+            if module.starts_with('.') || module.starts_with('/') || module.starts_with("@/") {
+                return None;
+            }
+            return Some((module.clone(), export.clone()));
+        }
+        let (target, local) = symbol(files, file, name)?;
+        return external_wrapper(files, target, local, depth + 1);
+    }
+    let decl = file
+        .declarations()
+        .into_iter()
+        .find(|n| n.kind() == "variable_declarator" && file.name(*n, "name") == Some(name))?;
+    if decl.parent()?.child(0)?.kind() != "const" {
+        return None;
+    }
+    let mut value = unwrap_expr(field(decl, "value")?);
+    let mut members = Vec::new();
+    while value.kind() == "member_expression" {
+        if field(value, "optional_chain").is_some() || members.len() + depth >= 12 {
+            return None;
+        }
+        let property = field(value, "property")?;
+        if property.kind() != "property_identifier" {
+            return None;
+        }
+        members.push(file.text(property));
+        value = unwrap_expr(field(value, "object")?);
+    }
+    if value.kind() != "identifier" {
+        return None;
+    }
+    let (module, mut export) = external_wrapper(files, file, file.text(value), depth + 1)?;
+    for member in members.into_iter().rev() {
+        if export == "*" {
+            export = member.to_owned();
+        } else {
+            export.push('.');
+            export.push_str(member);
+        }
+    }
+    Some((module, export))
+}
 fn attr<'a>(f: &File, tag: Ast<'a>, key: &str) -> Option<Ast<'a>> {
     children(tag)
         .into_iter()
@@ -2199,12 +2265,27 @@ impl Context<'_> {
                 location,
             });
         }
+        let alias = if component.is_none()
+            && name.starts_with(char::is_uppercase)
+            && self.named_read(name).is_none()
+            && binding.is_none_or(|(module, _)| self.files.contains_key(module))
+        {
+            external_wrapper(self.files, self.file, name, 0).filter(|(_, export)| export != "*")
+        } else {
+            None
+        };
         let mut el = m::Element {
             id: id.clone(),
-            tag: name.into(),
-            module: binding
-                .filter(|(module, _)| !module.starts_with('.') && !self.files.contains_key(module))
-                .map(|(module, _)| module.clone()),
+            tag: alias
+                .as_ref()
+                .map_or_else(|| name.into(), |(_, export)| export.clone()),
+            module: alias.map(|(module, _)| module).or_else(|| {
+                binding
+                    .filter(|(module, _)| {
+                        !module.starts_with('.') && !self.files.contains_key(module)
+                    })
+                    .map(|(module, _)| module.clone())
+            }),
             props: BTreeMap::new(),
             style: vec![],
             unresolved_style: vec![],
