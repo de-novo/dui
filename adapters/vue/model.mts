@@ -101,7 +101,8 @@ function vueRoutes(): RouteFact[] {
     const source = readFileSync(join(app, typeFile), "utf8");
     const named = source.match(/export\s+interface\s+RouteNamedMap\s*\{([\s\S]*?)\n\s*\}/);
     const body = named?.[1] ?? "";
-    const routePattern = /["'](\/[^"']*)["']:\s*RouteRecordInfo<\s*["']\/[^"']*["'],\s*["'](\/[^"']*)["']/gs;
+    const routePattern =
+      /["'](\/[^"']*)["']:\s*RouteRecordInfo<\s*["']\/[^"']*["'],\s*["'](\/[^"']*)["']/gs;
     for (const match of body.matchAll(routePattern))
       facts.push({ name: match[1], path: normalizePath(match[1]) });
     const filesToRoutes = new Map<string, string[]>();
