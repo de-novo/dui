@@ -26,3 +26,15 @@ test('unknown inputs and ambiguous rules fail explicitly',()=>{
   assert.throws(()=>compile([rules[0],rules[0]]),/Duplicate/);
   assert.throws(()=>compile([rules[0],{...rules[0],id:'conflict'}]),/Ambiguous/);
 });
+
+test('nested overlays retain independent child clipping policies during Compose to View lowering', () => {
+  const registry = compile();
+  for (const [owner, childClip] of [['outer', 'bounds'], ['inner', 'visible']]) {
+    const location = {file: 'Overlay.kt', owner};
+    const fact = registry.extract({platform: 'compose', operation: 'Box', values: {childClip}, location});
+    const target = registry.lower(fact, 'view');
+    assert.equal(target.fields.childClip, childClip);
+    assert.deepEqual(fact.source.location, location);
+    assert.ok(!fact.diagnostics.some(d => d.code === 'platform-specific-field'));
+  }
+});
