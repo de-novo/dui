@@ -1,0 +1,17 @@
+{
+  "screenCount": 1,
+  "componentCount": 2,
+  "browser": null,
+  "observed": {
+    "desktop": [
+      "initial",
+      "changed export",
+      "edited component"
+    ],
+    "mobile": [
+      "initial",
+      "changed export",
+      "edited component"
+    ]
+  }
+}
