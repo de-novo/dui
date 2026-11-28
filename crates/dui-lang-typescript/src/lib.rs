@@ -2563,6 +2563,7 @@ fn extract_in_context_impl(
             });
         if let Some(c) = root {
             model.screens.push(m::Screen {
+                route_template: None,
                 id: c.id.clone(),
                 name: c.name.clone(),
                 route: None,

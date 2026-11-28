@@ -789,6 +789,7 @@ fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
             .map(|(_, name)| name)
             .unwrap_or(chosen.component.as_str());
         model.screens.push(m::Screen {
+            route_template: None,
             id: format!("route:{route}"),
             name: name.into(),
             route: Some(route),
@@ -1148,56 +1149,119 @@ fn pair_key(file: &File, pair: Ast<'_>) -> Option<String> {
 /// routes often select their error/status body through such a closed map keyed by the one
 /// route parameter. Only maps with multiple component-valued entries are evidence; ordinary
 /// one-entry config objects are not treated as route values.
-fn finite_component_map_keys(files: &Files, scan: &RouteScan<'_>, path: &str) -> Vec<String> {
-    let mut out = Vec::new();
+fn finite_component_map_keys(
+    files: &Files,
+    scan: &RouteScan<'_>,
+    path: &str,
+    parameter: &str,
+) -> Vec<String> {
     let Some(file) = files.get(path) else {
-        return out;
+        return Vec::new();
     };
-    for declarator in descendants(file.tree.root_node()) {
-        if declarator.kind() != "variable_declarator" {
+    let Some(component) = tanstack_component(files, scan, path) else {
+        return Vec::new();
+    };
+    let Some((_, view)) = file
+        .functions()
+        .into_iter()
+        .find(|(name, _)| format!("{path}#{name}") == component)
+    else {
+        return Vec::new();
+    };
+    let Some(body) = field(view, "body") else {
+        return Vec::new();
+    };
+    let declarations: Vec<_> = children(body)
+        .into_iter()
+        .filter(|statement| {
+            statement.kind() == "lexical_declaration" && file.text(*statement).starts_with("const ")
+        })
+        .flat_map(children)
+        .filter(|n| n.kind() == "variable_declarator")
+        .collect();
+    let from_route = declarations.iter().any(|n| {
+        field(*n, "name")
+            .filter(|p| p.kind() == "object_pattern")
+            .is_some_and(|p| {
+                children(p).into_iter().any(|k| {
+                    k.kind() == "shorthand_property_identifier_pattern" && file.text(k) == parameter
+                })
+            })
+            && field(*n, "value")
+                .filter(|v| v.kind() == "call_expression")
+                .and_then(|call| field(call, "function"))
+                .is_some_and(|callee| {
+                    callee.kind() == "member_expression"
+                        && file.name(callee, "object") == Some("Route")
+                        && file.name(callee, "property") == Some("useParams")
+                })
+    });
+    if !from_route {
+        return Vec::new();
+    }
+    let returned_tags: BTreeSet<_> = children(body)
+        .into_iter()
+        .filter(|n| n.kind() == "return_statement")
+        .flat_map(descendants)
+        .filter(|n| matches!(n.kind(), "jsx_self_closing_element" | "jsx_opening_element"))
+        .filter_map(|n| file.name(n, "name"))
+        .collect();
+    for decl in &declarations {
+        if !file
+            .name(*decl, "name")
+            .is_some_and(|n| returned_tags.contains(n))
+        {
             continue;
         }
-        let Some(object) = field(declarator, "value")
+        let Some(mut value) = field(*decl, "value").map(unwrap_static) else {
+            continue;
+        };
+        if value.kind() == "binary_expression"
+            && matches!(file.name(value, "operator"), Some("||" | "??"))
+        {
+            let Some(left) = field(value, "left").map(unwrap_static) else {
+                continue;
+            };
+            value = left;
+        }
+        if value.kind() != "subscript_expression" || file.name(value, "index") != Some(parameter) {
+            continue;
+        }
+        let Some(map_name) = file.name(value, "object") else {
+            continue;
+        };
+        let Some(map) = declarations
+            .iter()
+            .find(|n| file.name(**n, "name") == Some(map_name))
+            .and_then(|n| field(*n, "value"))
             .map(unwrap_static)
-            .filter(|node| node.kind() == "object")
+            .filter(|n| n.kind() == "object")
         else {
             continue;
         };
-        let mut keys = Vec::new();
-        let mut component_values = 0usize;
-        let mut total_values = 0usize;
-        for pair in children(object) {
-            if pair.kind() != "pair" {
-                continue;
-            }
-            let Some(value) = field(pair, "value").map(unwrap_static) else {
-                continue;
-            };
-            if value.kind() != "identifier" {
-                continue;
-            }
-            total_values += 1;
-            if scan.component_id(file, file.text(value)).is_some() {
-                component_values += 1;
-            }
-            if let Some(key) = pair_key(file, pair)
-                && !key.is_empty()
-                && !key.contains('/')
-                && !key.contains('$')
-                && !key.contains('*')
-            {
-                keys.push(key);
-            }
-        }
-        if keys.len() >= 2 && keys.len() == component_values && component_values == total_values {
-            for key in keys {
-                if !out.contains(&key) {
-                    out.push(key);
+        let keys: Option<Vec<_>> = children(map)
+            .into_iter()
+            .filter(|n| n.kind() != "comment")
+            .map(|pair| {
+                let key = pair_key(file, pair)?;
+                if key.is_empty() || key.contains(['/', '$', '*', '?', '#']) {
+                    return None;
                 }
-            }
+                let value = field(pair, "value").map(unwrap_static)?;
+                if value.kind() != "identifier" {
+                    return None;
+                }
+                scan.component_id(file, file.text(value))?;
+                Some(key)
+            })
+            .collect();
+        if let Some(keys) = keys
+            && keys.len() >= 2
+        {
+            return keys;
         }
     }
-    out
+    Vec::new()
 }
 
 fn concrete_dynamic_paths(
@@ -1215,7 +1279,7 @@ fn concrete_dynamic_paths(
     if dynamic.len() != 1 || full.contains('*') {
         return Vec::new();
     }
-    finite_component_map_keys(files, scan, &route.module)
+    finite_component_map_keys(files, scan, &route.module, &segments[dynamic[0]][1..])
         .into_iter()
         .map(|key| {
             let mut parts = segments.clone();
@@ -1234,7 +1298,9 @@ fn generated_layout_route(
         .rsplit('/')
         .next()
         .is_some_and(|name| matches!(name, "route.ts" | "route.tsx"));
-    layout_module && by_local.values().any(|child| child.parent == route.local)
+    by_local
+        .values()
+        .any(|child| child.parent == route.local && (layout_module || child.path == "/"))
 }
 
 fn tanstack_component(files: &Files, scan: &RouteScan<'_>, path: &str) -> Option<String> {
@@ -1279,7 +1345,7 @@ fn tanstack_full_path(
     } else if by_local.contains_key(&route.parent) {
         tanstack_full_path(&route.parent, by_local, memo, active)
     } else {
-        Some(String::new())
+        None
     }?;
     let child = route.path.trim_matches('/');
     let full = if child.is_empty() {
@@ -1332,14 +1398,42 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
         if route.path.is_empty() || full.contains('*') || generated_layout_route(route, &by_local) {
             continue;
         }
-        let paths = if full.contains('$') {
+        let parameterized = full.contains('$');
+        let paths = if parameterized {
+            if full
+                .split('/')
+                .filter(|part| part.contains('$'))
+                .any(|part| {
+                    part.strip_prefix('$').is_none_or(|name| {
+                        name.is_empty()
+                            || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                    })
+                })
+            {
+                continue;
+            }
             concrete_dynamic_paths(files, &scan, route, &full)
         } else {
-            vec![full]
+            vec![full.clone()]
         };
         let Some(component) = tanstack_component(files, &scan, &route.module) else {
             continue;
         };
+        if parameterized && paths.is_empty() {
+            let id = format!("route-template:{full}");
+            if !model.screens.iter().any(|screen| screen.id == id) {
+                model.screens.push(m::Screen {
+                    id,
+                    name: full.clone(),
+                    route_template: Some(full),
+                    route: None,
+                    component,
+                    origin: m::Origin::Syntax,
+                    location: route.location.clone(),
+                });
+            }
+            continue;
+        }
         for full in paths {
             if model
                 .screens
@@ -1353,6 +1447,7 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
                 .map(|(_, name)| name)
                 .unwrap_or(component.as_str());
             model.screens.push(m::Screen {
+                route_template: None,
                 id: format!("route:{full}"),
                 name: name.into(),
                 route: Some(full),
@@ -1723,7 +1818,9 @@ function RouteComponent() {
     'internal-server-error': GeneralError,
     'maintenance-error': MaintenanceError,
   }
-  return <main />
+  const { error } = Route.useParams()
+  const ErrorView = errorMap[error] || NotFoundError
+  return <ErrorView />
 }
 "#,
         );
@@ -1758,5 +1855,53 @@ function RouteComponent() {
             .find(|screen| screen.route.as_deref() == Some("/settings"))
             .expect("settings screen");
         assert!(settings.component.contains("settings/index.tsx#"));
+    }
+}
+
+#[cfg(test)]
+mod template_tests {
+    use std::{fs, path::Path};
+    #[test]
+    fn named_parameters_link_the_index_leaf_without_concrete_values() {
+        let root = tempfile::tempdir().expect("fixture");
+        let write =
+            |path: &str, text: &str| fs::write(root.path().join(path), text).expect("write");
+        write("main.tsx", "import './tree';");
+        write(
+            "tree.ts",
+            r#"import {Route as rootRoute} from './root';
+import {Route as HouseSource} from './house';
+import {Route as IndexSource} from './index';
+import {Route as WildSource} from './wild';
+const HouseRoute=HouseSource.update({getParentRoute:()=>rootRoute,path:'/houses/$houseId'});
+const IndexRoute=IndexSource.update({getParentRoute:()=>HouseRoute,path:'/'});
+const WildRoute=WildSource.update({getParentRoute:()=>rootRoute,path:'/$'});"#,
+        );
+        for (path, name) in [
+            ("root.tsx", "Root"),
+            ("house.tsx", "Frame"),
+            ("index.tsx", "Inventory"),
+            ("wild.tsx", "Wildcard"),
+        ] {
+            write(
+                path,
+                &format!(
+                    "export const Route={{component:{name}}}; export function {name}(){{return <main>{name}</main>;}}"
+                ),
+            );
+        }
+        let model = crate::extract(root.path(), Path::new("main.tsx")).expect("model");
+        let templates: Vec<_> = model
+            .screens
+            .iter()
+            .filter(|s| s.route_template.is_some())
+            .collect();
+        assert_eq!(templates.len(), 1);
+        assert_eq!(
+            templates[0].route_template.as_deref(),
+            Some("/houses/$houseId")
+        );
+        assert_eq!(templates[0].component, "index.tsx#Inventory");
+        assert!(templates[0].route.is_none());
     }
 }

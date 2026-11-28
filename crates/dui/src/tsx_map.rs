@@ -63,10 +63,12 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
         .screens
         .iter()
         .map(|s| {
-            json!({
+            let mut node=json!({
                 "id":s.id, "kind":"screen", "label":s.route.as_ref().unwrap_or(&s.name), "name":s.name,
                 "component":s.component, "location":s.location, "sourceModel":true
-            })
+            });
+            if let Some(template)=&s.route_template {node["routeTemplate"]=json!(template);}
+            node
         })
         .collect();
     let by_id: BTreeMap<_, _> = model.edges.iter().map(|e| (&e.id, e)).collect();
@@ -93,8 +95,18 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
             "No supported route declaration or unambiguous root component was found at the entry.",
         );
     }
-    let discovery = json!({"kind":"tsx-source","declared":nodes.len(),"resolvedRelations":edges.len(),
+    let mut discovery = json!({"kind":"tsx-source","declared":nodes.len(),"resolvedRelations":edges.len(),
         "unresolvedRelations":unresolved,"limitations":limitations,"diagnostics":model.diagnostics});
+    let templates = model
+        .screens
+        .iter()
+        .filter(|s| s.route_template.is_some())
+        .count();
+    if templates != 0 {
+        discovery["routeTemplates"] = json!(templates);
+        discovery["concreteRoutes"] =
+            json!(model.screens.iter().filter(|s| s.route.is_some()).count());
+    }
     SourceProjection {
         nodes,
         edges,
