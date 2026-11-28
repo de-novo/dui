@@ -1,0 +1,12 @@
+{
+  "CreateFirstEventTypeView": [
+    "instance",
+    null,
+    "packages/ui/components/empty-screen/EmptyScreen.tsx#EmptyScreen"
+  ],
+  "EmptyScreen": [
+    "fragment",
+    null,
+    null
+  ]
+}
