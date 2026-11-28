@@ -24,6 +24,7 @@ pub struct File {
     /// Static JSON objects keyed by a default-import alias or `require:<specifier>`.
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
+    unresolved_json: bool,
     pub sha256: String,
 }
 
@@ -567,6 +568,7 @@ struct ImportScan {
     diagnostics: Vec<Diagnostic>,
     dynamic_imports: BTreeMap<String, String>,
     json_modules: BTreeMap<String, JsonModule>,
+    unresolved_json: bool,
 }
 
 const JSON_MODULE_LIMIT: u64 = 1_048_576;
@@ -641,11 +643,18 @@ fn read_json_module(
 }
 
 pub(crate) fn json_modules_current(root: &Path, file: &File) -> bool {
-    file.json_modules.values().all(|module| {
-        fs::read(root.join(&module.path))
-            .ok()
-            .is_some_and(|bytes| format!("{:x}", Sha256::digest(bytes)) == module.sha256)
-    })
+    !file.unresolved_json
+        && file.json_modules.values().all(|module| {
+            let path = root.join(&module.path);
+            if !path.canonicalize().is_ok_and(|p| p.starts_with(root))
+                || !fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= JSON_MODULE_LIMIT)
+            {
+                return false;
+            }
+            fs::read(path)
+                .ok()
+                .is_some_and(|bytes| format!("{:x}", Sha256::digest(bytes)) == module.sha256)
+        })
 }
 
 fn may_contain_dynamic_import(src: &str) -> bool {
@@ -707,6 +716,7 @@ fn scan_imports(
     let mut diagnostics = Vec::new();
     let mut dynamic_imports = BTreeMap::new();
     let mut json_modules = BTreeMap::new();
+    let mut unresolved_json = false;
     for stmt in children(file.tree.root_node())
         .into_iter()
         .filter(|n| n.kind() == "import_statement")
@@ -724,6 +734,7 @@ fn scan_imports(
         };
         if request.ends_with(".json") {
             let loaded = read_json_module(root, &file.path, request, aliases);
+            unresolved_json |= loaded.is_none();
             let mut imported = Vec::new();
             for clause in children(stmt)
                 .into_iter()
@@ -877,9 +888,13 @@ fn scan_imports(
             {
                 let raw = file.text(argument);
                 if let Some(request) = raw.get(1..raw.len().saturating_sub(1))
-                    && let Some(module) = read_json_module(root, &file.path, request, aliases)
+                    && request.ends_with(".json")
                 {
-                    json_modules.insert(format!("require:{request}"), module);
+                    if let Some(module) = read_json_module(root, &file.path, request, aliases) {
+                        json_modules.insert(format!("require:{request}"), module);
+                    } else {
+                        unresolved_json = true;
+                    }
                 }
             }
             pending.extend(children(node));
@@ -891,6 +906,7 @@ fn scan_imports(
         bindings,
         diagnostics,
         dynamic_imports,
+        unresolved_json,
         json_modules,
     }
 }
@@ -918,6 +934,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         bindings: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
+        unresolved_json: false,
         sha256: String::new(),
     })
 }
@@ -1109,6 +1126,7 @@ fn load_inner(
                 || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings
                 || file.dynamic_imports != scan.dynamic_imports
+                || file.unresolved_json != scan.unresolved_json
                 || file.json_modules != scan.json_modules
             {
                 let mut updated = (*file).clone();
@@ -1116,6 +1134,7 @@ fn load_inner(
                 updated.ordered_imports = scan.ordered_imports;
                 updated.bindings = scan.bindings;
                 updated.dynamic_imports = scan.dynamic_imports;
+                updated.unresolved_json = scan.unresolved_json;
                 updated.json_modules = scan.json_modules;
                 file = Arc::new(updated);
             }

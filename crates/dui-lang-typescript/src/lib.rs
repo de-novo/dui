@@ -1998,6 +1998,10 @@ fn dependency_content_hash(files: &Files, closure: &[String]) -> String {
         hash_part(&mut hasher, dependency);
         if let Some(file) = files.get(dependency) {
             hash_part(&mut hasher, &file.sha256);
+            for module in file.json_modules.values() {
+                hash_part(&mut hasher, &module.path);
+                hash_part(&mut hasher, &module.sha256);
+            }
         }
     }
     format!("{:x}", hasher.finalize())
@@ -2038,18 +2042,6 @@ fn semantic_fingerprint(
     {
         hash_part(&mut hasher, path);
         hash_part(&mut hasher, &files[path].sha256);
-    }
-    let mut catalogs = Vec::new();
-    for file in files.values() {
-        for module in file.json_modules.values() {
-            catalogs.push((module.path.as_str(), module.sha256.as_str()));
-        }
-    }
-    catalogs.sort();
-    catalogs.dedup();
-    for (path, sha) in catalogs {
-        hash_part(&mut hasher, path);
-        hash_part(&mut hasher, sha);
     }
     for path in sheet_order {
         hash_part(&mut hasher, path);
@@ -2386,6 +2378,18 @@ fn extract_in_context_impl(
         .iter()
         .map(|(path, closure)| (path.clone(), dependency_content_hash(&files, closure)))
         .collect();
+    let mut catalogs = BTreeMap::new();
+    for module in files.values().flat_map(|file| file.json_modules.values()) {
+        catalogs.insert(&module.path, &module.sha256);
+    }
+    for (path, hash) in catalogs {
+        model.files.push(m::SourceFile {
+            path: path.clone(),
+            language: m::Language::Json,
+            sha256: hash.clone(),
+            imports: Vec::new(),
+        });
+    }
     let mut signatures = BTreeMap::new();
     let mut binding_signatures = BTreeMap::new();
     for file in files.values() {
@@ -2398,7 +2402,14 @@ fn extract_in_context_impl(
                 m::Language::Typescript
             },
             sha256: file.sha256.clone(),
-            imports: file.imports.iter().cloned().collect(),
+            imports: file
+                .imports
+                .iter()
+                .chain(file.json_modules.values().map(|module| &module.path))
+                .cloned()
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect(),
         });
         let dependency_hash = dependency_hashes[&file.path].clone();
         let facts = if let Some((key, facts)) = cache.facts.get(&file.path) {

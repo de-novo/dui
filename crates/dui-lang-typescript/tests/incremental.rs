@@ -276,3 +276,48 @@ export default function App() {
         model.diagnostics
     );
 }
+
+#[test]
+fn catalog_edits_including_invalid_and_restored_json_match_cold_extraction() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    write(
+        root,
+        "App.tsx",
+        r#"import { useShelf } from './hook';
+export default function App() { const {t}=useShelf(); return <h1>{t("empty")}</h1>; }"#,
+    );
+    write(
+        root,
+        "hook.ts",
+        r#"import notes from './notes.json';
+const catalog={en:{main:notes}}; export function useShelf() { return {t:(k:string)=>catalog["en"]["main"][k]}; }"#,
+    );
+    let mut cache = ParseCache::default();
+    for value in [
+        r#"{"empty":"First"}"#,
+        r#"{"empty":"Other"}"#,
+        "{",
+        r#"{"empty":"Restored"}"#,
+    ] {
+        write(root, "notes.json", value);
+        let entry = root.join("App.tsx");
+        let (model, _) =
+            dui_lang_typescript::extract_incremental_watched(root, &entry, &mut cache, false)
+                .expect("warm");
+        assert_eq!(model, extract(root, &entry).expect("cold"));
+        if let Ok(catalog) = serde_json::from_str::<serde_json::Value>(value) {
+            assert!(
+                serde_json::to_string(&model.components)
+                    .expect("components")
+                    .contains(catalog["empty"].as_str().expect("message"))
+            );
+            assert!(
+                model
+                    .files
+                    .iter()
+                    .any(|f| f.path == "hook.ts" && f.imports.iter().any(|p| p == "notes.json"))
+            );
+        }
+    }
+}
