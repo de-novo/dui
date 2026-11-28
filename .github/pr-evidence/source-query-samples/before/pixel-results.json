@@ -1,0 +1,72 @@
+[
+  {
+    "name": "bare",
+    "width": 1440,
+    "height": 920,
+    "geom": {
+      "fullscreen": true,
+      "names": [],
+      "visibleTables": 0,
+      "visibleRowCount": 0,
+      "visibleMobileItems": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 0,
+      "rows": 0,
+      "samples": [
+        false,
+        false,
+        false
+      ]
+    },
+    "before": "e82d551ab46eb3208f080cac59db8a7860493ca119d399049f493d6e84cd6f5d",
+    "after": "e82d551ab46eb3208f080cac59db8a7860493ca119d399049f493d6e84cd6f5d",
+    "strict": true,
+    "exact": 0,
+    "within2": 601911,
+    "total": 1324800
+  },
+  {
+    "name": "bare",
+    "width": 390,
+    "height": 844,
+    "geom": {
+      "fullscreen": true,
+      "names": [],
+      "visibleTables": 0,
+      "visibleRowCount": 0,
+      "visibleMobileItems": 0,
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 0,
+      "rows": 0,
+      "samples": [
+        false,
+        false,
+        false
+      ]
+    },
+    "before": "901029a190d80068735bcb991987ece4df24b376c684994eac6492aa601def64",
+    "after": "901029a190d80068735bcb991987ece4df24b376c684994eac6492aa601def64",
+    "strict": true,
+    "exact": 0,
+    "within2": 113677,
+    "total": 329160
+  }
+]

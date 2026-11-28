@@ -1,0 +1,137 @@
+{
+  "samples": [
+    {
+      "code": "static-query-sample",
+      "message": "Populated sample for query key \"accounts\", through lib/data.ts#adapter (context adapter candidate referenced in the same component); default populated preview with synthetic rows from data/generate.ts:112; fields without source-backed values: industry, region, plan, seatLimit, startedAt, ownerId. The request was not executed.",
+      "location": {
+        "file": "features/users/users-page.tsx",
+        "line": 184,
+        "column": 20,
+        "start": 6224,
+        "end": 6296
+      }
+    },
+    {
+      "code": "static-query-sample",
+      "message": "Populated sample for query key \"users\", through lib/data.ts#adapter (context adapter candidate referenced in the same component); default populated preview with synthetic rows from data/generate.ts:235; fields without source-backed values: status, accountId, accountName, plan, createdAt. The request was not executed.",
+      "location": {
+        "file": "features/users/users-page.tsx",
+        "line": 221,
+        "column": 17,
+        "start": 7372,
+        "end": 7415
+      }
+    }
+  ],
+  "slots": [
+    {
+      "id": "features/users/users-page.tsx#UsersPage.accounts",
+      "name": "accounts",
+      "kind": "query",
+      "type": {
+        "kind": "unknown"
+      },
+      "initial": {
+        "kind": "literal",
+        "value": {
+          "data": {
+            "rows": [
+              {
+                "churnedAt": null,
+                "domain": "Sample domain 1",
+                "id": "Sample id 1",
+                "mrrCents": 0,
+                "name": "Sample name 1",
+                "seats": 0,
+                "status": "trialing"
+              },
+              {
+                "churnedAt": null,
+                "domain": "Sample domain 2",
+                "id": "Sample id 2",
+                "mrrCents": 0,
+                "name": "Sample name 2",
+                "seats": 0,
+                "status": "trialing"
+              },
+              {
+                "churnedAt": null,
+                "domain": "Sample domain 3",
+                "id": "Sample id 3",
+                "mrrCents": 0,
+                "name": "Sample name 3",
+                "seats": 0,
+                "status": "trialing"
+              }
+            ],
+            "total": 3
+          },
+          "error": null,
+          "isError": false,
+          "isLoading": false,
+          "isPending": false
+        }
+      },
+      "origin": "inferred",
+      "location": {
+        "file": "features/users/users-page.tsx",
+        "line": 184,
+        "column": 9,
+        "start": 6213,
+        "end": 6296
+      }
+    },
+    {
+      "id": "features/users/users-page.tsx#UsersPage.users",
+      "name": "users",
+      "kind": "query",
+      "type": {
+        "kind": "unknown"
+      },
+      "initial": {
+        "kind": "literal",
+        "value": {
+          "data": {
+            "rows": [
+              {
+                "email": "Sample email 1",
+                "id": "Sample id 1",
+                "lastSeenAt": null,
+                "name": "Sample name 1",
+                "role": "owner"
+              },
+              {
+                "email": "Sample email 2",
+                "id": "Sample id 2",
+                "lastSeenAt": null,
+                "name": "Sample name 2",
+                "role": "owner"
+              },
+              {
+                "email": "Sample email 3",
+                "id": "Sample id 3",
+                "lastSeenAt": null,
+                "name": "Sample name 3",
+                "role": "owner"
+              }
+            ],
+            "total": 3
+          },
+          "error": null,
+          "isError": false,
+          "isLoading": false,
+          "isPending": false
+        }
+      },
+      "origin": "inferred",
+      "location": {
+        "file": "features/users/users-page.tsx",
+        "line": 221,
+        "column": 9,
+        "start": 7364,
+        "end": 7415
+      }
+    }
+  ],
+  "screens": 32
+}

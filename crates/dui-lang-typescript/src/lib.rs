@@ -5,6 +5,7 @@ pub use compiled_display::attach as attach_next_display_styles;
 mod fonts;
 mod hash_routes;
 mod provider;
+mod query_samples;
 mod query_views;
 mod render;
 mod root_classes;
@@ -515,7 +516,13 @@ fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
             })
 }
 
-fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
+fn slots(
+    files: &Files,
+    file: &File,
+    f: Ast<'_>,
+    id: &str,
+    sample_diagnostics: &mut Vec<m::Diagnostic>,
+) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         return class_view::props(file, f, id);
     }
@@ -826,6 +833,24 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
         };
+        let sample = query
+            .then(|| query_samples::for_call(files, file, f, call))
+            .flatten();
+        let (initial, origin) = if let Some(sample) = sample {
+            sample_diagnostics.push(m::Diagnostic {
+                code: "static-query-sample".into(),
+                message: sample.evidence,
+                location: Some(file.loc(call)),
+            });
+            (
+                Some(m::Expr::Literal {
+                    value: sample.value,
+                }),
+                m::Origin::Inferred,
+            )
+        } else {
+            (initial, m::Origin::Syntax)
+        };
         let mut ty = type_ref(files, file, field(var, "type"));
         if local {
             ty = if let Some(t) = field(call, "type_arguments").and_then(first) {
@@ -861,7 +886,7 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
             optional: false,
             initial,
             source: (!local).then(|| file.text(call).into()),
-            origin: m::Origin::Syntax,
+            origin,
             location: file.loc(var),
         });
     }
@@ -2298,6 +2323,7 @@ fn extract_in_context_impl(
             let mut tokens = Vec::new();
             let mut item_schemas = Vec::new();
             let mut file_signatures = Vec::new();
+            let mut sample_diagnostics = Vec::new();
             if css {
                 tokens.extend(style::theme(file));
             } else {
@@ -2319,7 +2345,10 @@ fn extract_in_context_impl(
                 if file.path.ends_with(".tsx") {
                     for (name, f) in file.functions() {
                         let id = format!("{}#{name}", file.path);
-                        file_signatures.push((id.clone(), slots(&files, file, f, &id)));
+                        file_signatures.push((
+                            id.clone(),
+                            slots(&files, file, f, &id, &mut sample_diagnostics),
+                        ));
                     }
                 }
             }
@@ -2327,12 +2356,16 @@ fn extract_in_context_impl(
                 tokens,
                 item_schemas,
                 signatures: file_signatures,
+                sample_diagnostics,
             });
             cache
                 .facts
                 .insert(file.path.clone(), (dependency_hash, facts.clone()));
             (String::new(), facts)
         });
+        model
+            .diagnostics
+            .extend(facts.sample_diagnostics.iter().cloned());
         model.tokens.extend(facts.tokens.iter().cloned());
         model
             .item_schemas

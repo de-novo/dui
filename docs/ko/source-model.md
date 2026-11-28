@@ -101,6 +101,8 @@ flowchart LR
 
 **슬롯**은 컴포넌트가 읽고 리뷰어가 값을 정할 수 있는 값이다: `prop`, 선언된 `local` 상태, 또는 `store`, `context`, `route`, `query`, 기타 `external` 호출에서 오는 데이터. 용어집의 [상태 슬롯](../i18n.md#glossary)이다. 슬롯은 `type`, 선택 `initial` 값(local 상태의 초깃값이나 prop의 기본값), prop의 `optional`, local이 아닌 데이터의 읽기 `source` 텍스트를 가진다.
 
+TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기화할 수 있다. 리터럴 쿼리 픽스처와 리터럴 리소스 키에 연결된 로컬 컬렉션 팩터리를 값 문법에서 읽는다. 레코드를 배열에 추가하는 생성기는 레코드 식에서 최대 세 개의 샘플을 만든다. 근거가 부족한 동적 필드는 생략한다. 슬롯은 `origin: inferred`를 가지며 `static-query-sample` 진단에 리소스, 픽스처 위치, 생략한 필드를 기록한다. 미리보기 값을 만들 때 생성기 실행, 네트워크 요청, 타입 오라클 호출은 없다. 명시한 소스 입력을 우선한다.
+
 | 타입 `kind` | 뜻 |
 | --- | --- |
 | `boolean`, `string`, `number` | 원시 값 |

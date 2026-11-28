@@ -756,6 +756,7 @@ pub(crate) struct CachedFontIntake {
 }
 
 pub(crate) struct FileFacts {
+    pub sample_diagnostics: Vec<Diagnostic>,
     pub tokens: Vec<Token>,
     pub item_schemas: Vec<ItemSchema>,
     pub signatures: Vec<(String, Vec<Slot>)>,
