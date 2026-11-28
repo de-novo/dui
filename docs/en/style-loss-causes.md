@@ -11,13 +11,36 @@ Each row identifies the earliest evidenced failure and its visible consequence. 
 | Web important | Extraction and style. Important values became unresolved | Stock nonblank count zero. Restoring priority and layer ordering recovered the background and four 18px paddings | Missing visible card paint | Store priority separately and resolve winning declaration |
 | Web image.fit | Extraction and paint input failed independently | Missing fit; restored cover with blocked PNG decoded at 0×0. Allowing the same archive PNG decoded 32×24 | Mismatches 1,536→1,669→0 | Verify declaration preservation and archive decoding separately |
 | Web fit discrimination | Fixture ambiguity. Two bands could hide cropping or stretching | A 16×16 source separated contain and scale-down. All 10 mode pairs separated on the three assets | 30/30 replays stayed within repeat variation. Minimum nonzero fit-box distance was 338 pixels | Keep source dimensions, off-centre marks, and the wrong-mode control with each fixture. [Mode matrix](../../experiments/style-wrapper-round2/fit/README.md) |
-| Web text.run | Style → layout. Card resets paragraph margin | Line height 24, width 90 and height 96 match; y changes from 16 to 0 | 2,808 mismatches. Shaping causation unestablished | Restore only paragraph margin and measure residual |
+| Web text.run | Style → layout. The card resets paragraph margins | Both blocks measure 90×96 with 24px line height. Moving the card crop down 16px aligns its ink exactly at the measured threshold | 2,808 pixels differ in the unshifted frames | Restore paragraph margins on the drawn card and measure both viewports |
 | Web control.edit | Semantic mapping → paint. Native input replaced by placeholder | Two values in model; renderer reports unresolved input | 1,332 mismatches; field appearance lost | Map inert field values and focus independently |
-| Web control.action | Style → layout. Inherited button font is a candidate cause | Background matches; size 46.39×21 vs 55.28×25. Card sets button font inheritance | 960 mismatches | Toggle only inheritance and measure intrinsic box and residual |
-| Web list.items | Style → layout. Top margin differs | Margin-top 16/0, padding-left 40/40 and height 42/42 | 4,583 mismatches; identity is a separate assertion | Restore UA margin and check keys across insertion |
-| Web navigation.destination | Extraction. Physical right margin unresolved | First link position and color match. Both links report unresolved 12px margin | 623 mismatches; isolated margin contribution unknown | Measure second link x separately from navigation destination |
+| Web control.action | Draw drops the disabled flag. Style also changes the button’s intrinsic size | The model and Chrome retain disabled. The card loses it and measures 55.28×25 versus 46.39×21. The enabled oracle twin retains the oracle size | 960 mismatches with two variables changed | Vary disabled and font inheritance independently |
+| Web list.items | Style → layout. The card resets the top margin on the list | Chrome/card margin-top 16/0, padding-left 40/40 and height 42/42. A 16px translation leaves zero residual in the measured ink | 4,583 mismatches | Restore the UA margin. Test key identity separately across insertions |
+| Web navigation.destination | Extraction loses the physical margin. Drawing also drops href | A 12px shift of the second-link region accounts for 622 of 623 differing pixels. Both destination values survive extraction | One thresholded boundary pixel remains unexplained. Route behavior needs a separate assertion | Preserve the margin and exercise navigation in an isolated target |
 | Web style.default | Extraction → style. Initial display lost | Reference inline vs card block; revert sample block on both | 2,352 mismatches | Preserve initial and revert as distinct operations |
 | Web length.resolve | Extraction → layout. Missing root context and unresolved vw | At 390, 4rem is 80/64px and 10vw is 39/200px; percent and em samples match | 2,832/1,152 mismatches at 390/1440 | Restore root font context and viewport lengths independently |
 | Android overlay | Semantic mapping → paint. Missing per-parent child clipping | Both engines position child at (4,2); Compose paints 720px, default FrameLayout paints only 48px of overlap | 672 pixels lost, repeat variation zero | Map clipChildren on its owner and test a clipping ancestor |
 
 Android used Robolectric native Canvas. The image trial compared policy variants using the same model, asset and viewport. [Android ink and geometry](../../experiments/wrapper-followup/android/README.md) · [Image control arms](../../experiments/wrapper-followup/image-recheck/results.json)
+
+The retrospective pixel alignment and the source/DOM comparisons use the original PNGs. The seven product-card losses had no neutral replay in that run. [Source-level diagnostics and raw-pixel verification](../../experiments/style-wrapper-round2/web-ledger/README.md)
+
+## Interventions on the same web fixtures
+
+The following changes were applied separately to copies of the frozen card at 390 and 1440. The reference repeats had zero thresholded differences. An intervention can identify the source of a discrepancy before a reusable wrapper supports the relevant expression.
+
+| Change | Stock → intervention at 390 / 1440 | Evidence that distinguishes the cause |
+|---|---|---|
+| Restore the UA paragraph margin | 2,808 → 0 / 2,808 → 0 | The inverse returned to 2,808. The paragraph moved down 16px. |
+| Restore the UA list margin | 4,583 → 0 / 4,583 → 0 | The inverse returned to 4,583. Left padding stayed 40px. |
+| Remove button font inheritance | 960 → 252 / 960 → 252 | The size matched at 46.39×21. The remaining pixels matched the enabled reference twin. |
+| Replay the authored 12px right margin | 623 → 0 / 623 → 0 | The second link moved from x=43.78 to 55.78. The href still needs a behavioral check. |
+| Replay `display:initial` | 2,352 → 0 / 2,352 → 0 | The used box changed from 80×16 block to 25.578×19 inline. |
+| Restore root font and viewport width expression | 2,832 → 0 / 1,152 → 0 | Restoring the 20px root font alone left 2,576 / 896 pixels. The percentage and em controls stayed at 100 and 80px throughout. |
+
+[Margins and control font](../../experiments/style-wrapper-round2/web-default-interventions/evidence/results.json) · [Defaulting and relative lengths](../../experiments/style-wrapper-round2/web-default-units/evidence/results.json)
+
+## Android clipping and fixture attribution
+
+The View replay placed the child at the correct coordinates in all clipping arms. In the nested case, Compose painted 640 child pixels. Changing only owned FrameLayout flags left 48 pixels, with 592 differences, at both widths. Disabling all ancestor clips painted all 720, including 80 outside the explicit ancestor. The positive inside-parent case alone cannot select a clipping policy.
+
+The 16-row companion harness recorded neutral fields in the report but passed only operation names to the drawing function. Its fixtures establish reference images and expose differences between toolkit defaults. Those measurements alone cannot verify that changing a neutral field updates the View. The original SDK 33 capture used Robolectric native Canvas. [Clip and row evidence](../../experiments/style-wrapper-round2/android/README.md) · [Repeated and negative PNG counts](../../experiments/style-wrapper-round2/android-negative-results.json)

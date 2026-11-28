@@ -1,0 +1,32 @@
+date=2026-11-28T18:45:34Z
+Linux box-node-ea9eabfd90345d86 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+
+------------------------------------------------------------
+Gradle 8.12
+------------------------------------------------------------
+
+Build time:    2024-12-20 15:46:53 UTC
+Revision:      a3cacb207fec727859be9354c1937da2e59004c1
+
+Kotlin:        2.0.21
+Groovy:        3.0.22
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  21.0.13.1 (Ubuntu 21.0.13.1+2-1-24.04.1-Ubuntu)
+ANDROID_HOME=/home/user/android-sdk
+emulator=
+kvm=crw-rw----+ 1 user kvm 10, 232 Nov 28 18:26 /dev/kvm
+node=/home/user/.nvm/versions/node/v24.22.1/bin/node
+✔ ordinary Box clips are source-derived and per parent (0.74905ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67.586928
+wrote /home/user/overlay-work/experiments/style-wrapper-round2/android/evidence/clip-plan.json cases=positive,negative-origin,nested-mixed,opaque-unresolved
+wrote /home/user/overlay-work/experiments/style-wrapper-round2/android/evidence/rows-plan.json rows=16

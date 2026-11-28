@@ -72,7 +72,7 @@ Use the recorded Chrome build and Node version above. From the repository root, 
 ```sh
 npm ci --ignore-scripts --prefix experiments/wrapper-followup/web
 npm ci --ignore-scripts --prefix experiments/run39-rule-fixtures
-experiments/run39-rule-fixtures/node_modules/.bin/esbuild apps/canvas/src/features/model/modelDocument.ts --bundle --format=iife --global-name=dui --outfile=experiments/run39-rule-fixtures/bundle.js
+NODE_PATH="$PWD/experiments/run39-rule-fixtures/node_modules" experiments/run39-rule-fixtures/node_modules/.bin/esbuild apps/canvas/src/features/model/modelDocument.ts --bundle --format=iife --global-name=dui --outfile=experiments/run39-rule-fixtures/bundle.js
 node experiments/style-wrapper-round2/fit/fit.mjs precheck
 node experiments/style-wrapper-round2/fit/fit.mjs
 sh experiments/style-wrapper-round2/fit/paired-plates.sh

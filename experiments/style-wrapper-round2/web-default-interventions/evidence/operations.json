@@ -1,0 +1,83 @@
+{
+  "cardStyle": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+  "product": "apps/canvas/src/features/model/modelDocument.ts",
+  "reference": "experiments/run39-rule-fixtures/source/oracle",
+  "note": "Operation values are UA revert, the initial value, the card's declared body font, or the archive declaration. Reference pixels are not inputs.",
+  "rows": {
+    "text.run": {
+      "cause": "Card author rule sets paragraph margin to zero. The fixture does not declare a paragraph margin.",
+      "intervention": {
+        "kind": "append",
+        "selector": "p",
+        "property": "margin",
+        "declaration": "margin:revert",
+        "extra": "p{margin:revert}",
+        "source": "ua-revert"
+      },
+      "inverse": {
+        "kind": "append",
+        "selector": "p",
+        "property": "margin",
+        "declaration": "margin:unset",
+        "extra": "p{margin:unset}",
+        "source": "initial-value"
+      }
+    },
+    "list.items": {
+      "cause": "Card author rule sets list margin to zero. The fixture does not declare a list margin.",
+      "intervention": {
+        "kind": "append",
+        "selector": "ul",
+        "property": "margin",
+        "declaration": "margin:revert",
+        "extra": "ul{margin:revert}",
+        "source": "ua-revert"
+      },
+      "inverse": {
+        "kind": "append",
+        "selector": "ul",
+        "property": "margin",
+        "declaration": "margin:unset",
+        "extra": "ul{margin:unset}",
+        "source": "initial-value"
+      }
+    },
+    "control.action": {
+      "cause": "Card author rule forces button font inheritance from the declared body font.",
+      "intervention": {
+        "kind": "remove",
+        "exact": "button{font:inherit}",
+        "source": "remove-author-rule",
+        "property": "font"
+      },
+      "inverse": {
+        "kind": "append",
+        "selector": "button",
+        "property": "font",
+        "declaration": "font:16px system-ui,sans-serif",
+        "extra": "button{font:16px system-ui,sans-serif}",
+        "source": "declared-card-body-font"
+      }
+    },
+    "navigation.destination": {
+      "cause": "Archive declares a physical right margin. The model stores it as unresolved on both logical sides, so the card never applies it.",
+      "intervention": {
+        "kind": "append",
+        "selector": "a",
+        "property": "margin-right",
+        "declaration": "margin-right:12px",
+        "extra": "a{margin-right:12px}",
+        "source": "declared-archive"
+      },
+      "inverse": {
+        "kind": "append",
+        "selector": "a",
+        "property": "margin-left",
+        "declaration": "margin-left:12px",
+        "extra": "a{margin-left:12px}",
+        "source": "declared-length-opposite-physical-side"
+      },
+      "archiveText": "margin-right: 12px"
+    }
+  }
+}

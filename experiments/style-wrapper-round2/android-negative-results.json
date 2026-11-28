@@ -1,0 +1,290 @@
+[
+  {
+    "id": "flow.block",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1440,
+    "candidateNegativeChange": 1440,
+    "negativePairError": 0
+  },
+  {
+    "id": "flow.block",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1440,
+    "candidateNegativeChange": 1440,
+    "negativePairError": 0
+  },
+  {
+    "id": "flow.inline",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 70,
+    "referenceNegativeChange": 201,
+    "candidateNegativeChange": 211,
+    "negativePairError": 70
+  },
+  {
+    "id": "flow.inline",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 70,
+    "referenceNegativeChange": 201,
+    "candidateNegativeChange": 211,
+    "negativePairError": 70
+  },
+  {
+    "id": "layout.axis",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1152,
+    "candidateNegativeChange": 1152,
+    "negativePairError": 0
+  },
+  {
+    "id": "layout.axis",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1152,
+    "candidateNegativeChange": 1152,
+    "negativePairError": 0
+  },
+  {
+    "id": "layout.grid",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 972,
+    "referenceNegativeChange": 1944,
+    "candidateNegativeChange": 2916,
+    "negativePairError": 2916
+  },
+  {
+    "id": "layout.grid",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 972,
+    "referenceNegativeChange": 1944,
+    "candidateNegativeChange": 2916,
+    "negativePairError": 2916
+  },
+  {
+    "id": "layout.overlay",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1344,
+    "candidateNegativeChange": 1344,
+    "negativePairError": 0
+  },
+  {
+    "id": "layout.overlay",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1344,
+    "candidateNegativeChange": 1344,
+    "negativePairError": 0
+  },
+  {
+    "id": "text.run",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1610,
+    "candidateNegativeChange": 1610,
+    "negativePairError": 0
+  },
+  {
+    "id": "text.run",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1610,
+    "candidateNegativeChange": 1610,
+    "negativePairError": 0
+  },
+  {
+    "id": "image.fit",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 207,
+    "candidateNegativeChange": 207,
+    "negativePairError": 0
+  },
+  {
+    "id": "image.fit",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 207,
+    "candidateNegativeChange": 207,
+    "negativePairError": 0
+  },
+  {
+    "id": "control.edit",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 249,
+    "referenceNegativeChange": 155,
+    "candidateNegativeChange": 155,
+    "negativePairError": 0
+  },
+  {
+    "id": "control.edit",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 249,
+    "referenceNegativeChange": 155,
+    "candidateNegativeChange": 155,
+    "negativePairError": 0
+  },
+  {
+    "id": "control.action",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 321,
+    "referenceNegativeChange": 0,
+    "candidateNegativeChange": 0,
+    "negativePairError": 321
+  },
+  {
+    "id": "control.action",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 321,
+    "referenceNegativeChange": 0,
+    "candidateNegativeChange": 0,
+    "negativePairError": 321
+  },
+  {
+    "id": "list.items",
+    "missing": "androidx.recyclerview.widget.RecyclerView loadable=false. The prior scratch has no recyclerview artifact, and this run did not add one. Compose LazyColumn was measured. No adapter-items replay pixels were used as a candidate."
+  },
+  {
+    "id": "scroll.axis",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1488,
+    "candidateNegativeChange": 1488,
+    "negativePairError": 0
+  },
+  {
+    "id": "scroll.axis",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1488,
+    "candidateNegativeChange": 1488,
+    "negativePairError": 0
+  },
+  {
+    "id": "navigation.destination",
+    "missing": "androidx.navigation.NavController loadable=false. navigation-compose is not in the prior Robolectric scratch, and this run did not resolve it. No back stack was executed. A screenshot is not a destination or back-stack oracle."
+  },
+  {
+    "id": "style.winner",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 2448,
+    "candidateNegativeChange": 0,
+    "negativePairError": 2448
+  },
+  {
+    "id": "style.winner",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 2448,
+    "candidateNegativeChange": 0,
+    "negativePairError": 2448
+  },
+  {
+    "id": "style.default",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 320,
+    "referenceNegativeChange": 320,
+    "candidateNegativeChange": 320,
+    "negativePairError": 0
+  },
+  {
+    "id": "style.default",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 320,
+    "referenceNegativeChange": 320,
+    "candidateNegativeChange": 320,
+    "negativePairError": 0
+  },
+  {
+    "id": "length.resolve",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1440,
+    "candidateNegativeChange": 1440,
+    "negativePairError": 0
+  },
+  {
+    "id": "length.resolve",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 1440,
+    "candidateNegativeChange": 1440,
+    "negativePairError": 0
+  },
+  {
+    "id": "paint.order",
+    "width": 390,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 440,
+    "candidateNegativeChange": 440,
+    "negativePairError": 0
+  },
+  {
+    "id": "paint.order",
+    "width": 1440,
+    "repeat": 0,
+    "candidateRepeat": 0,
+    "candidateError": 0,
+    "referenceNegativeChange": 440,
+    "candidateNegativeChange": 440,
+    "negativePairError": 0
+  }
+]

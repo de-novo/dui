@@ -1,0 +1,6304 @@
+{
+  "clip": [
+    {
+      "id": "positive",
+      "width": 390,
+      "height": 844,
+      "candidate": "ownership",
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 14400
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 14400
+        }
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        }
+      },
+      "referenceRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "composeChildInk": 720,
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ]
+        }
+      }
+    },
+    {
+      "id": "positive",
+      "width": 1440,
+      "height": 920,
+      "candidate": "ownership",
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 14400
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 14400
+        }
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        }
+      },
+      "referenceRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "composeChildInk": 720,
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ]
+        }
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 390,
+      "height": 844,
+      "candidate": "ownership",
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 15072
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 15072
+        }
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        }
+      },
+      "referenceRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "composeChildInk": 720,
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ]
+        },
+        "outsideParent": {
+          "compose": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ]
+        }
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 1440,
+      "height": 920,
+      "candidate": "ownership",
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 15072
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 15072
+        }
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400
+          }
+        }
+      },
+      "referenceRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "composeChildInk": 720,
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ]
+        },
+        "outsideParent": {
+          "compose": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ]
+        }
+      }
+    },
+    {
+      "id": "nested-mixed",
+      "width": 390,
+      "height": 844,
+      "candidate": "ownership",
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "ancestor": {
+              "x": 10,
+              "y": 10,
+              "width": 180,
+              "height": 110
+            },
+            "inner": {
+              "x": 30,
+              "y": 26,
+              "width": 100,
+              "height": 60
+            },
+            "child": {
+              "x": 10,
+              "y": 10,
+              "width": 32,
+              "height": 20
+            }
+          },
+          "nonblank": 19800
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 19800
+        }
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": false
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": false
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          }
+        }
+      },
+      "referenceRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "composeChildInk": 640,
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 80,
+            "deltaOver20": 80,
+            "maxDelta": 227
+          },
+          "withinComposeRepeat": false,
+          "childInk": 720
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ]
+        },
+        "outsideAncestor": {
+          "compose": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "default": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            8,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ]
+        },
+        "insideAncestorOutsideInner": {
+          "compose": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ]
+        }
+      },
+      "childInkOutsideAncestor": {
+        "compose": 0,
+        "default": 0,
+        "blanket": 80,
+        "ownership": 0
+      }
+    },
+    {
+      "id": "nested-mixed",
+      "width": 1440,
+      "height": 920,
+      "candidate": "ownership",
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "ancestor": {
+              "x": 10,
+              "y": 10,
+              "width": 180,
+              "height": 110
+            },
+            "inner": {
+              "x": 30,
+              "y": 26,
+              "width": 100,
+              "height": 60
+            },
+            "child": {
+              "x": 10,
+              "y": 10,
+              "width": 32,
+              "height": 20
+            }
+          },
+          "nonblank": 19800
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 19800
+        }
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": false
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": false
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "applied": false
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "applied": true
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "applied": true
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800
+          }
+        }
+      },
+      "referenceRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "composeChildInk": 640,
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 80,
+            "deltaOver20": 80,
+            "maxDelta": 227
+          },
+          "withinComposeRepeat": false,
+          "childInk": 720
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ]
+        },
+        "outsideAncestor": {
+          "compose": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "default": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            8,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ]
+        },
+        "insideAncestorOutsideInner": {
+          "compose": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ]
+        }
+      },
+      "childInkOutsideAncestor": {
+        "compose": 0,
+        "default": 0,
+        "blanket": 80,
+        "ownership": 0
+      }
+    },
+    {
+      "id": "opaque-unresolved",
+      "candidate": false,
+      "reason": "opaque clip stays unresolved; target pixels are not a candidate",
+      "childClip": "unresolved",
+      "ownershipClipChildren": true,
+      "ownershipLeftFrameworkDefault": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "flow.block",
+      "operation": "vertical-layout",
+      "assertion": "second top equals first bottom plus spacing 12",
+      "negativeTwin": "spacing 0",
+      "source": {
+        "platform": "compose",
+        "operation": "Column",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 14,
+          "id": "flow.block"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "children": [
+          "a",
+          "b"
+        ],
+        "spacing": 12
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "parent-constraints",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 14,
+            "id": "flow.block"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "weight-distribution",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 14,
+            "id": "flow.block"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2800,
+            "view": 2800,
+            "composeRepeat": 2800,
+            "negativeCompose": 2800
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "a": {
+                "x": 8,
+                "y": 8,
+                "width": 80,
+                "height": 20
+              },
+              "b": {
+                "x": 8,
+                "y": 40,
+                "width": 60,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "vertical-layout",
+              "density": 1,
+              "layout": {
+                "a": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 80,
+                  "height": 20
+                },
+                "b": {
+                  "x": 8,
+                  "y": 40,
+                  "width": 60,
+                  "height": 20
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=vertical-layout"
+            ],
+            "checks": {
+              "negative": false,
+              "composeGap": 12,
+              "viewGap": 12
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "a": {
+                "x": 8,
+                "y": 8,
+                "width": 80,
+                "height": 20
+              },
+              "b": {
+                "x": 8,
+                "y": 28,
+                "width": 60,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "vertical-layout",
+              "density": 1,
+              "layout": {
+                "a": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 80,
+                  "height": 20
+                },
+                "b": {
+                  "x": 8,
+                  "y": 28,
+                  "width": 60,
+                  "height": 20
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=vertical-layout"
+            ],
+            "checks": {
+              "negative": true,
+              "composeGap": 0,
+              "viewGap": 0
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2800,
+            "view": 2800,
+            "composeRepeat": 2800,
+            "negativeCompose": 2800
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "a": {
+                "x": 8,
+                "y": 8,
+                "width": 80,
+                "height": 20
+              },
+              "b": {
+                "x": 8,
+                "y": 40,
+                "width": 60,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "vertical-layout",
+              "density": 1,
+              "layout": {
+                "a": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 80,
+                  "height": 20
+                },
+                "b": {
+                  "x": 8,
+                  "y": 40,
+                  "width": 60,
+                  "height": 20
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=vertical-layout"
+            ],
+            "checks": {
+              "negative": false,
+              "composeGap": 12,
+              "viewGap": 12
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "a": {
+                "x": 8,
+                "y": 8,
+                "width": 80,
+                "height": 20
+              },
+              "b": {
+                "x": 8,
+                "y": 28,
+                "width": 60,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "vertical-layout",
+              "density": 1,
+              "layout": {
+                "a": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 80,
+                  "height": 20
+                },
+                "b": {
+                  "x": 8,
+                  "y": 28,
+                  "width": 60,
+                  "height": 20
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=vertical-layout"
+            ],
+            "checks": {
+              "negative": true,
+              "composeGap": 0,
+              "viewGap": 0
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "flow.inline",
+      "operation": "styled-text",
+      "assertion": "12px mark sits between the two runs",
+      "negativeTwin": "mark removed",
+      "source": {
+        "platform": "compose",
+        "operation": "AnnotatedString",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 15,
+          "id": "flow.inline"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "runs": [
+          "가 A ",
+          "icon",
+          " z"
+        ],
+        "direction": "ltr"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "placeholder-size",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 15,
+            "id": "flow.inline"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "replacement-span",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 15,
+            "id": "flow.inline"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 329,
+            "view": 329,
+            "composeRepeat": 329,
+            "negativeCompose": 185
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 83,
+            "deltaOver20": 70,
+            "maxDelta": 229
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "t1": {
+                "x": 8,
+                "y": 8,
+                "width": 33,
+                "height": 24
+              },
+              "icon": {
+                "x": 41,
+                "y": 8,
+                "width": 12,
+                "height": 12
+              },
+              "t2": {
+                "x": 53,
+                "y": 8,
+                "width": 12,
+                "height": 19
+              }
+            },
+            "view": {
+              "operation": "styled-text",
+              "density": 1,
+              "layout": {
+                "icon": {
+                  "x": 41,
+                  "y": 8,
+                  "width": 12,
+                  "height": 12
+                },
+                "t1": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 33,
+                  "height": 24
+                },
+                "t2": {
+                  "x": 53,
+                  "y": 12,
+                  "width": 12,
+                  "height": 19
+                }
+              }
+            },
+            "notes": [
+              "The mark is a sibling box. A Spannable replacement span was not measured. Registry loss replacement-span.",
+              "viewOperation=styled-text"
+            ],
+            "checks": {
+              "negative": false,
+              "composeHasIcon": true,
+              "viewHasIcon": true
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "t1": {
+                "x": 8,
+                "y": 8,
+                "width": 33,
+                "height": 24
+              },
+              "t2": {
+                "x": 41,
+                "y": 8,
+                "width": 12,
+                "height": 19
+              }
+            },
+            "view": {
+              "operation": "styled-text",
+              "density": 1,
+              "layout": {
+                "t1": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 33,
+                  "height": 24
+                },
+                "t2": {
+                  "x": 41,
+                  "y": 12,
+                  "width": 12,
+                  "height": 19
+                }
+              }
+            },
+            "notes": [
+              "The mark is a sibling box. A Spannable replacement span was not measured. Registry loss replacement-span.",
+              "viewOperation=styled-text"
+            ],
+            "checks": {
+              "negative": true,
+              "composeHasIcon": false,
+              "viewHasIcon": false
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 329,
+            "view": 329,
+            "composeRepeat": 329,
+            "negativeCompose": 185
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 83,
+            "deltaOver20": 70,
+            "maxDelta": 229
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "t1": {
+                "x": 8,
+                "y": 8,
+                "width": 33,
+                "height": 24
+              },
+              "icon": {
+                "x": 41,
+                "y": 8,
+                "width": 12,
+                "height": 12
+              },
+              "t2": {
+                "x": 53,
+                "y": 8,
+                "width": 12,
+                "height": 19
+              }
+            },
+            "view": {
+              "operation": "styled-text",
+              "density": 1,
+              "layout": {
+                "icon": {
+                  "x": 41,
+                  "y": 8,
+                  "width": 12,
+                  "height": 12
+                },
+                "t1": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 33,
+                  "height": 24
+                },
+                "t2": {
+                  "x": 53,
+                  "y": 12,
+                  "width": 12,
+                  "height": 19
+                }
+              }
+            },
+            "notes": [
+              "The mark is a sibling box. A Spannable replacement span was not measured. Registry loss replacement-span.",
+              "viewOperation=styled-text"
+            ],
+            "checks": {
+              "negative": false,
+              "composeHasIcon": true,
+              "viewHasIcon": true
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "t1": {
+                "x": 8,
+                "y": 8,
+                "width": 33,
+                "height": 24
+              },
+              "t2": {
+                "x": 41,
+                "y": 8,
+                "width": 12,
+                "height": 19
+              }
+            },
+            "view": {
+              "operation": "styled-text",
+              "density": 1,
+              "layout": {
+                "t1": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 33,
+                  "height": 24
+                },
+                "t2": {
+                  "x": 41,
+                  "y": 12,
+                  "width": 12,
+                  "height": 19
+                }
+              }
+            },
+            "notes": [
+              "The mark is a sibling box. A Spannable replacement span was not measured. Registry loss replacement-span.",
+              "viewOperation=styled-text"
+            ],
+            "checks": {
+              "negative": true,
+              "composeHasIcon": false,
+              "viewHasIcon": false
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "layout.axis",
+      "operation": "linear-layout",
+      "assertion": "fixed icon is on the label row, not below it",
+      "negativeTwin": "vertical axis",
+      "source": {
+        "platform": "compose",
+        "operation": "Row",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 16,
+          "id": "layout.axis"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "axis": "horizontal",
+        "children": [
+          "label",
+          "icon"
+        ],
+        "spacing": 8
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "parent-scoped-weight",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 16,
+            "id": "layout.axis"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "weighted-measurement",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 16,
+            "id": "layout.axis"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 1818,
+            "view": 1818,
+            "composeRepeat": 1818,
+            "negativeCompose": 1818
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "label": {
+                "x": 8,
+                "y": 8,
+                "width": 128,
+                "height": 32
+              },
+              "icon": {
+                "x": 144,
+                "y": 8,
+                "width": 24,
+                "height": 24
+              }
+            },
+            "view": {
+              "operation": "linear-layout",
+              "density": 1,
+              "layout": {
+                "label": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 128,
+                  "height": 32
+                },
+                "icon": {
+                  "x": 144,
+                  "y": 8,
+                  "width": 24,
+                  "height": 24
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=linear-layout"
+            ],
+            "checks": {
+              "negative": false,
+              "composeIconRightOfLabel": true,
+              "composeIconBelowLabel": false,
+              "viewIconRightOfLabel": true,
+              "viewIconBelowLabel": false
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "label": {
+                "x": 8,
+                "y": 8,
+                "width": 160,
+                "height": 32
+              },
+              "icon": {
+                "x": 8,
+                "y": 40,
+                "width": 24,
+                "height": 24
+              }
+            },
+            "view": {
+              "operation": "linear-layout",
+              "density": 1,
+              "layout": {
+                "label": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 160,
+                  "height": 32
+                },
+                "icon": {
+                  "x": 8,
+                  "y": 40,
+                  "width": 24,
+                  "height": 24
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=linear-layout"
+            ],
+            "checks": {
+              "negative": true,
+              "composeIconRightOfLabel": false,
+              "composeIconBelowLabel": true,
+              "viewIconRightOfLabel": false,
+              "viewIconBelowLabel": true
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 1818,
+            "view": 1818,
+            "composeRepeat": 1818,
+            "negativeCompose": 1818
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "label": {
+                "x": 8,
+                "y": 8,
+                "width": 128,
+                "height": 32
+              },
+              "icon": {
+                "x": 144,
+                "y": 8,
+                "width": 24,
+                "height": 24
+              }
+            },
+            "view": {
+              "operation": "linear-layout",
+              "density": 1,
+              "layout": {
+                "label": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 128,
+                  "height": 32
+                },
+                "icon": {
+                  "x": 144,
+                  "y": 8,
+                  "width": 24,
+                  "height": 24
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=linear-layout"
+            ],
+            "checks": {
+              "negative": false,
+              "composeIconRightOfLabel": true,
+              "composeIconBelowLabel": false,
+              "viewIconRightOfLabel": true,
+              "viewIconBelowLabel": false
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "label": {
+                "x": 8,
+                "y": 8,
+                "width": 160,
+                "height": 32
+              },
+              "icon": {
+                "x": 8,
+                "y": 40,
+                "width": 24,
+                "height": 24
+              }
+            },
+            "view": {
+              "operation": "linear-layout",
+              "density": 1,
+              "layout": {
+                "label": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 160,
+                  "height": 32
+                },
+                "icon": {
+                  "x": 8,
+                  "y": 40,
+                  "width": 24,
+                  "height": 24
+                }
+              }
+            },
+            "notes": [
+              "viewOperation=linear-layout"
+            ],
+            "checks": {
+              "negative": true,
+              "composeIconRightOfLabel": false,
+              "composeIconBelowLabel": true,
+              "viewIconRightOfLabel": false,
+              "viewIconBelowLabel": true
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "layout.grid",
+      "operation": "grid-layout",
+      "assertion": "span track is wider than one cell",
+      "negativeTwin": "span is one cell",
+      "source": {
+        "platform": "compose",
+        "operation": "Grid",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 17,
+          "id": "layout.grid"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 2
+        }
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 17,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 17,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 3888,
+            "view": 2916,
+            "composeRepeat": 3888,
+            "negativeCompose": 2916
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 972,
+            "deltaOver20": 972,
+            "maxDelta": 233
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "span": {
+                "x": 8,
+                "y": 8,
+                "width": 108,
+                "height": 18
+              },
+              "cell": {
+                "x": 8,
+                "y": 26,
+                "width": 54,
+                "height": 18
+              }
+            },
+            "view": {
+              "operation": "grid-layout",
+              "density": 1,
+              "layout": {
+                "span": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 108,
+                  "height": 18
+                },
+                "cell": {
+                  "x": 8,
+                  "y": 26,
+                  "width": 54,
+                  "height": 18
+                }
+              }
+            },
+            "notes": [
+              "Compose reference is LazyVerticalGrid. foundation-layout 1.7.5 has no non-lazy Grid. Registry loss lazy-span-policy still applies.",
+              "viewOperation=grid-layout"
+            ],
+            "checks": {
+              "negative": false,
+              "composeSpanWider": true,
+              "composeSpanWidth": 108,
+              "composeCellWidth": 54,
+              "viewSpanWider": true,
+              "viewSpanWidth": 108,
+              "viewCellWidth": 54
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "span": {
+                "x": 8,
+                "y": 8,
+                "width": 54,
+                "height": 18
+              },
+              "cell": {
+                "x": 62,
+                "y": 8,
+                "width": 54,
+                "height": 18
+              }
+            },
+            "view": {
+              "operation": "grid-layout",
+              "density": 1,
+              "layout": {
+                "span": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 54,
+                  "height": 18
+                },
+                "cell": {
+                  "x": 62,
+                  "y": 26,
+                  "width": 54,
+                  "height": 18
+                }
+              }
+            },
+            "notes": [
+              "Compose reference is LazyVerticalGrid. foundation-layout 1.7.5 has no non-lazy Grid. Registry loss lazy-span-policy still applies.",
+              "viewOperation=grid-layout"
+            ],
+            "checks": {
+              "negative": true,
+              "composeSpanWider": false,
+              "composeSpanWidth": 54,
+              "composeCellWidth": 54,
+              "viewSpanWider": false,
+              "viewSpanWidth": 54,
+              "viewCellWidth": 54
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 3888,
+            "view": 2916,
+            "composeRepeat": 3888,
+            "negativeCompose": 2916
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 972,
+            "deltaOver20": 972,
+            "maxDelta": 233
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "span": {
+                "x": 8,
+                "y": 8,
+                "width": 108,
+                "height": 18
+              },
+              "cell": {
+                "x": 8,
+                "y": 26,
+                "width": 54,
+                "height": 18
+              }
+            },
+            "view": {
+              "operation": "grid-layout",
+              "density": 1,
+              "layout": {
+                "span": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 108,
+                  "height": 18
+                },
+                "cell": {
+                  "x": 8,
+                  "y": 26,
+                  "width": 54,
+                  "height": 18
+                }
+              }
+            },
+            "notes": [
+              "Compose reference is LazyVerticalGrid. foundation-layout 1.7.5 has no non-lazy Grid. Registry loss lazy-span-policy still applies.",
+              "viewOperation=grid-layout"
+            ],
+            "checks": {
+              "negative": false,
+              "composeSpanWider": true,
+              "composeSpanWidth": 108,
+              "composeCellWidth": 54,
+              "viewSpanWider": true,
+              "viewSpanWidth": 108,
+              "viewCellWidth": 54
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "span": {
+                "x": 8,
+                "y": 8,
+                "width": 54,
+                "height": 18
+              },
+              "cell": {
+                "x": 62,
+                "y": 8,
+                "width": 54,
+                "height": 18
+              }
+            },
+            "view": {
+              "operation": "grid-layout",
+              "density": 1,
+              "layout": {
+                "span": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 54,
+                  "height": 18
+                },
+                "cell": {
+                  "x": 62,
+                  "y": 26,
+                  "width": 54,
+                  "height": 18
+                }
+              }
+            },
+            "notes": [
+              "Compose reference is LazyVerticalGrid. foundation-layout 1.7.5 has no non-lazy Grid. Registry loss lazy-span-policy still applies.",
+              "viewOperation=grid-layout"
+            ],
+            "checks": {
+              "negative": true,
+              "composeSpanWider": false,
+              "composeSpanWidth": 54,
+              "composeCellWidth": 54,
+              "viewSpanWider": false,
+              "viewSpanWidth": 54,
+              "viewCellWidth": 54
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "layout.overlay",
+      "operation": "layered-views",
+      "assertion": "child origin is parent origin plus (24,16)",
+      "negativeTwin": "child offset (0,0)",
+      "source": {
+        "platform": "compose",
+        "operation": "Box",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 18,
+          "id": "layout.overlay"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "children": [
+          "parent",
+          "child"
+        ],
+        "alignment": "topStart",
+        "offsets": {
+          "parent": {
+            "x": 28,
+            "y": 18
+          },
+          "child": {
+            "x": 24,
+            "y": 16
+          }
+        },
+        "childClip": "visible"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "child-constraints",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 18,
+            "id": "layout.overlay"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "child-gravity",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 18,
+            "id": "layout.overlay"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 14400,
+            "view": 14400,
+            "composeRepeat": 14400,
+            "negativeCompose": 14400
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "layered-views",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 28,
+                  "y": 18,
+                  "width": 160,
+                  "height": 90
+                },
+                "child": {
+                  "x": 52,
+                  "y": 34,
+                  "width": 36,
+                  "height": 20
+                }
+              },
+              "clipChildren": false
+            },
+            "notes": [
+              "viewOperation=layered-views"
+            ],
+            "checks": {
+              "negative": false,
+              "composeChildDx": 24,
+              "composeChildDy": 16,
+              "viewChildDx": 24,
+              "viewChildDy": 16
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "child": {
+                "x": 28,
+                "y": 18,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "layered-views",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 28,
+                  "y": 18,
+                  "width": 160,
+                  "height": 90
+                },
+                "child": {
+                  "x": 28,
+                  "y": 18,
+                  "width": 36,
+                  "height": 20
+                }
+              },
+              "clipChildren": false
+            },
+            "notes": [
+              "viewOperation=layered-views"
+            ],
+            "checks": {
+              "negative": true,
+              "viewChildDx": 0,
+              "viewChildDy": 0
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 14400,
+            "view": 14400,
+            "composeRepeat": 14400,
+            "negativeCompose": 14400
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "layered-views",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 28,
+                  "y": 18,
+                  "width": 160,
+                  "height": 90
+                },
+                "child": {
+                  "x": 52,
+                  "y": 34,
+                  "width": 36,
+                  "height": 20
+                }
+              },
+              "clipChildren": false
+            },
+            "notes": [
+              "viewOperation=layered-views"
+            ],
+            "checks": {
+              "negative": false,
+              "composeChildDx": 24,
+              "composeChildDy": 16,
+              "viewChildDx": 24,
+              "viewChildDy": 16
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "child": {
+                "x": 28,
+                "y": 18,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "view": {
+              "operation": "layered-views",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 28,
+                  "y": 18,
+                  "width": 160,
+                  "height": 90
+                },
+                "child": {
+                  "x": 28,
+                  "y": 18,
+                  "width": 36,
+                  "height": 20
+                }
+              },
+              "clipChildren": false
+            },
+            "notes": [
+              "viewOperation=layered-views"
+            ],
+            "checks": {
+              "negative": true,
+              "viewChildDx": 0,
+              "viewChildDy": 0
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "text.run",
+      "operation": "layout-text",
+      "assertion": "width 90 wraps taller than width 420",
+      "negativeTwin": "width 420 single line",
+      "source": {
+        "platform": "compose",
+        "operation": "Text",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 19,
+          "id": "text.run"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "text": "Wrap boundary for glyph ink.",
+        "font": {
+          "family": "platform-default",
+          "sizeSp": 16
+        },
+        "language": "en",
+        "direction": "ltr"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "font-scale-and-fallback",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 19,
+            "id": "text.run"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "font-padding-and-spans",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 19,
+            "id": "text.run"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 1135,
+            "view": 1135,
+            "composeRepeat": 1135,
+            "negativeCompose": 1135
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "run": {
+                "x": 8,
+                "y": 8,
+                "width": 90,
+                "height": 91
+              }
+            },
+            "view": {
+              "operation": "layout-text",
+              "density": 1,
+              "layout": {
+                "run": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 90,
+                  "height": 91
+                }
+              }
+            },
+            "notes": [
+              "Platform default font. Font scale and fallback were not swapped. Pixel agreement is not required for the wrap assertion.",
+              "viewOperation=layout-text"
+            ],
+            "checks": {
+              "negative": false,
+              "composeHeight": 91,
+              "composeWidth": 90,
+              "viewHeight": 91,
+              "viewWidth": 90
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "run": {
+                "x": 8,
+                "y": 8,
+                "width": 390,
+                "height": 19
+              }
+            },
+            "view": {
+              "operation": "layout-text",
+              "density": 1,
+              "layout": {
+                "run": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 420,
+                  "height": 19
+                }
+              }
+            },
+            "notes": [
+              "Platform default font. Font scale and fallback were not swapped. Pixel agreement is not required for the wrap assertion.",
+              "viewOperation=layout-text"
+            ],
+            "checks": {
+              "negative": true,
+              "composeHeight": 19,
+              "composeWidth": 390,
+              "viewHeight": 19,
+              "viewWidth": 420
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 1135,
+            "view": 1135,
+            "composeRepeat": 1135,
+            "negativeCompose": 1135
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "run": {
+                "x": 8,
+                "y": 8,
+                "width": 90,
+                "height": 91
+              }
+            },
+            "view": {
+              "operation": "layout-text",
+              "density": 1,
+              "layout": {
+                "run": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 90,
+                  "height": 91
+                }
+              }
+            },
+            "notes": [
+              "Platform default font. Font scale and fallback were not swapped. Pixel agreement is not required for the wrap assertion.",
+              "viewOperation=layout-text"
+            ],
+            "checks": {
+              "negative": false,
+              "composeHeight": 91,
+              "composeWidth": 90,
+              "viewHeight": 91,
+              "viewWidth": 90
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "run": {
+                "x": 8,
+                "y": 8,
+                "width": 420,
+                "height": 19
+              }
+            },
+            "view": {
+              "operation": "layout-text",
+              "density": 1,
+              "layout": {
+                "run": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 420,
+                  "height": 19
+                }
+              }
+            },
+            "notes": [
+              "Platform default font. Font scale and fallback were not swapped. Pixel agreement is not required for the wrap assertion.",
+              "viewOperation=layout-text"
+            ],
+            "checks": {
+              "negative": true,
+              "composeHeight": 19,
+              "composeWidth": 420,
+              "viewHeight": 19,
+              "viewWidth": 420
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "image.fit",
+      "operation": "scale-image",
+      "assertion": "crop hides the source left edge that fit shows",
+      "negativeTwin": "fit",
+      "source": {
+        "platform": "compose",
+        "operation": "Image",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 20,
+          "id": "image.fit"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "asset": "mark",
+        "fit": "crop",
+        "intrinsicSize": {
+          "width": 80,
+          "height": 40
+        }
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "painter-intrinsics",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 20,
+            "id": "image.fit"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "adjust-view-bounds",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 20,
+            "id": "image.fit"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 100,
+            "view": 100,
+            "composeRepeat": 100,
+            "negativeCompose": 205
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "image": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              }
+            },
+            "view": {
+              "operation": "scale-image",
+              "density": 1,
+              "layout": {
+                "image": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 48,
+                  "height": 32
+                }
+              },
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "notes": [
+              "viewOperation=scale-image"
+            ],
+            "checks": {
+              "negative": false,
+              "composeBounds": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              },
+              "composeLeftEdgeRed": false,
+              "viewBounds": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              },
+              "viewLeftEdgeRed": false,
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            }
+          },
+          "negative": {
+            "composePlaced": {},
+            "view": {
+              "operation": "scale-image",
+              "density": 1,
+              "layout": {
+                "image": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 48,
+                  "height": 32
+                }
+              },
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "notes": [
+              "viewOperation=scale-image"
+            ],
+            "checks": {
+              "negative": true,
+              "viewBounds": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              },
+              "viewLeftEdgeRed": true,
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 100,
+            "view": 100,
+            "composeRepeat": 100,
+            "negativeCompose": 205
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "image": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              }
+            },
+            "view": {
+              "operation": "scale-image",
+              "density": 1,
+              "layout": {
+                "image": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 48,
+                  "height": 32
+                }
+              },
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "notes": [
+              "viewOperation=scale-image"
+            ],
+            "checks": {
+              "negative": false,
+              "composeBounds": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              },
+              "composeLeftEdgeRed": false,
+              "viewBounds": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              },
+              "viewLeftEdgeRed": false,
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            }
+          },
+          "negative": {
+            "composePlaced": {},
+            "view": {
+              "operation": "scale-image",
+              "density": 1,
+              "layout": {
+                "image": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 48,
+                  "height": 32
+                }
+              },
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "notes": [
+              "viewOperation=scale-image"
+            ],
+            "checks": {
+              "negative": true,
+              "viewBounds": {
+                "x": 8,
+                "y": 8,
+                "width": 48,
+                "height": 32
+              },
+              "viewLeftEdgeRed": true,
+              "intrinsic": {
+                "width": 80,
+                "height": 40
+              }
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "control.edit",
+      "operation": "editable-text",
+      "assertion": "value is Ada and the empty twin is blank",
+      "negativeTwin": "value empty",
+      "source": {
+        "platform": "compose",
+        "operation": "TextField",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 21,
+          "id": "control.edit"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "value": "Ada",
+        "hint": "Name",
+        "enabled": true
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "decoration-and-ime",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 21,
+            "id": "control.edit"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "theme-and-ime",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 21,
+            "id": "control.edit"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 175,
+            "view": 175,
+            "composeRepeat": 175,
+            "negativeCompose": 0
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 299,
+            "deltaOver20": 249,
+            "maxDelta": 229
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "field": {
+                "x": 8,
+                "y": 8,
+                "width": 120,
+                "height": 28
+              }
+            },
+            "view": {
+              "operation": "editable-text",
+              "density": 1,
+              "layout": {
+                "field": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 120,
+                  "height": 28
+                }
+              },
+              "text": "Ada"
+            },
+            "notes": [
+              "Compose reference is BasicTextField, not Material TextField. Decoration and IME were not exercised. Registry loss decoration-and-ime.",
+              "viewOperation=editable-text"
+            ],
+            "checks": {
+              "negative": false,
+              "viewText": "Ada"
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "field": {
+                "x": 8,
+                "y": 8,
+                "width": 120,
+                "height": 28
+              }
+            },
+            "view": {
+              "operation": "editable-text",
+              "density": 1,
+              "layout": {
+                "field": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 120,
+                  "height": 28
+                }
+              },
+              "text": ""
+            },
+            "notes": [
+              "Compose reference is BasicTextField, not Material TextField. Decoration and IME were not exercised. Registry loss decoration-and-ime.",
+              "viewOperation=editable-text"
+            ],
+            "checks": {
+              "negative": true,
+              "viewText": ""
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 175,
+            "view": 175,
+            "composeRepeat": 175,
+            "negativeCompose": 0
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 299,
+            "deltaOver20": 249,
+            "maxDelta": 229
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "field": {
+                "x": 8,
+                "y": 8,
+                "width": 120,
+                "height": 28
+              }
+            },
+            "view": {
+              "operation": "editable-text",
+              "density": 1,
+              "layout": {
+                "field": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 120,
+                  "height": 28
+                }
+              },
+              "text": "Ada"
+            },
+            "notes": [
+              "Compose reference is BasicTextField, not Material TextField. Decoration and IME were not exercised. Registry loss decoration-and-ime.",
+              "viewOperation=editable-text"
+            ],
+            "checks": {
+              "negative": false,
+              "viewText": "Ada"
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "field": {
+                "x": 8,
+                "y": 8,
+                "width": 120,
+                "height": 28
+              }
+            },
+            "view": {
+              "operation": "editable-text",
+              "density": 1,
+              "layout": {
+                "field": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 120,
+                  "height": 28
+                }
+              },
+              "text": ""
+            },
+            "notes": [
+              "Compose reference is BasicTextField, not Material TextField. Decoration and IME were not exercised. Registry loss decoration-and-ime.",
+              "viewOperation=editable-text"
+            ],
+            "checks": {
+              "negative": true,
+              "viewText": ""
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "control.action",
+      "operation": "button",
+      "assertion": "disabled control does not fire and stays within the 72-wide parent",
+      "negativeTwin": "enabled click fires",
+      "source": {
+        "platform": "compose",
+        "operation": "Button",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 22,
+          "id": "control.action"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "label": "Save",
+        "enabled": false,
+        "action": "save"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "touch-target",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 22,
+            "id": "control.action"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "theme-minimum-size",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 22,
+            "id": "control.action"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2286,
+            "view": 2264,
+            "composeRepeat": 2286,
+            "negativeCompose": 2286
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 350,
+            "deltaOver20": 321,
+            "maxDelta": 227
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "button": {
+                "x": 8,
+                "y": 8,
+                "width": 72,
+                "height": 32
+              }
+            },
+            "view": {
+              "operation": "button",
+              "density": 1,
+              "layout": {
+                "button": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 72,
+                  "height": 32
+                }
+              },
+              "enabled": false,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            },
+            "notes": [
+              "material3.Button loadable was recorded separately. Compose reference is a foundation clickable box, so touch-target enforcement is unmeasured. View side is android.widget.Button. Pixels are not a Material candidate.",
+              "viewOperation=button"
+            ],
+            "checks": {
+              "negative": false,
+              "enabled": false,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "button": {
+                "x": 8,
+                "y": 8,
+                "width": 72,
+                "height": 32
+              }
+            },
+            "view": {
+              "operation": "button",
+              "density": 1,
+              "layout": {
+                "button": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 72,
+                  "height": 32
+                }
+              },
+              "enabled": true,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            },
+            "notes": [
+              "material3.Button loadable was recorded separately. Compose reference is a foundation clickable box, so touch-target enforcement is unmeasured. View side is android.widget.Button. Pixels are not a Material candidate.",
+              "viewOperation=button"
+            ],
+            "checks": {
+              "negative": true,
+              "enabled": true,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2286,
+            "view": 2264,
+            "composeRepeat": 2286,
+            "negativeCompose": 2286
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 350,
+            "deltaOver20": 321,
+            "maxDelta": 227
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "button": {
+                "x": 8,
+                "y": 8,
+                "width": 72,
+                "height": 32
+              }
+            },
+            "view": {
+              "operation": "button",
+              "density": 1,
+              "layout": {
+                "button": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 72,
+                  "height": 32
+                }
+              },
+              "enabled": false,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            },
+            "notes": [
+              "material3.Button loadable was recorded separately. Compose reference is a foundation clickable box, so touch-target enforcement is unmeasured. View side is android.widget.Button. Pixels are not a Material candidate.",
+              "viewOperation=button"
+            ],
+            "checks": {
+              "negative": false,
+              "enabled": false,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "button": {
+                "x": 8,
+                "y": 8,
+                "width": 72,
+                "height": 32
+              }
+            },
+            "view": {
+              "operation": "button",
+              "density": 1,
+              "layout": {
+                "button": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 72,
+                  "height": 32
+                }
+              },
+              "enabled": true,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            },
+            "notes": [
+              "material3.Button loadable was recorded separately. Compose reference is a foundation clickable box, so touch-target enforcement is unmeasured. View side is android.widget.Button. Pixels are not a Material candidate.",
+              "viewOperation=button"
+            ],
+            "checks": {
+              "negative": true,
+              "enabled": true,
+              "clicked": true,
+              "width": 72,
+              "text": "Save"
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "list.items",
+      "operation": "adapter-items",
+      "assertion": "key a is placed and key d is outside a 30px viewport",
+      "negativeTwin": "no items",
+      "source": {
+        "platform": "compose",
+        "operation": "LazyColumn",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 23,
+          "id": "list.items"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "items": [
+          "Alpha",
+          "Beta",
+          "Gamma",
+          "Delta"
+        ],
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "viewport-realization",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 23,
+            "id": "list.items"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "adapter-binding",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 23,
+            "id": "list.items"
+          }
+        }
+      ],
+      "blocker": "androidx.recyclerview.widget.RecyclerView loadable=false. The prior scratch has no recyclerview artifact, and this run did not add one. Compose LazyColumn was measured. No adapter-items replay pixels were used as a candidate.",
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 3000,
+            "view": null,
+            "composeRepeat": 3000,
+            "negativeCompose": 0
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": null,
+          "visualWithinRepeat": null,
+          "positive": {
+            "composePlaced": {
+              "a": {
+                "x": 8,
+                "y": 8,
+                "width": 100,
+                "height": 28
+              },
+              "b": {
+                "x": 8,
+                "y": 36,
+                "width": 100,
+                "height": 2
+              }
+            },
+            "view": null,
+            "notes": [
+              "View adapter-items was not drawn. Compose placement is the only measurement.",
+              "viewOperation=adapter-items"
+            ],
+            "checks": {
+              "negative": false,
+              "composeKeys": [
+                "a",
+                "b"
+              ],
+              "viewDrawn": false
+            }
+          },
+          "negative": {
+            "composePlaced": {},
+            "view": null,
+            "notes": [
+              "View adapter-items was not drawn. Compose placement is the only measurement.",
+              "viewOperation=adapter-items"
+            ],
+            "checks": {
+              "negative": true,
+              "composeKeys": [],
+              "viewDrawn": false
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 3000,
+            "view": null,
+            "composeRepeat": 3000,
+            "negativeCompose": 0
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": null,
+          "visualWithinRepeat": null,
+          "positive": {
+            "composePlaced": {
+              "a": {
+                "x": 8,
+                "y": 8,
+                "width": 100,
+                "height": 28
+              },
+              "b": {
+                "x": 8,
+                "y": 36,
+                "width": 100,
+                "height": 2
+              }
+            },
+            "view": null,
+            "notes": [
+              "View adapter-items was not drawn. Compose placement is the only measurement.",
+              "viewOperation=adapter-items"
+            ],
+            "checks": {
+              "negative": false,
+              "composeKeys": [
+                "a",
+                "b"
+              ],
+              "viewDrawn": false
+            }
+          },
+          "negative": {
+            "composePlaced": {},
+            "view": null,
+            "notes": [
+              "View adapter-items was not drawn. Compose placement is the only measurement.",
+              "viewOperation=adapter-items"
+            ],
+            "checks": {
+              "negative": true,
+              "composeKeys": [],
+              "viewDrawn": false
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "scroll.axis",
+      "operation": "scroll-container",
+      "assertion": "offset 24 shows the lower stripe; the ancestor clip hides the overflow",
+      "negativeTwin": "offset 0",
+      "source": {
+        "platform": "compose",
+        "operation": "verticalScroll",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 24,
+          "id": "scroll.axis"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "axis": "vertical",
+        "offset": 24,
+        "content": {
+          "height": 90
+        }
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "bounded-viewport",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 24,
+            "id": "scroll.axis"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "single-child-policy",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 24,
+            "id": "scroll.axis"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 1860,
+            "view": 1860,
+            "composeRepeat": 1860,
+            "negativeCompose": 1860
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "outer": {
+                "x": 8,
+                "y": 8,
+                "width": 70,
+                "height": 30
+              },
+              "port": {
+                "x": 16,
+                "y": 8,
+                "width": 62,
+                "height": 30
+              },
+              "tail": {
+                "x": 16,
+                "y": 14,
+                "width": 62,
+                "height": 24
+              }
+            },
+            "view": {
+              "operation": "scroll-container",
+              "density": 1,
+              "layout": {
+                "outer": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 70,
+                  "height": 30
+                },
+                "port": {
+                  "x": 16,
+                  "y": 8,
+                  "width": 80,
+                  "height": 36
+                }
+              },
+              "scrollY": 24,
+              "outerClipChildren": true
+            },
+            "notes": [
+              "viewOperation=scroll-container"
+            ],
+            "checks": {
+              "negative": false,
+              "composeLowerStripe": [
+                20,
+                28,
+                22,
+                116,
+                92
+              ],
+              "composeOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ],
+              "outerRight": 78,
+              "viewLowerStripe": [
+                20,
+                28,
+                22,
+                116,
+                92
+              ],
+              "viewOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ]
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "outer": {
+                "x": 8,
+                "y": 8,
+                "width": 70,
+                "height": 30
+              },
+              "port": {
+                "x": 16,
+                "y": 8,
+                "width": 62,
+                "height": 30
+              },
+              "tail": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0
+              }
+            },
+            "view": {
+              "operation": "scroll-container",
+              "density": 1,
+              "layout": {
+                "outer": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 70,
+                  "height": 30
+                },
+                "port": {
+                  "x": 16,
+                  "y": 8,
+                  "width": 80,
+                  "height": 36
+                }
+              },
+              "scrollY": 0,
+              "outerClipChildren": true
+            },
+            "notes": [
+              "viewOperation=scroll-container"
+            ],
+            "checks": {
+              "negative": true,
+              "composeLowerStripe": [
+                20,
+                28,
+                146,
+                28,
+                54
+              ],
+              "composeOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ],
+              "outerRight": 78,
+              "viewLowerStripe": [
+                20,
+                28,
+                146,
+                28,
+                54
+              ],
+              "viewOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ]
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 1860,
+            "view": 1860,
+            "composeRepeat": 1860,
+            "negativeCompose": 1860
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "outer": {
+                "x": 8,
+                "y": 8,
+                "width": 70,
+                "height": 30
+              },
+              "port": {
+                "x": 16,
+                "y": 8,
+                "width": 62,
+                "height": 30
+              },
+              "tail": {
+                "x": 16,
+                "y": 14,
+                "width": 62,
+                "height": 24
+              }
+            },
+            "view": {
+              "operation": "scroll-container",
+              "density": 1,
+              "layout": {
+                "outer": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 70,
+                  "height": 30
+                },
+                "port": {
+                  "x": 16,
+                  "y": 8,
+                  "width": 80,
+                  "height": 36
+                }
+              },
+              "scrollY": 24,
+              "outerClipChildren": true
+            },
+            "notes": [
+              "viewOperation=scroll-container"
+            ],
+            "checks": {
+              "negative": false,
+              "composeLowerStripe": [
+                20,
+                28,
+                22,
+                116,
+                92
+              ],
+              "composeOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ],
+              "outerRight": 78,
+              "viewLowerStripe": [
+                20,
+                28,
+                22,
+                116,
+                92
+              ],
+              "viewOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ]
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "outer": {
+                "x": 8,
+                "y": 8,
+                "width": 70,
+                "height": 30
+              },
+              "port": {
+                "x": 16,
+                "y": 8,
+                "width": 62,
+                "height": 30
+              },
+              "tail": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0
+              }
+            },
+            "view": {
+              "operation": "scroll-container",
+              "density": 1,
+              "layout": {
+                "outer": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 70,
+                  "height": 30
+                },
+                "port": {
+                  "x": 16,
+                  "y": 8,
+                  "width": 80,
+                  "height": 36
+                }
+              },
+              "scrollY": 0,
+              "outerClipChildren": true
+            },
+            "notes": [
+              "viewOperation=scroll-container"
+            ],
+            "checks": {
+              "negative": true,
+              "composeLowerStripe": [
+                20,
+                28,
+                146,
+                28,
+                54
+              ],
+              "composeOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ],
+              "outerRight": 78,
+              "viewLowerStripe": [
+                20,
+                28,
+                146,
+                28,
+                54
+              ],
+              "viewOverflow": [
+                82,
+                16,
+                255,
+                255,
+                255
+              ]
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "navigation.destination",
+      "operation": "navigate",
+      "assertion": "back stack visits archive and returns to inbox",
+      "candidate": false,
+      "blocker": "androidx.navigation.NavController loadable=false. navigation-compose is not in the prior Robolectric scratch, and this run did not resolve it. No back stack was executed. A screenshot is not a destination or back-stack oracle.",
+      "source": {
+        "platform": "compose",
+        "operation": "NavController.navigate",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 25,
+          "id": "navigation.destination"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "destination": "archive",
+        "arguments": {
+          "from": "inbox"
+        }
+      }
+    },
+    {
+      "id": "style.winner",
+      "operation": "resolve-attributes",
+      "assertion": "background-then-padding paints the outer edge; the reverse does not",
+      "negativeTwin": "padding then background",
+      "source": {
+        "platform": "compose",
+        "operation": "Modifier.chain",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 26,
+          "id": "style.winner"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "declarations": [
+          "background",
+          "padding"
+        ],
+        "scope": "element"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "modifier-order",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 26,
+            "id": "style.winner"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "theme-precedence",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 26,
+            "id": "style.winner"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2640,
+            "view": 2640,
+            "composeRepeat": 2640,
+            "negativeCompose": 192
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "card": {
+                "x": 26,
+                "y": 26,
+                "width": 24,
+                "height": 8
+              }
+            },
+            "view": {
+              "operation": "resolve-attributes",
+              "density": 1,
+              "layout": {
+                "card": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 60,
+                  "height": 44
+                }
+              },
+              "orderRepresented": false
+            },
+            "notes": [
+              "View background fills the view bounds. Modifier order has no View attribute sequence. Pixels are not a candidate for order.",
+              "viewOperation=resolve-attributes"
+            ],
+            "checks": {
+              "negative": false,
+              "composeEdgeBurgundy": true,
+              "viewEdgeBurgundy": true
+            }
+          },
+          "negative": {
+            "composePlaced": {},
+            "view": {
+              "operation": "resolve-attributes",
+              "density": 1,
+              "layout": {
+                "card": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 60,
+                  "height": 44
+                }
+              },
+              "orderRepresented": false
+            },
+            "notes": [
+              "View background fills the view bounds. Modifier order has no View attribute sequence. Pixels are not a candidate for order.",
+              "viewOperation=resolve-attributes"
+            ],
+            "checks": {
+              "negative": true,
+              "viewEdgeBurgundy": true
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2640,
+            "view": 2640,
+            "composeRepeat": 2640,
+            "negativeCompose": 192
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "card": {
+                "x": 26,
+                "y": 26,
+                "width": 24,
+                "height": 8
+              }
+            },
+            "view": {
+              "operation": "resolve-attributes",
+              "density": 1,
+              "layout": {
+                "card": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 60,
+                  "height": 44
+                }
+              },
+              "orderRepresented": false
+            },
+            "notes": [
+              "View background fills the view bounds. Modifier order has no View attribute sequence. Pixels are not a candidate for order.",
+              "viewOperation=resolve-attributes"
+            ],
+            "checks": {
+              "negative": false,
+              "composeEdgeBurgundy": true,
+              "viewEdgeBurgundy": true
+            }
+          },
+          "negative": {
+            "composePlaced": {},
+            "view": {
+              "operation": "resolve-attributes",
+              "density": 1,
+              "layout": {
+                "card": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 60,
+                  "height": 44
+                }
+              },
+              "orderRepresented": false
+            },
+            "notes": [
+              "View background fills the view bounds. Modifier order has no View attribute sequence. Pixels are not a candidate for order.",
+              "viewOperation=resolve-attributes"
+            ],
+            "checks": {
+              "negative": true,
+              "viewEdgeBurgundy": true
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "style.default",
+      "operation": "resolve-theme",
+      "assertion": "provided ink differs from the default sibling",
+      "negativeTwin": "sibling also provided",
+      "source": {
+        "platform": "compose",
+        "operation": "CompositionLocal",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 27,
+          "id": "style.default"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "property": "ink",
+        "policy": "provided-or-default",
+        "inheritedValue": "#921c36"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "provider-scope",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 27,
+            "id": "style.default"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "theme-overlay",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 27,
+            "id": "style.default"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 640,
+            "view": 320,
+            "composeRepeat": 640,
+            "negativeCompose": 640
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 320,
+            "deltaOver20": 320,
+            "maxDelta": 233
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "provided": {
+                "x": 8,
+                "y": 8,
+                "width": 20,
+                "height": 16
+              },
+              "sibling": {
+                "x": 8,
+                "y": 28,
+                "width": 20,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-theme",
+              "density": 1,
+              "layout": {
+                "provided": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 20,
+                  "height": 16
+                },
+                "sibling": {
+                  "x": 8,
+                  "y": 28,
+                  "width": 20,
+                  "height": 16
+                }
+              },
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            },
+            "notes": [
+              "View side resolves android.R.attr.colorBackground. That is not a CompositionLocal. Pixels are not a candidate.",
+              "viewOperation=resolve-theme"
+            ],
+            "checks": {
+              "negative": false,
+              "composeSibling": [
+                12,
+                32,
+                17,
+                17,
+                17
+              ],
+              "viewSibling": [
+                12,
+                32,
+                250,
+                250,
+                250
+              ],
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "provided": {
+                "x": 8,
+                "y": 8,
+                "width": 20,
+                "height": 16
+              },
+              "sibling": {
+                "x": 8,
+                "y": 28,
+                "width": 20,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-theme",
+              "density": 1,
+              "layout": {
+                "provided": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 20,
+                  "height": 16
+                },
+                "sibling": {
+                  "x": 8,
+                  "y": 28,
+                  "width": 20,
+                  "height": 16
+                }
+              },
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            },
+            "notes": [
+              "View side resolves android.R.attr.colorBackground. That is not a CompositionLocal. Pixels are not a candidate.",
+              "viewOperation=resolve-theme"
+            ],
+            "checks": {
+              "negative": true,
+              "composeSibling": [
+                12,
+                32,
+                146,
+                28,
+                54
+              ],
+              "viewSibling": [
+                12,
+                32,
+                146,
+                28,
+                54
+              ],
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            }
+          },
+          "candidate": false
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 640,
+            "view": 320,
+            "composeRepeat": 640,
+            "negativeCompose": 640
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 320,
+            "deltaOver20": 320,
+            "maxDelta": 233
+          },
+          "visualWithinRepeat": false,
+          "positive": {
+            "composePlaced": {
+              "provided": {
+                "x": 8,
+                "y": 8,
+                "width": 20,
+                "height": 16
+              },
+              "sibling": {
+                "x": 8,
+                "y": 28,
+                "width": 20,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-theme",
+              "density": 1,
+              "layout": {
+                "provided": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 20,
+                  "height": 16
+                },
+                "sibling": {
+                  "x": 8,
+                  "y": 28,
+                  "width": 20,
+                  "height": 16
+                }
+              },
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            },
+            "notes": [
+              "View side resolves android.R.attr.colorBackground. That is not a CompositionLocal. Pixels are not a candidate.",
+              "viewOperation=resolve-theme"
+            ],
+            "checks": {
+              "negative": false,
+              "composeSibling": [
+                12,
+                32,
+                17,
+                17,
+                17
+              ],
+              "viewSibling": [
+                12,
+                32,
+                250,
+                250,
+                250
+              ],
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "provided": {
+                "x": 8,
+                "y": 8,
+                "width": 20,
+                "height": 16
+              },
+              "sibling": {
+                "x": 8,
+                "y": 28,
+                "width": 20,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-theme",
+              "density": 1,
+              "layout": {
+                "provided": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 20,
+                  "height": 16
+                },
+                "sibling": {
+                  "x": 8,
+                  "y": 28,
+                  "width": 20,
+                  "height": 16
+                }
+              },
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            },
+            "notes": [
+              "View side resolves android.R.attr.colorBackground. That is not a CompositionLocal. Pixels are not a candidate.",
+              "viewOperation=resolve-theme"
+            ],
+            "checks": {
+              "negative": true,
+              "composeSibling": [
+                12,
+                32,
+                146,
+                28,
+                54
+              ],
+              "viewSibling": [
+                12,
+                32,
+                146,
+                28,
+                54
+              ],
+              "resolvedTheme": {
+                "resolved": true,
+                "color": -328966
+              }
+            }
+          },
+          "candidate": false
+        }
+      ]
+    },
+    {
+      "id": "length.resolve",
+      "operation": "resolve-dimension",
+      "assertion": "child width is half of the 200 parent at the observed density",
+      "negativeTwin": "child width fixed at 10px",
+      "source": {
+        "platform": "compose",
+        "operation": "Dp",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 28,
+          "id": "length.resolve"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "value": 50,
+        "unit": "percent",
+        "reference": "parent-width-200"
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "density",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 28,
+            "id": "length.resolve"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "density-and-font-scale",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 28,
+            "id": "length.resolve"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2368,
+            "view": 2368,
+            "composeRepeat": 2368,
+            "negativeCompose": 928
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "parent": {
+                "x": 8,
+                "y": 8,
+                "width": 200,
+                "height": 16
+              },
+              "child": {
+                "x": 8,
+                "y": 8,
+                "width": 100,
+                "height": 16
+              },
+              "dp": {
+                "x": 8,
+                "y": 32,
+                "width": 48,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-dimension",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 200,
+                  "height": 16
+                },
+                "child": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 100,
+                  "height": 16
+                },
+                "dp": {
+                  "x": 8,
+                  "y": 32,
+                  "width": 48,
+                  "height": 16
+                }
+              }
+            },
+            "notes": [
+              "Observed density is recorded. A second density or font scale was not configured, matching the prior harness.",
+              "viewOperation=resolve-dimension"
+            ],
+            "checks": {
+              "negative": false,
+              "composeChildWidth": 100,
+              "composeParentWidth": 200,
+              "composeDpWidth": 48,
+              "viewChildWidth": 100,
+              "viewParentWidth": 200,
+              "viewDpWidth": 48,
+              "density": 1
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "parent": {
+                "x": 8,
+                "y": 8,
+                "width": 200,
+                "height": 16
+              },
+              "child": {
+                "x": 8,
+                "y": 8,
+                "width": 10,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-dimension",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 200,
+                  "height": 16
+                },
+                "child": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 10,
+                  "height": 16
+                },
+                "dp": {
+                  "x": 8,
+                  "y": 32,
+                  "width": 48,
+                  "height": 16
+                }
+              }
+            },
+            "notes": [
+              "Observed density is recorded. A second density or font scale was not configured, matching the prior harness.",
+              "viewOperation=resolve-dimension"
+            ],
+            "checks": {
+              "negative": true,
+              "composeChildWidth": 10,
+              "composeParentWidth": 200,
+              "viewChildWidth": 10,
+              "viewParentWidth": 200,
+              "viewDpWidth": 48,
+              "density": 1
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 2368,
+            "view": 2368,
+            "composeRepeat": 2368,
+            "negativeCompose": 928
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "parent": {
+                "x": 8,
+                "y": 8,
+                "width": 200,
+                "height": 16
+              },
+              "child": {
+                "x": 8,
+                "y": 8,
+                "width": 100,
+                "height": 16
+              },
+              "dp": {
+                "x": 8,
+                "y": 32,
+                "width": 48,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-dimension",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 200,
+                  "height": 16
+                },
+                "child": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 100,
+                  "height": 16
+                },
+                "dp": {
+                  "x": 8,
+                  "y": 32,
+                  "width": 48,
+                  "height": 16
+                }
+              }
+            },
+            "notes": [
+              "Observed density is recorded. A second density or font scale was not configured, matching the prior harness.",
+              "viewOperation=resolve-dimension"
+            ],
+            "checks": {
+              "negative": false,
+              "composeChildWidth": 100,
+              "composeParentWidth": 200,
+              "composeDpWidth": 48,
+              "viewChildWidth": 100,
+              "viewParentWidth": 200,
+              "viewDpWidth": 48,
+              "density": 1
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "parent": {
+                "x": 8,
+                "y": 8,
+                "width": 200,
+                "height": 16
+              },
+              "child": {
+                "x": 8,
+                "y": 8,
+                "width": 10,
+                "height": 16
+              }
+            },
+            "view": {
+              "operation": "resolve-dimension",
+              "density": 1,
+              "layout": {
+                "parent": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 200,
+                  "height": 16
+                },
+                "child": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 10,
+                  "height": 16
+                },
+                "dp": {
+                  "x": 8,
+                  "y": 32,
+                  "width": 48,
+                  "height": 16
+                }
+              }
+            },
+            "notes": [
+              "Observed density is recorded. A second density or font scale was not configured, matching the prior harness.",
+              "viewOperation=resolve-dimension"
+            ],
+            "checks": {
+              "negative": true,
+              "composeChildWidth": 10,
+              "composeParentWidth": 200,
+              "viewChildWidth": 10,
+              "viewParentWidth": 200,
+              "viewDpWidth": 48,
+              "density": 1
+            }
+          },
+          "candidate": true
+        }
+      ]
+    },
+    {
+      "id": "paint.order",
+      "operation": "order-by-z",
+      "assertion": "parent scope paints the group above the later sibling",
+      "negativeTwin": "group depth 0",
+      "source": {
+        "platform": "compose",
+        "operation": "Modifier.zIndex",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+          "line": 29,
+          "id": "paint.order"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "children": [
+          "group",
+          "outer"
+        ],
+        "depth": {
+          "group": 2,
+          "inner": 1,
+          "outer": 1
+        }
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "parent-scope",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 29,
+            "id": "paint.order"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "translation-z-and-parent",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android\/rows-plan.mjs",
+            "line": 29,
+            "id": "paint.order"
+          }
+        }
+      ],
+      "blocker": null,
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 3560,
+            "view": 3560,
+            "composeRepeat": 3560,
+            "negativeCompose": 3560
+          },
+          "referenceRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "group": {
+                "x": 16,
+                "y": 16,
+                "width": 70,
+                "height": 60
+              },
+              "inner": {
+                "x": 16,
+                "y": 16,
+                "width": 50,
+                "height": 40
+              },
+              "outer": {
+                "x": 44,
+                "y": 36,
+                "width": 50,
+                "height": 40
+              }
+            },
+            "view": {
+              "operation": "order-by-z",
+              "density": 1,
+              "layout": {
+                "group": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 70,
+                  "height": 60
+                },
+                "inner": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 50,
+                  "height": 40
+                },
+                "outer": {
+                  "x": 44,
+                  "y": 36,
+                  "width": 50,
+                  "height": 40
+                }
+              },
+              "groupElevation": 8,
+              "outerElevation": 1
+            },
+            "notes": [
+              "View order uses elevation on the software Canvas path. If the overlap sample misses, elevation ordering is unsupported on this oracle.",
+              "viewOperation=order-by-z"
+            ],
+            "checks": {
+              "negative": false,
+              "composeOverlap": [
+                55,
+                46,
+                22,
+                116,
+                92
+              ],
+              "viewOverlap": [
+                55,
+                46,
+                22,
+                116,
+                92
+              ]
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "group": {
+                "x": 16,
+                "y": 16,
+                "width": 70,
+                "height": 60
+              },
+              "inner": {
+                "x": 16,
+                "y": 16,
+                "width": 50,
+                "height": 40
+              }
+            },
+            "view": {
+              "operation": "order-by-z",
+              "density": 1,
+              "layout": {
+                "group": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 70,
+                  "height": 60
+                },
+                "inner": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 50,
+                  "height": 40
+                },
+                "outer": {
+                  "x": 44,
+                  "y": 36,
+                  "width": 50,
+                  "height": 40
+                }
+              },
+              "groupElevation": 0,
+              "outerElevation": 2
+            },
+            "notes": [
+              "View order uses elevation on the software Canvas path. If the overlap sample misses, elevation ordering is unsupported on this oracle.",
+              "viewOperation=order-by-z"
+            ],
+            "checks": {
+              "negative": true,
+              "viewOverlap": [
+                55,
+                46,
+                146,
+                28,
+                54
+              ]
+            }
+          },
+          "candidate": true
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "nonblank": {
+            "compose": 3560,
+            "view": 3560,
+            "composeRepeat": 3560,
+            "negativeCompose": 3560
+          },
+          "referenceRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "visualWithinRepeat": true,
+          "positive": {
+            "composePlaced": {
+              "group": {
+                "x": 16,
+                "y": 16,
+                "width": 70,
+                "height": 60
+              },
+              "inner": {
+                "x": 16,
+                "y": 16,
+                "width": 50,
+                "height": 40
+              },
+              "outer": {
+                "x": 44,
+                "y": 36,
+                "width": 50,
+                "height": 40
+              }
+            },
+            "view": {
+              "operation": "order-by-z",
+              "density": 1,
+              "layout": {
+                "group": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 70,
+                  "height": 60
+                },
+                "inner": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 50,
+                  "height": 40
+                },
+                "outer": {
+                  "x": 44,
+                  "y": 36,
+                  "width": 50,
+                  "height": 40
+                }
+              },
+              "groupElevation": 8,
+              "outerElevation": 1
+            },
+            "notes": [
+              "View order uses elevation on the software Canvas path. If the overlap sample misses, elevation ordering is unsupported on this oracle.",
+              "viewOperation=order-by-z"
+            ],
+            "checks": {
+              "negative": false,
+              "composeOverlap": [
+                55,
+                46,
+                22,
+                116,
+                92
+              ],
+              "viewOverlap": [
+                55,
+                46,
+                22,
+                116,
+                92
+              ]
+            }
+          },
+          "negative": {
+            "composePlaced": {
+              "group": {
+                "x": 16,
+                "y": 16,
+                "width": 70,
+                "height": 60
+              },
+              "inner": {
+                "x": 16,
+                "y": 16,
+                "width": 50,
+                "height": 40
+              }
+            },
+            "view": {
+              "operation": "order-by-z",
+              "density": 1,
+              "layout": {
+                "group": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 70,
+                  "height": 60
+                },
+                "inner": {
+                  "x": 16,
+                  "y": 16,
+                  "width": 50,
+                  "height": 40
+                },
+                "outer": {
+                  "x": 44,
+                  "y": 36,
+                  "width": 50,
+                  "height": 40
+                }
+              },
+              "groupElevation": 0,
+              "outerElevation": 2
+            },
+            "notes": [
+              "View order uses elevation on the software Canvas path. If the overlap sample misses, elevation ordering is unsupported on this oracle.",
+              "viewOperation=order-by-z"
+            ],
+            "checks": {
+              "negative": true,
+              "viewOverlap": [
+                55,
+                46,
+                146,
+                28,
+                54
+              ]
+            }
+          },
+          "candidate": true
+        }
+      ]
+    }
+  ],
+  "oracle": {
+    "label": "org.robolectric:robolectric:unknown @GraphicsMode(NATIVE) @Config(sdk=33) android.graphics.Canvas. Compose pixels are captureToImage when that call returns, otherwise ComposeView.draw onto the same native Canvas. View pixels are View.draw. Not an emulator framebuffer. HardwareRenderer.syncAndDraw is not called.",
+    "robolectricPackageVersion": null,
+    "graphicsMode": "NATIVE",
+    "sdk": 33,
+    "java": "21.0.13.1",
+    "os": "Linux amd64 6.8.0-117-generic"
+  },
+  "nativeProbe": {
+    "canvas": "android.graphics.Canvas",
+    "bitmapConfig": "ARGB_8888",
+    "drew": "#ff0000",
+    "pixel": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "matchesDrawnColor": true
+  },
+  "compositor": {
+    "constructed": true,
+    "syncAndDraw": "not called: HardwareRenderer needs a Surface, and no emulator framebuffer is available",
+    "classes": "android.graphics.HardwareRenderer, android.graphics.RenderNode, android.graphics.RecordingCanvas"
+  },
+  "classpath": {
+    "recyclerView": false,
+    "navController": false,
+    "material3Button": false
+  },
+  "clipPolicy": "deriveChildClip: absent clip on an ordinary Box is visible; clipToBounds is bounds; opaque or shaped is unresolved. Ownership replay sets clipChildren on each owned FrameLayout from that value and does not clear an ancestor.",
+  "status": "recorded"
+}

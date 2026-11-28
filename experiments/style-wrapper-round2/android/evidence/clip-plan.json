@@ -1,0 +1,785 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "meaning": "layout.overlay",
+  "policy": "deriveChildClip: absent clip on an ordinary Box is visible; clipToBounds is bounds; opaque or shaped is unresolved. Ownership replay sets clipChildren on each owned FrameLayout from that value and does not clear an ancestor.",
+  "modes": [
+    "default",
+    "blanket",
+    "ownership"
+  ],
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "background": "#ffffff",
+  "child": "authored paint, not a registry field",
+  "cases": [
+    {
+      "id": "positive",
+      "note": "Ordinary Box, child inside the parent.",
+      "layers": [
+        {
+          "role": "parent",
+          "owned": true,
+          "source": {
+            "container": "Box",
+            "modifiers": [
+              "offset",
+              "size",
+              "background"
+            ]
+          },
+          "childClip": "visible",
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90,
+            "color": "#e7e1d6"
+          },
+          "fact": {
+            "meaning": "layout.overlay",
+            "fields": {
+              "children": [
+                "parent"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 28,
+                "y": 18
+              },
+              "childClip": "visible"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Box",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                "line": 36,
+                "role": "parent"
+              },
+              "residual": {
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              }
+            },
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              }
+            ]
+          },
+          "plan": {
+            "operation": "layered-views",
+            "fields": {
+              "children": [
+                "parent"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 28,
+                "y": 18
+              },
+              "childClip": "visible"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "child-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "child-gravity",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 36,
+                  "role": "parent"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "child": {
+        "x": 24,
+        "y": 16,
+        "width": 36,
+        "height": 20,
+        "color": "#921c36"
+      },
+      "pixels": true
+    },
+    {
+      "id": "negative-origin",
+      "note": "Ordinary Box, child offset is the positive pair with the sign flipped.",
+      "layers": [
+        {
+          "role": "parent",
+          "owned": true,
+          "source": {
+            "container": "Box",
+            "modifiers": [
+              "offset",
+              "size",
+              "background"
+            ]
+          },
+          "childClip": "visible",
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90,
+            "color": "#e7e1d6"
+          },
+          "fact": {
+            "meaning": "layout.overlay",
+            "fields": {
+              "children": [
+                "parent"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 28,
+                "y": 18
+              },
+              "childClip": "visible"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Box",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                "line": 43,
+                "role": "parent"
+              },
+              "residual": {
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              }
+            },
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              }
+            ]
+          },
+          "plan": {
+            "operation": "layered-views",
+            "fields": {
+              "children": [
+                "parent"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 28,
+                "y": 18
+              },
+              "childClip": "visible"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "child-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "child-gravity",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 43,
+                  "role": "parent"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "child": {
+        "x": -24,
+        "y": -16,
+        "width": 36,
+        "height": 20,
+        "color": "#921c36"
+      },
+      "pixels": true
+    },
+    {
+      "id": "nested-mixed",
+      "note": "Ancestor Box has clipToBounds. Inner ordinary Box does not. The child overflows both.",
+      "layers": [
+        {
+          "role": "ancestor",
+          "owned": true,
+          "source": {
+            "container": "Box",
+            "modifiers": [
+              "offset",
+              "size",
+              "clipToBounds",
+              "background"
+            ]
+          },
+          "childClip": "bounds",
+          "rect": {
+            "x": 10,
+            "y": 10,
+            "width": 180,
+            "height": 110,
+            "color": "#c4b8a4"
+          },
+          "fact": {
+            "meaning": "layout.overlay",
+            "fields": {
+              "children": [
+                "ancestor"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 10,
+                "y": 10
+              },
+              "childClip": "bounds"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Box",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                "line": 50,
+                "role": "ancestor"
+              },
+              "residual": {
+                "width": 180,
+                "height": 110,
+                "color": "#c4b8a4"
+              }
+            },
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              }
+            ]
+          },
+          "plan": {
+            "operation": "layered-views",
+            "fields": {
+              "children": [
+                "ancestor"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 10,
+                "y": 10
+              },
+              "childClip": "bounds"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "child-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "child-gravity",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 50,
+                  "role": "ancestor"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "role": "inner",
+          "owned": true,
+          "source": {
+            "container": "Box",
+            "modifiers": [
+              "offset",
+              "size",
+              "background"
+            ]
+          },
+          "childClip": "visible",
+          "rect": {
+            "x": 20,
+            "y": 16,
+            "width": 100,
+            "height": 60,
+            "color": "#e7e1d6"
+          },
+          "fact": {
+            "meaning": "layout.overlay",
+            "fields": {
+              "children": [
+                "inner"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 20,
+                "y": 16
+              },
+              "childClip": "visible"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Box",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                "line": 51,
+                "role": "inner"
+              },
+              "residual": {
+                "width": 100,
+                "height": 60,
+                "color": "#e7e1d6"
+              }
+            },
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              }
+            ]
+          },
+          "plan": {
+            "operation": "layered-views",
+            "fields": {
+              "children": [
+                "inner"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 20,
+                "y": 16
+              },
+              "childClip": "visible"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "child-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "child-gravity",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 51,
+                  "role": "inner"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "child": {
+        "x": -24,
+        "y": -16,
+        "width": 36,
+        "height": 20,
+        "color": "#921c36"
+      },
+      "pixels": true
+    },
+    {
+      "id": "opaque-unresolved",
+      "note": "Opaque graphicsLayer clip. No pixel candidate.",
+      "layers": [
+        {
+          "role": "parent",
+          "owned": true,
+          "source": {
+            "container": "Box",
+            "modifiers": [
+              "graphicsLayer(clip=true)"
+            ],
+            "opaque": true
+          },
+          "childClip": "unresolved",
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90,
+            "color": "#e7e1d6"
+          },
+          "fact": {
+            "meaning": "layout.overlay",
+            "fields": {
+              "children": [
+                "parent"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 28,
+                "y": 18
+              },
+              "childClip": "unresolved"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Box",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                "line": 58,
+                "role": "parent"
+              },
+              "residual": {
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              }
+            },
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              }
+            ]
+          },
+          "plan": {
+            "operation": "layered-views",
+            "fields": {
+              "children": [
+                "parent"
+              ],
+              "alignment": "topStart",
+              "offsets": {
+                "x": 28,
+                "y": 18
+              },
+              "childClip": "unresolved"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "platform-specific-field",
+                "field": "width",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "height",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "platform-specific-field",
+                "field": "color",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "child-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "child-gravity",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android/plan.mjs",
+                  "line": 58,
+                  "role": "parent"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "child": {
+        "x": -24,
+        "y": -16,
+        "width": 36,
+        "height": 20,
+        "color": "#921c36"
+      },
+      "pixels": false
+    }
+  ]
+}

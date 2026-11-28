@@ -6,3 +6,9 @@
 4. **Invalidation.** On the original four-app edit workload compare the previous best incremental lane against the neutral-dependency candidate on the same machine. For each paired save, compare whole-model digest, visible marker and renderer-call set against expected affected roots. A stale or missing card disqualifies a speed gain. Report pass-to-miss and miss-to-pass transitions, p95 and first saves separately. Compare to the historical 35 misses descriptively. Run inherited, shared and unrelated style edits as additional correctness probes with their own denominator.
 
 Keep source-model v1 and production paths fixed. Only accepted facts may justify narrowing invalidation; an opaque dependency uses a conservative refresh.
+
+## Inspect the evidence
+
+Run `node experiments/style-wrapper-round2/checklist.mjs` from the repository root to verify the bilingual ledger against all four platforms and the frozen fixture IDs. P and L refer to adjudicated wrapper fixtures. C denotes a toolkit or card control where the specific neutral field did not reach drawing. The denominator stays at 64 when a row lacks evidence.
+
+For a fresh comparison of the Android negative twins, install the research-only PNG decoder with `npm ci --ignore-scripts --prefix experiments/style-wrapper-round2` and run `node experiments/style-wrapper-round2/android-pixel-check.mjs`. The command checks the reported positive and reference-repeat counts and writes the additional paired metrics to stdout. [Recorded counts](android-negative-results.json) · [Web raw-pixel audit](web-ledger/README.md)

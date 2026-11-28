@@ -1,0 +1,592 @@
+{
+  "chrome": "Chrome/151.0.7922.108",
+  "uname": "Linux 6.8.0-117-generic x86_64",
+  "node": "v24.22.1",
+  "bundleSha256": "7bbfcdf272b14b29ffa6052ac2df88e7d83eb8a7d12280b80994963f90146d74",
+  "plates": {
+    "plate-390.png": {
+      "sha256": "48c3362079aefb1a50a5c697d1b14b56fa9a8eb3b6b8c82cfc98a8134e70c76b",
+      "size": {
+        "w": 1324,
+        "h": 4348
+      },
+      "bytes": 227985
+    },
+    "plate-1440.png": {
+      "sha256": "ed7631369cfda520fb09510d3178e3616d78d03b32262041a8557de7ba16d712",
+      "size": {
+        "w": 1324,
+        "h": 4348
+      },
+      "bytes": 227707
+    }
+  },
+  "brief": {
+    "390": {
+      "style.default": {
+        "gates": {
+          "nonblank-chrome": true,
+          "nonblank-untouched": true,
+          "negative-control": true,
+          "chrome-repeat-whole": true
+        },
+        "checks": {
+          "initialSeparatesFromUntouched": true,
+          "initialNearChrome": true,
+          "initialDiffersFromUaBlock": true,
+          "revertNearChrome": true,
+          "revertNearUaBlock": true,
+          "revertSpecified": "revert",
+          "uaSpecified": "block",
+          "revertSpecifiedDiffersFromUa": true,
+          "revertAsInitialDiffers": true,
+          "initialAsBlockDiffersFromChrome": true,
+          "inheritSpecified": "inherit",
+          "unsetSpecified": "unset",
+          "parentShiftKidTracksWrap": true,
+          "parentShiftSibTracksWrap": true,
+          "parentShiftDiffersFromUntouched": true,
+          "unsetAsInitialDiffers": true,
+          "negativeKid": "rgb(17, 17, 17)",
+          "negativeSib": "rgb(17, 17, 17)",
+          "negativeWrap": "rgb(17, 17, 17)",
+          "negativeUnsetMatchesInherit": true
+        },
+        "cropCandidate": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "wholeCandidate": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "cropUntouched": {
+          "mismatch": 2352,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.021777777777777778
+        },
+        "repeat": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "negative": {
+          "mismatch": 2528,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.023407407407407408
+        },
+        "nonblank": {
+          "chrome": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "chromeRepeat": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "negative": {
+            "whole": 3287,
+            "crop": 3287
+          },
+          "untouched": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "initial-display": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "inherit-unset": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "revert": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "ua-block": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "authored": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "authored-repeat": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "revert-as-initial": {
+            "whole": 2988,
+            "crop": 2988
+          },
+          "initial-as-block": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "parent-shift": {
+            "whole": 3287,
+            "crop": 3287
+          },
+          "unset-as-initial": {
+            "whole": 3281,
+            "crop": 3281
+          }
+        },
+        "viewport": {
+          "chrome": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "untouched": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "root": {
+          "chrome": {
+            "specified": "",
+            "computed": "16px"
+          },
+          "untouched": {
+            "specified": "",
+            "computed": "16px"
+          },
+          "rootFont": null,
+          "both": null
+        }
+      },
+      "length.resolve": {
+        "gates": {
+          "nonblank-chrome": true,
+          "nonblank-untouched": true,
+          "negative-control": true,
+          "chrome-repeat-whole": true
+        },
+        "checks": {
+          "viewportWidth": 390,
+          "rootChangesRem": true,
+          "rootPreservesVw": true,
+          "rootPreservesEm": true,
+          "rootPreservesPct": true,
+          "viewportChangesVw": true,
+          "viewportPreservesRem": true,
+          "viewportPreservesEm": true,
+          "viewportPreservesPct": true,
+          "bothChangesRem": true,
+          "bothChangesVw": true,
+          "bothRemNearChrome": true,
+          "bothVwNearChrome": true,
+          "bothEmNearChrome": true,
+          "bothPctNearChrome": true,
+          "authoredPrediction": {
+            "pct": "50% of the model parent width 200px",
+            "em": "8em of the model parent font-size 10px",
+            "remWithSidecarRoot": "4rem of the sidecar html font-size 20px",
+            "vw": "10vw of the capture viewport 390px"
+          }
+        },
+        "cropCandidate": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "wholeCandidate": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "cropUntouched": {
+          "mismatch": 2832,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.026222222222222223
+        },
+        "repeat": {
+          "mismatch": 0,
+          "width": 390,
+          "height": 844,
+          "pixels": 329160,
+          "ratio": 0
+        },
+        "negative": {
+          "mismatch": 4784,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.0442962962962963
+        },
+        "nonblank": {
+          "chrome": {
+            "whole": 4784,
+            "crop": 4784
+          },
+          "chromeRepeat": {
+            "whole": 4784,
+            "crop": 4784
+          },
+          "negative": {
+            "whole": 640,
+            "crop": 640
+          },
+          "untouched": {
+            "whole": 7104,
+            "crop": 7104
+          },
+          "root-font": {
+            "whole": 7360,
+            "crop": 7360
+          },
+          "viewport": {
+            "whole": 4528,
+            "crop": 4528
+          },
+          "both": {
+            "whole": 4784,
+            "crop": 4784
+          },
+          "both-repeat": {
+            "whole": 4784,
+            "crop": 4784
+          }
+        },
+        "viewport": {
+          "chrome": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "untouched": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          },
+          "candidate": {
+            "innerWidth": 390,
+            "innerHeight": 844
+          }
+        },
+        "root": {
+          "chrome": {
+            "specified": "",
+            "computed": "20px"
+          },
+          "untouched": {
+            "specified": "",
+            "computed": "16px"
+          },
+          "rootFont": {
+            "specified": "20px",
+            "computed": "20px"
+          },
+          "both": {
+            "specified": "20px",
+            "computed": "20px"
+          }
+        }
+      }
+    },
+    "1440": {
+      "style.default": {
+        "gates": {
+          "nonblank-chrome": true,
+          "nonblank-untouched": true,
+          "negative-control": true,
+          "chrome-repeat-whole": true
+        },
+        "checks": {
+          "initialSeparatesFromUntouched": true,
+          "initialNearChrome": true,
+          "initialDiffersFromUaBlock": true,
+          "revertNearChrome": true,
+          "revertNearUaBlock": true,
+          "revertSpecified": "revert",
+          "uaSpecified": "block",
+          "revertSpecifiedDiffersFromUa": true,
+          "revertAsInitialDiffers": true,
+          "initialAsBlockDiffersFromChrome": true,
+          "inheritSpecified": "inherit",
+          "unsetSpecified": "unset",
+          "parentShiftKidTracksWrap": true,
+          "parentShiftSibTracksWrap": true,
+          "parentShiftDiffersFromUntouched": true,
+          "unsetAsInitialDiffers": true,
+          "negativeKid": "rgb(17, 17, 17)",
+          "negativeSib": "rgb(17, 17, 17)",
+          "negativeWrap": "rgb(17, 17, 17)",
+          "negativeUnsetMatchesInherit": true
+        },
+        "cropCandidate": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "wholeCandidate": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "cropUntouched": {
+          "mismatch": 2352,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.021777777777777778
+        },
+        "repeat": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "negative": {
+          "mismatch": 2528,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.023407407407407408
+        },
+        "nonblank": {
+          "chrome": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "chromeRepeat": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "negative": {
+            "whole": 3287,
+            "crop": 3287
+          },
+          "untouched": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "initial-display": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "inherit-unset": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "revert": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "ua-block": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "authored": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "authored-repeat": {
+            "whole": 2490,
+            "crop": 2490
+          },
+          "revert-as-initial": {
+            "whole": 2988,
+            "crop": 2988
+          },
+          "initial-as-block": {
+            "whole": 3276,
+            "crop": 3276
+          },
+          "parent-shift": {
+            "whole": 3287,
+            "crop": 3287
+          },
+          "unset-as-initial": {
+            "whole": 3281,
+            "crop": 3281
+          }
+        },
+        "viewport": {
+          "chrome": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "untouched": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "root": {
+          "chrome": {
+            "specified": "",
+            "computed": "16px"
+          },
+          "untouched": {
+            "specified": "",
+            "computed": "16px"
+          },
+          "rootFont": null,
+          "both": null
+        }
+      },
+      "length.resolve": {
+        "gates": {
+          "nonblank-chrome": true,
+          "nonblank-untouched": true,
+          "negative-control": true,
+          "chrome-repeat-whole": true
+        },
+        "checks": {
+          "viewportWidth": 1440,
+          "rootChangesRem": true,
+          "rootPreservesVw": true,
+          "rootPreservesEm": true,
+          "rootPreservesPct": true,
+          "viewportChangesVw": true,
+          "viewportPreservesRem": true,
+          "viewportPreservesEm": true,
+          "viewportPreservesPct": true,
+          "bothChangesRem": true,
+          "bothChangesVw": true,
+          "bothRemNearChrome": true,
+          "bothVwNearChrome": true,
+          "bothEmNearChrome": true,
+          "bothPctNearChrome": true,
+          "authoredPrediction": {
+            "pct": "50% of the model parent width 200px",
+            "em": "8em of the model parent font-size 10px",
+            "remWithSidecarRoot": "4rem of the sidecar html font-size 20px",
+            "vw": "10vw of the capture viewport 1440px"
+          }
+        },
+        "cropCandidate": {
+          "mismatch": 0,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0
+        },
+        "wholeCandidate": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "cropUntouched": {
+          "mismatch": 1152,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.010666666666666666
+        },
+        "repeat": {
+          "mismatch": 0,
+          "width": 1440,
+          "height": 920,
+          "pixels": 1324800,
+          "ratio": 0
+        },
+        "negative": {
+          "mismatch": 6464,
+          "width": 360,
+          "height": 300,
+          "pixels": 108000,
+          "ratio": 0.05985185185185185
+        },
+        "nonblank": {
+          "chrome": {
+            "whole": 6464,
+            "crop": 6464
+          },
+          "chromeRepeat": {
+            "whole": 6464,
+            "crop": 6464
+          },
+          "negative": {
+            "whole": 640,
+            "crop": 640
+          },
+          "untouched": {
+            "whole": 7104,
+            "crop": 7104
+          },
+          "root-font": {
+            "whole": 7360,
+            "crop": 7360
+          },
+          "viewport": {
+            "whole": 6208,
+            "crop": 6208
+          },
+          "both": {
+            "whole": 6464,
+            "crop": 6464
+          },
+          "both-repeat": {
+            "whole": 6464,
+            "crop": 6464
+          }
+        },
+        "viewport": {
+          "chrome": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "untouched": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          },
+          "candidate": {
+            "innerWidth": 1440,
+            "innerHeight": 920
+          }
+        },
+        "root": {
+          "chrome": {
+            "specified": "",
+            "computed": "20px"
+          },
+          "untouched": {
+            "specified": "",
+            "computed": "16px"
+          },
+          "rootFont": {
+            "specified": "20px",
+            "computed": "20px"
+          },
+          "both": {
+            "specified": "20px",
+            "computed": "20px"
+          }
+        }
+      }
+    }
+  }
+}

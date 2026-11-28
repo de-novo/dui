@@ -1,0 +1,4065 @@
+{
+  "schemaVersion": 1,
+  "platform": "web",
+  "adjudication": "Prepared for Astra. This ledger does not edit the checklist or common docs.",
+  "threshold": {
+    "channelDelta": 20,
+    "nonblankMin": 20,
+    "negativeMin": 30,
+    "crop": {
+      "width": 360,
+      "height": 300
+    },
+    "viewports": [
+      [
+        390,
+        844
+      ],
+      [
+        1440,
+        920
+      ]
+    ],
+    "passRule": "full-frame candidate mismatch is within chrome repeat mismatch at both widths"
+  },
+  "sources": {
+    "webMeasure": "experiments/wrapper-followup/web-measure/evidence/results.json",
+    "webMeasureSha256": "6df5165d0a510cc28518d81058fbbb82c34fe106e12a62bc23ee8ea7b37b77a3",
+    "observations": "experiments/wrapper-followup/web-measure/evidence/observations.json",
+    "observationsSha256": "ed2206f787c636651af298e9d1e94c8bfe2e7fb15efea6495bd75975d76f559f",
+    "imageRecheck": "experiments/wrapper-followup/image-recheck/results.json",
+    "imageRecheckSha256": "7102d2a4bb07b3682d77efb5ba172c38a6acd17f0a59be4fbc3d393f39cf761e",
+    "fixtures": "experiments/run39-rule-fixtures/fixtures.mjs",
+    "fixturesSha256": "5b388f9dffe7a9d6a13c80407e314f4da7d9ca0d2cab24f5e0e24a677b897e21",
+    "models": "experiments/run39-rule-fixtures/evidence/models"
+  },
+  "imageFit": {
+    "verdictArm": "archive",
+    "study": "image.fit paired recheck",
+    "whole": [
+      0,
+      0
+    ],
+    "notUsed": {
+      "webMeasureCandidateVsChrome": [
+        1669,
+        1669
+      ],
+      "restrictiveVsChrome": {
+        "390": {
+          "whole": 1669,
+          "crop": 1669
+        },
+        "1440": {
+          "whole": 1669,
+          "crop": 1669
+        }
+      }
+    }
+  },
+  "verification": {
+    "cellCount": 16,
+    "passCount": 9,
+    "lossCount": 7,
+    "holds": [],
+    "integralFullFrameAndCrop": true,
+    "repeatZeroAtBothWidths": true,
+    "nonblankAndDiscriminatingNegatives": true,
+    "imageFitUsesArchiveRecheck": true,
+    "pixelProofs": "ran",
+    "wrapperDidNotChangeLossCells": true
+  },
+  "cells": [
+    {
+      "id": "flow.block",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 4000,
+            "candidateVsNegative": 4000
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 4000,
+            "candidateVsNegative": 4000
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "repeat": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "baseline": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "candidate": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "negative": {
+              "whole": 4800,
+              "crop": 4800
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/flow-block.tsx#Block@0.0 · a",
+            "src/flow-block.tsx#Block@0.1 · b"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 4000,
+            "candidateVsNegative": 4000
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 4000,
+            "candidateVsNegative": 4000
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "repeat": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "baseline": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "candidate": {
+              "whole": 4000,
+              "crop": 4000
+            },
+            "negative": {
+              "whole": 4800,
+              "crop": 4800
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/flow-block.tsx#Block@0.0 · a",
+            "src/flow-block.tsx#Block@0.1 · b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flow.inline",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 196,
+            "candidateVsNegative": 196
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 196,
+            "candidateVsNegative": 196
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 395,
+              "crop": 395
+            },
+            "repeat": {
+              "whole": 395,
+              "crop": 395
+            },
+            "baseline": {
+              "whole": 395,
+              "crop": 395
+            },
+            "candidate": {
+              "whole": 395,
+              "crop": 395
+            },
+            "negative": {
+              "whole": 251,
+              "crop": 251
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/flow-inline.tsx#Inline@0 · line",
+            "src/flow-inline.tsx#Inline@0.1 · icon"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 196,
+            "candidateVsNegative": 196
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 196,
+            "candidateVsNegative": 196
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 395,
+              "crop": 395
+            },
+            "repeat": {
+              "whole": 395,
+              "crop": 395
+            },
+            "baseline": {
+              "whole": 395,
+              "crop": 395
+            },
+            "candidate": {
+              "whole": 395,
+              "crop": 395
+            },
+            "negative": {
+              "whole": 251,
+              "crop": 251
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/flow-inline.tsx#Inline@0 · line",
+            "src/flow-inline.tsx#Inline@0.1 · icon"
+          ]
+        }
+      }
+    },
+    {
+      "id": "layout.axis",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 2265,
+            "candidateVsNegative": 2265
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 1642,
+            "candidateVsNegative": 1642
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 3618,
+              "crop": 3042
+            },
+            "repeat": {
+              "whole": 3618,
+              "crop": 3042
+            },
+            "baseline": {
+              "whole": 3618,
+              "crop": 3042
+            },
+            "candidate": {
+              "whole": 3618,
+              "crop": 3042
+            },
+            "negative": {
+              "whole": 3626,
+              "crop": 3448
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/layout-axis.tsx#Axis@0 · row",
+            "src/layout-axis.tsx#Axis@0.0 · label",
+            "src/layout-axis.tsx#Axis@0.1 · icon"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 4557,
+            "candidateVsNegative": 4557
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 3205,
+            "candidateVsNegative": 3205
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 3626,
+              "crop": 2393
+            },
+            "repeat": {
+              "whole": 3626,
+              "crop": 2393
+            },
+            "baseline": {
+              "whole": 3626,
+              "crop": 2393
+            },
+            "candidate": {
+              "whole": 3626,
+              "crop": 2393
+            },
+            "negative": {
+              "whole": 3626,
+              "crop": 2969
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/layout-axis.tsx#Axis@0 · row",
+            "src/layout-axis.tsx#Axis@0.0 · label",
+            "src/layout-axis.tsx#Axis@0.1 · icon"
+          ]
+        }
+      }
+    },
+    {
+      "id": "layout.grid",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": true,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 12933,
+            "paired": 12933,
+            "negativeVsChrome": 23414,
+            "candidateVsNegative": 23414
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 11853,
+            "paired": 11853,
+            "negativeVsChrome": 22874,
+            "candidateVsNegative": 22874
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 13629,
+              "crop": 13089
+            },
+            "repeat": {
+              "whole": 13629,
+              "crop": 13089
+            },
+            "baseline": {
+              "whole": 18525,
+              "crop": 17985
+            },
+            "candidate": {
+              "whole": 13629,
+              "crop": 13089
+            },
+            "negative": {
+              "whole": 25920,
+              "crop": 25920
+            }
+          },
+          "replayed": true,
+          "drawUnresolved": [
+            "src/layout-grid.tsx#Grid@0.0 · grid-template-columns: 40px 60px;",
+            "src/layout-grid.tsx#Grid@0.0 · fixed",
+            "src/layout-grid.tsx#Grid@0.0.0 · span",
+            "src/layout-grid.tsx#Grid@0.0.1 · cell",
+            "src/layout-grid.tsx#Grid@0.0.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1 · fit",
+            "src/layout-grid.tsx#Grid@0.1.0 · cell",
+            "src/layout-grid.tsx#Grid@0.1.1 · cell",
+            "src/layout-grid.tsx#Grid@0.1.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1.3 · cell",
+            "src/layout-grid.tsx#Grid@0.1.4 · cell",
+            "src/layout-grid.tsx#Grid@0.1.5 · cell"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 49673,
+            "paired": 49673,
+            "negativeVsChrome": 43709,
+            "candidateVsNegative": 43709
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 11945,
+            "paired": 11945,
+            "negativeVsChrome": 24845,
+            "candidateVsNegative": 24845
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 28944,
+              "crop": 10080
+            },
+            "repeat": {
+              "whole": 28944,
+              "crop": 10080
+            },
+            "baseline": {
+              "whole": 33840,
+              "crop": 14976
+            },
+            "candidate": {
+              "whole": 28944,
+              "crop": 10080
+            },
+            "negative": {
+              "whole": 25920,
+              "crop": 25920
+            }
+          },
+          "replayed": true,
+          "drawUnresolved": [
+            "src/layout-grid.tsx#Grid@0.0 · grid-template-columns: 40px 60px;",
+            "src/layout-grid.tsx#Grid@0.0 · fixed",
+            "src/layout-grid.tsx#Grid@0.0.0 · span",
+            "src/layout-grid.tsx#Grid@0.0.1 · cell",
+            "src/layout-grid.tsx#Grid@0.0.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1 · fit",
+            "src/layout-grid.tsx#Grid@0.1.0 · cell",
+            "src/layout-grid.tsx#Grid@0.1.1 · cell",
+            "src/layout-grid.tsx#Grid@0.1.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1.3 · cell",
+            "src/layout-grid.tsx#Grid@0.1.4 · cell",
+            "src/layout-grid.tsx#Grid@0.1.5 · cell"
+          ]
+        }
+      }
+    },
+    {
+      "id": "layout.overlay",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": true,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 6080,
+            "paired": 6080,
+            "negativeVsChrome": 1344,
+            "candidateVsNegative": 1344
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 6080,
+            "paired": 6080,
+            "negativeVsChrome": 1344,
+            "candidateVsNegative": 1344
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "repeat": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "baseline": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "candidate": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "negative": {
+              "whole": 14400,
+              "crop": 14400
+            }
+          },
+          "replayed": true,
+          "drawUnresolved": [
+            "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+            "src/layout-overlay.tsx#Overlay@0 · stage",
+            "src/layout-overlay.tsx#Overlay@0.0 · badge"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 6080,
+            "paired": 6080,
+            "negativeVsChrome": 1344,
+            "candidateVsNegative": 1344
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 6080,
+            "paired": 6080,
+            "negativeVsChrome": 1344,
+            "candidateVsNegative": 1344
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "repeat": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "baseline": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "candidate": {
+              "whole": 14400,
+              "crop": 14400
+            },
+            "negative": {
+              "whole": 14400,
+              "crop": 14400
+            }
+          },
+          "replayed": true,
+          "drawUnresolved": [
+            "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+            "src/layout-overlay.tsx#Overlay@0 · stage",
+            "src/layout-overlay.tsx#Overlay@0.0 · badge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "text.run",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        2808,
+        2808
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 2808,
+            "baselineVsChrome": 2808,
+            "paired": 0,
+            "negativeVsChrome": 2316,
+            "candidateVsNegative": 2879
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 2808,
+            "baselineVsChrome": 2808,
+            "paired": 0,
+            "negativeVsChrome": 2316,
+            "candidateVsNegative": 2879
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "repeat": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "baseline": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "candidate": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "negative": {
+              "whole": 1630,
+              "crop": 1630
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/text-run.tsx#Run@0 · run"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 2808,
+            "baselineVsChrome": 2808,
+            "paired": 0,
+            "negativeVsChrome": 2316,
+            "candidateVsNegative": 2879
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 2808,
+            "baselineVsChrome": 2808,
+            "paired": 0,
+            "negativeVsChrome": 2316,
+            "candidateVsNegative": 2879
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "repeat": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "baseline": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "candidate": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "negative": {
+              "whole": 1630,
+              "crop": 1630
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/text-run.tsx#Run@0 · run"
+          ]
+        }
+      }
+    },
+    {
+      "id": "image.fit",
+      "candidateArm": "archive",
+      "source": "experiments/wrapper-followup/image-recheck/results.json",
+      "superseded": {
+        "webMeasureCandidateVsChrome": [
+          1669,
+          1669
+        ],
+        "restrictiveVsChrome": {
+          "390": {
+            "whole": 1669,
+            "crop": 1669
+          },
+          "1440": {
+            "whole": 1669,
+            "crop": 1669
+          }
+        }
+      },
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": true,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "chromeRepeat": 0,
+            "candidateVsChrome": 0,
+            "negativeVsChrome": 1536,
+            "candidateVsNegative": 1536,
+            "restrictiveVsChrome": 1669
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "negativeVsChrome": 1536,
+            "candidateVsNegative": 1536,
+            "restrictiveVsChrome": 1669
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            },
+            "repeat": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            },
+            "candidate": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            },
+            "negative": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            }
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover"
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "chromeRepeat": 0,
+            "candidateVsChrome": 0,
+            "negativeVsChrome": 1536,
+            "candidateVsNegative": 1536,
+            "restrictiveVsChrome": 1669
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "negativeVsChrome": 1536,
+            "candidateVsNegative": 1536,
+            "restrictiveVsChrome": 1669
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            },
+            "repeat": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            },
+            "candidate": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            },
+            "negative": {
+              "whole": 1536,
+              "crop": 1536,
+              "fit": 1536
+            }
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover"
+        }
+      }
+    },
+    {
+      "id": "control.edit",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        1332,
+        1332
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 1332,
+            "baselineVsChrome": 1332,
+            "paired": 0,
+            "negativeVsChrome": 141,
+            "candidateVsNegative": 1191
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 1332,
+            "baselineVsChrome": 1332,
+            "paired": 0,
+            "negativeVsChrome": 141,
+            "candidateVsNegative": 1191
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 735,
+              "crop": 735
+            },
+            "repeat": {
+              "whole": 735,
+              "crop": 735
+            },
+            "baseline": {
+              "whole": 727,
+              "crop": 727
+            },
+            "candidate": {
+              "whole": 727,
+              "crop": 727
+            },
+            "negative": {
+              "whole": 576,
+              "crop": 576
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "input"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 1332,
+            "baselineVsChrome": 1332,
+            "paired": 0,
+            "negativeVsChrome": 141,
+            "candidateVsNegative": 1191
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 1332,
+            "baselineVsChrome": 1332,
+            "paired": 0,
+            "negativeVsChrome": 141,
+            "candidateVsNegative": 1191
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 735,
+              "crop": 735
+            },
+            "repeat": {
+              "whole": 735,
+              "crop": 735
+            },
+            "baseline": {
+              "whole": 727,
+              "crop": 727
+            },
+            "candidate": {
+              "whole": 727,
+              "crop": 727
+            },
+            "negative": {
+              "whole": 576,
+              "crop": 576
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "input"
+          ]
+        }
+      }
+    },
+    {
+      "id": "control.action",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        960,
+        960
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 960,
+            "baselineVsChrome": 960,
+            "paired": 0,
+            "negativeVsChrome": 252,
+            "candidateVsNegative": 836
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 960,
+            "baselineVsChrome": 960,
+            "paired": 0,
+            "negativeVsChrome": 252,
+            "candidateVsNegative": 836
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 955,
+              "crop": 955
+            },
+            "repeat": {
+              "whole": 955,
+              "crop": 955
+            },
+            "baseline": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "candidate": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "negative": {
+              "whole": 955,
+              "crop": 955
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 960,
+            "baselineVsChrome": 960,
+            "paired": 0,
+            "negativeVsChrome": 252,
+            "candidateVsNegative": 836
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 960,
+            "baselineVsChrome": 960,
+            "paired": 0,
+            "negativeVsChrome": 252,
+            "candidateVsNegative": 836
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 955,
+              "crop": 955
+            },
+            "repeat": {
+              "whole": 955,
+              "crop": 955
+            },
+            "baseline": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "candidate": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "negative": {
+              "whole": 955,
+              "crop": 955
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ]
+        }
+      }
+    },
+    {
+      "id": "list.items",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        4583,
+        4583
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 4583,
+            "baselineVsChrome": 4583,
+            "paired": 0,
+            "negativeVsChrome": 3851,
+            "candidateVsNegative": 3851
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 4583,
+            "baselineVsChrome": 4583,
+            "paired": 0,
+            "negativeVsChrome": 3851,
+            "candidateVsNegative": 3851
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "repeat": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "baseline": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "candidate": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "negative": {
+              "whole": 0,
+              "crop": 0
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": []
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 4583,
+            "baselineVsChrome": 4583,
+            "paired": 0,
+            "negativeVsChrome": 3851,
+            "candidateVsNegative": 3851
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 4583,
+            "baselineVsChrome": 4583,
+            "paired": 0,
+            "negativeVsChrome": 3851,
+            "candidateVsNegative": 3851
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "repeat": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "baseline": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "candidate": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "negative": {
+              "whole": 0,
+              "crop": 0
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": []
+        }
+      }
+    },
+    {
+      "id": "scroll.axis",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 6720,
+            "candidateVsNegative": 6720
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 6720,
+            "candidateVsNegative": 6720
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "repeat": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "baseline": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "candidate": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "negative": {
+              "whole": 12000,
+              "crop": 12000
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/scroll-axis.tsx#Scroll@0.0 · xport",
+            "src/scroll-axis.tsx#Scroll@0.0.0 · wide",
+            "src/scroll-axis.tsx#Scroll@0.1 · yport",
+            "src/scroll-axis.tsx#Scroll@0.1.0 · tall"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 6720,
+            "candidateVsNegative": 6720
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 6720,
+            "candidateVsNegative": 6720
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "repeat": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "baseline": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "candidate": {
+              "whole": 5280,
+              "crop": 5280
+            },
+            "negative": {
+              "whole": 12000,
+              "crop": 12000
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/scroll-axis.tsx#Scroll@0.0 · xport",
+            "src/scroll-axis.tsx#Scroll@0.0.0 · wide",
+            "src/scroll-axis.tsx#Scroll@0.1 · yport",
+            "src/scroll-axis.tsx#Scroll@0.1.0 · tall"
+          ]
+        }
+      }
+    },
+    {
+      "id": "navigation.destination",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        623,
+        623
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 623,
+            "baselineVsChrome": 623,
+            "paired": 0,
+            "negativeVsChrome": 950,
+            "candidateVsNegative": 675
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 623,
+            "baselineVsChrome": 623,
+            "paired": 0,
+            "negativeVsChrome": 950,
+            "candidateVsNegative": 675
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 855,
+              "crop": 855
+            },
+            "repeat": {
+              "whole": 855,
+              "crop": 855
+            },
+            "baseline": {
+              "whole": 853,
+              "crop": 853
+            },
+            "candidate": {
+              "whole": 853,
+              "crop": 853
+            },
+            "negative": {
+              "whole": 782,
+              "crop": 782
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 623,
+            "baselineVsChrome": 623,
+            "paired": 0,
+            "negativeVsChrome": 950,
+            "candidateVsNegative": 675
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 623,
+            "baselineVsChrome": 623,
+            "paired": 0,
+            "negativeVsChrome": 950,
+            "candidateVsNegative": 675
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 855,
+              "crop": 855
+            },
+            "repeat": {
+              "whole": 855,
+              "crop": 855
+            },
+            "baseline": {
+              "whole": 853,
+              "crop": 853
+            },
+            "candidate": {
+              "whole": 853,
+              "crop": 853
+            },
+            "negative": {
+              "whole": 782,
+              "crop": 782
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ]
+        }
+      }
+    },
+    {
+      "id": "style.winner",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": true,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 21407,
+            "paired": 21407,
+            "negativeVsChrome": 21417,
+            "candidateVsNegative": 21417
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 19757,
+            "paired": 19757,
+            "negativeVsChrome": 19767,
+            "candidateVsNegative": 19767
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 21428,
+              "crop": 19778
+            },
+            "repeat": {
+              "whole": 21428,
+              "crop": 19778
+            },
+            "baseline": {
+              "whole": 0,
+              "crop": 0
+            },
+            "candidate": {
+              "whole": 21428,
+              "crop": 19778
+            },
+            "negative": {
+              "whole": 10510,
+              "crop": 9700
+            }
+          },
+          "replayed": true,
+          "drawUnresolved": [
+            "src/style-winner.tsx#Winner@0 · background-color: #921c36 !important;",
+            "src/style-winner.tsx#Winner@0 · padding-top: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-bottom: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-start: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-end: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · card"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 79157,
+            "paired": 79157,
+            "negativeVsChrome": 79167,
+            "candidateVsNegative": 79167
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 19757,
+            "paired": 19757,
+            "negativeVsChrome": 19767,
+            "candidateVsNegative": 19767
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 79178,
+              "crop": 19778
+            },
+            "repeat": {
+              "whole": 79178,
+              "crop": 19778
+            },
+            "baseline": {
+              "whole": 0,
+              "crop": 0
+            },
+            "candidate": {
+              "whole": 79178,
+              "crop": 19778
+            },
+            "negative": {
+              "whole": 38860,
+              "crop": 9700
+            }
+          },
+          "replayed": true,
+          "drawUnresolved": [
+            "src/style-winner.tsx#Winner@0 · background-color: #921c36 !important;",
+            "src/style-winner.tsx#Winner@0 · padding-top: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-bottom: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-start: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-end: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · card"
+          ]
+        }
+      }
+    },
+    {
+      "id": "style.default",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        2352,
+        2352
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 2352,
+            "baselineVsChrome": 2352,
+            "paired": 0,
+            "negativeVsChrome": 2528,
+            "candidateVsNegative": 512
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 2352,
+            "baselineVsChrome": 2352,
+            "paired": 0,
+            "negativeVsChrome": 2528,
+            "candidateVsNegative": 512
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 2490,
+              "crop": 2490
+            },
+            "repeat": {
+              "whole": 2490,
+              "crop": 2490
+            },
+            "baseline": {
+              "whole": 3276,
+              "crop": 3276
+            },
+            "candidate": {
+              "whole": 3276,
+              "crop": 3276
+            },
+            "negative": {
+              "whole": 3287,
+              "crop": 3287
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/style-default.tsx#Defaults@0.0 · display: initial;",
+            "src/style-default.tsx#Defaults@0.0 · init",
+            "src/style-default.tsx#Defaults@0.1 · display: revert;",
+            "src/style-default.tsx#Defaults@0.1 · revert",
+            "src/style-default.tsx#Defaults@0.2 · wrap",
+            "src/style-default.tsx#Defaults@0.2.0 · plain",
+            "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+            "src/style-default.tsx#Defaults@0.2.1 · kid",
+            "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+            "src/style-default.tsx#Defaults@0.2.2 · sib"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 2352,
+            "baselineVsChrome": 2352,
+            "paired": 0,
+            "negativeVsChrome": 2528,
+            "candidateVsNegative": 512
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 2352,
+            "baselineVsChrome": 2352,
+            "paired": 0,
+            "negativeVsChrome": 2528,
+            "candidateVsNegative": 512
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 2490,
+              "crop": 2490
+            },
+            "repeat": {
+              "whole": 2490,
+              "crop": 2490
+            },
+            "baseline": {
+              "whole": 3276,
+              "crop": 3276
+            },
+            "candidate": {
+              "whole": 3276,
+              "crop": 3276
+            },
+            "negative": {
+              "whole": 3287,
+              "crop": 3287
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/style-default.tsx#Defaults@0.0 · display: initial;",
+            "src/style-default.tsx#Defaults@0.0 · init",
+            "src/style-default.tsx#Defaults@0.1 · display: revert;",
+            "src/style-default.tsx#Defaults@0.1 · revert",
+            "src/style-default.tsx#Defaults@0.2 · wrap",
+            "src/style-default.tsx#Defaults@0.2.0 · plain",
+            "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+            "src/style-default.tsx#Defaults@0.2.1 · kid",
+            "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+            "src/style-default.tsx#Defaults@0.2.2 · sib"
+          ]
+        }
+      }
+    },
+    {
+      "id": "length.resolve",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "loss",
+      "wholeCandidateVsChrome": [
+        2832,
+        1152
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 2832,
+            "baselineVsChrome": 2832,
+            "paired": 0,
+            "negativeVsChrome": 4784,
+            "candidateVsNegative": 7104
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 2832,
+            "baselineVsChrome": 2832,
+            "paired": 0,
+            "negativeVsChrome": 4784,
+            "candidateVsNegative": 7104
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 4784,
+              "crop": 4784
+            },
+            "repeat": {
+              "whole": 4784,
+              "crop": 4784
+            },
+            "baseline": {
+              "whole": 7104,
+              "crop": 7104
+            },
+            "candidate": {
+              "whole": 7104,
+              "crop": 7104
+            },
+            "negative": {
+              "whole": 640,
+              "crop": 640
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/length-resolve.tsx#Lengths@0 · bound",
+            "src/length-resolve.tsx#Lengths@0.0 · pct",
+            "src/length-resolve.tsx#Lengths@0.1 · em",
+            "src/length-resolve.tsx#Lengths@0.2 · rem",
+            "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+            "src/length-resolve.tsx#Lengths@0.3 · vw"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 1152,
+            "baselineVsChrome": 1152,
+            "paired": 0,
+            "negativeVsChrome": 6464,
+            "candidateVsNegative": 7104
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 1152,
+            "baselineVsChrome": 1152,
+            "paired": 0,
+            "negativeVsChrome": 6464,
+            "candidateVsNegative": 7104
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 6464,
+              "crop": 6464
+            },
+            "repeat": {
+              "whole": 6464,
+              "crop": 6464
+            },
+            "baseline": {
+              "whole": 7104,
+              "crop": 7104
+            },
+            "candidate": {
+              "whole": 7104,
+              "crop": 7104
+            },
+            "negative": {
+              "whole": 640,
+              "crop": 640
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/length-resolve.tsx#Lengths@0 · bound",
+            "src/length-resolve.tsx#Lengths@0.0 · pct",
+            "src/length-resolve.tsx#Lengths@0.1 · em",
+            "src/length-resolve.tsx#Lengths@0.2 · rem",
+            "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+            "src/length-resolve.tsx#Lengths@0.3 · vw"
+          ]
+        }
+      }
+    },
+    {
+      "id": "paint.order",
+      "candidateArm": "product-card",
+      "source": "experiments/wrapper-followup/web-measure/evidence/results.json",
+      "verdict": "pass",
+      "wholeCandidateVsChrome": [
+        0,
+        0
+      ],
+      "targeted": false,
+      "widths": {
+        "390": {
+          "frame": {
+            "width": 390,
+            "height": 844,
+            "pixels": 329160
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 440,
+            "candidateVsNegative": 440
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 440,
+            "candidateVsNegative": 440
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "repeat": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "baseline": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "candidate": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "negative": {
+              "whole": 3560,
+              "crop": 3560
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/paint-order.tsx#Paint@0 · stage",
+            "src/paint-order.tsx#Paint@0.0 · group",
+            "src/paint-order.tsx#Paint@0.0.0 · inner",
+            "src/paint-order.tsx#Paint@0.1 · outer"
+          ]
+        },
+        "1440": {
+          "frame": {
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800
+          },
+          "crop": {
+            "width": 360,
+            "height": 300,
+            "pixels": 108000
+          },
+          "whole": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 440,
+            "candidateVsNegative": 440
+          },
+          "cropCounts": {
+            "repeat": 0,
+            "candidateVsChrome": 0,
+            "baselineVsChrome": 0,
+            "paired": 0,
+            "negativeVsChrome": 440,
+            "candidateVsNegative": 440
+          },
+          "nonblank": {
+            "chrome": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "repeat": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "baseline": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "candidate": {
+              "whole": 3560,
+              "crop": 3560
+            },
+            "negative": {
+              "whole": 3560,
+              "crop": 3560
+            }
+          },
+          "replayed": false,
+          "drawUnresolved": [
+            "src/paint-order.tsx#Paint@0 · stage",
+            "src/paint-order.tsx#Paint@0.0 · group",
+            "src/paint-order.tsx#Paint@0.0.0 · inner",
+            "src/paint-order.tsx#Paint@0.1 · outer"
+          ]
+        }
+      }
+    }
+  ],
+  "losses": [
+    {
+      "id": "text.run",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 2808,
+        "1440": 2808
+      },
+      "crop": {
+        "390": 2808,
+        "1440": 2808
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": ".run { width: 90px; font-size: 16px; line-height: 24px; color: #1a1a1a; }",
+      "jsx": "<p className=\"run\">Wrap boundary for glyph ink.</p>",
+      "screen": "src/text-run.tsx#Run",
+      "nodes": [
+        {
+          "id": "src/text-run.tsx#Run@0",
+          "kind": "element",
+          "tag": "p",
+          "location": {
+            "file": "src/text-run.tsx",
+            "line": 3,
+            "column": 5
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "color",
+              "kind": "color",
+              "value": "#1a1a1a",
+              "unit": null,
+              "text": "color: #1a1a1a;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 57
+              }
+            },
+            {
+              "property": "fontSize",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "font-size: 16px;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 21
+              }
+            },
+            {
+              "property": "lineHeight",
+              "kind": "length",
+              "value": 24,
+              "unit": "px",
+              "text": "line-height: 24px;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 38
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 90,
+              "unit": "px",
+              "text": "width: 90px;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 8
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "run",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/text-run.tsx",
+                "line": 3,
+                "column": 19
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/text-run.tsx#Run@0.0",
+          "kind": "text",
+          "tag": null,
+          "location": {
+            "file": "src/text-run.tsx",
+            "line": 3,
+            "column": 24
+          },
+          "props": null,
+          "parts": [
+            {
+              "kind": "literal",
+              "value": "Wrap boundary for glyph ink."
+            }
+          ],
+          "style": [],
+          "unresolved": []
+        }
+      ],
+      "facts": [
+        {
+          "fact": "width",
+          "expected": "90px",
+          "measuredChrome": "90px",
+          "measuredCard": "90px",
+          "node": "src/text-run.tsx#Run@0",
+          "status": "match"
+        },
+        {
+          "fact": "font-size",
+          "expected": "16px",
+          "measuredChrome": "16px",
+          "measuredCard": "16px",
+          "node": "src/text-run.tsx#Run@0",
+          "status": "match"
+        },
+        {
+          "fact": "line-height",
+          "expected": "24px",
+          "measuredChrome": "24px",
+          "measuredCard": "24px",
+          "node": "src/text-run.tsx#Run@0",
+          "status": "match"
+        },
+        {
+          "fact": "text",
+          "expected": "Wrap boundary for glyph ink.",
+          "measuredChrome": "Wrap boundary for glyph ink.",
+          "measuredCard": "Wrap boundary for glyph ink.",
+          "node": "src/text-run.tsx#Run@0.0",
+          "status": "match"
+        },
+        {
+          "fact": "used border box",
+          "expected": "90x96",
+          "measuredChrome": "90x96 at y=16",
+          "measuredCard": "90x96 at y=0",
+          "node": "src/text-run.tsx#Run@0",
+          "status": "lost"
+        },
+        {
+          "fact": "class run",
+          "expected": "selector only",
+          "measuredCard": "unresolved Unsupported style syntax; declarations still extracted",
+          "node": "src/text-run.tsx#Run@0",
+          "location": {
+            "file": "src/text-run.tsx",
+            "line": 3,
+            "column": 19
+          },
+          "status": "unresolved-not-the-pixel-cause"
+        }
+      ],
+      "drawUnresolved": [
+        "src/text-run.tsx#Run@0 · run"
+      ],
+      "cause": {
+        "status": "evidence-supported",
+        "summary": "The authored width, font size, line height and text match, and the 90 by 96 ink is identical. Chrome places that ink 16px lower. The fixture sets no paragraph margin. The card document sets p{margin:0}, and translating the card down by 16px leaves no pixel above the channel threshold at either width.",
+        "evidence": [
+          "observations: chrome y=16, card y=0, both 90x96, font-size 16px, line-height 24px",
+          "model has width, fontSize, lineHeight and color on src/text-run.tsx#Run@0 and no margin declaration",
+          "apps/canvas/src/features/model/modelDocument.ts:90 zeros p margin; the oracle shell does not",
+          "png translation dy=+16 residual 0/0"
+        ]
+      },
+      "residual": {
+        "status": "none",
+        "pixels": {
+          "390": 0,
+          "1440": 0
+        }
+      }
+    },
+    {
+      "id": "control.edit",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 1332,
+        "1440": 1332
+      },
+      "crop": {
+        "390": 1332,
+        "1440": 1332
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": "input { display: block; width: 120px; height: 28px; margin-bottom: 8px; }",
+      "jsx": "<section>\n      <input aria-label=\"Name\" defaultValue=\"\" />\n      <input aria-label=\"Name\" defaultValue=\"Ada\" />\n    </section>",
+      "screen": "src/control-edit.tsx#Edit",
+      "nodes": [
+        {
+          "id": "src/control-edit.tsx#Edit@0.0",
+          "kind": "element",
+          "tag": "input",
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "props": {
+            "aria-label": {
+              "kind": "literal",
+              "value": "Name"
+            },
+            "defaultValue": {
+              "kind": "literal",
+              "value": ""
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "display",
+              "kind": "keyword",
+              "value": "block",
+              "unit": null,
+              "text": "display: block;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 9
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 120,
+              "unit": "px",
+              "text": "width: 120px;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 25
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 28,
+              "unit": "px",
+              "text": "height: 28px;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 39
+              }
+            },
+            {
+              "property": "marginBottom",
+              "kind": "length",
+              "value": 8,
+              "unit": "px",
+              "text": "margin-bottom: 8px;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 53
+              }
+            }
+          ],
+          "unresolved": []
+        },
+        {
+          "id": "src/control-edit.tsx#Edit@0.1",
+          "kind": "element",
+          "tag": "input",
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "props": {
+            "aria-label": {
+              "kind": "literal",
+              "value": "Name"
+            },
+            "defaultValue": {
+              "kind": "literal",
+              "value": "Ada"
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "display",
+              "kind": "keyword",
+              "value": "block",
+              "unit": null,
+              "text": "display: block;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 9
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 120,
+              "unit": "px",
+              "text": "width: 120px;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 25
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 28,
+              "unit": "px",
+              "text": "height: 28px;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 39
+              }
+            },
+            {
+              "property": "marginBottom",
+              "kind": "length",
+              "value": 8,
+              "unit": "px",
+              "text": "margin-bottom: 8px;",
+              "location": {
+                "file": "src/control-edit.css",
+                "line": 1,
+                "column": 53
+              }
+            }
+          ],
+          "unresolved": []
+        }
+      ],
+      "facts": [
+        {
+          "fact": "empty value",
+          "expected": "",
+          "measuredChrome": "",
+          "measuredCard": "element missing",
+          "node": "src/control-edit.tsx#Edit@0.0",
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "status": "lost"
+        },
+        {
+          "fact": "filled value",
+          "expected": "Ada",
+          "measuredChrome": "Ada",
+          "measuredCard": "element missing",
+          "node": "src/control-edit.tsx#Edit@0.1",
+          "location": {
+            "file": "src/control-edit.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "status": "lost"
+        },
+        {
+          "fact": "box",
+          "expected": "120x28 block, second y=36",
+          "measuredChrome": "120x28 at y=0 and y=36",
+          "measuredCard": "no input boxes; section text [input][input]",
+          "node": "src/control-edit.tsx#Edit@0.0",
+          "status": "lost"
+        },
+        {
+          "fact": "tag input",
+          "expected": "drawn control",
+          "measuredCard": "replaced by placeholder [input]",
+          "node": "src/control-edit.tsx#Edit@0.0",
+          "status": "lost"
+        }
+      ],
+      "drawUnresolved": [
+        "input"
+      ],
+      "cause": {
+        "status": "evidence-supported",
+        "summary": "Both source nodes are input elements with defaultValue empty and Ada, display block, 120 by 28 and margin-bottom 8. Chrome paints those boxes, and the second starts at y=36. The card allowlist does not include input, so each node is replaced by the placeholder text [input]. The filled value never reaches a control.",
+        "evidence": [
+          "model nodes src/control-edit.tsx#Edit@0.0 and @0.1",
+          "observations: chrome inputs present, card probes missing, section text [input][input], draw unresolved [input]",
+          "apps/canvas/src/features/model/modelDocument.ts allowlist omits input and placeholder() writes [reason]",
+          "negative oracle keeps real inputs and differs from chrome by 141px, so the twin still discriminates the Ada value"
+        ]
+      },
+      "residual": {
+        "status": "none",
+        "detail": "The card has no input elements to align. The measured loss is the placeholder against the oracle controls."
+      }
+    },
+    {
+      "id": "control.action",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 960,
+        "1440": 960
+      },
+      "crop": {
+        "390": 960,
+        "1440": 960
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": ".tight { width: 72px; }\nbutton { background-color: #921c36; color: #ffffff; }",
+      "jsx": "<div className=\"tight\"><button disabled={true}>Save</button></div>",
+      "screen": "src/control-action.tsx#Action",
+      "nodes": [
+        {
+          "id": "src/control-action.tsx#Action@0",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/control-action.tsx",
+            "line": 3,
+            "column": 5
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 72,
+              "unit": "px",
+              "text": "width: 72px;",
+              "location": {
+                "file": "src/control-action.css",
+                "line": 1,
+                "column": 10
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "tight",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/control-action.tsx",
+                "line": 3,
+                "column": 21
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/control-action.tsx#Action@0.0",
+          "kind": "element",
+          "tag": "button",
+          "location": {
+            "file": "src/control-action.tsx",
+            "line": 3,
+            "column": 28
+          },
+          "props": {
+            "disabled": {
+              "kind": "literal",
+              "value": true
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "color",
+              "kind": "color",
+              "value": "#ffffff",
+              "unit": null,
+              "text": "color: #ffffff;",
+              "location": {
+                "file": "src/control-action.css",
+                "line": 2,
+                "column": 37
+              }
+            },
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#921c36",
+              "unit": null,
+              "text": "background-color: #921c36;",
+              "location": {
+                "file": "src/control-action.css",
+                "line": 2,
+                "column": 10
+              }
+            }
+          ],
+          "unresolved": []
+        }
+      ],
+      "facts": [
+        {
+          "fact": "label",
+          "expected": "Save",
+          "measuredChrome": "Save",
+          "measuredCard": "Save",
+          "node": "src/control-action.tsx#Action@0.0.0",
+          "status": "match"
+        },
+        {
+          "fact": "background",
+          "expected": "#921c36",
+          "measuredChrome": "rgb(146, 28, 54)",
+          "measuredCard": "rgb(146, 28, 54)",
+          "node": "src/control-action.tsx#Action@0.0",
+          "status": "match"
+        },
+        {
+          "fact": "disabled",
+          "expected": true,
+          "measuredChrome": "attribute present",
+          "measuredCard": null,
+          "node": "src/control-action.tsx#Action@0.0",
+          "location": {
+            "file": "src/control-action.tsx",
+            "line": 3,
+            "column": 28
+          },
+          "status": "lost"
+        },
+        {
+          "fact": "used border box",
+          "expected": "oracle button box",
+          "measuredChrome": {
+            "x": 0,
+            "y": 0,
+            "width": 46.390625,
+            "height": 21
+          },
+          "measuredCard": {
+            "x": 0,
+            "y": 0,
+            "width": 55.28125,
+            "height": 25
+          },
+          "node": "src/control-action.tsx#Action@0.0",
+          "status": "lost"
+        },
+        {
+          "fact": "class tight",
+          "expected": "selector",
+          "measuredCard": "unresolved class; width 72px still extracted on the parent",
+          "node": "src/control-action.tsx#Action@0",
+          "status": "unresolved-not-the-button-box"
+        }
+      ],
+      "drawUnresolved": [
+        "src/control-action.tsx#Action@0 · tight"
+      ],
+      "boxes": {
+        "390": {
+          "chrome": {
+            "x": 0,
+            "y": 0,
+            "width": 46.390625,
+            "height": 21
+          },
+          "card": {
+            "x": 0,
+            "y": 0,
+            "width": 55.28125,
+            "height": 25
+          },
+          "negative": {
+            "x": 0,
+            "y": 0,
+            "width": 46.390625,
+            "height": 21
+          }
+        },
+        "1440": {
+          "chrome": {
+            "x": 0,
+            "y": 0,
+            "width": 46.390625,
+            "height": 21
+          },
+          "card": {
+            "x": 0,
+            "y": 0,
+            "width": 55.28125,
+            "height": 25
+          },
+          "negative": {
+            "x": 0,
+            "y": 0,
+            "width": 46.390625,
+            "height": 21
+          }
+        }
+      },
+      "pixelBoxes": {
+        "390": {
+          "chrome": {
+            "maxX": 45,
+            "maxY": 20,
+            "count": 955
+          },
+          "card": {
+            "maxX": 54,
+            "maxY": 24,
+            "count": 1349
+          },
+          "negative": {
+            "maxX": 45,
+            "maxY": 20,
+            "count": 955
+          }
+        },
+        "1440": {
+          "chrome": {
+            "maxX": 45,
+            "maxY": 20,
+            "count": 955
+          },
+          "card": {
+            "maxX": 54,
+            "maxY": 24,
+            "count": 1349
+          },
+          "negative": {
+            "maxX": 45,
+            "maxY": 20,
+            "count": 955
+          }
+        }
+      },
+      "cause": {
+        "status": "partial",
+        "summary": "The model records disabled true on the button and the oracle exposes the disabled attribute. The card button's attribute is null because element props are not copied onto the drawn node. The used box is also larger on the card at both widths, while the enabled negative twin keeps the oracle box, so the disabled flag is not what changes that box. The card document sets button{font:inherit} and the oracle shell does not. The 960-pixel count was not split between the larger box and the missing disabled paint.",
+        "evidence": [
+          "model prop disabled literal true at src/control-action.tsx#Action@0.0",
+          "observations: chrome disabled attribute empty string, card null, background matches, negative rect equals chrome rect",
+          "apps/canvas/src/features/model/modelDocument.ts draws element style and does not copy props",
+          "card line 90 includes button{font:inherit}; oracle shell has no button font rule"
+        ]
+      },
+      "residual": {
+        "status": "unknown",
+        "pixels": {
+          "390": 960,
+          "1440": 960
+        },
+        "detail": "Disabled painting and the larger used box are both present. Their shares of the 960 pixels were not isolated. Computed button font-size was not probed."
+      }
+    },
+    {
+      "id": "list.items",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 4583,
+        "1440": 4583
+      },
+      "crop": {
+        "390": 4583,
+        "1440": 4583
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": "li { background-color: #e7e1d6; width: 100px; margin-bottom: 4px; }",
+      "jsx": "<ul>\n      <li key=\"a\">Alpha</li>\n      <li key=\"c\">Gamma</li>\n    </ul>",
+      "screen": "src/list-items.tsx#Items",
+      "nodes": [
+        {
+          "id": "src/list-items.tsx#Items@0",
+          "kind": "element",
+          "tag": "ul",
+          "location": {
+            "file": "src/list-items.tsx",
+            "line": 3,
+            "column": 5
+          },
+          "props": null,
+          "parts": null,
+          "style": [],
+          "unresolved": []
+        },
+        {
+          "id": "src/list-items.tsx#Items@0.0",
+          "kind": "element",
+          "tag": "li",
+          "location": {
+            "file": "src/list-items.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "props": {
+            "key": {
+              "kind": "literal",
+              "value": "a"
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#e7e1d6",
+              "unit": null,
+              "text": "background-color: #e7e1d6;",
+              "location": {
+                "file": "src/list-items.css",
+                "line": 1,
+                "column": 6
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 100,
+              "unit": "px",
+              "text": "width: 100px;",
+              "location": {
+                "file": "src/list-items.css",
+                "line": 1,
+                "column": 33
+              }
+            },
+            {
+              "property": "marginBottom",
+              "kind": "length",
+              "value": 4,
+              "unit": "px",
+              "text": "margin-bottom: 4px;",
+              "location": {
+                "file": "src/list-items.css",
+                "line": 1,
+                "column": 47
+              }
+            }
+          ],
+          "unresolved": []
+        },
+        {
+          "id": "src/list-items.tsx#Items@0.1",
+          "kind": "element",
+          "tag": "li",
+          "location": {
+            "file": "src/list-items.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "props": {
+            "key": {
+              "kind": "literal",
+              "value": "c"
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#e7e1d6",
+              "unit": null,
+              "text": "background-color: #e7e1d6;",
+              "location": {
+                "file": "src/list-items.css",
+                "line": 1,
+                "column": 6
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 100,
+              "unit": "px",
+              "text": "width: 100px;",
+              "location": {
+                "file": "src/list-items.css",
+                "line": 1,
+                "column": 33
+              }
+            },
+            {
+              "property": "marginBottom",
+              "kind": "length",
+              "value": 4,
+              "unit": "px",
+              "text": "margin-bottom: 4px;",
+              "location": {
+                "file": "src/list-items.css",
+                "line": 1,
+                "column": 47
+              }
+            }
+          ],
+          "unresolved": []
+        }
+      ],
+      "facts": [
+        {
+          "fact": "items",
+          "expected": "Alpha, Gamma",
+          "measuredChrome": "Alpha, Gamma",
+          "measuredCard": "Alpha, Gamma",
+          "node": "src/list-items.tsx#Items@0.0",
+          "status": "match"
+        },
+        {
+          "fact": "padding-left",
+          "expected": "not in the fixture CSS",
+          "measuredChrome": "40px",
+          "measuredCard": "40px",
+          "node": "src/list-items.tsx#Items@0",
+          "status": "match"
+        },
+        {
+          "fact": "margin-top",
+          "expected": "not in the fixture CSS",
+          "measuredChrome": "16px",
+          "measuredCard": "0px",
+          "node": "src/list-items.tsx#Items@0",
+          "location": {
+            "file": "src/list-items.tsx",
+            "line": 3,
+            "column": 5
+          },
+          "status": "lost"
+        },
+        {
+          "fact": "li width and background",
+          "expected": "100px #e7e1d6 and margin-bottom 4px",
+          "measuredCard": "extracted on both li nodes; ink matches chrome after a 16px translation",
+          "node": "src/list-items.tsx#Items@0.0",
+          "status": "match"
+        }
+      ],
+      "drawUnresolved": [],
+      "cause": {
+        "status": "evidence-supported",
+        "summary": "The drawn screen is Items, with Alpha and Gamma. The fixture sets no list margin. Chrome's used margin-top is 16px and the card's is 0px, with the same 42px height and 40px padding-left. Translating the card down by 16px leaves no pixel above the threshold. The card document zeros ul margin; the oracle shell does not.",
+        "evidence": [
+          "screen src/list-items.tsx#Items",
+          "observations marginTop 16px versus 0px, y 16 versus 0, height 42, paddingLeft 40px",
+          "model ul has no margin declaration; li background, width and margin-bottom are extracted",
+          "apps/canvas/src/features/model/modelDocument.ts:90 includes ul in margin:0",
+          "png translation dy=+16 residual 0/0"
+        ]
+      },
+      "residual": {
+        "status": "none",
+        "pixels": {
+          "390": 0,
+          "1440": 0
+        }
+      }
+    },
+    {
+      "id": "navigation.destination",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 623,
+        "1440": 623
+      },
+      "crop": {
+        "390": 623,
+        "1440": 623
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": "a { display: inline-block; margin-right: 12px; color: #1d4e89; }",
+      "jsx": "<nav>\n      <a href=\"/inbox\">Inbox</a>\n      <a href=\"/archive\">Archive</a>\n    </nav>",
+      "screen": "src/navigation-destination.tsx#Destination",
+      "nodes": [
+        {
+          "id": "src/navigation-destination.tsx#Destination@0.0",
+          "kind": "element",
+          "tag": "a",
+          "location": {
+            "file": "src/navigation-destination.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "props": {
+            "href": {
+              "kind": "literal",
+              "value": "/inbox"
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "display",
+              "kind": "keyword",
+              "value": "inline-block",
+              "unit": null,
+              "text": "display: inline-block;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 5
+              }
+            },
+            {
+              "property": "color",
+              "kind": "color",
+              "value": "#1d4e89",
+              "unit": null,
+              "text": "color: #1d4e89;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 48
+              }
+            },
+            {
+              "property": "marginStart",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "margin-right: 12px;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 28
+              }
+            },
+            {
+              "property": "marginEnd",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "margin-right: 12px;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 28
+              }
+            }
+          ],
+          "unresolved": []
+        },
+        {
+          "id": "src/navigation-destination.tsx#Destination@0.1",
+          "kind": "element",
+          "tag": "a",
+          "location": {
+            "file": "src/navigation-destination.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "props": {
+            "href": {
+              "kind": "literal",
+              "value": "/archive"
+            }
+          },
+          "parts": null,
+          "style": [
+            {
+              "property": "display",
+              "kind": "keyword",
+              "value": "inline-block",
+              "unit": null,
+              "text": "display: inline-block;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 5
+              }
+            },
+            {
+              "property": "color",
+              "kind": "color",
+              "value": "#1d4e89",
+              "unit": null,
+              "text": "color: #1d4e89;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 48
+              }
+            },
+            {
+              "property": "marginStart",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "margin-right: 12px;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 28
+              }
+            },
+            {
+              "property": "marginEnd",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "margin-right: 12px;",
+              "location": {
+                "file": "src/navigation-destination.css",
+                "line": 1,
+                "column": 28
+              }
+            }
+          ],
+          "unresolved": []
+        }
+      ],
+      "edges": [
+        {
+          "id": "src/navigation-destination.tsx#Destination@0.0:link",
+          "from": "src/navigation-destination.tsx#Destination@0.0",
+          "route": "/inbox",
+          "location": {
+            "file": "src/navigation-destination.tsx",
+            "line": 4,
+            "column": 7
+          }
+        },
+        {
+          "id": "src/navigation-destination.tsx#Destination@0.1:link",
+          "from": "src/navigation-destination.tsx#Destination@0.1",
+          "route": "/archive",
+          "location": {
+            "file": "src/navigation-destination.tsx",
+            "line": 5,
+            "column": 7
+          }
+        }
+      ],
+      "facts": [
+        {
+          "fact": "color",
+          "expected": "#1d4e89",
+          "measuredChrome": "rgb(29, 78, 137)",
+          "measuredCard": "rgb(29, 78, 137)",
+          "node": "src/navigation-destination.tsx#Destination@0.0",
+          "status": "match"
+        },
+        {
+          "fact": "display",
+          "expected": "inline-block",
+          "measuredChrome": "inbox box matches the card",
+          "measuredCard": "same inbox rect",
+          "node": "src/navigation-destination.tsx#Destination@0.0",
+          "status": "match"
+        },
+        {
+          "fact": "href",
+          "expected": "/inbox and /archive",
+          "measuredChrome": "attributes present",
+          "measuredCard": null,
+          "node": "src/navigation-destination.tsx#Destination@0.0",
+          "location": {
+            "file": "src/navigation-destination.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "status": "lost"
+        },
+        {
+          "fact": "margin-right",
+          "expected": "12px",
+          "measuredChrome": "second link sits 12px to the right",
+          "measuredCard": "marginStart and marginEnd kind unresolved; second link unshifted",
+          "node": "src/navigation-destination.tsx#Destination@0.0",
+          "location": {
+            "file": "src/navigation-destination.css",
+            "line": 1,
+            "column": 28
+          },
+          "status": "unresolved"
+        }
+      ],
+      "drawUnresolved": [
+        "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+        "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+      ],
+      "seam": {
+        "390": {
+          "boundaryPixel": {
+            "x": 43,
+            "y": 14,
+            "card": [
+              198,
+              227,
+              218
+            ],
+            "chrome": [
+              198,
+              243,
+              255
+            ]
+          },
+          "inPlaceBeyondBoundary": 622,
+          "shiftResidual": 0
+        },
+        "1440": {
+          "boundaryPixel": {
+            "x": 43,
+            "y": 14,
+            "card": [
+              198,
+              227,
+              218
+            ],
+            "chrome": [
+              198,
+              243,
+              255
+            ]
+          },
+          "inPlaceBeyondBoundary": 622,
+          "shiftResidual": 0
+        }
+      },
+      "cause": {
+        "status": "evidence-supported",
+        "summary": "Color and the first link's box match. The route edges and href props are in the model, but the drawn anchors have no href attribute; that attribute is not painted. margin-right: 12px is stored as unresolved marginStart and marginEnd and is not applied. Aligning the card pixels at x>=44 with chrome at x+12 leaves no residual. One boundary pixel inside x<44 remains.",
+        "evidence": [
+          "edges to /inbox and /archive",
+          "observations href null on the card and present on chrome; inbox rects match; color matches",
+          "model style kind unresolved text margin-right: 12px on both anchors",
+          "png seam {\"x\":43,\"y\":14,\"card\":[198,227,218],\"chrome\":[198,243,255]} and {\"x\":43,\"y\":14,\"card\":[198,227,218],\"chrome\":[198,243,255]}"
+        ]
+      },
+      "residual": {
+        "status": "unknown",
+        "pixels": {
+          "390": 1,
+          "1440": 1
+        },
+        "detail": "One pixel at the right edge of the first link stays above the channel threshold after the 12px shift accounts for the rest."
+      }
+    },
+    {
+      "id": "style.default",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 2352,
+        "1440": 2352
+      },
+      "crop": {
+        "390": 2352,
+        "1440": 2352
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": ".init { display: initial; width: 80px; height: 16px; background-color: #16745c; }\n.revert { display: revert; width: 80px; height: 16px; background-color: #1d4e89; }\n.wrap { color: #921c36; }\n.kid { color: inherit; }\n.sib { color: unset; }",
+      "jsx": "<section>\n      <div className=\"init\">Init</div>\n      <div className=\"revert\">Revert</div>\n      <div className=\"wrap\">\n        <span className=\"plain\">Plain</span>\n        <span className=\"kid\">Kid</span>\n        <span className=\"sib\">Sib</span>\n      </div>\n    </section>",
+      "screen": "src/style-default.tsx#Defaults",
+      "nodes": [
+        {
+          "id": "src/style-default.tsx#Defaults@0",
+          "kind": "element",
+          "tag": "section",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 3,
+            "column": 5
+          },
+          "props": null,
+          "parts": null,
+          "style": [],
+          "unresolved": []
+        },
+        {
+          "id": "src/style-default.tsx#Defaults@0.0",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "display",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "display: initial;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 1,
+                "column": 9
+              }
+            },
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#16745c",
+              "unit": null,
+              "text": "background-color: #16745c;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 1,
+                "column": 54
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 80,
+              "unit": "px",
+              "text": "width: 80px;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 1,
+                "column": 27
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "height: 16px;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 1,
+                "column": 40
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "init",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/style-default.tsx",
+                "line": 4,
+                "column": 23
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/style-default.tsx#Defaults@0.1",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "display",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "display: revert;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 2,
+                "column": 11
+              }
+            },
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#1d4e89",
+              "unit": null,
+              "text": "background-color: #1d4e89;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 2,
+                "column": 55
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 80,
+              "unit": "px",
+              "text": "width: 80px;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 2,
+                "column": 28
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "height: 16px;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 2,
+                "column": 41
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "revert",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/style-default.tsx",
+                "line": 5,
+                "column": 23
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/style-default.tsx#Defaults@0.2",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 6,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "color",
+              "kind": "color",
+              "value": "#921c36",
+              "unit": null,
+              "text": "color: #921c36;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 3,
+                "column": 9
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "wrap",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/style-default.tsx",
+                "line": 6,
+                "column": 23
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/style-default.tsx#Defaults@0.2.0",
+          "kind": "element",
+          "tag": "span",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 7,
+            "column": 9
+          },
+          "props": null,
+          "parts": null,
+          "style": [],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "plain",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/style-default.tsx",
+                "line": 7,
+                "column": 26
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/style-default.tsx#Defaults@0.2.1",
+          "kind": "element",
+          "tag": "span",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 8,
+            "column": 9
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "color",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "color: inherit;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 4,
+                "column": 8
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "kid",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/style-default.tsx",
+                "line": 8,
+                "column": 26
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/style-default.tsx#Defaults@0.2.2",
+          "kind": "element",
+          "tag": "span",
+          "location": {
+            "file": "src/style-default.tsx",
+            "line": 9,
+            "column": 9
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "color",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "color: unset;",
+              "location": {
+                "file": "src/style-default.css",
+                "line": 5,
+                "column": 8
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "sib",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/style-default.tsx",
+                "line": 9,
+                "column": 26
+              }
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "fact": "display initial",
+          "expected": "inline",
+          "measuredChrome": "inline, about 25.58x19",
+          "measuredCard": "block 80x16",
+          "node": "src/style-default.tsx#Defaults@0.0",
+          "location": {
+            "file": "src/style-default.css",
+            "line": 1,
+            "column": 9
+          },
+          "status": "unresolved"
+        },
+        {
+          "fact": "display revert",
+          "expected": "block on a div",
+          "measuredChrome": "block",
+          "measuredCard": "block",
+          "node": "src/style-default.tsx#Defaults@0.1",
+          "status": "unresolved-used-value-matches"
+        },
+        {
+          "fact": "color inherit",
+          "expected": "#921c36",
+          "measuredChrome": "rgb(146, 28, 54)",
+          "measuredCard": "rgb(146, 28, 54)",
+          "node": "src/style-default.tsx#Defaults@0.2.1",
+          "status": "unresolved-used-value-matches"
+        },
+        {
+          "fact": "color unset",
+          "expected": "#921c36",
+          "measuredChrome": "rgb(146, 28, 54)",
+          "measuredCard": "rgb(146, 28, 54)",
+          "node": "src/style-default.tsx#Defaults@0.2.2",
+          "status": "unresolved-used-value-matches"
+        }
+      ],
+      "drawUnresolved": [
+        "src/style-default.tsx#Defaults@0.0 · display: initial;",
+        "src/style-default.tsx#Defaults@0.0 · init",
+        "src/style-default.tsx#Defaults@0.1 · display: revert;",
+        "src/style-default.tsx#Defaults@0.1 · revert",
+        "src/style-default.tsx#Defaults@0.2 · wrap",
+        "src/style-default.tsx#Defaults@0.2.0 · plain",
+        "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+        "src/style-default.tsx#Defaults@0.2.1 · kid",
+        "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+        "src/style-default.tsx#Defaults@0.2.2 · sib"
+      ],
+      "cause": {
+        "status": "evidence-supported",
+        "summary": "display: initial is kind unresolved, so the card keeps the div's block box and applies the declared 80 by 16. Chrome computes inline and the used box is about 25.58 by 19. The 3px height difference pushes the following ink down on chrome. Aligning the card from y=16 with chrome at y+3 leaves no residual, so revert, inherit and unset do not add a further pixel difference even though those keywords are unresolved in the model.",
+        "evidence": [
+          "model display initial and revert are kind unresolved; width, height and background are resolved",
+          "observations init inline versus block; revert display block both; plain, kid and sib color rgb(146, 28, 54)",
+          "png tail dy=+3 residual 0/0"
+        ]
+      },
+      "residual": {
+        "status": "none",
+        "pixels": {
+          "390": 0,
+          "1440": 0
+        }
+      }
+    },
+    {
+      "id": "length.resolve",
+      "platform": "web",
+      "verdict": "loss",
+      "fullFrame": {
+        "390": 2832,
+        "1440": 1152
+      },
+      "crop": {
+        "390": 2832,
+        "1440": 1152
+      },
+      "repeat": {
+        "390": 0,
+        "1440": 0
+      },
+      "wrapperReplayed": false,
+      "pairedCandidateBaseline": {
+        "390": 0,
+        "1440": 0
+      },
+      "sourceExpression": "html { font-size: 20px; }\n.bound { width: 200px; font-size: 10px; }\n.pct { width: 50%; height: 16px; background-color: #921c36; }\n.em { width: 8em; height: 16px; background-color: #16745c; }\n.rem { width: 4rem; height: 16px; background-color: #1d4e89; }\n.vw { width: 10vw; height: 16px; background-color: #c4a35a; }",
+      "jsx": "<section className=\"bound\">\n      <div className=\"pct\" />\n      <div className=\"em\" />\n      <div className=\"rem\" />\n      <div className=\"vw\" />\n    </section>",
+      "screen": "src/length-resolve.tsx#Lengths",
+      "nodes": [
+        {
+          "id": "src/length-resolve.tsx#Lengths@0.0",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/length-resolve.tsx",
+            "line": 4,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#921c36",
+              "unit": null,
+              "text": "background-color: #921c36;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 3,
+                "column": 34
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 50,
+              "unit": "percent",
+              "text": "width: 50%;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 3,
+                "column": 8
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "height: 16px;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 3,
+                "column": 20
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "pct",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/length-resolve.tsx",
+                "line": 4,
+                "column": 23
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/length-resolve.tsx#Lengths@0.1",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/length-resolve.tsx",
+            "line": 5,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#16745c",
+              "unit": null,
+              "text": "background-color: #16745c;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 4,
+                "column": 33
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 8,
+              "unit": "em",
+              "text": "width: 8em;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 4,
+                "column": 7
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "height: 16px;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 4,
+                "column": 19
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "em",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/length-resolve.tsx",
+                "line": 5,
+                "column": 23
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/length-resolve.tsx#Lengths@0.2",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/length-resolve.tsx",
+            "line": 6,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#1d4e89",
+              "unit": null,
+              "text": "background-color: #1d4e89;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 5,
+                "column": 35
+              }
+            },
+            {
+              "property": "width",
+              "kind": "length",
+              "value": 4,
+              "unit": "rem",
+              "text": "width: 4rem;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 5,
+                "column": 8
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "height: 16px;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 5,
+                "column": 21
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "rem",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/length-resolve.tsx",
+                "line": 6,
+                "column": 23
+              }
+            }
+          ]
+        },
+        {
+          "id": "src/length-resolve.tsx#Lengths@0.3",
+          "kind": "element",
+          "tag": "div",
+          "location": {
+            "file": "src/length-resolve.tsx",
+            "line": 7,
+            "column": 7
+          },
+          "props": null,
+          "parts": null,
+          "style": [
+            {
+              "property": "background",
+              "kind": "color",
+              "value": "#c4a35a",
+              "unit": null,
+              "text": "background-color: #c4a35a;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 6,
+                "column": 34
+              }
+            },
+            {
+              "property": "width",
+              "kind": "unresolved",
+              "value": null,
+              "unit": null,
+              "text": "width: 10vw;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 6,
+                "column": 7
+              }
+            },
+            {
+              "property": "height",
+              "kind": "length",
+              "value": 16,
+              "unit": "px",
+              "text": "height: 16px;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 6,
+                "column": 20
+              }
+            }
+          ],
+          "unresolved": [
+            {
+              "syntax": "class",
+              "text": "vw",
+              "reason": "Unsupported style syntax",
+              "location": {
+                "file": "src/length-resolve.tsx",
+                "line": 7,
+                "column": 23
+              }
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "fact": "percent width",
+          "expected": "50% of 200 = 100",
+          "measuredChrome": 100,
+          "measuredCard": 100,
+          "node": "src/length-resolve.tsx#Lengths@0.0",
+          "status": "match"
+        },
+        {
+          "fact": "em width",
+          "expected": "8em at 10px = 80",
+          "measuredChrome": 80,
+          "measuredCard": 80,
+          "node": "src/length-resolve.tsx#Lengths@0.1",
+          "status": "match"
+        },
+        {
+          "fact": "rem width",
+          "expected": "4rem at html 20px = 80",
+          "measuredChrome": 80,
+          "measuredCard": 64,
+          "node": "src/length-resolve.tsx#Lengths@0.2",
+          "location": {
+            "file": "src/length-resolve.tsx",
+            "line": 6,
+            "column": 7
+          },
+          "status": "lost"
+        },
+        {
+          "fact": "vw width",
+          "expected": "10vw = 39 at 390 and 144 at 1440",
+          "measuredChrome": {
+            "390": 39,
+            "1440": 144
+          },
+          "measuredCard": {
+            "390": 200,
+            "1440": 200
+          },
+          "node": "src/length-resolve.tsx#Lengths@0.3",
+          "location": {
+            "file": "src/length-resolve.css",
+            "line": 6,
+            "column": 7
+          },
+          "status": "unresolved"
+        },
+        {
+          "fact": "html font-size",
+          "expected": "20px",
+          "measuredCard": "absent from the model; card body font is 16px",
+          "node": null,
+          "status": "lost"
+        }
+      ],
+      "drawUnresolved": [
+        "src/length-resolve.tsx#Lengths@0 · bound",
+        "src/length-resolve.tsx#Lengths@0.0 · pct",
+        "src/length-resolve.tsx#Lengths@0.1 · em",
+        "src/length-resolve.tsx#Lengths@0.2 · rem",
+        "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+        "src/length-resolve.tsx#Lengths@0.3 · vw"
+      ],
+      "regions": {
+        "390": {
+          "inCount": 2832,
+          "outCount": 0,
+          "predicted": 2832
+        },
+        "1440": {
+          "inCount": 1152,
+          "outCount": 0,
+          "predicted": 1152
+        }
+      },
+      "cause": {
+        "status": "evidence-supported",
+        "summary": "Percent and em match. 4rem is 80px in chrome, from the fixture's html font-size 20px, and 64px on the card, which is 4 times the card body font of 16px. That html rule is not in the model. width: 10vw is kind unresolved, so the block stretches to the 200px bound at both viewports while chrome tracks 10vw. Every mismatched pixel sits in the rem overhang (x 64-80, y 32-48) or the vw overhang (x from 10vw to 200, y 48-64). Those areas are (200-10vw)*16 + 16*16, which is 2832 at 390 and 1152 at 1440.",
+        "evidence": [
+          "fixture css html { font-size: 20px } and width: 10vw",
+          "model has no 20px font size; vw declaration kind unresolved",
+          "observations pct 100, em 80, rem 80 versus 64, vw 39/144 versus 200",
+          "png outside 0; inside 2832/1152"
+        ]
+      },
+      "residual": {
+        "status": "none",
+        "pixels": {
+          "390": 0,
+          "1440": 0
+        },
+        "detail": "No mismatched pixel falls outside the two overhang rectangles."
+      }
+    }
+  ]
+}

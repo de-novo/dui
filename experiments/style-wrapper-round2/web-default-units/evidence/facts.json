@@ -1,0 +1,1240 @@
+{
+  "uname": "Linux 6.8.0-117-generic x86_64",
+  "node": "v24.22.1",
+  "bundleSha256": "7bbfcdf272b14b29ffa6052ac2df88e7d83eb8a7d12280b80994963f90146d74",
+  "wrapperSha256": "2d9649f674721e88fdcd07d71a26946fdcaada50aee22383f4f570fce0ed3d62",
+  "widths": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      920
+    ]
+  ],
+  "crop": {
+    "w": 360,
+    "h": 300
+  },
+  "channelDelta": 20,
+  "plans": {
+    "style.default": {
+      "componentId": "src/style-default.tsx#Defaults",
+      "hashes": {
+        "model390": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+        "model1440": "8927f64d257823717a423f8fd6d0debb3e4b52ce15fefc953287eb7fedd2446c",
+        "css": "f1cc1ab2d38b0960f785397161eda509076230c6ad84e2e049322e5b1f03cbd2",
+        "cssListed": "f1cc1ab2d38b0960f785397161eda509076230c6ad84e2e049322e5b1f03cbd2",
+        "oracle": "9ddfbf6172a8f407ed12f8d4ddf6e6b970a9c729c92b9ba2dca82cebfc21a609",
+        "negative": "79ac6781154debc632f247f14c02a7764b903e2370540348fe4b517411e89789"
+      },
+      "sidecarTrusted": true,
+      "facts": [
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "tag": "div",
+          "property": "display",
+          "kind": "unresolved",
+          "valueText": "display: initial;",
+          "length": null,
+          "color": null,
+          "reason": "Cannot determine style value from built CSS",
+          "fromText": "display: initial;",
+          "file": "src/style-default.css",
+          "line": 1,
+          "column": 9
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "tag": "div",
+          "property": "background",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#16745c",
+          "reason": null,
+          "fromText": "background-color: #16745c;",
+          "file": "src/style-default.css",
+          "line": 1,
+          "column": 54
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "tag": "div",
+          "property": "width",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 80,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "width: 80px;",
+          "file": "src/style-default.css",
+          "line": 1,
+          "column": 27
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "tag": "div",
+          "property": "height",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "height: 16px;",
+          "file": "src/style-default.css",
+          "line": 1,
+          "column": 40
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "tag": "div",
+          "property": "display",
+          "kind": "unresolved",
+          "valueText": "display: revert;",
+          "length": null,
+          "color": null,
+          "reason": "Cannot determine style value from built CSS",
+          "fromText": "display: revert;",
+          "file": "src/style-default.css",
+          "line": 2,
+          "column": 11
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "tag": "div",
+          "property": "background",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#1d4e89",
+          "reason": null,
+          "fromText": "background-color: #1d4e89;",
+          "file": "src/style-default.css",
+          "line": 2,
+          "column": 55
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "tag": "div",
+          "property": "width",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 80,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "width: 80px;",
+          "file": "src/style-default.css",
+          "line": 2,
+          "column": 28
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "tag": "div",
+          "property": "height",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "height: 16px;",
+          "file": "src/style-default.css",
+          "line": 2,
+          "column": 41
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2",
+          "tag": "div",
+          "property": "color",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#921c36",
+          "reason": null,
+          "fromText": "color: #921c36;",
+          "file": "src/style-default.css",
+          "line": 3,
+          "column": 9
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+          "tag": "span",
+          "property": "color",
+          "kind": "unresolved",
+          "valueText": "inherit",
+          "length": null,
+          "color": null,
+          "reason": "Unsupported CSS value",
+          "fromText": "color: inherit;",
+          "file": "src/style-default.css",
+          "line": 4,
+          "column": 8
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+          "tag": "span",
+          "property": "color",
+          "kind": "unresolved",
+          "valueText": "unset",
+          "length": null,
+          "color": null,
+          "reason": "Unsupported CSS value",
+          "fromText": "color: unset;",
+          "file": "src/style-default.css",
+          "line": 5,
+          "column": 8
+        }
+      ],
+      "unresolvedStyle": [
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "tag": "div",
+          "syntax": "class",
+          "text": "init",
+          "reason": "Unsupported style syntax",
+          "file": "src/style-default.tsx",
+          "line": 4
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "tag": "div",
+          "syntax": "class",
+          "text": "revert",
+          "reason": "Unsupported style syntax",
+          "file": "src/style-default.tsx",
+          "line": 5
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2",
+          "tag": "div",
+          "syntax": "class",
+          "text": "wrap",
+          "reason": "Unsupported style syntax",
+          "file": "src/style-default.tsx",
+          "line": 6
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.0",
+          "tag": "span",
+          "syntax": "class",
+          "text": "plain",
+          "reason": "Unsupported style syntax",
+          "file": "src/style-default.tsx",
+          "line": 7
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+          "tag": "span",
+          "syntax": "class",
+          "text": "kid",
+          "reason": "Unsupported style syntax",
+          "file": "src/style-default.tsx",
+          "line": 8
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+          "tag": "span",
+          "syntax": "class",
+          "text": "sib",
+          "reason": "Unsupported style syntax",
+          "file": "src/style-default.tsx",
+          "line": 9
+        }
+      ],
+      "sidecarOnly": [],
+      "preserved": [
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "property": "background",
+          "kind": "color",
+          "length": null,
+          "color": "#16745c",
+          "fromText": "background-color: #16745c;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "property": "width",
+          "kind": "length",
+          "length": {
+            "value": 80,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "width: 80px;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "property": "height",
+          "kind": "length",
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "height: 16px;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "property": "background",
+          "kind": "color",
+          "length": null,
+          "color": "#1d4e89",
+          "fromText": "background-color: #1d4e89;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "property": "width",
+          "kind": "length",
+          "length": {
+            "value": 80,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "width: 80px;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "property": "height",
+          "kind": "length",
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "height: 16px;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2",
+          "property": "color",
+          "kind": "color",
+          "length": null,
+          "color": "#921c36",
+          "fromText": "color: #921c36;"
+        }
+      ],
+      "missing": [
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.0",
+          "property": "display",
+          "valueText": "display: initial;",
+          "reason": "Cannot determine style value from built CSS",
+          "fromText": "display: initial;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.1",
+          "property": "display",
+          "valueText": "display: revert;",
+          "reason": "Cannot determine style value from built CSS",
+          "fromText": "display: revert;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+          "property": "color",
+          "valueText": "inherit",
+          "reason": "Unsupported CSS value",
+          "fromText": "color: inherit;"
+        },
+        {
+          "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+          "property": "color",
+          "valueText": "unset",
+          "reason": "Unsupported CSS value",
+          "fromText": "color: unset;"
+        }
+      ],
+      "wrapper": {
+        "present": true,
+        "mapped": [
+          "grid-template-columns",
+          "grid-column",
+          "object-fit",
+          "margin-left"
+        ],
+        "paint": [
+          "color",
+          "background-color",
+          "padding-top",
+          "padding-bottom",
+          "padding-inline-start",
+          "padding-inline-end"
+        ],
+        "paintParsed": true,
+        "declarations": [
+          {
+            "selector": ".init",
+            "property": "display",
+            "value": "initial",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".init",
+            "property": "width",
+            "value": "80px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".init",
+            "property": "height",
+            "value": "16px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".init",
+            "property": "background-color",
+            "value": "#16745c",
+            "status": "paint"
+          },
+          {
+            "selector": ".revert",
+            "property": "display",
+            "value": "revert",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".revert",
+            "property": "width",
+            "value": "80px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".revert",
+            "property": "height",
+            "value": "16px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".revert",
+            "property": "background-color",
+            "value": "#1d4e89",
+            "status": "paint"
+          },
+          {
+            "selector": ".wrap",
+            "property": "color",
+            "value": "#921c36",
+            "status": "paint"
+          },
+          {
+            "selector": ".kid",
+            "property": "color",
+            "value": "inherit",
+            "status": "paint"
+          },
+          {
+            "selector": ".sib",
+            "property": "color",
+            "value": "unset",
+            "status": "paint"
+          }
+        ]
+      },
+      "armMissing": [],
+      "arms": [
+        {
+          "name": "untouched",
+          "sets": [],
+          "root": null
+        },
+        {
+          "name": "initial-display",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.0",
+              "property": "display",
+              "value": "initial",
+              "origin": "model display initial"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "inherit-unset",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+              "property": "color",
+              "value": "inherit",
+              "origin": "model color inherit"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+              "property": "color",
+              "value": "unset",
+              "origin": "model color unset"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "revert",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.1",
+              "property": "display",
+              "value": "revert",
+              "origin": "model display revert"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "ua-block",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.0",
+              "property": "display",
+              "value": "block",
+              "origin": "negative .init display"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.1",
+              "property": "display",
+              "value": "block",
+              "origin": "negative .revert display"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "authored",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.0",
+              "property": "display",
+              "value": "initial",
+              "origin": "model display initial"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.1",
+              "property": "display",
+              "value": "revert",
+              "origin": "model display revert"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+              "property": "color",
+              "value": "inherit",
+              "origin": "model color inherit"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+              "property": "color",
+              "value": "unset",
+              "origin": "model color unset"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "authored-repeat",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.0",
+              "property": "display",
+              "value": "initial",
+              "origin": "model display initial"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.1",
+              "property": "display",
+              "value": "revert",
+              "origin": "model display revert"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+              "property": "color",
+              "value": "inherit",
+              "origin": "model color inherit"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+              "property": "color",
+              "value": "unset",
+              "origin": "model color unset"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "revert-as-initial",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.1",
+              "property": "display",
+              "value": "initial",
+              "origin": "control: initial keyword on revert node"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "initial-as-block",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.0",
+              "property": "display",
+              "value": "block",
+              "origin": "negative .init display"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "parent-shift",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2",
+              "property": "color",
+              "value": "#111111",
+              "origin": "negative .wrap color"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.1",
+              "property": "color",
+              "value": "inherit",
+              "origin": "model color inherit"
+            },
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+              "property": "color",
+              "value": "unset",
+              "origin": "model color unset"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "unset-as-initial",
+          "sets": [
+            {
+              "nodeId": "src/style-default.tsx#Defaults@0.2.2",
+              "property": "color",
+              "value": "initial",
+              "origin": "control: initial keyword on sib color"
+            }
+          ],
+          "root": null
+        }
+      ]
+    },
+    "length.resolve": {
+      "componentId": "src/length-resolve.tsx#Lengths",
+      "hashes": {
+        "model390": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+        "model1440": "7eb670cdcdd236472c82bd77785fea977bf063ff1357833857e83000e6c8c4c6",
+        "css": "410a80e73f8aa4bded63a9bb9fb708dc461f187401710d13b609c4c5a9ab30e2",
+        "cssListed": "410a80e73f8aa4bded63a9bb9fb708dc461f187401710d13b609c4c5a9ab30e2",
+        "oracle": "73705b133640f923712eca6a9dba80fd2a0609aba98bcf0ac9900375c41b30d9",
+        "negative": "4670390513d8bf8e969ac6d54d2110a3b2d05b67bcd9bbc1e74edee2125d8d39"
+      },
+      "sidecarTrusted": true,
+      "facts": [
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0",
+          "tag": "section",
+          "property": "fontSize",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 10,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "font-size: 10px;",
+          "file": "src/length-resolve.css",
+          "line": 2,
+          "column": 24
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0",
+          "tag": "section",
+          "property": "width",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 200,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "width: 200px;",
+          "file": "src/length-resolve.css",
+          "line": 2,
+          "column": 10
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "tag": "div",
+          "property": "background",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#921c36",
+          "reason": null,
+          "fromText": "background-color: #921c36;",
+          "file": "src/length-resolve.css",
+          "line": 3,
+          "column": 34
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "tag": "div",
+          "property": "width",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 50,
+            "unit": "percent"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "width: 50%;",
+          "file": "src/length-resolve.css",
+          "line": 3,
+          "column": 8
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "tag": "div",
+          "property": "height",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "height: 16px;",
+          "file": "src/length-resolve.css",
+          "line": 3,
+          "column": 20
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "tag": "div",
+          "property": "background",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#16745c",
+          "reason": null,
+          "fromText": "background-color: #16745c;",
+          "file": "src/length-resolve.css",
+          "line": 4,
+          "column": 33
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "tag": "div",
+          "property": "width",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 8,
+            "unit": "em"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "width: 8em;",
+          "file": "src/length-resolve.css",
+          "line": 4,
+          "column": 7
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "tag": "div",
+          "property": "height",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "height: 16px;",
+          "file": "src/length-resolve.css",
+          "line": 4,
+          "column": 19
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "tag": "div",
+          "property": "background",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#1d4e89",
+          "reason": null,
+          "fromText": "background-color: #1d4e89;",
+          "file": "src/length-resolve.css",
+          "line": 5,
+          "column": 35
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "tag": "div",
+          "property": "width",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 4,
+            "unit": "rem"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "width: 4rem;",
+          "file": "src/length-resolve.css",
+          "line": 5,
+          "column": 8
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "tag": "div",
+          "property": "height",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "height: 16px;",
+          "file": "src/length-resolve.css",
+          "line": 5,
+          "column": 21
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "tag": "div",
+          "property": "background",
+          "kind": "color",
+          "valueText": null,
+          "length": null,
+          "color": "#c4a35a",
+          "reason": null,
+          "fromText": "background-color: #c4a35a;",
+          "file": "src/length-resolve.css",
+          "line": 6,
+          "column": 34
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "tag": "div",
+          "property": "width",
+          "kind": "unresolved",
+          "valueText": "10vw",
+          "length": null,
+          "color": null,
+          "reason": "Unsupported CSS value",
+          "fromText": "width: 10vw;",
+          "file": "src/length-resolve.css",
+          "line": 6,
+          "column": 7
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "tag": "div",
+          "property": "height",
+          "kind": "length",
+          "valueText": null,
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "reason": null,
+          "fromText": "height: 16px;",
+          "file": "src/length-resolve.css",
+          "line": 6,
+          "column": 20
+        }
+      ],
+      "unresolvedStyle": [
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0",
+          "tag": "section",
+          "syntax": "class",
+          "text": "bound",
+          "reason": "Unsupported style syntax",
+          "file": "src/length-resolve.tsx",
+          "line": 3
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "tag": "div",
+          "syntax": "class",
+          "text": "pct",
+          "reason": "Unsupported style syntax",
+          "file": "src/length-resolve.tsx",
+          "line": 4
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "tag": "div",
+          "syntax": "class",
+          "text": "em",
+          "reason": "Unsupported style syntax",
+          "file": "src/length-resolve.tsx",
+          "line": 5
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "tag": "div",
+          "syntax": "class",
+          "text": "rem",
+          "reason": "Unsupported style syntax",
+          "file": "src/length-resolve.tsx",
+          "line": 6
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "tag": "div",
+          "syntax": "class",
+          "text": "vw",
+          "reason": "Unsupported style syntax",
+          "file": "src/length-resolve.tsx",
+          "line": 7
+        }
+      ],
+      "sidecarOnly": [
+        {
+          "selector": "html",
+          "property": "font-size",
+          "value": "20px",
+          "raw": "font-size: 20px"
+        }
+      ],
+      "preserved": [
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0",
+          "property": "fontSize",
+          "kind": "length",
+          "length": {
+            "value": 10,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "font-size: 10px;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0",
+          "property": "width",
+          "kind": "length",
+          "length": {
+            "value": 200,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "width: 200px;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "property": "background",
+          "kind": "color",
+          "length": null,
+          "color": "#921c36",
+          "fromText": "background-color: #921c36;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "property": "width",
+          "kind": "length",
+          "length": {
+            "value": 50,
+            "unit": "percent"
+          },
+          "color": null,
+          "fromText": "width: 50%;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.0",
+          "property": "height",
+          "kind": "length",
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "height: 16px;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "property": "background",
+          "kind": "color",
+          "length": null,
+          "color": "#16745c",
+          "fromText": "background-color: #16745c;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "property": "width",
+          "kind": "length",
+          "length": {
+            "value": 8,
+            "unit": "em"
+          },
+          "color": null,
+          "fromText": "width: 8em;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.1",
+          "property": "height",
+          "kind": "length",
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "height: 16px;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "property": "background",
+          "kind": "color",
+          "length": null,
+          "color": "#1d4e89",
+          "fromText": "background-color: #1d4e89;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "property": "width",
+          "kind": "length",
+          "length": {
+            "value": 4,
+            "unit": "rem"
+          },
+          "color": null,
+          "fromText": "width: 4rem;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.2",
+          "property": "height",
+          "kind": "length",
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "height: 16px;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "property": "background",
+          "kind": "color",
+          "length": null,
+          "color": "#c4a35a",
+          "fromText": "background-color: #c4a35a;"
+        },
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "property": "height",
+          "kind": "length",
+          "length": {
+            "value": 16,
+            "unit": "px"
+          },
+          "color": null,
+          "fromText": "height: 16px;"
+        }
+      ],
+      "missing": [
+        {
+          "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+          "property": "width",
+          "valueText": "10vw",
+          "reason": "Unsupported CSS value",
+          "fromText": "width: 10vw;"
+        }
+      ],
+      "wrapper": {
+        "present": true,
+        "mapped": [
+          "grid-template-columns",
+          "grid-column",
+          "object-fit",
+          "margin-left"
+        ],
+        "paint": [
+          "color",
+          "background-color",
+          "padding-top",
+          "padding-bottom",
+          "padding-inline-start",
+          "padding-inline-end"
+        ],
+        "paintParsed": true,
+        "declarations": [
+          {
+            "selector": "html",
+            "status": "unsupported-selector",
+            "declarations": [
+              "font-size: 20px"
+            ]
+          },
+          {
+            "selector": ".bound",
+            "property": "width",
+            "value": "200px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".bound",
+            "property": "font-size",
+            "value": "10px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".pct",
+            "property": "width",
+            "value": "50%",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".pct",
+            "property": "height",
+            "value": "16px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".pct",
+            "property": "background-color",
+            "value": "#921c36",
+            "status": "paint"
+          },
+          {
+            "selector": ".em",
+            "property": "width",
+            "value": "8em",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".em",
+            "property": "height",
+            "value": "16px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".em",
+            "property": "background-color",
+            "value": "#16745c",
+            "status": "paint"
+          },
+          {
+            "selector": ".rem",
+            "property": "width",
+            "value": "4rem",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".rem",
+            "property": "height",
+            "value": "16px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".rem",
+            "property": "background-color",
+            "value": "#1d4e89",
+            "status": "paint"
+          },
+          {
+            "selector": ".vw",
+            "property": "width",
+            "value": "10vw",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".vw",
+            "property": "height",
+            "value": "16px",
+            "status": "unmapped-silent"
+          },
+          {
+            "selector": ".vw",
+            "property": "background-color",
+            "value": "#c4a35a",
+            "status": "paint"
+          }
+        ]
+      },
+      "armMissing": [],
+      "arms": [
+        {
+          "name": "untouched",
+          "sets": [],
+          "root": null
+        },
+        {
+          "name": "root-font",
+          "sets": [],
+          "root": {
+            "property": "font-size",
+            "value": "20px",
+            "origin": "sidecar html font-size"
+          }
+        },
+        {
+          "name": "viewport",
+          "sets": [
+            {
+              "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+              "property": "width",
+              "value": "10vw",
+              "origin": "model width 10vw"
+            }
+          ],
+          "root": null
+        },
+        {
+          "name": "both",
+          "sets": [
+            {
+              "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+              "property": "width",
+              "value": "10vw",
+              "origin": "model width 10vw"
+            }
+          ],
+          "root": {
+            "property": "font-size",
+            "value": "20px",
+            "origin": "sidecar html font-size"
+          }
+        },
+        {
+          "name": "both-repeat",
+          "sets": [
+            {
+              "nodeId": "src/length-resolve.tsx#Lengths@0.3",
+              "property": "width",
+              "value": "10vw",
+              "origin": "model width 10vw"
+            }
+          ],
+          "root": {
+            "property": "font-size",
+            "value": "20px",
+            "origin": "sidecar html font-size"
+          }
+        }
+      ]
+    }
+  }
+}

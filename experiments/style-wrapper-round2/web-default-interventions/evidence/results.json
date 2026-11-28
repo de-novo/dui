@@ -1,0 +1,5595 @@
+{
+  "method": {
+    "vm": "bx_8n7e9nby",
+    "chrome": "Chrome/151.0.7922.108",
+    "node": "v24.22.1",
+    "widths": [
+      [
+        390,
+        844
+      ],
+      [
+        1440,
+        920
+      ]
+    ],
+    "crop": {
+      "w": 360,
+      "h": 300
+    },
+    "channelDelta": 20,
+    "nonblankMin": 20,
+    "negativeMin": 30,
+    "arms": [
+      "reference-a",
+      "reference-b",
+      "stock",
+      "intervention",
+      "inverse",
+      "negative"
+    ],
+    "cardStyle": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+    "product": "apps/canvas/src/features/model/modelDocument.ts drawModel",
+    "reference": "experiments/run39-rule-fixtures/source/oracle, two fresh targets",
+    "inputs": "UA revert, CSS initial unset, removal of button{font:inherit}, or the archive's declared physical margin. Reference pixels are outputs only.",
+    "bundleSha256": "9d38a8665a258cfe3f0c5a855268cb854913be81020ea79d518c469c3016ecd1",
+    "cardSourceSha256": "b962ad8ed830afc11645ab22ff5850f51a7add4c772881c22799b0b4fbd0f19c"
+  },
+  "uaObservation": {
+    "390": {
+      "bodyFont": "16px system-ui, sans-serif",
+      "paragraph": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "fontSize": "16px"
+      },
+      "list": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "paddingLeft": "40px"
+      },
+      "button": {
+        "fontFamily": "Arial",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "paddingTop": "1px",
+        "borderTopWidth": "2px"
+      }
+    },
+    "1440": {
+      "bodyFont": "16px system-ui, sans-serif",
+      "paragraph": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "fontSize": "16px"
+      },
+      "list": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "paddingLeft": "40px"
+      },
+      "button": {
+        "fontFamily": "Arial",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "paddingTop": "1px",
+        "borderTopWidth": "2px"
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "text.run",
+      "operation": {
+        "cause": "Card author rule sets paragraph margin to zero. The fixture does not declare a paragraph margin.",
+        "intervention": {
+          "kind": "append",
+          "selector": "p",
+          "property": "margin",
+          "declaration": "margin:revert",
+          "extra": "p{margin:revert}",
+          "source": "ua-revert"
+        },
+        "inverse": {
+          "kind": "append",
+          "selector": "p",
+          "property": "margin",
+          "declaration": "margin:unset",
+          "extra": "p{margin:unset}",
+          "source": "initial-value"
+        }
+      },
+      "widths": {
+        "390": {
+          "files": {
+            "reference-a": "text-run-390-reference-a.png",
+            "reference-b": "text-run-390-reference-b.png",
+            "negative": "text-run-390-negative.png",
+            "stock": "text-run-390-stock.png",
+            "intervention": "text-run-390-intervention.png",
+            "inverse": "text-run-390-inverse.png"
+          },
+          "unresolved": {
+            "stock": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "intervention": [
+              "src/text-run.tsx#Run@0 · run"
+            ]
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:revert}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:unset}"
+            ],
+            "interventionExtra": "p{margin:revert}",
+            "inverseExtra": "p{margin:unset}"
+          },
+          "geometry": {
+            "referenceA": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "referenceB": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "stock": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "intervention": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "inverse": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "negative": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 420,
+                  "height": 24
+                },
+                "style": {
+                  "width": "420px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 233.53125,
+                  "height": 19
+                }
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 2808,
+            "baselineRepeat": 2808,
+            "interventionMismatch": 0,
+            "interventionRepeat": 0,
+            "inverseMismatch": 2808,
+            "negativeMismatch": 2316,
+            "interventionVsStock": 2808,
+            "inverseVsStock": 0,
+            "interventionVsNegative": 2316
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "baselineRepeat": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "negative": {
+              "mismatch": 2316,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.021444444444444443
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "interventionVsNegative": {
+              "mismatch": 2316,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.021444444444444443
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 2808,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.008530805687203791
+            },
+            "baselineRepeat": {
+              "mismatch": 2808,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.008530805687203791
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 2808,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.008530805687203791
+            },
+            "negative": {
+              "mismatch": 2316,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.007036091870215093
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 2808,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.008530805687203791
+            },
+            "interventionVsNegative": {
+              "mismatch": 2316,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.007036091870215093
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "reference-b": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "stock": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "intervention": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "inverse": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "negative": {
+              "whole": 1630,
+              "crop": 1630
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "0px",
+                "observed": "0px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "run",
+                "key": "width",
+                "reference": 90,
+                "observed": 90,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "height",
+                "reference": 96,
+                "observed": 96,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "text",
+                "reference": "Wrap boundary for glyph ink.",
+                "observed": "Wrap boundary for glyph ink.",
+                "match": true
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "run",
+                "key": "width",
+                "reference": 90,
+                "observed": 90,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "height",
+                "reference": 96,
+                "observed": 96,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "text",
+                "reference": "Wrap boundary for glyph ink.",
+                "observed": "Wrap boundary for glyph ink.",
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported"
+        },
+        "1440": {
+          "files": {
+            "reference-a": "text-run-1440-reference-a.png",
+            "reference-b": "text-run-1440-reference-b.png",
+            "negative": "text-run-1440-negative.png",
+            "stock": "text-run-1440-stock.png",
+            "intervention": "text-run-1440-intervention.png",
+            "inverse": "text-run-1440-inverse.png"
+          },
+          "unresolved": {
+            "stock": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "intervention": [
+              "src/text-run.tsx#Run@0 · run"
+            ]
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:revert}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:unset}"
+            ],
+            "interventionExtra": "p{margin:revert}",
+            "inverseExtra": "p{margin:unset}"
+          },
+          "geometry": {
+            "referenceA": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "referenceB": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "stock": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "intervention": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "inverse": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                }
+              }
+            },
+            "negative": {
+              "run": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 420,
+                  "height": 24
+                },
+                "style": {
+                  "width": "420px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "attr": null,
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 233.53125,
+                  "height": 19
+                }
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 2808,
+            "baselineRepeat": 2808,
+            "interventionMismatch": 0,
+            "interventionRepeat": 0,
+            "inverseMismatch": 2808,
+            "negativeMismatch": 2316,
+            "interventionVsStock": 2808,
+            "inverseVsStock": 0,
+            "interventionVsNegative": 2316
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "baselineRepeat": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "negative": {
+              "mismatch": 2316,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.021444444444444443
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 2808,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.026
+            },
+            "interventionVsNegative": {
+              "mismatch": 2316,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.021444444444444443
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 2808,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0021195652173913045
+            },
+            "baselineRepeat": {
+              "mismatch": 2808,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0021195652173913045
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 2808,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0021195652173913045
+            },
+            "negative": {
+              "mismatch": 2316,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0017481884057971013
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 2808,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0021195652173913045
+            },
+            "interventionVsNegative": {
+              "mismatch": 2316,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0017481884057971013
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "reference-b": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "stock": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "intervention": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "inverse": {
+              "whole": 1625,
+              "crop": 1625
+            },
+            "negative": {
+              "whole": 1630,
+              "crop": 1630
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "0px",
+                "observed": "0px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "run",
+                "key": "width",
+                "reference": 90,
+                "observed": 90,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "height",
+                "reference": 96,
+                "observed": 96,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "text",
+                "reference": "Wrap boundary for glyph ink.",
+                "observed": "Wrap boundary for glyph ink.",
+                "match": true
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "run",
+                "key": "width",
+                "reference": 90,
+                "observed": 90,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "height",
+                "reference": 96,
+                "observed": 96,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "text",
+                "reference": "Wrap boundary for glyph ink.",
+                "observed": "Wrap boundary for glyph ink.",
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "run",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "run",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported"
+        }
+      },
+      "verdict": "supported",
+      "residual": {
+        "390": {
+          "interventionMismatch": 0,
+          "cropInterventionMismatch": 0,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": []
+        },
+        "1440": {
+          "interventionMismatch": 0,
+          "cropInterventionMismatch": 0,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": []
+        }
+      },
+      "alternatives": [
+        {
+          "name": "ua-paragraph-margin",
+          "status": "supported"
+        },
+        {
+          "name": "shaping",
+          "status": "rejected-for-this-count",
+          "note": "Line height and width are held. A zero residual rejects shaping as the source of the stock count."
+        }
+      ]
+    },
+    {
+      "id": "list.items",
+      "operation": {
+        "cause": "Card author rule sets list margin to zero. The fixture does not declare a list margin.",
+        "intervention": {
+          "kind": "append",
+          "selector": "ul",
+          "property": "margin",
+          "declaration": "margin:revert",
+          "extra": "ul{margin:revert}",
+          "source": "ua-revert"
+        },
+        "inverse": {
+          "kind": "append",
+          "selector": "ul",
+          "property": "margin",
+          "declaration": "margin:unset",
+          "extra": "ul{margin:unset}",
+          "source": "initial-value"
+        }
+      },
+      "widths": {
+        "390": {
+          "files": {
+            "reference-a": "list-items-390-reference-a.png",
+            "reference-b": "list-items-390-reference-b.png",
+            "negative": "list-items-390-negative.png",
+            "stock": "list-items-390-stock.png",
+            "intervention": "list-items-390-intervention.png",
+            "inverse": "list-items-390-inverse.png"
+          },
+          "unresolved": {
+            "stock": [],
+            "intervention": []
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:revert}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:unset}"
+            ],
+            "interventionExtra": "ul{margin:revert}",
+            "inverseExtra": "ul{margin:unset}"
+          },
+          "geometry": {
+            "referenceA": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "referenceB": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "stock": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "intervention": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "inverse": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "negative": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 0
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": true,
+                "rect": null,
+                "style": null,
+                "text": null,
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": true,
+                "rect": null,
+                "style": null,
+                "text": null,
+                "attr": null,
+                "ink": null
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 4583,
+            "baselineRepeat": 4583,
+            "interventionMismatch": 0,
+            "interventionRepeat": 0,
+            "inverseMismatch": 4583,
+            "negativeMismatch": 3851,
+            "interventionVsStock": 4583,
+            "inverseVsStock": 0,
+            "interventionVsNegative": 3851
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "baselineRepeat": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "negative": {
+              "mismatch": 3851,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.03565740740740741
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "interventionVsNegative": {
+              "mismatch": 3851,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.03565740740740741
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 4583,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.013923319965973995
+            },
+            "baselineRepeat": {
+              "mismatch": 4583,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.013923319965973995
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 4583,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.013923319965973995
+            },
+            "negative": {
+              "mismatch": 3851,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.011699477457771296
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 4583,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.013923319965973995
+            },
+            "interventionVsNegative": {
+              "mismatch": 3851,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.011699477457771296
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "reference-b": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "stock": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "intervention": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "inverse": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "negative": {
+              "whole": 0,
+              "crop": 0
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "0px",
+                "observed": "0px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "list",
+                "key": "paddingLeft",
+                "reference": "40px",
+                "observed": "40px",
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "height",
+                "reference": 42,
+                "observed": 42,
+                "match": true
+              },
+              {
+                "name": "first",
+                "key": "text",
+                "reference": "Alpha",
+                "observed": "Alpha",
+                "match": true
+              },
+              {
+                "name": "second",
+                "key": "text",
+                "reference": "Gamma",
+                "observed": "Gamma",
+                "match": true
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "list",
+                "key": "paddingLeft",
+                "reference": "40px",
+                "observed": "40px",
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "height",
+                "reference": 42,
+                "observed": 42,
+                "match": true
+              },
+              {
+                "name": "first",
+                "key": "text",
+                "reference": "Alpha",
+                "observed": "Alpha",
+                "match": true
+              },
+              {
+                "name": "second",
+                "key": "text",
+                "reference": "Gamma",
+                "observed": "Gamma",
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported"
+        },
+        "1440": {
+          "files": {
+            "reference-a": "list-items-1440-reference-a.png",
+            "reference-b": "list-items-1440-reference-b.png",
+            "negative": "list-items-1440-negative.png",
+            "stock": "list-items-1440-stock.png",
+            "intervention": "list-items-1440-intervention.png",
+            "inverse": "list-items-1440-inverse.png"
+          },
+          "unresolved": {
+            "stock": [],
+            "intervention": []
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:revert}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:unset}"
+            ],
+            "interventionExtra": "ul{margin:revert}",
+            "inverseExtra": "ul{margin:unset}"
+          },
+          "geometry": {
+            "referenceA": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "referenceB": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "stock": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "intervention": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "inverse": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 42
+                },
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "Alpha Gamma",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Alpha",
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": false,
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "style": null,
+                "text": "Gamma",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "negative": {
+              "list": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 0
+                },
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                },
+                "text": "",
+                "attr": null,
+                "ink": null
+              },
+              "first": {
+                "missing": true,
+                "rect": null,
+                "style": null,
+                "text": null,
+                "attr": null,
+                "ink": null
+              },
+              "second": {
+                "missing": true,
+                "rect": null,
+                "style": null,
+                "text": null,
+                "attr": null,
+                "ink": null
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 4583,
+            "baselineRepeat": 4583,
+            "interventionMismatch": 0,
+            "interventionRepeat": 0,
+            "inverseMismatch": 4583,
+            "negativeMismatch": 3851,
+            "interventionVsStock": 4583,
+            "inverseVsStock": 0,
+            "interventionVsNegative": 3851
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "baselineRepeat": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "negative": {
+              "mismatch": 3851,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.03565740740740741
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 4583,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.04243518518518519
+            },
+            "interventionVsNegative": {
+              "mismatch": 3851,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.03565740740740741
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 4583,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0034593900966183575
+            },
+            "baselineRepeat": {
+              "mismatch": 4583,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0034593900966183575
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 4583,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0034593900966183575
+            },
+            "negative": {
+              "mismatch": 3851,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0029068538647342994
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 4583,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0034593900966183575
+            },
+            "interventionVsNegative": {
+              "mismatch": 3851,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0029068538647342994
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "reference-b": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "stock": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "intervention": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "inverse": {
+              "whole": 3851,
+              "crop": 3851
+            },
+            "negative": {
+              "whole": 0,
+              "crop": 0
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 0,
+                "match": false
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "0px",
+                "observed": "0px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "list",
+                "key": "paddingLeft",
+                "reference": "40px",
+                "observed": "40px",
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "height",
+                "reference": 42,
+                "observed": 42,
+                "match": true
+              },
+              {
+                "name": "first",
+                "key": "text",
+                "reference": "Alpha",
+                "observed": "Alpha",
+                "match": true
+              },
+              {
+                "name": "second",
+                "key": "text",
+                "reference": "Gamma",
+                "observed": "Gamma",
+                "match": true
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "list",
+                "key": "paddingLeft",
+                "reference": "40px",
+                "observed": "40px",
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "height",
+                "reference": 42,
+                "observed": 42,
+                "match": true
+              },
+              {
+                "name": "first",
+                "key": "text",
+                "reference": "Alpha",
+                "observed": "Alpha",
+                "match": true
+              },
+              {
+                "name": "second",
+                "key": "text",
+                "reference": "Gamma",
+                "observed": "Gamma",
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "list",
+                "key": "y",
+                "reference": 16,
+                "observed": 16,
+                "match": true
+              },
+              {
+                "name": "list",
+                "key": "marginTop",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported"
+        }
+      },
+      "verdict": "supported",
+      "residual": {
+        "390": {
+          "interventionMismatch": 0,
+          "cropInterventionMismatch": 0,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": []
+        },
+        "1440": {
+          "interventionMismatch": 0,
+          "cropInterventionMismatch": 0,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": []
+        }
+      },
+      "alternatives": [
+        {
+          "name": "ua-list-margin",
+          "status": "supported"
+        },
+        {
+          "name": "row-identity-across-insertion",
+          "status": "retained",
+          "note": "This toggle does not insert a row or compare keys."
+        }
+      ]
+    },
+    {
+      "id": "control.action",
+      "operation": {
+        "cause": "Card author rule forces button font inheritance from the declared body font.",
+        "intervention": {
+          "kind": "remove",
+          "exact": "button{font:inherit}",
+          "source": "remove-author-rule",
+          "property": "font"
+        },
+        "inverse": {
+          "kind": "append",
+          "selector": "button",
+          "property": "font",
+          "declaration": "font:16px system-ui,sans-serif",
+          "extra": "button{font:16px system-ui,sans-serif}",
+          "source": "declared-card-body-font"
+        }
+      },
+      "widths": {
+        "390": {
+          "files": {
+            "reference-a": "control-action-390-reference-a.png",
+            "reference-b": "control-action-390-reference-b.png",
+            "negative": "control-action-390-negative.png",
+            "stock": "control-action-390-stock.png",
+            "intervention": "control-action-390-intervention.png",
+            "inverse": "control-action-390-inverse.png"
+          },
+          "unresolved": {
+            "stock": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "intervention": [
+              "src/control-action.tsx#Action@0 · tight"
+            ]
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "button{font:16px system-ui,sans-serif}"
+            ],
+            "interventionExtra": null,
+            "inverseExtra": "button{font:16px system-ui,sans-serif}"
+          },
+          "geometry": {
+            "referenceA": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": ""
+                },
+                "ink": null
+              }
+            },
+            "referenceB": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": ""
+                },
+                "ink": null
+              }
+            },
+            "stock": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            },
+            "intervention": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            },
+            "inverse": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            },
+            "negative": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 960,
+            "baselineRepeat": 960,
+            "interventionMismatch": 252,
+            "interventionRepeat": 252,
+            "inverseMismatch": 960,
+            "negativeMismatch": 252,
+            "interventionVsStock": 836,
+            "inverseVsStock": 0,
+            "interventionVsNegative": 0
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 960,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008888888888888889
+            },
+            "baselineRepeat": {
+              "mismatch": 960,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008888888888888889
+            },
+            "intervention": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.0023333333333333335
+            },
+            "interventionRepeat": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.0023333333333333335
+            },
+            "inverse": {
+              "mismatch": 960,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008888888888888889
+            },
+            "negative": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.0023333333333333335
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 836,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.007740740740740741
+            },
+            "interventionVsNegative": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 960,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.002916514764855997
+            },
+            "baselineRepeat": {
+              "mismatch": 960,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.002916514764855997
+            },
+            "intervention": {
+              "mismatch": 252,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0007655851257746992
+            },
+            "interventionRepeat": {
+              "mismatch": 252,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0007655851257746992
+            },
+            "inverse": {
+              "mismatch": 960,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.002916514764855997
+            },
+            "negative": {
+              "mismatch": 252,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0007655851257746992
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 836,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0025397982743954307
+            },
+            "interventionVsNegative": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 955,
+              "crop": 955
+            },
+            "reference-b": {
+              "whole": 955,
+              "crop": 955
+            },
+            "stock": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "intervention": {
+              "whole": 955,
+              "crop": 955
+            },
+            "inverse": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "negative": {
+              "whole": 955,
+              "crop": 955
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 46.390625,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 21,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "13.3333px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 46.390625,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 21,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "13.3333px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 55.28125,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 25,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "16px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 55.28125,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 25,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "16px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 55.28125,
+                "observed": 55.28125,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 25,
+                "observed": 25,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "button",
+                "key": "text",
+                "reference": "Save",
+                "observed": "Save",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "backgroundColor",
+                "reference": "rgb(146, 28, 54)",
+                "observed": "rgb(146, 28, 54)",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "disabled",
+                "reference": "",
+                "observed": null,
+                "match": false
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "button",
+                "key": "text",
+                "reference": "Save",
+                "observed": "Save",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "backgroundColor",
+                "reference": "rgb(146, 28, 54)",
+                "observed": "rgb(146, 28, 54)",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "disabled",
+                "reference": null,
+                "observed": null,
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 46.390625,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 21,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "13.3333px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported-with-residual"
+        },
+        "1440": {
+          "files": {
+            "reference-a": "control-action-1440-reference-a.png",
+            "reference-b": "control-action-1440-reference-b.png",
+            "negative": "control-action-1440-negative.png",
+            "stock": "control-action-1440-stock.png",
+            "intervention": "control-action-1440-intervention.png",
+            "inverse": "control-action-1440-inverse.png"
+          },
+          "unresolved": {
+            "stock": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "intervention": [
+              "src/control-action.tsx#Action@0 · tight"
+            ]
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "button{font:16px system-ui,sans-serif}"
+            ],
+            "interventionExtra": null,
+            "inverseExtra": "button{font:16px system-ui,sans-serif}"
+          },
+          "geometry": {
+            "referenceA": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": ""
+                },
+                "ink": null
+              }
+            },
+            "referenceB": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": ""
+                },
+                "ink": null
+              }
+            },
+            "stock": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            },
+            "intervention": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            },
+            "inverse": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            },
+            "negative": {
+              "button": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "text": "Save",
+                "attr": {
+                  "disabled": null
+                },
+                "ink": null
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 960,
+            "baselineRepeat": 960,
+            "interventionMismatch": 252,
+            "interventionRepeat": 252,
+            "inverseMismatch": 960,
+            "negativeMismatch": 252,
+            "interventionVsStock": 836,
+            "inverseVsStock": 0,
+            "interventionVsNegative": 0
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 960,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008888888888888889
+            },
+            "baselineRepeat": {
+              "mismatch": 960,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008888888888888889
+            },
+            "intervention": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.0023333333333333335
+            },
+            "interventionRepeat": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.0023333333333333335
+            },
+            "inverse": {
+              "mismatch": 960,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008888888888888889
+            },
+            "negative": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.0023333333333333335
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 836,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.007740740740740741
+            },
+            "interventionVsNegative": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 960,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0007246376811594203
+            },
+            "baselineRepeat": {
+              "mismatch": 960,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0007246376811594203
+            },
+            "intervention": {
+              "mismatch": 252,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.00019021739130434782
+            },
+            "interventionRepeat": {
+              "mismatch": 252,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.00019021739130434782
+            },
+            "inverse": {
+              "mismatch": 960,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0007246376811594203
+            },
+            "negative": {
+              "mismatch": 252,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.00019021739130434782
+            },
+            "inverseVsStock": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "interventionVsStock": {
+              "mismatch": 836,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0006310386473429952
+            },
+            "interventionVsNegative": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 955,
+              "crop": 955
+            },
+            "reference-b": {
+              "whole": 955,
+              "crop": 955
+            },
+            "stock": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "intervention": {
+              "whole": 955,
+              "crop": 955
+            },
+            "inverse": {
+              "whole": 1349,
+              "crop": 1349
+            },
+            "negative": {
+              "whole": 955,
+              "crop": 955
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 46.390625,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 21,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "13.3333px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 46.390625,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 21,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "13.3333px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 55.28125,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 25,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "16px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 55.28125,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 25,
+                "match": false
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "16px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 55.28125,
+                "observed": 55.28125,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 25,
+                "observed": 25,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "16px",
+                "observed": "16px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "button",
+                "key": "text",
+                "reference": "Save",
+                "observed": "Save",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "backgroundColor",
+                "reference": "rgb(146, 28, 54)",
+                "observed": "rgb(146, 28, 54)",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "disabled",
+                "reference": "",
+                "observed": null,
+                "match": false
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "button",
+                "key": "text",
+                "reference": "Save",
+                "observed": "Save",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "backgroundColor",
+                "reference": "rgb(146, 28, 54)",
+                "observed": "rgb(146, 28, 54)",
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "disabled",
+                "reference": null,
+                "observed": null,
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "button",
+                "key": "width",
+                "reference": 46.390625,
+                "observed": 46.390625,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "height",
+                "reference": 21,
+                "observed": 21,
+                "match": true
+              },
+              {
+                "name": "button",
+                "key": "fontSize",
+                "reference": "13.3333px",
+                "observed": "13.3333px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported-with-residual"
+        }
+      },
+      "verdict": "supported-with-residual",
+      "residual": {
+        "390": {
+          "interventionMismatch": 252,
+          "cropInterventionMismatch": 252,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": [
+            {
+              "name": "button",
+              "key": "disabled",
+              "reference": "",
+              "observed": null,
+              "match": false
+            }
+          ]
+        },
+        "1440": {
+          "interventionMismatch": 252,
+          "cropInterventionMismatch": 252,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": [
+            {
+              "name": "button",
+              "key": "disabled",
+              "reference": "",
+              "observed": null,
+              "match": false
+            }
+          ]
+        }
+      },
+      "alternatives": [
+        {
+          "name": "button-font-inheritance",
+          "status": "supported"
+        },
+        {
+          "name": "ua-button-border-and-padding",
+          "status": "rejected-for-this-count",
+          "note": "Computed border and padding are compared with the reference."
+        },
+        {
+          "name": "disabled-attribute",
+          "status": "retained",
+          "note": "The card omits the disabled attribute. Intervention pixels match the enabled negative twin, so the remaining count is that omission."
+        }
+      ]
+    },
+    {
+      "id": "navigation.destination",
+      "operation": {
+        "cause": "Archive declares a physical right margin. The model stores it as unresolved on both logical sides, so the card never applies it.",
+        "intervention": {
+          "kind": "append",
+          "selector": "a",
+          "property": "margin-right",
+          "declaration": "margin-right:12px",
+          "extra": "a{margin-right:12px}",
+          "source": "declared-archive"
+        },
+        "inverse": {
+          "kind": "append",
+          "selector": "a",
+          "property": "margin-left",
+          "declaration": "margin-left:12px",
+          "extra": "a{margin-left:12px}",
+          "source": "declared-length-opposite-physical-side"
+        },
+        "archiveText": "margin-right: 12px"
+      },
+      "widths": {
+        "390": {
+          "files": {
+            "reference-a": "navigation-destination-390-reference-a.png",
+            "reference-b": "navigation-destination-390-reference-b.png",
+            "negative": "navigation-destination-390-negative.png",
+            "stock": "navigation-destination-390-stock.png",
+            "intervention": "navigation-destination-390-intervention.png",
+            "inverse": "navigation-destination-390-inverse.png"
+          },
+          "unresolved": {
+            "stock": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "intervention": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ]
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-right:12px}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-left:12px}"
+            ],
+            "interventionExtra": "a{margin-right:12px}",
+            "inverseExtra": "a{margin-left:12px}"
+          },
+          "geometry": {
+            "referenceA": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": "/inbox"
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": "/archive"
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "referenceB": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": "/inbox"
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": "/archive"
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "stock": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "intervention": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "inverse": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 12,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "12px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 67.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "12px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "negative": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(0, 0, 0)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline",
+                  "textDecorationLine": "none"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 623,
+            "baselineRepeat": 623,
+            "interventionMismatch": 0,
+            "interventionRepeat": 0,
+            "inverseMismatch": 1104,
+            "negativeMismatch": 950,
+            "interventionVsStock": 623,
+            "inverseVsStock": 1049,
+            "interventionVsNegative": 950
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.005768518518518518
+            },
+            "baselineRepeat": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.005768518518518518
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 1104,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.010222222222222223
+            },
+            "negative": {
+              "mismatch": 950,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008796296296296297
+            },
+            "inverseVsStock": {
+              "mismatch": 1049,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.009712962962962963
+            },
+            "interventionVsStock": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.005768518518518518
+            },
+            "interventionVsNegative": {
+              "mismatch": 950,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008796296296296297
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 623,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0018926965609430064
+            },
+            "baselineRepeat": {
+              "mismatch": 623,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0018926965609430064
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 1104,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.003353991979584397
+            },
+            "negative": {
+              "mismatch": 950,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0028861344027220803
+            },
+            "inverseVsStock": {
+              "mismatch": 1049,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.003186899987847855
+            },
+            "interventionVsStock": {
+              "mismatch": 623,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0018926965609430064
+            },
+            "interventionVsNegative": {
+              "mismatch": 950,
+              "width": 390,
+              "height": 844,
+              "pixels": 329160,
+              "ratio": 0.0028861344027220803
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 855,
+              "crop": 855
+            },
+            "reference-b": {
+              "whole": 855,
+              "crop": 855
+            },
+            "stock": {
+              "whole": 853,
+              "crop": 853
+            },
+            "intervention": {
+              "whole": 855,
+              "crop": 855
+            },
+            "inverse": {
+              "whole": 855,
+              "crop": 855
+            },
+            "negative": {
+              "whole": 782,
+              "crop": 782
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 55.78125,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "12px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 55.78125,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "12px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 43.78125,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 67.78125,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 12,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 43.78125,
+                "observed": 67.78125,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 12,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "0px",
+                "observed": "0px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "inbox",
+                "key": "color",
+                "reference": "rgb(29, 78, 137)",
+                "observed": "rgb(29, 78, 137)",
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "href",
+                "reference": "/inbox",
+                "observed": null,
+                "match": false
+              },
+              {
+                "name": "archive",
+                "key": "href",
+                "reference": "/archive",
+                "observed": null,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "text",
+                "reference": "Inbox",
+                "observed": "Inbox",
+                "match": true
+              },
+              {
+                "name": "archive",
+                "key": "text",
+                "reference": "Archive",
+                "observed": "Archive",
+                "match": true
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "inbox",
+                "key": "color",
+                "reference": "rgb(29, 78, 137)",
+                "observed": "rgb(29, 78, 137)",
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "href",
+                "reference": null,
+                "observed": null,
+                "match": true
+              },
+              {
+                "name": "archive",
+                "key": "href",
+                "reference": null,
+                "observed": null,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "text",
+                "reference": "Inbox",
+                "observed": "Inbox",
+                "match": true
+              },
+              {
+                "name": "archive",
+                "key": "text",
+                "reference": "Archive",
+                "observed": "Archive",
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 55.78125,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "12px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported"
+        },
+        "1440": {
+          "files": {
+            "reference-a": "navigation-destination-1440-reference-a.png",
+            "reference-b": "navigation-destination-1440-reference-b.png",
+            "negative": "navigation-destination-1440-negative.png",
+            "stock": "navigation-destination-1440-stock.png",
+            "intervention": "navigation-destination-1440-intervention.png",
+            "inverse": "navigation-destination-1440-inverse.png"
+          },
+          "unresolved": {
+            "stock": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "intervention": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ]
+          },
+          "operationEvidence": {
+            "stockRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "interventionRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-right:12px}"
+            ],
+            "inverseRules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-left:12px}"
+            ],
+            "interventionExtra": "a{margin-right:12px}",
+            "inverseExtra": "a{margin-left:12px}"
+          },
+          "geometry": {
+            "referenceA": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": "/inbox"
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": "/archive"
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "referenceB": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": "/inbox"
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": "/archive"
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "stock": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "intervention": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "inverse": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 12,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "12px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 67.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "12px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            },
+            "negative": {
+              "inbox": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "style": {
+                  "color": "rgb(0, 0, 0)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline",
+                  "textDecorationLine": "none"
+                },
+                "text": "Inbox",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "archive": {
+                "missing": false,
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "text": "Archive",
+                "attr": {
+                  "href": null
+                },
+                "ink": null
+              },
+              "nav": {
+                "missing": false,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "style": null,
+                "text": "InboxArchive",
+                "attr": null,
+                "ink": null
+              }
+            }
+          },
+          "counts": {
+            "repeat": 0,
+            "baselineMismatch": 623,
+            "baselineRepeat": 623,
+            "interventionMismatch": 0,
+            "interventionRepeat": 0,
+            "inverseMismatch": 1104,
+            "negativeMismatch": 950,
+            "interventionVsStock": 623,
+            "inverseVsStock": 1049,
+            "interventionVsNegative": 950
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.005768518518518518
+            },
+            "baselineRepeat": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.005768518518518518
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 1104,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.010222222222222223
+            },
+            "negative": {
+              "mismatch": 950,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008796296296296297
+            },
+            "inverseVsStock": {
+              "mismatch": 1049,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.009712962962962963
+            },
+            "interventionVsStock": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.005768518518518518
+            },
+            "interventionVsNegative": {
+              "mismatch": 950,
+              "width": 360,
+              "height": 300,
+              "pixels": 108000,
+              "ratio": 0.008796296296296297
+            }
+          },
+          "imageErrors": {
+            "reference-a": null,
+            "reference-b": null,
+            "stock": null,
+            "intervention": null,
+            "inverse": null,
+            "negative": null
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "baseline": {
+              "mismatch": 623,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0004702596618357488
+            },
+            "baselineRepeat": {
+              "mismatch": 623,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0004702596618357488
+            },
+            "intervention": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "interventionRepeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0
+            },
+            "inverse": {
+              "mismatch": 1104,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0008333333333333334
+            },
+            "negative": {
+              "mismatch": 950,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0007170893719806764
+            },
+            "inverseVsStock": {
+              "mismatch": 1049,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0007918176328502415
+            },
+            "interventionVsStock": {
+              "mismatch": 623,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0004702596618357488
+            },
+            "interventionVsNegative": {
+              "mismatch": 950,
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800,
+              "ratio": 0.0007170893719806764
+            }
+          },
+          "nonblank": {
+            "reference-a": {
+              "whole": 855,
+              "crop": 855
+            },
+            "reference-b": {
+              "whole": 855,
+              "crop": 855
+            },
+            "stock": {
+              "whole": 853,
+              "crop": 853
+            },
+            "intervention": {
+              "whole": 855,
+              "crop": 855
+            },
+            "inverse": {
+              "whole": 855,
+              "crop": 855
+            },
+            "negative": {
+              "whole": 782,
+              "crop": 782
+            }
+          },
+          "gates": {
+            "nonblank-reference": true,
+            "nonblank-stock": true,
+            "nonblank-intervention": true,
+            "negative-control": true,
+            "repeat-stable": true
+          },
+          "checks": {
+            "primaryVsRef": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 55.78125,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "12px",
+                "match": true
+              }
+            ],
+            "primaryVsRefB": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 55.78125,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "12px",
+                "match": true
+              }
+            ],
+            "stockVsRef": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 43.78125,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsRef": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 67.78125,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 12,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "0px",
+                "match": false
+              }
+            ],
+            "inverseVsStock": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 43.78125,
+                "observed": 67.78125,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 12,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "0px",
+                "observed": "0px",
+                "match": true
+              }
+            ],
+            "heldVsRef": [
+              {
+                "name": "inbox",
+                "key": "color",
+                "reference": "rgb(29, 78, 137)",
+                "observed": "rgb(29, 78, 137)",
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "href",
+                "reference": "/inbox",
+                "observed": null,
+                "match": false
+              },
+              {
+                "name": "archive",
+                "key": "href",
+                "reference": "/archive",
+                "observed": null,
+                "match": false
+              },
+              {
+                "name": "inbox",
+                "key": "text",
+                "reference": "Inbox",
+                "observed": "Inbox",
+                "match": true
+              },
+              {
+                "name": "archive",
+                "key": "text",
+                "reference": "Archive",
+                "observed": "Archive",
+                "match": true
+              }
+            ],
+            "heldVsStock": [
+              {
+                "name": "inbox",
+                "key": "color",
+                "reference": "rgb(29, 78, 137)",
+                "observed": "rgb(29, 78, 137)",
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "href",
+                "reference": null,
+                "observed": null,
+                "match": true
+              },
+              {
+                "name": "archive",
+                "key": "href",
+                "reference": null,
+                "observed": null,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "text",
+                "reference": "Inbox",
+                "observed": "Inbox",
+                "match": true
+              },
+              {
+                "name": "archive",
+                "key": "text",
+                "reference": "Archive",
+                "observed": "Archive",
+                "match": true
+              }
+            ],
+            "refAVsB": [
+              {
+                "name": "archive",
+                "key": "x",
+                "reference": 55.78125,
+                "observed": 55.78125,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "x",
+                "reference": 0,
+                "observed": 0,
+                "match": true
+              },
+              {
+                "name": "inbox",
+                "key": "marginRight",
+                "reference": "12px",
+                "observed": "12px",
+                "match": true
+              }
+            ]
+          },
+          "flags": {
+            "reduced": true,
+            "primaryMatched": true,
+            "stockDiffered": true,
+            "inverseStayed": true,
+            "isolation": true
+          },
+          "verdict": "supported"
+        }
+      },
+      "verdict": "supported",
+      "residual": {
+        "390": {
+          "interventionMismatch": 0,
+          "cropInterventionMismatch": 0,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": [
+            {
+              "name": "inbox",
+              "key": "href",
+              "reference": "/inbox",
+              "observed": null,
+              "match": false
+            },
+            {
+              "name": "archive",
+              "key": "href",
+              "reference": "/archive",
+              "observed": null,
+              "match": false
+            }
+          ]
+        },
+        "1440": {
+          "interventionMismatch": 0,
+          "cropInterventionMismatch": 0,
+          "unmatchedPrimary": [],
+          "unmatchedHeld": [
+            {
+              "name": "inbox",
+              "key": "href",
+              "reference": "/inbox",
+              "observed": null,
+              "match": false
+            },
+            {
+              "name": "archive",
+              "key": "href",
+              "reference": "/archive",
+              "observed": null,
+              "match": false
+            }
+          ]
+        }
+      },
+      "alternatives": [
+        {
+          "name": "physical-margin-right",
+          "status": "supported"
+        },
+        {
+          "name": "logical-margin-mapping",
+          "status": "retained",
+          "note": "The model still stores the declaration as unresolved marginStart and marginEnd. This arm paints the archive text; it does not change extraction."
+        },
+        {
+          "name": "destination-and-history",
+          "status": "retained",
+          "note": "Both hrefs are compared. Back-stack behavior is not."
+        },
+        {
+          "name": "underline",
+          "status": "rejected-for-this-count"
+        }
+      ]
+    }
+  ],
+  "hashes": {
+    "text-run-390-reference-a.png": "6965dcb3e58b363faf6bb50f8080e15096895671127597c4cf4b53acc8302251",
+    "text-run-390-reference-b.png": "6965dcb3e58b363faf6bb50f8080e15096895671127597c4cf4b53acc8302251",
+    "text-run-390-negative.png": "7d36997960dcf195b5b687fa06c0904ae39a8f5cb0193b79feb1060f9dd8e690",
+    "text-run-390-stock.png": "e90a5a1feaa796e98a67778655e558ba8ce31d0ea34fd90e4611d65696ecff87",
+    "text-run-390-intervention.png": "6965dcb3e58b363faf6bb50f8080e15096895671127597c4cf4b53acc8302251",
+    "text-run-390-inverse.png": "e90a5a1feaa796e98a67778655e558ba8ce31d0ea34fd90e4611d65696ecff87",
+    "list-items-390-reference-a.png": "dcd0cd1e27dda1c31246740cc752d049804434ed9028787696361b8c9eb138b7",
+    "list-items-390-reference-b.png": "dcd0cd1e27dda1c31246740cc752d049804434ed9028787696361b8c9eb138b7",
+    "list-items-390-negative.png": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "list-items-390-stock.png": "e8acc02868cd361e0ab87494601cff1c2fb8543dde6438d1255dc7d306f8e439",
+    "list-items-390-intervention.png": "dcd0cd1e27dda1c31246740cc752d049804434ed9028787696361b8c9eb138b7",
+    "list-items-390-inverse.png": "e8acc02868cd361e0ab87494601cff1c2fb8543dde6438d1255dc7d306f8e439",
+    "control-action-390-reference-a.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-reference-b.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-negative.png": "d3773da0c632e299856796e12186ba05ef2a302680970da3950a8bd07edf3e63",
+    "control-action-390-stock.png": "4e8558e0e046f4fd122b8ced070a7f04af4a001ec29ef057fccea5b317f5ccd0",
+    "control-action-390-intervention.png": "d3773da0c632e299856796e12186ba05ef2a302680970da3950a8bd07edf3e63",
+    "control-action-390-inverse.png": "4e8558e0e046f4fd122b8ced070a7f04af4a001ec29ef057fccea5b317f5ccd0",
+    "navigation-destination-390-reference-a.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "navigation-destination-390-reference-b.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "navigation-destination-390-negative.png": "5387c80edf6a652430492f3a05bba6ce2ee57f2331dc2af36aa35f1962699ea4",
+    "navigation-destination-390-stock.png": "fdd6fce4b332ab1d79b3ebee83afc97c204dd2e104aa7c61fe0efe5f0b709e0d",
+    "navigation-destination-390-intervention.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "navigation-destination-390-inverse.png": "3f460be518e4afdccbce2ef0b2271fb20ebf70a5f50b2ae4887a8b89a385bc42",
+    "text-run-1440-reference-a.png": "476b21705cc027e20b3a252120b8d37c4b6e05be0799ca24082fca2c033a30ba",
+    "text-run-1440-reference-b.png": "476b21705cc027e20b3a252120b8d37c4b6e05be0799ca24082fca2c033a30ba",
+    "text-run-1440-negative.png": "2dee89643e71c3aca9725d425d30f65144ddab2f2239a3fd3cd39578ffb3ebd6",
+    "text-run-1440-stock.png": "077776f9423982103b0098f341bd742270c14a361c573eaf30147dca9cf1b46d",
+    "text-run-1440-intervention.png": "476b21705cc027e20b3a252120b8d37c4b6e05be0799ca24082fca2c033a30ba",
+    "text-run-1440-inverse.png": "077776f9423982103b0098f341bd742270c14a361c573eaf30147dca9cf1b46d",
+    "list-items-1440-reference-a.png": "b51a57191e132b4fb60216f5beac59f51c14e0ce6574e420d8784e547164ca9c",
+    "list-items-1440-reference-b.png": "b51a57191e132b4fb60216f5beac59f51c14e0ce6574e420d8784e547164ca9c",
+    "list-items-1440-negative.png": "c27a6e4a1258395cc2361fa7b4028d07613ae6b4e0e4e2cbe7be8b2d69257cd2",
+    "list-items-1440-stock.png": "1363cc68e52a36ebbe5f81a1810837aa86f7b713633e64c8b5e5f29c723543ec",
+    "list-items-1440-intervention.png": "b51a57191e132b4fb60216f5beac59f51c14e0ce6574e420d8784e547164ca9c",
+    "list-items-1440-inverse.png": "1363cc68e52a36ebbe5f81a1810837aa86f7b713633e64c8b5e5f29c723543ec",
+    "control-action-1440-reference-a.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-reference-b.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-negative.png": "d95db436abe8f23ac5632edc22b2a1ea0b15abbd1135dd64204cd85a1a18ad09",
+    "control-action-1440-stock.png": "1c2db9957774fff492a4f5858c57643f06e0767087411ea9147decdbda800aae",
+    "control-action-1440-intervention.png": "d95db436abe8f23ac5632edc22b2a1ea0b15abbd1135dd64204cd85a1a18ad09",
+    "control-action-1440-inverse.png": "1c2db9957774fff492a4f5858c57643f06e0767087411ea9147decdbda800aae",
+    "navigation-destination-1440-reference-a.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "navigation-destination-1440-reference-b.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "navigation-destination-1440-negative.png": "07407f3475b4c8245ac39910819d2e3c985c63eb54ed6ede1903986058b498d9",
+    "navigation-destination-1440-stock.png": "470e86817f343e59188d6e380aa963394bf5bc58789301e3886436e60d916485",
+    "navigation-destination-1440-intervention.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "navigation-destination-1440-inverse.png": "d09fa5090db7d6f40410013246ef6160ca9bfee4453ac64d78e78dc6f623c253",
+    "plate-390.png": "0162a5c5526c6e71cca21f4fd3d090b0dbdab0d6b30262502bf3688d15b70130",
+    "text-run-390-intervention-diff.png": "94b00982a52e4de7ea5435a202ae965f953ee25c4d7df8e528de69ab9dc3d6a2",
+    "list-items-390-intervention-diff.png": "94b00982a52e4de7ea5435a202ae965f953ee25c4d7df8e528de69ab9dc3d6a2",
+    "control-action-390-intervention-diff.png": "a27b3e7acafb5dfa0e97c097ab47df5b88965171fb01e9538c4e86d708a463e7",
+    "navigation-destination-390-intervention-diff.png": "94b00982a52e4de7ea5435a202ae965f953ee25c4d7df8e528de69ab9dc3d6a2",
+    "plate-1440.png": "407d4fb711fb19151460d91bb4d1fb975f50d3573dec2012b35a79f2d0c6c2f1",
+    "text-run-1440-intervention-diff.png": "94b00982a52e4de7ea5435a202ae965f953ee25c4d7df8e528de69ab9dc3d6a2",
+    "list-items-1440-intervention-diff.png": "94b00982a52e4de7ea5435a202ae965f953ee25c4d7df8e528de69ab9dc3d6a2",
+    "control-action-1440-intervention-diff.png": "a27b3e7acafb5dfa0e97c097ab47df5b88965171fb01e9538c4e86d708a463e7",
+    "navigation-destination-1440-intervention-diff.png": "94b00982a52e4de7ea5435a202ae965f953ee25c4d7df8e528de69ab9dc3d6a2"
+  }
+}

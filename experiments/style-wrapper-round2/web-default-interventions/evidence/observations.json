@@ -1,0 +1,2258 @@
+{
+  "rows": {
+    "text.run": {
+      "390": {
+        "files": {
+          "reference-a": "text-run-390-reference-a.png",
+          "reference-b": "text-run-390-reference-b.png",
+          "negative": "text-run-390-negative.png",
+          "stock": "text-run-390-stock.png",
+          "intervention": "text-run-390-intervention.png",
+          "inverse": "text-run-390-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 420,
+                  "height": 24
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 233.53125,
+                  "height": 19
+                },
+                "style": {
+                  "width": "420px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "p{margin:revert}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:revert}"
+            ],
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "p{margin:unset}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:unset}"
+            ],
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "1440": {
+        "files": {
+          "reference-a": "text-run-1440-reference-a.png",
+          "reference-b": "text-run-1440-reference-b.png",
+          "negative": "text-run-1440-negative.png",
+          "stock": "text-run-1440-stock.png",
+          "intervention": "text-run-1440-intervention.png",
+          "inverse": "text-run-1440-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 420,
+                  "height": 24
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 233.53125,
+                  "height": 19
+                },
+                "style": {
+                  "width": "420px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "p{margin:revert}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:revert}"
+            ],
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 18,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [
+              "src/text-run.tsx#Run@0 · run"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "p{margin:unset}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "p{margin:unset}"
+            ],
+            "probes": [
+              {
+                "name": "run",
+                "tag": "P",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 90,
+                  "height": 96
+                },
+                "text": "Wrap boundary for glyph ink.",
+                "ink": {
+                  "x": 0,
+                  "y": 2,
+                  "width": 76.234375,
+                  "height": 91
+                },
+                "style": {
+                  "width": "90px",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "marginLeft": "0px",
+                  "marginRight": "0px"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "list.items": {
+      "390": {
+        "files": {
+          "reference-a": "list-items-390-reference-a.png",
+          "reference-b": "list-items-390-reference-b.png",
+          "negative": "list-items-390-negative.png",
+          "stock": "list-items-390-stock.png",
+          "intervention": "list-items-390-intervention.png",
+          "inverse": "list-items-390-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 0
+                },
+                "text": "",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "missing": true,
+                "count": 0
+              },
+              {
+                "name": "second",
+                "missing": true,
+                "count": 0
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "ul{margin:revert}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:revert}"
+            ],
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 390,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "ul{margin:unset}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:unset}"
+            ],
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          }
+        }
+      },
+      "1440": {
+        "files": {
+          "reference-a": "list-items-1440-reference-a.png",
+          "reference-b": "list-items-1440-reference-b.png",
+          "negative": "list-items-1440-negative.png",
+          "stock": "list-items-1440-stock.png",
+          "intervention": "list-items-1440-intervention.png",
+          "inverse": "list-items-1440-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 0
+                },
+                "text": "",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "missing": true,
+                "count": 0
+              },
+              {
+                "name": "second",
+                "missing": true,
+                "count": 0
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "ul{margin:revert}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:revert}"
+            ],
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 16,
+                  "width": 1440,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "16px",
+                  "marginBottom": "16px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 16,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 39,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "ul{margin:unset}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "ul{margin:unset}"
+            ],
+            "probes": [
+              {
+                "name": "list",
+                "tag": "UL",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 42
+                },
+                "text": "Alpha Gamma",
+                "style": {
+                  "marginTop": "0px",
+                  "marginBottom": "0px",
+                  "paddingLeft": "40px",
+                  "listStyleType": "disc"
+                }
+              },
+              {
+                "name": "first",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 0,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Alpha"
+              },
+              {
+                "name": "second",
+                "tag": "LI",
+                "rect": {
+                  "x": 40,
+                  "y": 23,
+                  "width": 100,
+                  "height": 19
+                },
+                "text": "Gamma"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "control.action": {
+      "390": {
+        "files": {
+          "reference-a": "control-action-390-reference-a.png",
+          "reference-b": "control-action-390-reference-b.png",
+          "negative": "control-action-390-negative.png",
+          "stock": "control-action-390-stock.png",
+          "intervention": "control-action-390-intervention.png",
+          "inverse": "control-action-390-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": ""
+                }
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": ""
+                }
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}"
+            ],
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "button{font:16px system-ui,sans-serif}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "button{font:16px system-ui,sans-serif}"
+            ],
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          }
+        }
+      },
+      "1440": {
+        "files": {
+          "reference-a": "control-action-1440-reference-a.png",
+          "reference-b": "control-action-1440-reference-b.png",
+          "negative": "control-action-1440-negative.png",
+          "stock": "control-action-1440-stock.png",
+          "intervention": "control-action-1440-intervention.png",
+          "inverse": "control-action-1440-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": ""
+                }
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": ""
+                }
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}"
+            ],
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 46.390625,
+                  "height": 21
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "Arial",
+                  "fontSize": "13.3333px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "button{font:16px system-ui,sans-serif}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "button{font:16px system-ui,sans-serif}"
+            ],
+            "probes": [
+              {
+                "name": "button",
+                "tag": "BUTTON",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 55.28125,
+                  "height": 25
+                },
+                "text": "Save",
+                "style": {
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "color": "rgb(255, 255, 255)",
+                  "fontFamily": "system-ui, sans-serif",
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "normal",
+                  "paddingTop": "1px",
+                  "paddingRight": "6px",
+                  "paddingBottom": "1px",
+                  "paddingLeft": "6px",
+                  "borderTopWidth": "2px",
+                  "borderTopStyle": "outset"
+                },
+                "attr": {
+                  "disabled": null
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "navigation.destination": {
+      "390": {
+        "files": {
+          "reference-a": "navigation-destination-390-reference-a.png",
+          "reference-b": "navigation-destination-390-reference-b.png",
+          "negative": "navigation-destination-390-negative.png",
+          "stock": "navigation-destination-390-stock.png",
+          "intervention": "navigation-destination-390-intervention.png",
+          "inverse": "navigation-destination-390-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": "/inbox"
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": "/archive"
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": "/inbox"
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": "/archive"
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "SPAN",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(0, 0, 0)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline",
+                  "textDecorationLine": "none"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "SPAN",
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "a{margin-right:12px}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-right:12px}"
+            ],
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "a{margin-left:12px}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-left:12px}"
+            ],
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 12,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "12px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 67.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "12px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 390,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          }
+        }
+      },
+      "1440": {
+        "files": {
+          "reference-a": "navigation-destination-1440-reference-a.png",
+          "reference-b": "navigation-destination-1440-reference-b.png",
+          "negative": "navigation-destination-1440-negative.png",
+          "stock": "navigation-destination-1440-stock.png",
+          "intervention": "navigation-destination-1440-intervention.png",
+          "inverse": "navigation-destination-1440-inverse.png"
+        },
+        "arms": {
+          "reference-a": {
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": "/inbox"
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": "/archive"
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "reference-b": {
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": "/inbox"
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": "/archive"
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "negative": {
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "SPAN",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(0, 0, 0)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline",
+                  "textDecorationLine": "none"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "SPAN",
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "stock": {
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": null,
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}"
+            ],
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 43.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "intervention": {
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "a{margin-right:12px}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-right:12px}"
+            ],
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 55.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "12px",
+                  "marginLeft": "0px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          },
+          "inverse": {
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "before": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "after": "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+            "extra": "a{margin-left:12px}",
+            "rules": [
+              "*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}h1,h2,h3,h4,h5,h6,p,pre,ul,ol,dl,dd{margin:0}a{text-decoration:underline}button{font:inherit}",
+              "a{margin-left:12px}"
+            ],
+            "probes": [
+              {
+                "name": "inbox",
+                "tag": "A",
+                "rect": {
+                  "x": 12,
+                  "y": 0,
+                  "width": 43.78125,
+                  "height": 19
+                },
+                "text": "Inbox",
+                "style": {
+                  "color": "rgb(29, 78, 137)",
+                  "marginRight": "0px",
+                  "marginLeft": "12px",
+                  "display": "inline-block",
+                  "textDecorationLine": "underline"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "archive",
+                "tag": "A",
+                "rect": {
+                  "x": 67.78125,
+                  "y": 0,
+                  "width": 59.875,
+                  "height": 19
+                },
+                "text": "Archive",
+                "style": {
+                  "marginRight": "0px",
+                  "marginLeft": "12px"
+                },
+                "attr": {
+                  "href": null
+                }
+              },
+              {
+                "name": "nav",
+                "tag": "NAV",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1440,
+                  "height": 19
+                },
+                "text": "InboxArchive"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "ua": {
+    "390": {
+      "bodyFont": "16px system-ui, sans-serif",
+      "paragraph": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "fontSize": "16px"
+      },
+      "list": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "paddingLeft": "40px"
+      },
+      "button": {
+        "fontFamily": "Arial",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "paddingTop": "1px",
+        "borderTopWidth": "2px"
+      }
+    },
+    "1440": {
+      "bodyFont": "16px system-ui, sans-serif",
+      "paragraph": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "fontSize": "16px"
+      },
+      "list": {
+        "marginTop": "16px",
+        "marginBottom": "16px",
+        "paddingLeft": "40px"
+      },
+      "button": {
+        "fontFamily": "Arial",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "paddingTop": "1px",
+        "borderTopWidth": "2px"
+      }
+    }
+  }
+}
