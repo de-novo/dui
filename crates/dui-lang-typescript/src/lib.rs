@@ -2583,7 +2583,7 @@ fn extract_in_context_impl(
                 .clone();
             render::apply_variant_defaults(file, f, &mut slot_values);
             if let Some(p) = preview
-                && !slot_values.iter().any(|slot|slot.name=="$previewLocale")
+                && !slot_values.iter().any(|slot| slot.name == "$previewLocale")
                 && p.has_consumer(file, f)
             {
                 slot_values.push(p.slot(file, f, &id));

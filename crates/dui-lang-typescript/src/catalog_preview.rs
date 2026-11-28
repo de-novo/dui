@@ -299,7 +299,9 @@ impl Preview {
         {
             return None;
         }
-        let locale = slots.iter().find(|s| s.name=="$previewLocale" && s.origin==m::Origin::Inferred)?;
+        let locale = slots
+            .iter()
+            .find(|s| s.name == "$previewLocale" && s.origin == m::Origin::Inferred)?;
         let hook_args = children(field(init, "arguments")?);
         if !(hook_args.is_empty()
             || hook_args.len() == 1
