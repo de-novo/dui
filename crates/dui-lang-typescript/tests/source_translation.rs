@@ -1659,3 +1659,54 @@ fn optional_member_and_subscript_preserve_known_nullish_receivers() {
             .contains("optionalIndex")
     );
 }
+
+#[test]
+fn named_prop_aliases_preserve_public_calls_local_reads_and_defaults() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(dir.path().join("App.tsx"), r#"
+function Notice({tone: shade = "soft", heading: title = shade, ...rest}: { tone?: string; heading?: string }) {
+  return <section {...rest}><strong>{title}</strong><i>{shade}</i></section>;
+}
+export default function App(){ return <main><Notice tone="loud" heading="Ready" /><Notice /></main>; }
+    "#).expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let notice = model
+        .components
+        .iter()
+        .find(|c| c.name == "Notice")
+        .expect("Notice");
+    let shade = notice
+        .slots
+        .iter()
+        .find(|s| s.name == "tone")
+        .expect("public tone");
+    let title = notice
+        .slots
+        .iter()
+        .find(|s| s.name == "heading")
+        .expect("public heading");
+    assert!(matches!(&shade.initial, Some(m::Expr::Literal{value}) if value=="soft"));
+    assert!(
+        matches!(&title.initial, Some(m::Expr::Slot{slot,path}) if slot==&shade.id && path.is_empty())
+    );
+    assert!(
+        notice
+            .slots
+            .iter()
+            .all(|s| s.name != "shade" && s.name != "title")
+    );
+    let tree = serde_json::to_string(&notice.root).expect("tree");
+    assert!(tree.contains(&shade.id) && tree.contains(&title.id));
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let m::Node::Element(root) = &app.root else {
+        panic!("main")
+    };
+    assert!(
+        matches!(&root.children[0],m::Node::Instance(call) if call.props.contains_key("tone") && call.props.contains_key("heading"))
+    );
+    assert!(matches!(&root.children[1], m::Node::Instance(_)));
+}

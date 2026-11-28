@@ -767,11 +767,18 @@ pub(crate) struct CachedFontIntake {
     pub intake: crate::fonts::FontIntake,
 }
 
+pub(crate) struct ComponentSignature {
+    pub id: String,
+    pub bindings: Vec<Slot>,
+    /// Public property keys for parameter bindings that use a different lexical name.
+    pub public_names: BTreeMap<String, String>,
+}
+
 pub(crate) struct FileFacts {
     pub sample_diagnostics: Vec<Diagnostic>,
     pub tokens: Vec<Token>,
     pub item_schemas: Vec<ItemSchema>,
-    pub signatures: Vec<(String, Vec<Slot>)>,
+    pub signatures: Vec<ComponentSignature>,
 }
 
 #[derive(Default)]
