@@ -99,6 +99,18 @@ fn declared_workspace_export_refreshes_after_edits_and_stays_inside_project() {
             1
         );
     }
+    write(
+        &root,
+        manifest_path,
+        r#"{"name":"@sample/cards","exports":{"./status":"./one.tsx","default":"./two.tsx"}}"#,
+    );
+    assert_eq!(
+        extract(&root, entry)
+            .expect("invalid mixed map")
+            .components
+            .len(),
+        1
+    );
     write(&root, manifest_path, &export(r#""./one.tsx""#));
     write(
         &root,

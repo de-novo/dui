@@ -33,7 +33,8 @@ fn package_request(request: &str) -> Option<(&str, &str)> {
 
 fn manifest(dir: &Path) -> Option<Value> {
     let file = dir.join("package.json").canonicalize().ok()?;
-    if !file.starts_with(dir) || fs::metadata(&file).ok()?.len() > 1024 * 1024 {
+    let metadata = fs::metadata(&file).ok()?;
+    if !file.starts_with(dir) || !metadata.is_file() || metadata.len() > 1024 * 1024 {
         return None;
     }
     serde_json::from_slice(&fs::read(file).ok()?).ok()
@@ -120,6 +121,14 @@ impl WorkspacePackages {
             .entry((dir.clone(), name.to_owned()))
             .or_insert_with(|| linked_package(root, &dir, name))
             .as_ref()?;
+        // Node rejects an exports map that mixes subpaths with top-level conditions.
+        if exports.as_object().is_some_and(|entries| {
+            entries
+                .keys()
+                .any(|key| key != "." && !key.starts_with("./"))
+        }) {
+            return None;
+        }
         let value = if subpath.is_empty() {
             exports.as_str().or_else(|| exports.get(".")?.as_str())?
         } else {
