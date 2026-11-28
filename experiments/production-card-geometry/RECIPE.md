@@ -41,7 +41,7 @@ Public URL `width` and `height` set the model viewport (`selection.height` → `
 ?run=<key>&screen=route%3A%2F&view=overview&width=390&height=844
 ```
 
-Stock `.screen-card.selected { border-width: 2px }` on the border-box card is a 1:1 defect at those logical sizes: content scale 0.998611 (1438×918.72) at 1440×920 and 0.994872 (388×839.67) at 390×844, with flow scale 1. Keeping the base 1px border, and the existing shadow ring, makes both model rects exactly 1440×920 and 390×844 at scale 1. The small-card 10px horizontal chrome in `nodeMetrics` is unchanged. Primary controls stay visible.
+Stock `.screen-card.selected { border-width: 2px }` is a 1:1 defect on the expanded model frame: content scale 0.998611 (1438×918.72) at 1440×920 and 0.994872 (388×839.67) at 390×844, with flow scale 1. `.screen-card.selected:has(.model-frame-shell)` keeps the 1px border those metrics reserve, and both model rects are then exactly 1440×920 and 390×844 at scale 1. Other selected cards keep the 2px width. The shadow ring stays. The small-card 10px horizontal chrome in `nodeMetrics` is unchanged. Primary controls stay visible.
 
 The 390×844 mobile deck is a separate UX diagnostic, not parity. It has no 1:1 control. With the inspector closed the model is still scaled to about 0.899519 and the bottom extends past the deck. The deck selected border is already 1px, and that screenshot did not change when the map border changed.
 

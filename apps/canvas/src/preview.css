@@ -292,11 +292,17 @@ h2 {
 }
 .screen-card.selected {
   border-color: var(--primary);
-  /* Stay at 1px. The card is border-box, and expanded source-model metrics reserve that 1px outside the logical width. A 2px border shrinks the content box and scales a native 1:1 model. */
+  border-width: 2px;
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent),
     var(--capture-shadow);
   transform: translateY(-2px);
+}
+/* nodeMetrics reserves a 1px border outside the logical width only when the map
+   expands a source model. That frame scales to its content box, so a 2px border
+   drops 1:1. Image and other cards keep the 2px selection above. */
+.screen-card.selected:has(.model-frame-shell) {
+  border-width: 1px;
 }
 .screen-card.related {
   border-color: var(--foreground);

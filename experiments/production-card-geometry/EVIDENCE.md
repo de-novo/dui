@@ -29,11 +29,13 @@ Selection uses the public URL. `view=overview` keeps the screen selected and the
 
 Parity rows use host Chrome 3000×2000, device pixel ratio 1, mobile emulation off, and the product control "Zoom to 1:1 actual capture size". The crop is the mounted `.approximate-model-content` rect at clip scale 1. Flow scale is 1. All 17 ancestors contain the target. The four edges hit `.approximate-model-frame`.
 
+`captures/logical-after/summary.json` records that click: `zoomClicked` true, content scale 1, and flow scale 1 at both 1440×920 and 390×844. There is no video, trace, or HAR of it. No already-on #514 public demo was available for another capture, and no VM was started. A session recording of the 1:1 selection is pending.
+
 Host controls that stayed visible: Select workspace, Collapse rail, Zoom In, Zoom Out, Fit View, Find screen, Minimap, Zoom to 1:1 actual capture size, Map options, Inspect screen. These are viewer chrome. They are not the card's primary content.
 
 ## Border repair
 
-Stock `.screen-card.selected` set `border-width: 2px` on a border-box card whose expanded metrics reserve 1px. Measured model rects:
+Stock `.screen-card.selected` set `border-width: 2px` on a border-box card. Expanded source-model metrics reserve 1px outside the logical width, and `.model-frame-shell` scales to the content box. Measured model rects:
 
 | Row | Border | Content scale | Rect | PNG |
 |---|---|---|---|---|
@@ -42,7 +44,18 @@ Stock `.screen-card.selected` set `border-width: 2px` on a border-box card whose
 | 1440×920 repaired | 1px | 1 | 1440×920 | 1440×920 |
 | 390×844 map repaired | 1px | 1 | 390×844 | 390×844 |
 
-The stock PNGs are the wrong size. There is no pixel delta against them. Metrics: `captures/logical-stock/summary.json`. Repaired metrics: `captures/logical-after/summary.json`. The shadow ring is unchanged. `nodeMetrics` still adds 10px of horizontal chrome below 800px.
+The stock PNGs are the wrong size. There is no pixel delta against them, and no percentage of those undersized frames. Metrics: `captures/logical-stock/summary.json`. Repaired metrics: `captures/logical-after/summary.json`. The shadow ring is unchanged. `nodeMetrics` still adds 10px of horizontal chrome below 800px.
+
+The 1px width applies only to `.screen-card.selected:has(.model-frame-shell)`. That shell is the scaled frame at both measured widths, including the 390 model, which is expanded and is not `.screen-card-large`. `.screen-card.selected` keeps `border-width: 2px` for image and other cards. Those cards are not in the model crops, so this evidence does not show that their selection looks the same. A capture of a selected image or compact card is pending.
+
+## Frozen unresolved-versus-native score
+
+Linux subtract of the public fixture blobs at `888b59e36465545f7a55a4c69dd2ce9b27a5edc6`. `compare-pixels.py` blob `8f772ae969ac0b34fc31f70a11f8811ae6214ec4`. No resize. VM `bx_pkntwmgb` was already on, then stopped with snapshot `2026-11-28T19:46:08.914Z`. The counts are also in [#522](https://github.com/de-novo/dui/pull/522) and on [#502](https://github.com/de-novo/dui/issues/502). Denominators are the full 1440×920 and 390×844 frames.
+
+| Width | Denominator | Exact | >2 | >20 |
+|---|---:|---:|---:|---:|
+| 1440×920 | 1324800 | 158463 | 1108310 | 51797 |
+| 390×844 | 329160 | 175418 | 112644 | 48425 |
 
 ## Public fixtures
 
@@ -61,7 +74,7 @@ The native repeat, already scored on Linux and not recomputed here (`summary.jso
 - 390×844, 329160 px: gt0 0, gt2 0, gt20 0
 - 1440×920, 1324800 px: gt0 87, gt2 60, gt20 45, max 56
 
-The unresolved-card versus native subtraction (exact, >2, >20) is the pre-manifest score. It is not in this change. Stock crops are excluded. M1 pixel scoring and a new Boat start are both declined. An already-on Linux capture VM should run `compare-pixels.py` on the two same-size pairs above.
+The unresolved-versus-native counts are the table above. They are the pre-manifest reference. Stock crops stay out of that subtract.
 
 ## What the card shows
 
