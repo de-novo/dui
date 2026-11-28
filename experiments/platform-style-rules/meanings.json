@@ -1,0 +1,126 @@
+[
+  {
+    "id": "flow.block",
+    "fields": [
+      "children",
+      "spacing"
+    ]
+  },
+  {
+    "id": "flow.inline",
+    "fields": [
+      "runs",
+      "direction"
+    ]
+  },
+  {
+    "id": "layout.axis",
+    "fields": [
+      "axis",
+      "children",
+      "spacing"
+    ]
+  },
+  {
+    "id": "layout.grid",
+    "fields": [
+      "tracks",
+      "items",
+      "spans"
+    ]
+  },
+  {
+    "id": "layout.overlay",
+    "fields": [
+      "children",
+      "alignment",
+      "offsets",
+      "childClip"
+    ]
+  },
+  {
+    "id": "text.run",
+    "fields": [
+      "text",
+      "font",
+      "language",
+      "direction"
+    ]
+  },
+  {
+    "id": "image.fit",
+    "fields": [
+      "asset",
+      "fit",
+      "intrinsicSize"
+    ]
+  },
+  {
+    "id": "control.edit",
+    "fields": [
+      "value",
+      "hint",
+      "enabled"
+    ]
+  },
+  {
+    "id": "control.action",
+    "fields": [
+      "label",
+      "enabled",
+      "action"
+    ]
+  },
+  {
+    "id": "list.items",
+    "fields": [
+      "items",
+      "keys"
+    ]
+  },
+  {
+    "id": "scroll.axis",
+    "fields": [
+      "axis",
+      "offset",
+      "content"
+    ]
+  },
+  {
+    "id": "navigation.destination",
+    "fields": [
+      "destination",
+      "arguments"
+    ]
+  },
+  {
+    "id": "style.winner",
+    "fields": [
+      "declarations",
+      "scope"
+    ]
+  },
+  {
+    "id": "style.default",
+    "fields": [
+      "property",
+      "policy",
+      "inheritedValue"
+    ]
+  },
+  {
+    "id": "length.resolve",
+    "fields": [
+      "value",
+      "unit",
+      "reference"
+    ]
+  },
+  {
+    "id": "paint.order",
+    "fields": [
+      "children",
+      "depth"
+    ]
+  }
+]

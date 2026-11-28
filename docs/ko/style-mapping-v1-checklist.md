@@ -1,0 +1,36 @@
+# 프로젝트 비종속 스타일 매핑 기반 v1
+
+[English](../en/style-mapping-v1-checklist.md) · [한국어](../ko/style-mapping-v1-checklist.md)
+
+Astra 6.2가 판정하며 Grok 4.7 Fast가 조사와 실측을 수행한다. v1은 네 플랫폼에서 아래 세 관문을 모두 충족하면 완료다.
+
+- [x] 새 플랫폼 열과 웹뷰 별칭을 데이터만으로 등록하는 테스트가 Boat에서 통과했다.
+- [ ] 중립 의미 16개마다 웹·iOS·Android·macOS의 읽기·그리기·손실을 코드 표에서 검증한다. macOS 등록 검증이 남았다.
+- [ ] 64칸 모두 독립 정답·후보·반복 정답·차이를 드러내는 대조군을 연결한다. 두 너비에서 정답 대비 차이가 반복 편차 이내면 통과다. 초과하면 해당 행·플랫폼·원본 표현·측정 차이를 손실로 기록한다. 대조군이 구별되지 않거나 산출물이 비면 보류한다.
+- [ ] 재사용 규칙과 일반 픽스처 전수 점검 및 자동 검사에서 프로젝트 전용 규칙 0개를 확인한다. 임의 이름·값 교체 검사는 통과했고 전수 감사는 진행 중이다.
+- [ ] v1 완료 뒤 Windows·Linux·GPUI 열을 검증한다. 이후 변경 카드만 갱신되는지와 66ms 통과율을 짝지어 측정한다.
+
+## 픽셀 근거 현황
+
+P는 해당 픽스처 통과, L은 반복 편차를 초과한 손실, —는 판정 대기다. 기존 웹 실측의 RGB 채널 차이 기준은 20이다. 표의 웹 숫자는 390/1440 전체 화면의 기준 초과 픽셀 수이고 반복 정답 차이는 각 너비에서 0이었다. 아카이브 이미지 재측정을 사용했다.
+
+| ID | Web (390/1440) | iOS | Android | macOS |
+|---|---|---|---|---|
+| flow.block | P 0/0 | — | — | — |
+| flow.inline | P 0/0 | — | — | — |
+| layout.axis | P 0/0 | — | — | — |
+| layout.grid | P 0/0 | — | — | — |
+| layout.overlay | P 0/0 | P | L 672/672 | — |
+| text.run | L 2808/2808 | — | — | — |
+| image.fit | P 0/0 | — | — | — |
+| control.edit | L 1332/1332 | — | — | — |
+| control.action | L 960/960 | — | — | — |
+| list.items | L 4583/4583 | — | — | — |
+| scroll.axis | P 0/0 | — | — | — |
+| navigation.destination | L 623/623 | — | — | — |
+| style.winner | P 0/0 | — | — | — |
+| style.default | L 2352/2352 | — | — | — |
+| length.resolve | L 2832/1152 | — | — | — |
+| paint.order | P 0/0 | — | — | — |
+
+[Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
