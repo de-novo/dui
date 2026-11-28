@@ -1,0 +1,98 @@
+[
+  {
+    "name": "bare",
+    "width": 1440,
+    "height": 920,
+    "geom": {
+      "fullscreen": true,
+      "names": [
+        {
+          "text": "Sample name 1",
+          "container": "table"
+        },
+        {
+          "text": "Sample name 2",
+          "container": "table"
+        },
+        {
+          "text": "Sample name 3",
+          "container": "table"
+        }
+      ],
+      "visibleTables": 1,
+      "visibleRowCount": 3,
+      "visibleMobileItems": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 1,
+      "rows": 3,
+      "samples": [
+        true,
+        true,
+        true
+      ]
+    },
+    "before": "6a1b805744a6f3893c29e5122a868d36343f5e248003fc01c71f3ed28d971253",
+    "after": "6a1b805744a6f3893c29e5122a868d36343f5e248003fc01c71f3ed28d971253",
+    "strict": true,
+    "exact": 0,
+    "within2": 600532,
+    "total": 1324800
+  },
+  {
+    "name": "bare",
+    "width": 390,
+    "height": 844,
+    "geom": {
+      "fullscreen": true,
+      "names": [
+        {
+          "text": "Sample name 1",
+          "container": "mobile"
+        },
+        {
+          "text": "Sample name 2",
+          "container": "mobile"
+        },
+        {
+          "text": "Sample name 3",
+          "container": "mobile"
+        }
+      ],
+      "visibleTables": 0,
+      "visibleRowCount": 0,
+      "visibleMobileItems": 3,
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 1,
+      "rows": 3,
+      "samples": [
+        true,
+        true,
+        true
+      ]
+    },
+    "before": "36a46c8a8c174b764ad7deb2ad124fcadba064347cb9b367dbfbe9e394057ac9",
+    "after": "36a46c8a8c174b764ad7deb2ad124fcadba064347cb9b367dbfbe9e394057ac9",
+    "strict": true,
+    "exact": 0,
+    "within2": 113677,
+    "total": 329160
+  }
+]
