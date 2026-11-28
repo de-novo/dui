@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+function cmp(a: string, b: string) { return a < b ? -1 : a > b ? 1 : 0; }
 const [rootArg] = process.argv.slice(2);
 if (!rootArg) throw Error("usage: astro-model PROJECT");
 const root = rootArg;
