@@ -1513,3 +1513,39 @@ export default function App({query}){
         ));
     }
 }
+
+#[test]
+fn unused_declared_props_preserve_composed_children() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+type FrameInputs = { children: React.ReactNode; telemetry: string };
+function Frame({ children }: FrameInputs) { return <section>{children}</section> }
+const extra = {telemetry:"known"};
+export default function App() { return <main>
+  <Frame telemetry="known"><div>explicit</div></Frame>
+  <Frame {...extra}><div>spread</div></Frame>
+  <Frame unknown="unknown"><div>unsupported</div></Frame>
+</main> }
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let m::Node::Element(el) = &app.root else {
+        panic!("root")
+    };
+    assert!(matches!(
+        el.children.as_slice(),
+        [
+            m::Node::Instance(_),
+            m::Node::Instance(_),
+            m::Node::Placeholder(_)
+        ]
+    ));
+}
