@@ -555,7 +555,15 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             push_direct_reads(left, reads);
             push_direct_reads(right, reads);
         }
-        m::Expr::Literal { .. } | m::Expr::Opaque { .. } => {}
+        m::Expr::Record { base, fields } => {
+            if let Some(base) = base {
+                push_direct_reads(base, reads);
+            }
+            for value in fields.values() {
+                push_direct_reads(value, reads);
+            }
+        }
+        m::Expr::Context { .. } | m::Expr::Literal { .. } | m::Expr::Opaque { .. } => {}
     }
 }
 
@@ -1279,6 +1287,9 @@ impl Context<'_> {
         if let Some(value) = self.static_value(n) {
             return m::Expr::Literal { value };
         }
+        if let Some(config) = super::provider::config(self.files, self.file, n) {
+            return config;
+        }
         if let Some(structured) = self.structured_expr(n) {
             return structured;
         }
@@ -1699,6 +1710,7 @@ impl Context<'_> {
         let open = tag(n);
         let Some(name) = self.file.name(open, "name") else {
             return m::Node::Fragment(m::Fragment {
+                provides: None,
                 children: self.child_nodes(n, &id),
                 id,
                 location: self.file.loc(n),
@@ -1797,6 +1809,7 @@ impl Context<'_> {
             module == "react" && matches!(export.as_str(), "Suspense" | "Fragment")
         }) {
             return m::Node::Fragment(m::Fragment {
+                provides: None,
                 children: self.child_nodes(n, &id),
                 id,
                 location,
@@ -1885,6 +1898,36 @@ impl Context<'_> {
             });
         let forwards_slot = name.ends_with(".Provider") || forwards_menu_children;
         if forwards_slot || self.is_react_context(name) {
+            let context_name = name.strip_suffix(".Provider").unwrap_or(name);
+            let provides = self
+                .is_react_context(context_name)
+                .then(|| super::provider::identity(self.files, self.file, context_name))
+                .flatten()
+                .map(|context| {
+                    let mut value = m::Expr::Opaque {
+                        text: "provider value".into(),
+                        reads: vec![],
+                    };
+                    for attribute in children(open) {
+                        if attribute.kind() == "jsx_expression" {
+                            value = m::Expr::Opaque {
+                                text: self.file.text(attribute).into(),
+                                reads: vec![],
+                            };
+                        } else if attribute.kind() == "jsx_attribute"
+                            && first(attribute).is_some_and(|k| self.file.text(k) == "value")
+                        {
+                            if let Some(node) = children(attribute).get(1).copied() {
+                                value = self.expr(if node.kind() == "jsx_expression" {
+                                    first(node).unwrap_or(node)
+                                } else {
+                                    node
+                                });
+                            }
+                        }
+                    }
+                    m::ProvidedValue { context, value }
+                });
             let mut children = self.child_nodes(n, &id);
             if forwards_slot
                 && children.is_empty()
@@ -1900,6 +1943,7 @@ impl Context<'_> {
                 }));
             }
             return m::Node::Fragment(m::Fragment {
+                provides,
                 children,
                 id,
                 location,

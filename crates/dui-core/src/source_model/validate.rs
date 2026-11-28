@@ -653,7 +653,13 @@ impl<'a> Check<'a> {
                 }
                 self.children(&format!("{pointer}/children"), &instance.children, scope);
             }
-            Node::Fragment(f) => self.children(&format!("{pointer}/children"), &f.children, scope),
+            Node::Fragment(f) => {
+                if let Some(provided) = &f.provides {
+                    self.non_empty(format!("{pointer}/provides/context"), &provided.context);
+                    self.expr(&format!("{pointer}/provides/value"), &provided.value, scope);
+                }
+                self.children(&format!("{pointer}/children"), &f.children, scope);
+            }
             Node::Text(text) => {
                 if text.parts.is_empty() {
                     self.error(format!("{pointer}/parts"), "must have at least one part");
@@ -774,6 +780,18 @@ impl<'a> Check<'a> {
     fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
             Expr::Literal { .. } => {}
+            Expr::Context { context, path } => {
+                self.non_empty(format!("{pointer}/context"), context);
+                self.field_path(pointer, path);
+            }
+            Expr::Record { base, fields } => {
+                if let Some(base) = base {
+                    self.expr(&format!("{pointer}/base"), base, scope);
+                }
+                for (key, value) in fields {
+                    self.expr(&format!("{pointer}/fields/{key}"), value, scope);
+                }
+            }
             Expr::Slot { slot, path } => {
                 if !scope.slots.contains_key(slot.as_str()) {
                     self.error(
@@ -879,6 +897,8 @@ impl<'a> Check<'a> {
                         | Expr::Object { .. }
                         | Expr::Index { .. }
                         | Expr::Opaque { .. }
+                        | Expr::Context { .. }
+                        | Expr::Record { .. }
                         | Expr::Conditional { .. }
                         | Expr::Unary { .. }
                         | Expr::Binary { .. } => {
