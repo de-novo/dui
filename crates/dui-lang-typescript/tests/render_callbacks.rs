@@ -1,0 +1,71 @@
+use dui_core::source_model::{self as m, Expr, Node};
+use std::path::Path;
+
+#[test]
+fn record_and_named_callbacks_bind_positional_arguments_and_capture_props() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/render-callbacks");
+    let model = dui_lang_typescript::extract(&fixture, Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid callback scope");
+    let collection = model
+        .components
+        .iter()
+        .find(|c| c.name == "Collection")
+        .expect("Collection");
+    let Node::Instance(rows) = &collection.root else {
+        panic!("Rows instance")
+    };
+    let Expr::Array { items } = &rows.props["fields"] else {
+        panic!("field array")
+    };
+    let Expr::Object { properties } = &items[0] else {
+        panic!("field record")
+    };
+    for value in [&properties["paint"], &rows.props["compact"]] {
+        let Expr::Template { node } = value else {
+            panic!("callback expression")
+        };
+        let Node::RenderFunction(function) = node.as_ref() else {
+            panic!("render callback")
+        };
+        let Node::Element(tag) = &function.children[0] else {
+            panic!("callback markup")
+        };
+        let parts: Vec<_> = tag
+            .children
+            .iter()
+            .flat_map(|node| match node {
+                Node::Text(text) => text.parts.as_slice(),
+                _ => &[],
+            })
+            .collect();
+        assert!(parts.iter().any(|expr| matches!(expr, Expr::Binding{name,path} if name == "record" && path == &["title"])));
+        assert!(
+            parts
+                .iter()
+                .any(|expr| matches!(expr, Expr::Slot{slot,..} if slot.ends_with(".prefix")))
+        );
+    }
+    let component = model
+        .components
+        .iter()
+        .find(|c| c.name == "Rows")
+        .expect("Rows");
+    let mut queue = vec![&component.root];
+    let mut invoked = vec![];
+    while let Some(node) = queue.pop() {
+        if let Node::Invoke(invocation) = node {
+            invoked.push(&invocation.callee);
+        }
+        queue.extend(node.children());
+    }
+    assert!(
+        invoked
+            .iter()
+            .any(|callee| matches!(callee,Expr::Item{path,..} if path == &["paint"]))
+    );
+    assert!(
+        invoked
+            .iter()
+            .any(|callee| matches!(callee,Expr::Slot{slot,..} if slot.ends_with(".compact")))
+    );
+}

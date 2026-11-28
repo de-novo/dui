@@ -208,6 +208,24 @@ pub enum Expr {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         path: Vec<String>,
     },
+    /// An ordered collection whose elements can carry lexical render templates.
+    Array {
+        items: Vec<Expr>,
+    },
+    /// Project the elements of a bounded input array using a lexical parameter.
+    Project {
+        source: Box<Expr>,
+        parameter: String,
+        body: Box<Expr>,
+    },
+    /// Build a string-keyed lookup from an array of [key, value] pairs.
+    Entries {
+        source: Box<Expr>,
+    },
+    /// A JSX callback value. Captures its declaration scope when the expression is read.
+    Template {
+        node: Box<Node>,
+    },
     /// A bounded object literal with statically visible keys.
     Object {
         properties: BTreeMap<String, Expr>,
