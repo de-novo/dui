@@ -1,0 +1,402 @@
+{
+  "environment": "Boat Linux x86_64 debug CLI, Chrome observer, 5000 ms deadline",
+  "testedCommit": "fec731413000417897f520d687bef2ad2fce38a6",
+  "baseline": "9cde24f (includes #491, #493, #494)",
+  "binarySha256": "331589bb8f55ee2b39576a6d255df148f14da6368b8f15852f22c0126582faaf",
+  "workspaceScope": {
+    "baseline": {
+      "components": 445,
+      "screens": 16,
+      "files": 391,
+      "siblingPackageFiles": 297,
+      "unresolvedImports": 6,
+      "selectedProviderModuleIncluded": true
+    },
+    "after": {
+      "components": 445,
+      "screens": 16,
+      "files": 391,
+      "siblingPackageFiles": 297,
+      "unresolvedImports": 6,
+      "selectedProviderModuleIncluded": true
+    }
+  },
+  "stateRows": [
+    {
+      "mode": "bare",
+      "state": "populated",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 8.378623188405798e-05,
+      "within2": 8.378623188405798e-05
+    },
+    {
+      "mode": "bare",
+      "state": "loading",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 8.378623188405798e-05,
+      "within2": 8.378623188405798e-05
+    },
+    {
+      "mode": "bare",
+      "state": "empty",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 8.378623188405798e-05,
+      "within2": 8.378623188405798e-05
+    },
+    {
+      "mode": "bare",
+      "state": "error",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 8.378623188405798e-05,
+      "within2": 8.378623188405798e-05
+    },
+    {
+      "mode": "bare",
+      "state": "populated",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 3.645643456069996e-05
+    },
+    {
+      "mode": "bare",
+      "state": "loading",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 3.645643456069996e-05
+    },
+    {
+      "mode": "bare",
+      "state": "empty",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 3.645643456069996e-05
+    },
+    {
+      "mode": "bare",
+      "state": "error",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 3.645643456069996e-05
+    },
+    {
+      "mode": "wide",
+      "state": "populated",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": true,
+      "strictCapture": true,
+      "exact": 4.453502415458937e-05,
+      "within2": 4.7554347826086956e-05
+    },
+    {
+      "mode": "wide",
+      "state": "loading",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 4.453502415458937e-05,
+      "within2": 4.6044685990338164e-05
+    },
+    {
+      "mode": "wide",
+      "state": "empty",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 4.453502415458937e-05,
+      "within2": 4.679951690821256e-05
+    },
+    {
+      "mode": "wide",
+      "state": "error",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 4.453502415458937e-05,
+      "within2": 4.679951690821256e-05
+    },
+    {
+      "mode": "wide",
+      "state": "populated",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": true,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 6.987483290800826e-05
+    },
+    {
+      "mode": "wide",
+      "state": "loading",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 6.68367966946166e-05
+    },
+    {
+      "mode": "wide",
+      "state": "empty",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 6.987483290800826e-05
+    },
+    {
+      "mode": "wide",
+      "state": "error",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 6.68367966946166e-05
+    },
+    {
+      "mode": "configured",
+      "state": "populated",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": true,
+      "strictCapture": true,
+      "exact": 1.2077294685990338e-05,
+      "within2": 1.3586956521739131e-05
+    },
+    {
+      "mode": "configured",
+      "state": "loading",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 7.69927536231884e-05,
+      "within2": 7.77475845410628e-05
+    },
+    {
+      "mode": "configured",
+      "state": "empty",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.547705314009662e-05,
+      "within2": 3.9251207729468596e-05
+    },
+    {
+      "mode": "configured",
+      "state": "error",
+      "viewport": "desktop",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 7.69927536231884e-05,
+      "within2": 7.77475845410628e-05
+    },
+    {
+      "mode": "configured",
+      "state": "populated",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": true,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 0.00015493984688297484
+    },
+    {
+      "mode": "configured",
+      "state": "loading",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 3.645643456069996e-05
+    },
+    {
+      "mode": "configured",
+      "state": "empty",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 2.430428970713331e-05,
+      "within2": 5.164661562765828e-05
+    },
+    {
+      "mode": "configured",
+      "state": "error",
+      "viewport": "mobile",
+      "nativeSemantics": true,
+      "modelSemantics": false,
+      "strictCapture": true,
+      "exact": 3.645643456069996e-05,
+      "within2": 3.645643456069996e-05
+    }
+  ],
+  "saves": {
+    "bare-raf": {
+      "desktop": {
+        "visible": 0,
+        "attempted": 10,
+        "medianMs": null,
+        "p95Ms": null,
+        "samplesMs": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "mobile": {
+        "visible": 0,
+        "attempted": 10,
+        "medianMs": null,
+        "p95Ms": null,
+        "samplesMs": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    "wide-raf": {
+      "desktop": {
+        "visible": 10,
+        "attempted": 10,
+        "medianMs": 981.6,
+        "p95Ms": 3127.2,
+        "samplesMs": [
+          3127.2,
+          970.5,
+          992.7,
+          932.7,
+          950.5,
+          920.3,
+          939.5,
+          1009.9,
+          1038.6,
+          1003.1
+        ]
+      },
+      "mobile": {
+        "visible": 10,
+        "attempted": 10,
+        "medianMs": 900.7,
+        "p95Ms": 3024.9,
+        "samplesMs": [
+          3024.9,
+          894.1,
+          907.2,
+          803.2,
+          868.3,
+          852.8,
+          875.2,
+          969.4,
+          925.8,
+          925.3
+        ]
+      }
+    },
+    "configured-raf": {
+      "desktop": {
+        "visible": 10,
+        "attempted": 10,
+        "medianMs": 1045.8,
+        "p95Ms": 1256.9,
+        "samplesMs": [
+          870.4,
+          1234.8,
+          1232.2,
+          1097.8,
+          935.3,
+          877.9,
+          1220.9,
+          742.9,
+          1256.9,
+          993.8
+        ]
+      },
+      "mobile": {
+        "visible": 10,
+        "attempted": 10,
+        "medianMs": 1018.4,
+        "p95Ms": 1354.3,
+        "samplesMs": [
+          842.0,
+          1354.3,
+          1085.3,
+          951.5,
+          837.2,
+          1161.7,
+          1118.7,
+          690.6,
+          1125.2,
+          897.7
+        ]
+      }
+    }
+  },
+  "integrationParents": [
+    "e703f3718fbe9c858b2bab4460fbadef76d540f8",
+    "99ee4fa09aa9b9820426936f3eb6d4b50d5401cf"
+  ],
+  "sourceTree": "8eb68622148a076e57100eba08217764f2053b08",
+  "freshChromeReference": {
+    "desktopAndMobilePassed": 8,
+    "independentStates": 4,
+    "mobilePopulatedAndEmptyLandmarksScrolledIntoView": true
+  },
+  "modes": {
+    "bare": "Default app-root map. The route template is known; authentication is unknown.",
+    "wide": "Full workspace router with synthetic sourceInputs for the session, route parameter, loader and query states.",
+    "configured": "App-subtree router with the same supplied states."
+  },
+  "remaining": {
+    "loadingAndError": "Compiled state attributes are present in the element model but omitted from mounted DOM. Independent public fixture in #498.",
+    "empty": "The seeded record disappears and the persistent secondary landmark remains; the authored localized empty label is missing.",
+    "pixelParity": false
+  }
+}
