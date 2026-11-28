@@ -2428,6 +2428,19 @@ fn extract_in_context_impl(
                             &mut sample_diagnostics,
                             &mut public_names,
                         );
+                        if !public_names.is_empty() {
+                            let mut keys = std::collections::BTreeSet::new();
+                            let duplicate = bindings.iter().filter(|s| s.kind == m::SlotKind::Prop)
+                                .find(|s| !keys.insert(public_names.get(&s.name).unwrap_or(&s.name)));
+                            if let Some(slot) = duplicate {
+                                sample_diagnostics.push(m::Diagnostic {
+                                    code: "repeated-destructured-prop".into(),
+                                    message: "The same public property has multiple lexical bindings; its prop signature remains unresolved.".into(),
+                                    location: Some(slot.location.clone()),
+                                });
+                                public_names.clear();
+                            }
+                        }
                         file_signatures.push(syntax::ComponentSignature {
                             id,
                             bindings,

@@ -1712,3 +1712,25 @@ export default function App(){ return <main><Notice tone="loud" heading="Ready" 
     );
     assert!(matches!(&root.children[1], m::Node::Instance(_)));
 }
+
+#[test]
+fn repeated_destructured_prop_is_diagnosed_without_invalidating_the_model() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+function Note({ label: first = "One", label: second = "Two" }: { label?: string }) {
+    return <p>{first} {second}</p>;
+}
+export default function App() { return <Note label="Shared" />; }
+    "#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "repeated-destructured-prop")
+    );
+}
