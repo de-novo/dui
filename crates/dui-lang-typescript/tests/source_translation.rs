@@ -1196,3 +1196,48 @@ export default function Page() {
         "Suspense must not become a host element"
     );
 }
+
+#[test]
+fn watched_entries_match_cold_after_local_shared_and_style_edits() {
+    use dui_lang_typescript::{
+        ParseCache, WatchedEntries, extract_entries, extract_entries_watched,
+    };
+    let dir = project();
+    let root = dir.path();
+    let entries = ["App.tsx".into(), "Other.tsx".into()];
+    fs::write(
+        root.join("Other.tsx"),
+        "export default function Other(){return <p>One</p>}",
+    )
+    .expect("second root");
+    let mut cache = ParseCache::default();
+    let mut previous = WatchedEntries::default();
+    extract_entries_watched(root, &entries, &mut cache, true, &mut previous, &[]).expect("seed");
+    for (file, content) in [
+        (
+            "Other.tsx",
+            "import './style.css'; export default function Other(){return <p>Two</p>}",
+        ),
+        ("style.css", "p { color: red }"),
+        (
+            "App.tsx",
+            "export default function App(){return <b>Three</b>}",
+        ),
+    ] {
+        fs::write(root.join(file), content).expect("save");
+        let (warm, _) = extract_entries_watched(
+            root,
+            &entries,
+            &mut cache,
+            false,
+            &mut previous,
+            &[file.into()],
+        )
+        .expect("update");
+        assert_eq!(
+            warm,
+            extract_entries(root, &entries).expect("cold"),
+            "{file}"
+        );
+    }
+}

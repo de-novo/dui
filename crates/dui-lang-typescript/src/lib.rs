@@ -1914,38 +1914,41 @@ fn built_sheet_key(
     format!("{:x}", hasher.finalize())
 }
 
-fn merge_unique<T>(target: &mut Vec<T>, incoming: Vec<T>, key: impl Fn(&T) -> String) {
-    for value in incoming {
-        let value_key = key(&value);
-        if !target.iter().any(|existing| key(existing) == value_key) {
-            target.push(value);
+fn merge_unique<T: Clone>(target: &mut Vec<T>, incoming: &[T], key: impl Fn(&T) -> &str) {
+    let mut seen: BTreeSet<String> = target.iter().map(|value| key(value).to_owned()).collect();
+    target.extend(
+        incoming
+            .iter()
+            .filter(|value| seen.insert(key(value).to_owned()))
+            .cloned(),
+    );
+}
+
+fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
+    merge_unique(&mut target.files, &incoming.files, |file| &file.path);
+    merge_unique(&mut target.screens, &incoming.screens, |screen| &screen.id);
+    merge_unique(&mut target.components, &incoming.components, |component| {
+        &component.id
+    });
+    merge_unique(&mut target.item_schemas, &incoming.item_schemas, |schema| {
+        &schema.id
+    });
+    merge_unique(&mut target.tokens, &incoming.tokens, |token| &token.id);
+    merge_unique(&mut target.edges, &incoming.edges, |edge| &edge.id);
+    if target.document_style.is_none() {
+        target.document_style.clone_from(&incoming.document_style);
+    }
+    for diagnostic in &incoming.diagnostics {
+        if !target.diagnostics.contains(diagnostic) {
+            target.diagnostics.push(diagnostic.clone());
         }
     }
 }
 
-fn merge_models(target: &mut m::SourceModel, incoming: m::SourceModel) {
-    merge_unique(&mut target.files, incoming.files, |file| file.path.clone());
-    merge_unique(&mut target.screens, incoming.screens, |screen| {
-        screen.id.clone()
-    });
-    merge_unique(&mut target.components, incoming.components, |component| {
-        component.id.clone()
-    });
-    merge_unique(&mut target.item_schemas, incoming.item_schemas, |schema| {
-        schema.id.clone()
-    });
-    merge_unique(&mut target.tokens, incoming.tokens, |token| {
-        token.id.clone()
-    });
-    merge_unique(&mut target.edges, incoming.edges, |edge| edge.id.clone());
-    if target.document_style.is_none() {
-        target.document_style = incoming.document_style;
-    }
-    for diagnostic in incoming.diagnostics {
-        if !target.diagnostics.contains(&diagnostic) {
-            target.diagnostics.push(diagnostic);
-        }
-    }
+/// Per-root models for a single watched project.
+#[derive(Default)]
+pub struct WatchedEntries {
+    models: BTreeMap<PathBuf, m::SourceModel>,
 }
 
 /// Extract several independent TSX roots into one deterministic model. The roots share one parse
@@ -1956,33 +1959,70 @@ pub fn extract_entries_incremental(
     cache: &mut ParseCache,
     dependency_structure_changed: bool,
 ) -> Result<(m::SourceModel, LoadStats), String> {
-    let Some(first) = entries.first() else {
-        return Err("expected at least one TSX entry".into());
-    };
-    let built = discover_built_css(project);
-    let (mut merged, mut stats) = extract_in_context_impl(
+    extract_entries_watched(
         project,
-        first,
-        built.as_deref(),
-        None,
-        None,
+        entries,
         cache,
         dependency_structure_changed,
-    )?;
-    for entry in &entries[1..] {
-        let (model, next) = extract_in_context_impl(
-            project,
-            entry,
-            built.as_deref(),
-            None,
-            None,
-            cache,
-            dependency_structure_changed,
-        )?;
-        merge_models(&mut merged, model);
-        stats.parsed.extend(next.parsed);
-        stats.reused.extend(next.reused);
+        &mut WatchedEntries::default(),
+        &[],
+    )
+}
+
+/// Reuse roots whose reachable files exclude all edited TypeScript files.
+pub fn extract_entries_watched(
+    project: &Path,
+    entries: &[PathBuf],
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+    previous: &mut WatchedEntries,
+    changed: &[String],
+) -> Result<(m::SourceModel, LoadStats), String> {
+    if dependency_structure_changed
+        || changed.is_empty()
+        || changed
+            .iter()
+            .any(|p| !(p.ends_with(".ts") || p.ends_with(".tsx")))
+    {
+        previous.models.clear();
+    } else {
+        previous
+            .models
+            .retain(|_, model| !model.files.iter().any(|file| changed.contains(&file.path)));
     }
+    let built = discover_built_css(project);
+    let mut merged = None;
+    let mut stats = LoadStats::default();
+    for entry in entries {
+        use std::collections::btree_map::Entry;
+        let model = match previous.models.entry(entry.clone()) {
+            Entry::Occupied(slot) => {
+                stats
+                    .reused
+                    .extend(slot.get().files.iter().map(|file| file.path.clone()));
+                slot.into_mut()
+            }
+            Entry::Vacant(slot) => {
+                let (model, next) = extract_in_context_impl(
+                    project,
+                    entry,
+                    built.as_deref(),
+                    None,
+                    None,
+                    cache,
+                    dependency_structure_changed,
+                )?;
+                stats.parsed.extend(next.parsed);
+                stats.reused.extend(next.reused);
+                slot.insert(model)
+            }
+        };
+        match &mut merged {
+            Some(target) => merge_models(target, model),
+            None => merged = Some(model.clone()),
+        }
+    }
+    let mut merged = merged.ok_or("expected at least one TSX entry")?;
     merged.files.sort_by(|a, b| a.path.cmp(&b.path));
     merged.screens.sort_by(|a, b| a.id.cmp(&b.id));
     merged.components.sort_by(|a, b| a.id.cmp(&b.id));

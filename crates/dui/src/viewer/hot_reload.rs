@@ -2,7 +2,7 @@
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
-use dui_lang_typescript::{ParseCache, extract_entries_incremental, extract_incremental_watched};
+use dui_lang_typescript::{ParseCache, extract_entries_watched, extract_incremental_watched};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -615,12 +615,21 @@ fn extract_current(
     project: &Path,
     entries: &[PathBuf],
     cache: &mut ParseCache,
+    previous: &mut dui_lang_typescript::WatchedEntries,
+    changed: &[String],
     dependency_structure_changed: bool,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
     let (extracted, stats) = if let [entry] = entries {
         extract_incremental_watched(project, entry, cache, dependency_structure_changed)?
     } else {
-        extract_entries_incremental(project, entries, cache, dependency_structure_changed)?
+        extract_entries_watched(
+            project,
+            entries,
+            cache,
+            dependency_structure_changed,
+            previous,
+            changed,
+        )?
     };
     let routes = crate::nextjs::discover_app_routes(project);
     if routes.is_empty() {
@@ -637,10 +646,11 @@ fn watch_loop(
     archive_model: Arc<SourceModel>,
 ) {
     let mut cache = ParseCache::default();
+    let mut roots = dui_lang_typescript::WatchedEntries::default();
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_current(&project, &entries, &mut cache, true) {
+        match extract_current(&project, &entries, &mut cache, &mut roots, &[], true) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
@@ -728,7 +738,14 @@ fn watch_loop(
             scan = next;
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
-            match extract_current(&project, &entries, &mut cache, structure_changed) {
+            match extract_current(
+                &project,
+                &entries,
+                &mut cache,
+                &mut roots,
+                &changed,
+                structure_changed,
+            ) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
