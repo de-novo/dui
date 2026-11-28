@@ -1,0 +1,1624 @@
+{
+  "rows": [
+    {
+      "id": "positive",
+      "width": 390,
+      "height": 844,
+      "pixelSize": {
+        "composeA": [
+          390,
+          844
+        ],
+        "viewA": [
+          390,
+          844
+        ]
+      },
+      "density": {
+        "compose": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "placementHits": 3,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "view": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "logicalWidth": 390,
+          "logicalHeight": 844,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "nonblank": {
+        "composeA": 14400,
+        "composeB": 14400,
+        "viewA": 14400,
+        "viewB": 14400
+      },
+      "referenceRepeat": {
+        "whole": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewRepeat": {
+        "whole": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewAgainstCompose": {
+        "whole": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "candidateExceedsReferenceRepeat": false,
+      "ink": {
+        "composeParentExact": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildExact": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentExact": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildExact": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "composeParentWithin8": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildWithin8": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentWithin8": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildWithin8": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        }
+      },
+      "sample": {
+        "expectedChildCenter": [
+          70,
+          44
+        ],
+        "composeChildCenter": [
+          146,
+          28,
+          54
+        ],
+        "viewChildCenter": [
+          146,
+          28,
+          54
+        ],
+        "expectedParentInterior": [
+          180,
+          100
+        ],
+        "composeParentInterior": [
+          231,
+          225,
+          214
+        ],
+        "viewParentInterior": [
+          231,
+          225,
+          214
+        ]
+      },
+      "parentLocalVisual": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 52,
+          "y": 34,
+          "width": 36,
+          "height": 20
+        }
+      },
+      "layout": {
+        "compose": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "view": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewClipChildren": true
+      }
+    },
+    {
+      "id": "positive",
+      "width": 1440,
+      "height": 920,
+      "pixelSize": {
+        "composeA": [
+          1440,
+          920
+        ],
+        "viewA": [
+          1440,
+          920
+        ]
+      },
+      "density": {
+        "compose": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "placementHits": 5,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "view": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "logicalWidth": 1440,
+          "logicalHeight": 920,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "nonblank": {
+        "composeA": 14400,
+        "composeB": 14400,
+        "viewA": 14400,
+        "viewB": 14400
+      },
+      "referenceRepeat": {
+        "whole": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewRepeat": {
+        "whole": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewAgainstCompose": {
+        "whole": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "candidateExceedsReferenceRepeat": false,
+      "ink": {
+        "composeParentExact": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildExact": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentExact": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildExact": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "composeParentWithin8": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildWithin8": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentWithin8": {
+          "count": 13680,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildWithin8": {
+          "count": 720,
+          "rect": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        }
+      },
+      "sample": {
+        "expectedChildCenter": [
+          70,
+          44
+        ],
+        "composeChildCenter": [
+          146,
+          28,
+          54
+        ],
+        "viewChildCenter": [
+          146,
+          28,
+          54
+        ],
+        "expectedParentInterior": [
+          180,
+          100
+        ],
+        "composeParentInterior": [
+          231,
+          225,
+          214
+        ],
+        "viewParentInterior": [
+          231,
+          225,
+          214
+        ]
+      },
+      "parentLocalVisual": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 52,
+          "y": 34,
+          "width": 36,
+          "height": 20
+        }
+      },
+      "layout": {
+        "compose": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "view": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 52,
+            "y": 34,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewClipChildren": true
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 390,
+      "height": 844,
+      "pixelSize": {
+        "composeA": [
+          390,
+          844
+        ],
+        "viewA": [
+          390,
+          844
+        ]
+      },
+      "density": {
+        "compose": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "placementHits": 7,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "view": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "logicalWidth": 390,
+          "logicalHeight": 844,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "nonblank": {
+        "composeA": 15072,
+        "composeB": 15072,
+        "viewA": 14400,
+        "viewB": 14400
+      },
+      "referenceRepeat": {
+        "whole": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewRepeat": {
+        "whole": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewAgainstCompose": {
+        "whole": {
+          "pixels": 329160,
+          "deltaOver0": 672,
+          "deltaOver20": 672,
+          "maxDelta": 227,
+          "ratioOver20": 0.002041560335399198
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 672,
+          "deltaOver20": 672,
+          "maxDelta": 227,
+          "ratioOver20": 0.006222222222222222
+        }
+      },
+      "candidateExceedsReferenceRepeat": true,
+      "ink": {
+        "composeParentExact": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildExact": {
+          "count": 720,
+          "rect": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentExact": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildExact": {
+          "count": 48,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 12,
+            "height": 4
+          }
+        },
+        "composeParentWithin8": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildWithin8": {
+          "count": 720,
+          "rect": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentWithin8": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildWithin8": {
+          "count": 48,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 12,
+            "height": 4
+          }
+        }
+      },
+      "sample": {
+        "expectedChildCenter": [
+          22,
+          12
+        ],
+        "composeChildCenter": [
+          146,
+          28,
+          54
+        ],
+        "viewChildCenter": [
+          255,
+          255,
+          255
+        ],
+        "expectedParentInterior": [
+          180,
+          100
+        ],
+        "composeParentInterior": [
+          231,
+          225,
+          214
+        ],
+        "viewParentInterior": [
+          231,
+          225,
+          214
+        ]
+      },
+      "parentLocalVisual": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 4,
+          "y": 2,
+          "width": 36,
+          "height": 20
+        }
+      },
+      "layout": {
+        "compose": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "view": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewClipChildren": true
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 1440,
+      "height": 920,
+      "pixelSize": {
+        "composeA": [
+          1440,
+          920
+        ],
+        "viewA": [
+          1440,
+          920
+        ]
+      },
+      "density": {
+        "compose": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "placementHits": 9,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "view": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "logicalWidth": 1440,
+          "logicalHeight": 920,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "nonblank": {
+        "composeA": 15072,
+        "composeB": 15072,
+        "viewA": 14400,
+        "viewB": 14400
+      },
+      "referenceRepeat": {
+        "whole": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewRepeat": {
+        "whole": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0,
+          "ratioOver20": 0
+        }
+      },
+      "viewAgainstCompose": {
+        "whole": {
+          "pixels": 1324800,
+          "deltaOver0": 672,
+          "deltaOver20": 672,
+          "maxDelta": 227,
+          "ratioOver20": 5.072463768115942E-4
+        },
+        "region360x300": {
+          "pixels": 108000,
+          "deltaOver0": 672,
+          "deltaOver20": 672,
+          "maxDelta": 227,
+          "ratioOver20": 0.006222222222222222
+        }
+      },
+      "candidateExceedsReferenceRepeat": true,
+      "ink": {
+        "composeParentExact": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildExact": {
+          "count": 720,
+          "rect": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentExact": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildExact": {
+          "count": 48,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 12,
+            "height": 4
+          }
+        },
+        "composeParentWithin8": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "composeChildWithin8": {
+          "count": 720,
+          "rect": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewParentWithin8": {
+          "count": 14352,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          }
+        },
+        "viewChildWithin8": {
+          "count": 48,
+          "rect": {
+            "x": 28,
+            "y": 18,
+            "width": 12,
+            "height": 4
+          }
+        }
+      },
+      "sample": {
+        "expectedChildCenter": [
+          22,
+          12
+        ],
+        "composeChildCenter": [
+          146,
+          28,
+          54
+        ],
+        "viewChildCenter": [
+          255,
+          255,
+          255
+        ],
+        "expectedParentInterior": [
+          180,
+          100
+        ],
+        "composeParentInterior": [
+          231,
+          225,
+          214
+        ],
+        "viewParentInterior": [
+          231,
+          225,
+          214
+        ]
+      },
+      "parentLocalVisual": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 4,
+          "y": 2,
+          "width": 36,
+          "height": 20
+        }
+      },
+      "layout": {
+        "compose": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "view": {
+          "parent": {
+            "x": 28,
+            "y": 18,
+            "width": 160,
+            "height": 90
+          },
+          "child": {
+            "x": 4,
+            "y": 2,
+            "width": 36,
+            "height": 20
+          }
+        },
+        "viewClipChildren": true
+      }
+    }
+  ],
+  "renders": [
+    {
+      "id": "positive",
+      "width": 390,
+      "height": 844,
+      "compose": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "placementHits": 3,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "placementHits": 3,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "view": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "logicalWidth": 390,
+          "logicalHeight": 844,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "logicalWidth": 390,
+          "logicalHeight": 844,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "positive",
+      "width": 1440,
+      "height": 920,
+      "compose": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "placementHits": 5,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "placementHits": 5,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "view": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "logicalWidth": 1440,
+          "logicalHeight": 920,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "logicalWidth": 1440,
+          "logicalHeight": 920,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 390,
+      "height": 844,
+      "compose": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "placementHits": 7,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "placementHits": 7,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "view": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "logicalWidth": 390,
+          "logicalHeight": 844,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 390,
+          "pixelHeight": 844,
+          "logicalWidth": 390,
+          "logicalHeight": 844,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 1440,
+      "height": 920,
+      "compose": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "placementHits": 9,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "composeDensity": 1,
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "placementHits": 9,
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      },
+      "view": {
+        "a": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "logicalWidth": 1440,
+          "logicalHeight": 920,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        },
+        "b": {
+          "density": 1,
+          "densityDpi": 160,
+          "scaledDensity": 1,
+          "xdpi": 160,
+          "ydpi": 160,
+          "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav",
+          "kind": "view-canvas-draw",
+          "pixelWidth": 1440,
+          "pixelHeight": 920,
+          "logicalWidth": 1440,
+          "logicalHeight": 920,
+          "clipChildren": true,
+          "clipToPadding": true,
+          "gravity": "TOP|START",
+          "layout": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        }
+      }
+    }
+  ],
+  "oracle": {
+    "label": "org.robolectric:robolectric:4.16.1 @GraphicsMode(NATIVE) @Config(sdk=33) android.graphics.Canvas via Compose captureToImage and View.draw. Not an emulator framebuffer.",
+    "robolectricPackageVersion": null,
+    "graphicsMode": "NATIVE",
+    "sdk": 33,
+    "java": "21.0.13.1",
+    "os": "Linux amd64 6.8.0-117-generic"
+  },
+  "nativeProbe": {
+    "canvas": "android.graphics.Canvas",
+    "bitmapConfig": "ARGB_8888",
+    "drew": "#ff0000",
+    "pixel": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "matchesDrawnColor": true
+  },
+  "compositor": {
+    "constructed": true,
+    "syncAndDraw": "not called: HardwareRenderer needs a Surface, and no emulator framebuffer is available",
+    "classes": "android.graphics.HardwareRenderer, android.graphics.RenderNode, android.graphics.RecordingCanvas"
+  },
+  "definition": {
+    "mismatch": "max absolute RGB channel difference",
+    "over20": "max channel absolute difference > 20",
+    "nonblank": "any channel < 250",
+    "region": {
+      "x": 0,
+      "y": 0,
+      "width": 360,
+      "height": 300
+    },
+    "plate": "top-left 220×130, red means channel delta > 20, blue means delta 1 through 20",
+    "inkExact": "pixels whose RGB equals the authored color",
+    "negativeOrigin": "child offset is the positive child offset with the sign flipped",
+    "candidateExceedsReferenceRepeat": "whole-frame delta>20 count of View pass a against Compose pass a is greater than Compose pass a against pass b",
+    "density": "DisplayMetrics of the Robolectric configuration. The harness does not call setDensityDpi."
+  },
+  "status": "recorded"
+}
