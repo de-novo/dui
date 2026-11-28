@@ -16,10 +16,7 @@ pub(crate) fn lazy_initializer(
     if react_callee_shadowed(file, component, callee) {
         return None;
     }
-    if !matches!(initializer.kind(), "arrow_function" | "function_expression") {
-        return None;
-    }
-    if !parameter_names(file, initializer).is_empty() {
+    if !synchronous_parameterless(initializer) {
         return None;
     }
     let body = field(initializer, "body")?;
@@ -109,7 +106,48 @@ fn unshadowed_match_media(file: &File, component: Ast<'_>, function: Ast<'_>) ->
 }
 
 fn global_hidden(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> bool {
-    file.bindings.contains_key(name) || locally_bound(file, component, site, name)
+    file.bindings.contains_key(name)
+        || module_binds(file, name)
+        || locally_bound(file, component, site, name)
+}
+
+/// An async initializer's return value is a Promise, and any formal parameter,
+/// including a nameless destructuring default, runs when React calls it.
+fn synchronous_parameterless(function: Ast<'_>) -> bool {
+    if !matches!(function.kind(), "arrow_function" | "function_expression") || is_async(function) {
+        return false;
+    }
+    if field(function, "parameter").is_some() {
+        return false;
+    }
+    field(function, "parameters").is_none_or(|list| children(list).is_empty())
+}
+
+fn is_async(function: Ast<'_>) -> bool {
+    let mut cursor = function.walk();
+    function
+        .children(&mut cursor)
+        .any(|child| child.kind() == "async")
+}
+
+/// Top-level `const`/`function` bindings hide the global of the same name.
+/// `File::declarations` is the module scope, the same list other lookups use.
+fn module_binds(file: &File, name: &str) -> bool {
+    file.declarations()
+        .into_iter()
+        .any(|node| declaration_name_binds(file, node, name))
+}
+
+fn declaration_name_binds(file: &File, node: Ast<'_>, name: &str) -> bool {
+    if file.name(node, "name") == Some(name) {
+        return true;
+    }
+    if node.kind() == "variable_declarator" {
+        return field(node, "name")
+            .is_some_and(|pattern| pattern_names(file, pattern).contains(name));
+    }
+    matches!(node.kind(), "lexical_declaration" | "variable_declaration")
+        && declaration_binds(file, node, name)
 }
 
 fn locally_bound(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> bool {

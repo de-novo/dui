@@ -343,6 +343,26 @@ export function ShadowedState() {
   const [narrow] = useState(() => matchMedia("(max-width: 720px)").matches);
   return <main>{String(narrow)}</main>;
 }
+
+export function AsyncArrow() {
+  const [narrow] = useState(async () => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
+
+export function AsyncBlock() {
+  const [narrow] = useState(async () => { return window.matchMedia("(max-width: 720px)").matches });
+  return <main>{String(narrow)}</main>;
+}
+
+export function DefaultPattern() {
+  const [narrow] = useState(({} = false) => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
+
+export function EmptyArray() {
+  const [narrow] = useState(([] = false) => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
 "#,
     )
     .expect("fixture");
@@ -430,6 +450,10 @@ export function ShadowedState() {
         ("LocalWindow", "narrow"),
         ("HoistedVar", "narrow"),
         ("ShadowedState", "narrow"),
+        ("AsyncArrow", "narrow"),
+        ("AsyncBlock", "narrow"),
+        ("DefaultPattern", "narrow"),
+        ("EmptyArray", "narrow"),
     ] {
         let initial = &slot(component(&model, name), slot_name).initial;
         assert!(
@@ -530,4 +554,94 @@ fn demo_picker_initial_media_query_is_the_768_pixel_max_width() {
             "width {width} selected {names:?} from {value}"
         );
     }
+}
+
+#[test]
+fn module_bindings_hide_match_media_and_window() {
+    // Each binding is its own file. A module-level name would hide the global for every
+    // component in that module, including the 720px cases above.
+    let hidden = [
+        (
+            "const-match.tsx",
+            r#"
+import { useState } from "react";
+const matchMedia = (_query: string) => ({ matches: true });
+export function Shadowed() {
+  const [narrow] = useState(() => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
+"#,
+        ),
+        (
+            "function-match.tsx",
+            r#"
+import { useState } from "react";
+function matchMedia(_query: string) {
+  return { matches: false };
+}
+export function Shadowed() {
+  const [narrow] = useState(() => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
+"#,
+        ),
+        (
+            "destructured-match.tsx",
+            r#"
+import { useState } from "react";
+const { matchMedia } = localApi;
+export function Shadowed() {
+  const [narrow] = useState(() => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
+"#,
+        ),
+        (
+            "local-window.tsx",
+            r#"
+import { useState } from "react";
+const window = { matchMedia: (_query: string) => ({ matches: false }) };
+export function Shadowed() {
+  const [narrow] = useState(() => window.matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}</main>;
+}
+"#,
+        ),
+    ];
+    for (file_name, source) in hidden {
+        let project = tempfile::tempdir().expect("fixture");
+        fs::write(project.path().join(file_name), source).expect("fixture");
+        let model = extract(project.path(), Path::new(file_name)).expect("extract");
+        let initial = &slot(component(&model, "Shadowed"), "narrow").initial;
+        assert!(
+            !matches!(initial, Some(Expr::ViewportMatches { .. })),
+            "{file_name} must stay unresolved, got {initial:?}"
+        );
+    }
+
+    // A `const matchMedia` inside another function is not a module binding.
+    let project = tempfile::tempdir().expect("fixture");
+    fs::write(
+        project.path().join("sibling.tsx"),
+        r#"
+import { useState } from "react";
+function helper() {
+  const matchMedia = () => ({ matches: false });
+  return matchMedia;
+}
+export function StillGlobal() {
+  const [narrow] = useState(() => matchMedia("(max-width: 720px)").matches);
+  return <main>{String(narrow)}{helper()}</main>;
+}
+"#,
+    )
+    .expect("fixture");
+    let model = extract(project.path(), Path::new("sibling.tsx")).expect("extract");
+    assert!(matches!(
+        slot(component(&model, "StillGlobal"), "narrow").initial,
+        Some(Expr::ViewportMatches {
+            max_width: Some(ref length),
+            ..
+        }) if length.value == 720.
+    ));
 }
