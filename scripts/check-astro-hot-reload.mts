@@ -94,7 +94,7 @@ try {
         const card=cards.find(c=>c.dataset.selected==='true'||c.classList.contains('selected'))??cards[0];
         const frame=card?.querySelector('.approximate-model-content');
         const shadow=frame?.shadowRoot;
-        return shadow?[...shadow.children].filter(el=>el.tagName!=='STYLE').map(el=>el.textContent).join(' ').replace(/\s+/g,' ').trim():'';
+        return shadow?[...shadow.children].filter(el=>el.tagName!=='STYLE').map(el=>el.textContent).join(' ').replace(/\\s+/g,' ').trim():'';
       })()`);
     const waitText = async (needle: string, timeout = 8000) => {
       const start = performance.now();
