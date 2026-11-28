@@ -1,0 +1,377 @@
+{
+  "ok": true,
+  "mode": "baseline",
+  "fixture": "fixtures/document-contrast",
+  "inputs": [
+    {
+      "path": "/tmp/dui-document-contrast-GyhTxn/project/native.html",
+      "bytes": 514,
+      "sha256": "0f0f4386eb3a7f60e773d2e84b877613b8da44f6d7f3f2231388698ce5890feb"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-GyhTxn/project/src/tokens.css",
+      "bytes": 83,
+      "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-GyhTxn/project/src/bar.css",
+      "bytes": 121,
+      "sha256": "b87dbdbef2b6b44410b9f6a71cd9e41b33ebeee352d6176458e58c76eba55382"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-GyhTxn/project/src/app.css",
+      "bytes": 162,
+      "sha256": "06f34ee0aa1d36e900cca0c7b944297ba414f30c3a158206c4d976e458cf3d6c"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-GyhTxn/project/src/App.tsx",
+      "bytes": 218,
+      "sha256": "44aa873b38be57ca4a1bf7c4bbc448796a7dbb8cd8b7d3de92f1e24ef1e5f9a5"
+    }
+  ],
+  "inputBytesMatchAcrossWidths": true,
+  "mountedBarSha256": [
+    "6937535e96f80412fd102fecf167f8ae4d3f8d432c541b22b52d6268bd8b7a02",
+    "dae2975ecf798a8a906c064e072c73b729b26927268606d4d78f26b52f3607ac"
+  ],
+  "mountedBarBytesMatchAcrossWidths": false,
+  "chromeCascade": {
+    "importantDark": {
+      "color": {
+        "r": 221,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "background": {
+        "r": 0,
+        "g": 17,
+        "b": 34,
+        "a": 1
+      }
+    },
+    "bodyVariable": {
+      "color": {
+        "r": 171,
+        "g": 205,
+        "b": 239,
+        "a": 1
+      },
+      "background": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      }
+    }
+  },
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "archivedBody": {},
+  "budgetMs": 66,
+  "failures": [],
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "inputs": [
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/native.html",
+          "bytes": 514,
+          "sha256": "0f0f4386eb3a7f60e773d2e84b877613b8da44f6d7f3f2231388698ce5890feb"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/tokens.css",
+          "bytes": 83,
+          "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/bar.css",
+          "bytes": 121,
+          "sha256": "b87dbdbef2b6b44410b9f6a71cd9e41b33ebeee352d6176458e58c76eba55382"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/app.css",
+          "bytes": 162,
+          "sha256": "06f34ee0aa1d36e900cca0c7b944297ba414f30c3a158206c4d976e458cf3d6c"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/App.tsx",
+          "bytes": 218,
+          "sha256": "44aa873b38be57ca4a1bf7c4bbc448796a7dbb8cd8b7d3de92f1e24ef1e5f9a5"
+        }
+      ],
+      "native": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(0, 0, 0)",
+        "bodyBackground": "rgb(36, 48, 68)",
+        "bodyColor": "rgb(247, 244, 238)",
+        "text": "rgb(247, 244, 238)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 0,
+          "y": 50,
+          "w": 120,
+          "h": 8
+        },
+        "fieldBox": {
+          "x": 0,
+          "y": 58,
+          "w": 120,
+          "h": 24
+        },
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 920,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": false
+        }
+      },
+      "mounted": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(17, 17, 17)",
+        "bodyBackground": "rgba(0, 0, 0, 0)",
+        "bodyColor": "rgb(17, 17, 17)",
+        "text": "rgb(17, 17, 17)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 239.82017517089844,
+          "y": 123.12677001953125,
+          "w": 94.86329650878906,
+          "h": 6.32421875
+        },
+        "fieldBox": {
+          "x": 239.82017517089844,
+          "y": 129.45098876953125,
+          "w": 94.86329650878906,
+          "h": 18.97265625
+        },
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 920,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": false
+        }
+      },
+      "nativePixels": {
+        "bar": {
+          "r": 123,
+          "g": 130,
+          "b": 142,
+          "a": 255
+        },
+        "field": {
+          "r": 36,
+          "g": 48,
+          "b": 68,
+          "a": 255
+        }
+      },
+      "mountedPixels": {
+        "bar": {
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "a": 255
+        },
+        "field": {
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "a": 255
+        }
+      },
+      "contrast": {
+        "native": 12.1,
+        "mounted": 18.88
+      },
+      "artifacts": {
+        "native-desktop-1440.png": {
+          "bytes": 7038,
+          "sha256": "e81432757edf0343d4a77a0a573f75e9414841349d171b0736dc910783f061ab"
+        },
+        "native-bar-desktop-1440.png": {
+          "bytes": 102,
+          "sha256": "98eadf47a38440c21aee0e5c587d3a0d2ddb98b5f203cdd31194fffb8d3624ab"
+        },
+        "native-field-desktop-1440.png": {
+          "bytes": 103,
+          "sha256": "28cc9372feb172288f37a0b21db1fadef28eb5c374c391c7a669242205abba78"
+        },
+        "mounted-desktop-1440.png": {
+          "bytes": 47174,
+          "sha256": "c2eadd9033f4a03ec69f769fd715ac15a96e0ef22a417d27c601c43f0c8630a2"
+        },
+        "mounted-bar-desktop-1440.png": {
+          "bytes": 99,
+          "sha256": "6937535e96f80412fd102fecf167f8ae4d3f8d432c541b22b52d6268bd8b7a02"
+        },
+        "mounted-field-desktop-1440.png": {
+          "bytes": 99,
+          "sha256": "6937535e96f80412fd102fecf167f8ae4d3f8d432c541b22b52d6268bd8b7a02"
+        }
+      },
+      "saves": null
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "inputs": [
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/native.html",
+          "bytes": 514,
+          "sha256": "0f0f4386eb3a7f60e773d2e84b877613b8da44f6d7f3f2231388698ce5890feb"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/tokens.css",
+          "bytes": 83,
+          "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/bar.css",
+          "bytes": 121,
+          "sha256": "b87dbdbef2b6b44410b9f6a71cd9e41b33ebeee352d6176458e58c76eba55382"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/app.css",
+          "bytes": 162,
+          "sha256": "06f34ee0aa1d36e900cca0c7b944297ba414f30c3a158206c4d976e458cf3d6c"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-GyhTxn/project/src/App.tsx",
+          "bytes": 218,
+          "sha256": "44aa873b38be57ca4a1bf7c4bbc448796a7dbb8cd8b7d3de92f1e24ef1e5f9a5"
+        }
+      ],
+      "native": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(0, 0, 0)",
+        "bodyBackground": "rgb(36, 48, 68)",
+        "bodyColor": "rgb(247, 244, 238)",
+        "text": "rgb(247, 244, 238)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 0,
+          "y": 50,
+          "w": 120,
+          "h": 8
+        },
+        "fieldBox": {
+          "x": 0,
+          "y": 58,
+          "w": 120,
+          "h": 24
+        },
+        "viewport": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": false
+        }
+      },
+      "mounted": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(25, 25, 25)",
+        "bodyBackground": "rgba(0, 0, 0, 0)",
+        "bodyColor": "rgb(25, 25, 25)",
+        "text": "rgb(25, 25, 25)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 19.59375,
+          "y": 368.6758728027344,
+          "w": 103.3269271850586,
+          "h": 6.888458251953125
+        },
+        "fieldBox": {
+          "x": 19.59375,
+          "y": 375.5643310546875,
+          "w": 103.3269271850586,
+          "h": 20.6654052734375
+        },
+        "viewport": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": true
+        }
+      },
+      "nativePixels": {
+        "bar": {
+          "r": 123,
+          "g": 130,
+          "b": 142,
+          "a": 255
+        },
+        "field": {
+          "r": 36,
+          "g": 48,
+          "b": 68,
+          "a": 255
+        }
+      },
+      "mountedPixels": {
+        "bar": {
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "a": 255
+        },
+        "field": {
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "a": 255
+        }
+      },
+      "contrast": {
+        "native": 12.1,
+        "mounted": 17.58
+      },
+      "artifacts": {
+        "native-mobile-390.png": {
+          "bytes": 3791,
+          "sha256": "d2b7dc6b2e5a03669eb4ba37e325732a69a6d454ee0ffdf255ce080919edd156"
+        },
+        "native-bar-mobile-390.png": {
+          "bytes": 102,
+          "sha256": "98eadf47a38440c21aee0e5c587d3a0d2ddb98b5f203cdd31194fffb8d3624ab"
+        },
+        "native-field-mobile-390.png": {
+          "bytes": 103,
+          "sha256": "28cc9372feb172288f37a0b21db1fadef28eb5c374c391c7a669242205abba78"
+        },
+        "mounted-mobile-390.png": {
+          "bytes": 25390,
+          "sha256": "e848ccc305fe82e2ec67b0464099f16d56c5980ba8cd8bd69bc78904e2b45eff"
+        },
+        "mounted-bar-mobile-390.png": {
+          "bytes": 99,
+          "sha256": "dae2975ecf798a8a906c064e072c73b729b26927268606d4d78f26b52f3607ac"
+        },
+        "mounted-field-mobile-390.png": {
+          "bytes": 99,
+          "sha256": "dae2975ecf798a8a906c064e072c73b729b26927268606d4d78f26b52f3607ac"
+        }
+      },
+      "saves": null
+    }
+  ]
+}

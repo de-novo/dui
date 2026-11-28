@@ -36,6 +36,15 @@ const paintBudgetMs = 66;
 
 type Rgb = { r: number; g: number; b: number; a: number };
 type Box = { x: number; y: number; w: number; h: number };
+type Viewport = {
+  innerWidth: number;
+  innerHeight: number;
+  pageX: number;
+  pageY: number;
+  offsetTop: number;
+  scrollY: number;
+  mobileDeck: boolean;
+};
 type Computed = {
   rootBackground: string;
   rootColor: string;
@@ -46,6 +55,16 @@ type Computed = {
   label: string;
   barBox: Box | null;
   fieldBox: Box | null;
+  viewport?: Viewport;
+};
+type SurfaceWatch = { generation: number; styleAt: number; paintAt: number; color: string };
+type HotEdit = {
+  scanMs?: number;
+  extractionMs?: number;
+  diffMs?: number;
+  projectionMs?: number;
+  publishMs?: number;
+  changedFiles?: string[];
 };
 type Pixels = { bar: Rgb; field: Rgb };
 
@@ -77,6 +96,28 @@ function saveText(path: string, text: string) {
   const fd = openSync(path, "w");
   try {
     writeSync(fd, text);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// The watcher observes the page cache. Durability is proved after the paint sample so a
+// VM disk flush is not counted as hot-reload time.
+function writeVisible(path: string, text: string) {
+  const started = performance.now();
+  const fd = openSync(path, "w");
+  try {
+    writeSync(fd, text);
+  } finally {
+    closeSync(fd);
+  }
+  return performance.now() - started;
+}
+
+function durable(path: string) {
+  const fd = openSync(path, "r+");
+  try {
     fsyncSync(fd);
   } finally {
     closeSync(fd);
@@ -302,6 +343,23 @@ function nearestRank(sorted: number[], percentile: number) {
   return sorted[Math.ceil((percentile / 100) * sorted.length) - 1];
 }
 
+type EditRecord = {
+  index: number;
+  bytes: number;
+  sha256: string;
+  writeMs: number;
+  styleMs: number;
+  paintMs: number;
+  server: HotEdit | null;
+};
+type SaveReport = ReturnType<typeof summarize> & {
+  write: ReturnType<typeof summarize>;
+  style: ReturnType<typeof summarize>;
+  clock: { offset: number; rttMs: number };
+  server: ReturnType<typeof summarize> | null;
+  edits: EditRecord[];
+};
+
 function summarize(samples: number[], misses: number) {
   const sorted = [...samples].sort((a, b) => a - b);
   const mid = sorted.length / 2;
@@ -341,9 +399,14 @@ function readExpression(mounted: boolean) {
     const field = scope && scope.querySelector('[data-part="field"]');
     const text = scope && scope.querySelector('p');
     if (!body || !bar || !field || !text || !rootEl) return null;
+    // Screenshot clips are document coordinates. getBoundingClientRect is visual-viewport
+    // relative, and mobile emulation can leave a non-zero page offset while scrollY stays 0.
+    const view = window.visualViewport;
+    const pageX = view ? view.pageLeft : window.scrollX;
+    const pageY = view ? view.pageTop : window.scrollY;
     const box = (el) => {
       const rect = el.getBoundingClientRect();
-      return { x: rect.x + scrollX, y: rect.y + scrollY, w: rect.width, h: rect.height };
+      return { x: rect.x + pageX, y: rect.y + pageY, w: rect.width, h: rect.height };
     };
     const rootStyle = getComputedStyle(rootEl);
     const bodyStyle = getComputedStyle(body);
@@ -356,7 +419,16 @@ function readExpression(mounted: boolean) {
       bar: getComputedStyle(bar).backgroundColor,
       label: text.textContent || '',
       barBox: box(bar),
-      fieldBox: box(field)
+      fieldBox: box(field),
+      viewport: {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        pageX,
+        pageY,
+        offsetTop: view ? view.offsetTop : 0,
+        scrollY: window.scrollY,
+        mobileDeck: !!document.querySelector('.mobile-deck')
+      }
     };
   })()`;
 }
@@ -375,14 +447,12 @@ async function screenshot(
 
 function interior(box: Box) {
   assert.ok(box.w >= 4 && box.h >= 4, `sample box is too small: ${JSON.stringify(box)}`);
-  const marginX = Math.max(1, Math.floor(box.w * 0.25));
-  const marginY = Math.max(1, Math.floor(box.h * 0.25));
-  return {
-    x: box.x + marginX,
-    y: box.y + marginY,
-    width: Math.max(1, box.w - marginX * 2),
-    height: Math.max(1, box.h - marginY * 2),
-  };
+  // The scaled border box is a pixel or two larger than the solid composited fill.
+  // A 25% inset on a 7px bar still covers that fringe, so the sample is the center row.
+  const width = Math.max(1, Math.floor(box.w * 0.4));
+  const x = Math.round(box.x + (box.w - width) / 2);
+  const y = Math.round(box.y + box.h / 2 - 0.5);
+  return { x, y, width, height: 1 };
 }
 
 async function painted(page: ChromiumPage, computed: Computed): Promise<Pixels> {
@@ -408,47 +478,147 @@ async function openViewer(
     width,
     height,
     deviceScaleFactor: 1,
-    mobile: width < 600,
+    // Width selects the mobile deck through matchMedia. The mobile flag insets the visual
+    // viewport under emulated browser chrome and shifts screenshot clips off the painted card.
+    mobile: false,
   });
   await page.call("Page.navigate", { url: String(target) });
 }
 
+function ready(computed: Computed | null): computed is Computed {
+  return Boolean(
+    computed &&
+    computed.label.trim() === "Paper" &&
+    computed.barBox &&
+    computed.barBox.h >= 4 &&
+    computed.fieldBox &&
+    computed.fieldBox.h >= 4,
+  );
+}
+
+function sameBox(left: Box | null, right: Box | null) {
+  if (!left || !right) return false;
+  return (
+    Math.abs(left.x - right.x) < 0.5 &&
+    Math.abs(left.y - right.y) < 0.5 &&
+    Math.abs(left.w - right.w) < 0.5 &&
+    Math.abs(left.h - right.h) < 0.5
+  );
+}
+
+// The card scale and the map fit both move the bar after the first paint. A clip taken
+// from that first box samples the padding above the settled indicator.
 async function waitComputed(page: ChromiumPage, mounted: boolean, timeout: number) {
   const start = performance.now();
+  let previous: Computed | null = null;
+  let stableSince = 0;
+  let computed: Computed | null = null;
   for (;;) {
-    const computed = await evaluate<Computed | null>(page, readExpression(mounted));
+    computed = await evaluate<Computed | null>(page, readExpression(mounted));
+    const now = performance.now();
     if (
-      computed &&
-      computed.label.trim() === "Paper" &&
-      computed.barBox &&
-      computed.barBox.h >= 4 &&
-      computed.fieldBox &&
-      computed.fieldBox.h >= 4
+      ready(computed) &&
+      previous &&
+      ready(previous) &&
+      sameBox(computed.barBox, previous.barBox) &&
+      sameBox(computed.fieldBox, previous.fieldBox)
     ) {
-      return computed;
+      if (now - stableSince >= 400) return computed;
+    } else {
+      stableSince = now;
     }
-    if (performance.now() - start > timeout) {
+    previous = computed;
+    if (now - start > timeout) {
       throw new Error(`page did not show the fixture; last=${JSON.stringify(computed)}`);
     }
-    await new Promise((resolvePromise) => setTimeout(resolvePromise, 40));
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
   }
 }
 
-async function waitForSurface(page: ChromiumPage, expected: Rgb, timeout: number) {
-  const start = performance.now();
-  for (;;) {
-    const computed = await evaluate<Computed | null>(page, readExpression(true));
-    if (computed && distance(parseColor(computed.bodyBackground), expected) <= 2) {
-      await evaluate(
-        page,
-        "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-      );
-      const paintedNow = await evaluate<Computed | null>(page, readExpression(true));
-      if (paintedNow && distance(parseColor(paintedNow.bodyBackground), expected) <= 2) return true;
+async function clockOffset(page: ChromiumPage) {
+  let best = Number.POSITIVE_INFINITY;
+  let offset = 0;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const start = performance.now();
+    const pageNow = await evaluate<number>(page, "performance.now()");
+    const end = performance.now();
+    const rtt = end - start;
+    if (rtt < best) {
+      best = rtt;
+      offset = (start + end) / 2 - pageNow;
     }
-    if (performance.now() - start > timeout) return false;
-    await new Promise((resolvePromise) => setTimeout(resolvePromise, 5));
   }
+  return { offset, rttMs: Number(best.toFixed(1)) };
+}
+
+function surfaceWatchScript(generation: number, expected: Rgb) {
+  return `(() => {
+    const expected = ${JSON.stringify({ r: expected.r, g: expected.g, b: expected.b })};
+    const generation = ${generation};
+    const parse = (text) => {
+      const match = String(text).match(/rgba?\\(([^)]+)\\)/);
+      if (!match) return null;
+      const parts = match[1].split(/[,\\s/]+/).filter(Boolean).map(Number);
+      if (parts.length < 3 || parts.some((part) => !Number.isFinite(part))) return null;
+      return { r: parts[0], g: parts[1], b: parts[2] };
+    };
+    const close = (text) => {
+      const color = parse(text);
+      return !!color
+        && Math.abs(color.r - expected.r) <= 2
+        && Math.abs(color.g - expected.g) <= 2
+        && Math.abs(color.b - expected.b) <= 2;
+    };
+    const watch = { generation, styleAt: 0, paintAt: 0, color: "" };
+    window.__duiWatch = watch;
+    const tick = (stamp) => {
+      if (!window.__duiWatch || window.__duiWatch.generation !== generation || watch.paintAt) return;
+      const frame = document.querySelector(".approximate-model-content");
+      const body = frame && frame.shadowRoot && frame.shadowRoot.querySelector(".dui-document-body");
+      if (body) {
+        const color = getComputedStyle(body).backgroundColor;
+        if (close(color)) {
+          watch.styleAt = stamp;
+          watch.paintAt = stamp;
+          watch.color = color;
+          return;
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    return true;
+  })()`;
+}
+
+async function readSurfaceWatch(page: ChromiumPage, generation: number, timeout: number) {
+  return evaluate<SurfaceWatch | null>(
+    page,
+    `new Promise((resolve) => {
+      const generation = ${generation};
+      const deadline = performance.now() + ${timeout};
+      const finish = (value) => resolve(value);
+      const timer = setTimeout(() => {
+        const watch = window.__duiWatch;
+        finish(watch && watch.generation === generation ? watch : null);
+      }, ${timeout});
+      const check = () => {
+        const watch = window.__duiWatch;
+        if (watch && watch.generation === generation && watch.paintAt) {
+          clearTimeout(timer);
+          finish(watch);
+          return;
+        }
+        if (performance.now() >= deadline) {
+          clearTimeout(timer);
+          finish(watch && watch.generation === generation ? watch : null);
+          return;
+        }
+        requestAnimationFrame(check);
+      };
+      check();
+    })`,
+  );
 }
 
 try {
@@ -474,7 +644,11 @@ try {
       .map((declaration) => [declaration.property, declaration.value]),
   );
 
-  server = spawn(binary, ["serve", archive], { env, stdio: ["ignore", "pipe", "pipe"] });
+  const hotEdits: HotEdit[] = [];
+  server = spawn(binary, ["serve", archive], {
+    env: { ...env, DUI_HOT_TIMING: "1" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   const url = await new Promise<string>((done, fail) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -486,8 +660,21 @@ try {
     };
     timer = setTimeout(() => finish(() => fail(new Error("dui serve timed out"))), 20_000);
     let stderr = "";
+    let pending = "";
     server?.stderr?.on("data", (chunk: Buffer) => {
-      stderr = (stderr + chunk.toString()).slice(-2000);
+      const text = chunk.toString();
+      stderr = (stderr + text).slice(-2000);
+      pending += text;
+      const lines = pending.split("\n");
+      pending = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.includes('"kind":"hot-edit"')) continue;
+        try {
+          hotEdits.push(JSON.parse(line) as HotEdit);
+        } catch {
+          // A torn timing line is omitted rather than failing the color measurement.
+        }
+      }
     });
     createInterface({ input: server!.stdout! }).on("line", (line) => {
       const match = line.match(/http:\/\/127\.0\.0\.1:\d+/);
@@ -513,11 +700,7 @@ try {
     mountedPixels: Pixels;
     contrast: { native: number; mounted: number };
     artifacts: Record<string, { bytes: number; sha256: string }>;
-    saves:
-      | (ReturnType<typeof summarize> & {
-          edits: { index: number; bytes: number; sha256: string }[];
-        })
-      | null;
+    saves: SaveReport | null;
   }[] = [];
   const failures: string[] = [];
   const check = (condition: boolean, message: string) => {
@@ -525,167 +708,223 @@ try {
   };
   let chromeCascade: Awaited<ReturnType<typeof verifyChromeCascade>> | undefined;
 
-  await withChromiumPage(async (page) => {
-    chromeCascade = await verifyChromeCascade(page);
-    check(
-      distance(chromeCascade.importantDark.color, hexColor("#dd0000")) <= 1,
-      `dark media lost to a weaker color: ${JSON.stringify(chromeCascade.importantDark)}`,
-    );
-    check(
-      distance(chromeCascade.importantDark.background, hexColor("#001122")) <= 1,
-      `dark-only background missing: ${JSON.stringify(chromeCascade.importantDark)}`,
-    );
-    check(
-      distance(chromeCascade.bodyVariable.color, hexColor("#abcdef")) <= 1,
-      `root theme overrode a body variable: ${JSON.stringify(chromeCascade.bodyVariable)}`,
-    );
-    for (const [width, height, name] of widths) {
-      saveText(tokensPath, originalTokens);
-      const widthInputs = inputFacts();
+  await withChromiumPage(
+    async (page) => {
+      chromeCascade = await verifyChromeCascade(page);
       check(
-        JSON.stringify(widthInputs) === JSON.stringify(inputs),
-        `${name} inputs differ from the shared fixture bytes`,
+        distance(chromeCascade.importantDark.color, hexColor("#dd0000")) <= 1,
+        `dark media lost to a weaker color: ${JSON.stringify(chromeCascade.importantDark)}`,
       );
-      await page.call("Emulation.setDeviceMetricsOverride", {
-        width,
-        height,
-        deviceScaleFactor: 1,
-        mobile: width < 600,
-      });
-      await page.call("Page.navigate", { url: nativeUrl });
-      const native = await waitComputed(page, false, 10_000);
-      const nativePixels = await painted(page, native);
-      const artifacts: Record<string, { bytes: number; sha256: string }> = {};
-      const keep = async (
-        fileName: string,
-        clip?: { x: number; y: number; width: number; height: number },
-      ) => {
-        const bytes = await screenshot(page, clip);
-        artifacts[fileName] = { bytes: bytes.length, sha256: sha256(bytes) };
-        if (evidence) {
-          mkdirSync(evidence, { recursive: true });
-          writeFileSync(join(evidence, fileName), bytes);
-        }
-        return bytes;
-      };
-      await keep(`native-${name}.png`);
-      await keep(`native-bar-${name}.png`, interior(native.barBox!));
-      await keep(`native-field-${name}.png`, interior(native.fieldBox!));
+      check(
+        distance(chromeCascade.importantDark.background, hexColor("#001122")) <= 1,
+        `dark-only background missing: ${JSON.stringify(chromeCascade.importantDark)}`,
+      );
+      check(
+        distance(chromeCascade.bodyVariable.color, hexColor("#abcdef")) <= 1,
+        `root theme overrode a body variable: ${JSON.stringify(chromeCascade.bodyVariable)}`,
+      );
+      let generation = 0;
+      for (const [width, height, name] of widths) {
+        saveText(tokensPath, originalTokens);
+        const widthInputs = inputFacts();
+        check(
+          JSON.stringify(widthInputs) === JSON.stringify(inputs),
+          `${name} inputs differ from the shared fixture bytes`,
+        );
+        await page.call("Emulation.setDeviceMetricsOverride", {
+          width,
+          height,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        await page.call("Page.navigate", { url: nativeUrl });
+        const native = await waitComputed(page, false, 10_000);
+        const nativePixels = await painted(page, native);
+        const artifacts: Record<string, { bytes: number; sha256: string }> = {};
+        const keep = async (
+          fileName: string,
+          clip?: { x: number; y: number; width: number; height: number },
+        ) => {
+          const bytes = await screenshot(page, clip);
+          artifacts[fileName] = { bytes: bytes.length, sha256: sha256(bytes) };
+          if (evidence) {
+            mkdirSync(evidence, { recursive: true });
+            writeFileSync(join(evidence, fileName), bytes);
+          }
+          return bytes;
+        };
+        await keep(`native-${name}.png`);
+        await keep(`native-bar-${name}.png`, interior(native.barBox!));
+        await keep(`native-field-${name}.png`, interior(native.fieldBox!));
 
-      await openViewer(page, url, screen, width, height);
-      const mounted = await waitComputed(page, true, 20_000);
-      const mountedPixels = await painted(page, mounted);
-      await keep(`mounted-${name}.png`);
-      await keep(`mounted-bar-${name}.png`, interior(mounted.barBox!));
-      await keep(`mounted-field-${name}.png`, interior(mounted.fieldBox!));
+        await openViewer(page, url, screen, width, height);
+        const mounted = await waitComputed(page, true, 20_000);
+        const mountedPixels = await painted(page, mounted);
+        await keep(`mounted-${name}.png`);
+        await keep(`mounted-bar-${name}.png`, interior(mounted.barBox!));
+        await keep(`mounted-field-${name}.png`, interior(mounted.fieldBox!));
 
-      let saves:
-        | (ReturnType<typeof summarize> & {
-            edits: { index: number; bytes: number; sha256: string }[];
-          })
-        | null = null;
-      if (expectFixed) {
-        const samples: number[] = [];
-        const edits: { index: number; bytes: number; sha256: string }[] = [];
-        let misses = 0;
-        let tokens = originalTokens;
-        let previousHash = sha256(originalTokens);
-        for (let index = 0; index < 10; index += 1) {
+        let saves: SaveReport | null = null;
+        if (expectFixed) {
+          const clock = await clockOffset(page);
+          const samples: number[] = [];
+          const writeSamples: number[] = [];
+          const styleSamples: number[] = [];
+          const edits: EditRecord[] = [];
+          let misses = 0;
+          let tokens = originalTokens;
+          let previousHash = sha256(originalTokens);
+          // The first import edit pays for watcher and client warmup. The ten scored saves follow it.
           tokens = swapSurface(tokens);
-          const expected = hexColor(surfaceHex(tokens));
-          const started = performance.now();
-          saveText(tokensPath, tokens);
-          const saw = await waitForSurface(page, expected, 2_000);
-          samples.push(performance.now() - started);
-          const saved = readFileSync(tokensPath);
-          const digest = sha256(saved);
-          edits.push({ index, bytes: saved.length, sha256: digest });
-          check(saved.toString() === tokens, `${name} edit ${index} was not the bytes written`);
-          check(digest !== previousHash, `${name} edit ${index} did not change the file`);
-          previousHash = digest;
-          if (!saw) {
-            misses += 1;
-            const recovered = await waitForSurface(page, expected, 8_000);
-            if (!recovered) {
-              misses += 10 - samples.length;
-              while (samples.length < 10) samples.push(10_000);
-              break;
+          generation += 1;
+          await evaluate(page, surfaceWatchScript(generation, hexColor(surfaceHex(tokens))));
+          writeVisible(tokensPath, tokens);
+          const warmed = await readSurfaceWatch(page, generation, 8_000);
+          durable(tokensPath);
+          check(Boolean(warmed?.paintAt), `${name} warmup edit did not paint`);
+          previousHash = sha256(readFileSync(tokensPath));
+          const hotStart = hotEdits.length;
+          for (let index = 0; index < 10; index += 1) {
+            tokens = swapSurface(tokens);
+            const expected = hexColor(surfaceHex(tokens));
+            generation += 1;
+            await evaluate(page, surfaceWatchScript(generation, expected));
+            const started = performance.now();
+            const writeMs = writeVisible(tokensPath, tokens);
+            const watch = await readSurfaceWatch(page, generation, 2_000);
+            const elapsed = performance.now() - started;
+            const paintStamp = watch?.paintAt ?? 0;
+            const saw = paintStamp > 0;
+            const paintMs = saw ? paintStamp + clock.offset - started : elapsed;
+            const styleMs = saw ? (watch?.styleAt || paintStamp) + clock.offset - started : elapsed;
+            samples.push(paintMs);
+            writeSamples.push(writeMs);
+            styleSamples.push(styleMs);
+            check(paintMs >= 0, `${name} edit ${index} paint clock skew ${paintMs.toFixed(1)} ms`);
+            durable(tokensPath);
+            const saved = readFileSync(tokensPath);
+            const digest = sha256(saved);
+            edits.push({
+              index,
+              bytes: saved.length,
+              sha256: digest,
+              writeMs: Number(writeMs.toFixed(1)),
+              styleMs: Number(styleMs.toFixed(1)),
+              paintMs: Number(paintMs.toFixed(1)),
+              server: null,
+            });
+            check(saved.toString() === tokens, `${name} edit ${index} was not the bytes written`);
+            check(digest !== previousHash, `${name} edit ${index} did not change the file`);
+            previousHash = digest;
+            if (!saw) {
+              misses += 1;
+              const recovered = await readSurfaceWatch(page, generation, 8_000);
+              if (!recovered?.paintAt) {
+                misses += 10 - samples.length;
+                while (samples.length < 10) samples.push(10_000);
+                break;
+              }
             }
           }
-        }
-        saves = { ...summarize(samples, misses), edits };
-        check(saves.count === 10, `${name} saved ${saves.count} edits`);
-        check(saves.misses === 0, `${name} missed ${saves.misses} imported CSS edits`);
-        check(
-          saves.p95Ms <= paintBudgetMs,
-          `${name} p95 ${saves.p95Ms} ms exceeds ${paintBudgetMs} ms`,
-        );
-      }
-
-      const nativeContrast = contrast(parseColor(native.text), nativePixels.field);
-      const mountedContrast = contrast(parseColor(mounted.text), mountedPixels.field);
-      if (expectFixed) {
-        check(
-          distance(parseColor(mounted.bodyBackground), parseColor(native.bodyBackground)) <= 2,
-          `${name} body background ${mounted.bodyBackground} vs ${native.bodyBackground}`,
-        );
-        check(
-          distance(parseColor(mounted.text), parseColor(native.text)) <= 2,
-          `${name} text ${mounted.text} vs ${native.text}`,
-        );
-        check(
-          distance(parseColor(mounted.bar), parseColor(native.bar), true) <= 2,
-          `${name} bar ${mounted.bar} vs ${native.bar}`,
-        );
-        check(
-          distance(mountedPixels.field, nativePixels.field) <= 18,
-          `${name} field pixels ${JSON.stringify({ mountedPixels, nativePixels })}`,
-        );
-        check(
-          distance(mountedPixels.bar, nativePixels.bar) <= 18,
-          `${name} bar pixels ${JSON.stringify({ mountedPixels, nativePixels })}`,
-        );
-        check(
-          distance(nativePixels.bar, nativePixels.field) > 8,
-          `${name} native bar blends into the field`,
-        );
-        check(
-          distance(mountedPixels.bar, mountedPixels.field) > 8,
-          `${name} mounted bar blends into the field`,
-        );
-        check(
-          Math.abs(nativeContrast - mountedContrast) <= 0.4,
-          `${name} contrast ${nativeContrast} vs ${mountedContrast}`,
-        );
-        const archivedBackground = archivedBody.background;
-        check(archivedBackground?.kind === "color", `${name} archived background is not a color`);
-        check(Boolean(archivedBackground?.value), `${name} archived background has no value`);
-        if (archivedBackground?.value) {
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
+          const events = hotEdits.slice(hotStart);
+          for (let index = 0; index < edits.length; index += 1) {
+            edits[index].server = events[index] ?? null;
+          }
+          const extraction = events
+            .map((event) => event.extractionMs)
+            .filter((value): value is number => typeof value === "number");
+          saves = {
+            ...summarize(samples, misses),
+            write: summarize(writeSamples, 0),
+            style: summarize(styleSamples, 0),
+            clock,
+            server: extraction.length ? summarize(extraction, 0) : null,
+            edits,
+          };
+          check(saves.count === 10, `${name} saved ${saves.count} edits`);
+          check(saves.misses === 0, `${name} missed ${saves.misses} imported CSS edits`);
           check(
-            distance(hexColor(archivedBackground.value), parseColor(native.bodyBackground)) <= 2,
-            `${name} archive ${archivedBackground.value} vs native ${native.bodyBackground}`,
+            saves.p95Ms <= paintBudgetMs,
+            `${name} p95 ${saves.p95Ms} ms exceeds ${paintBudgetMs} ms`,
+          );
+          check(
+            name !== "mobile-390" || mounted.viewport?.mobileDeck === true,
+            `${name} did not mount the mobile deck`,
           );
         }
+
+        const nativeContrast = contrast(parseColor(native.text), nativePixels.field);
+        const mountedContrast = contrast(parseColor(mounted.text), mountedPixels.field);
+        if (expectFixed) {
+          check(
+            distance(parseColor(mounted.bodyBackground), parseColor(native.bodyBackground)) <= 2,
+            `${name} body background ${mounted.bodyBackground} vs ${native.bodyBackground}`,
+          );
+          check(
+            distance(parseColor(mounted.text), parseColor(native.text)) <= 2,
+            `${name} text ${mounted.text} vs ${native.text}`,
+          );
+          check(
+            distance(parseColor(mounted.bar), parseColor(native.bar), true) <= 2,
+            `${name} bar ${mounted.bar} vs ${native.bar}`,
+          );
+          check(
+            distance(mountedPixels.field, nativePixels.field) <= 18,
+            `${name} field pixels ${JSON.stringify({ mountedPixels, nativePixels })}`,
+          );
+          check(
+            distance(mountedPixels.bar, nativePixels.bar) <= 18,
+            `${name} bar pixels ${JSON.stringify({ mountedPixels, nativePixels })}`,
+          );
+          check(
+            distance(nativePixels.bar, nativePixels.field) > 8,
+            `${name} native bar blends into the field`,
+          );
+          check(
+            distance(mountedPixels.bar, mountedPixels.field) > 8,
+            `${name} mounted bar blends into the field`,
+          );
+          check(
+            Math.abs(nativeContrast - mountedContrast) <= 0.4,
+            `${name} contrast ${nativeContrast} vs ${mountedContrast}`,
+          );
+          const archivedBackground = archivedBody.background;
+          check(archivedBackground?.kind === "color", `${name} archived background is not a color`);
+          check(Boolean(archivedBackground?.value), `${name} archived background has no value`);
+          if (archivedBackground?.value) {
+            check(
+              distance(hexColor(archivedBackground.value), parseColor(native.bodyBackground)) <= 2,
+              `${name} archive ${archivedBackground.value} vs native ${native.bodyBackground}`,
+            );
+          }
+        }
+        runs.push({
+          name,
+          width,
+          height,
+          inputs: widthInputs,
+          native,
+          mounted,
+          nativePixels,
+          mountedPixels,
+          contrast: {
+            native: Number(nativeContrast.toFixed(2)),
+            mounted: Number(mountedContrast.toFixed(2)),
+          },
+          artifacts,
+          saves,
+        });
+        saveText(tokensPath, originalTokens);
       }
-      runs.push({
-        name,
-        width,
-        height,
-        inputs: widthInputs,
-        native,
-        mounted,
-        nativePixels,
-        mountedPixels,
-        contrast: {
-          native: Number(nativeContrast.toFixed(2)),
-          mounted: Number(mountedContrast.toFixed(2)),
-        },
-        artifacts,
-        saves,
-      });
-      saveText(tokensPath, originalTokens);
-    }
-  });
+    },
+    [
+      "--disable-background-timer-throttling",
+      "--disable-renderer-backgrounding",
+      "--disable-backgrounding-occluded-windows",
+      "--force-color-profile=srgb",
+    ],
+  );
 
   const barHashes = runs.map((run) => run.artifacts[`mounted-bar-${run.name}.png`]?.sha256);
   const report = {
@@ -724,6 +963,13 @@ try {
         : "not timed";
       lines.push(
         `| ${run.width}×${run.height} | ${run.native.bodyBackground} | ${run.mounted.bodyBackground} | ${px(run.nativePixels.bar)} | ${px(run.mountedPixels.bar)} | ${px(run.nativePixels.field)} | ${px(run.mountedPixels.field)} | ${run.contrast.native} / ${run.contrast.mounted} | ${edits} |`,
+      );
+    }
+    lines.push("");
+    for (const run of runs) {
+      if (!run.saves?.server) continue;
+      lines.push(
+        `${run.name} server extraction median / p95 ${run.saves.server.medianMs} / ${run.saves.server.p95Ms} ms. Write median ${run.saves.write.medianMs} ms. Style median ${run.saves.style.medianMs} ms.`,
       );
     }
     lines.push("");

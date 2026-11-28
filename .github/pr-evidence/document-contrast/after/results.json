@@ -1,0 +1,1100 @@
+{
+  "ok": true,
+  "mode": "fixed",
+  "fixture": "fixtures/document-contrast",
+  "inputs": [
+    {
+      "path": "/tmp/dui-document-contrast-knlXDN/project/native.html",
+      "bytes": 514,
+      "sha256": "0f0f4386eb3a7f60e773d2e84b877613b8da44f6d7f3f2231388698ce5890feb"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-knlXDN/project/src/tokens.css",
+      "bytes": 83,
+      "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-knlXDN/project/src/bar.css",
+      "bytes": 121,
+      "sha256": "b87dbdbef2b6b44410b9f6a71cd9e41b33ebeee352d6176458e58c76eba55382"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-knlXDN/project/src/app.css",
+      "bytes": 162,
+      "sha256": "06f34ee0aa1d36e900cca0c7b944297ba414f30c3a158206c4d976e458cf3d6c"
+    },
+    {
+      "path": "/tmp/dui-document-contrast-knlXDN/project/src/App.tsx",
+      "bytes": 218,
+      "sha256": "44aa873b38be57ca4a1bf7c4bbc448796a7dbb8cd8b7d3de92f1e24ef1e5f9a5"
+    }
+  ],
+  "inputBytesMatchAcrossWidths": true,
+  "mountedBarSha256": [
+    "f0700e5dfdb804582da522c81571b58da6a2f704602233d0c0637f19747ff023",
+    "6de851a5e5484a6757975471d13c59a5263691b82f9ed57003029376940a7d5d"
+  ],
+  "mountedBarBytesMatchAcrossWidths": false,
+  "chromeCascade": {
+    "importantDark": {
+      "color": {
+        "r": 221,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "background": {
+        "r": 0,
+        "g": 17,
+        "b": 34,
+        "a": 1
+      }
+    },
+    "bodyVariable": {
+      "color": {
+        "r": 171,
+        "g": 205,
+        "b": 239,
+        "a": 1
+      },
+      "background": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      }
+    }
+  },
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "archivedBody": {
+    "background": {
+      "kind": "color",
+      "value": "#243044"
+    },
+    "color": {
+      "kind": "color",
+      "value": "#f7f4ee"
+    }
+  },
+  "budgetMs": 66,
+  "failures": [],
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "inputs": [
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/native.html",
+          "bytes": 514,
+          "sha256": "0f0f4386eb3a7f60e773d2e84b877613b8da44f6d7f3f2231388698ce5890feb"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/tokens.css",
+          "bytes": 83,
+          "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/bar.css",
+          "bytes": 121,
+          "sha256": "b87dbdbef2b6b44410b9f6a71cd9e41b33ebeee352d6176458e58c76eba55382"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/app.css",
+          "bytes": 162,
+          "sha256": "06f34ee0aa1d36e900cca0c7b944297ba414f30c3a158206c4d976e458cf3d6c"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/App.tsx",
+          "bytes": 218,
+          "sha256": "44aa873b38be57ca4a1bf7c4bbc448796a7dbb8cd8b7d3de92f1e24ef1e5f9a5"
+        }
+      ],
+      "native": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(0, 0, 0)",
+        "bodyBackground": "rgb(36, 48, 68)",
+        "bodyColor": "rgb(247, 244, 238)",
+        "text": "rgb(247, 244, 238)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 0,
+          "y": 50,
+          "w": 120,
+          "h": 8
+        },
+        "fieldBox": {
+          "x": 0,
+          "y": 58,
+          "w": 120,
+          "h": 24
+        },
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 920,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": false
+        }
+      },
+      "mounted": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(17, 17, 17)",
+        "bodyBackground": "rgb(36, 48, 68)",
+        "bodyColor": "rgb(247, 244, 238)",
+        "text": "rgb(247, 244, 238)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 239.82017517089844,
+          "y": 123.12677001953125,
+          "w": 94.86329650878906,
+          "h": 6.32421875
+        },
+        "fieldBox": {
+          "x": 239.82017517089844,
+          "y": 129.45098876953125,
+          "w": 94.86329650878906,
+          "h": 18.97265625
+        },
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 920,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": false
+        }
+      },
+      "nativePixels": {
+        "bar": {
+          "r": 123,
+          "g": 130,
+          "b": 142,
+          "a": 255
+        },
+        "field": {
+          "r": 36,
+          "g": 48,
+          "b": 68,
+          "a": 255
+        }
+      },
+      "mountedPixels": {
+        "bar": {
+          "r": 123,
+          "g": 130,
+          "b": 142,
+          "a": 255
+        },
+        "field": {
+          "r": 36,
+          "g": 48,
+          "b": 68,
+          "a": 255
+        }
+      },
+      "contrast": {
+        "native": 12.1,
+        "mounted": 12.1
+      },
+      "artifacts": {
+        "native-desktop-1440.png": {
+          "bytes": 7038,
+          "sha256": "e81432757edf0343d4a77a0a573f75e9414841349d171b0736dc910783f061ab"
+        },
+        "native-bar-desktop-1440.png": {
+          "bytes": 102,
+          "sha256": "98eadf47a38440c21aee0e5c587d3a0d2ddb98b5f203cdd31194fffb8d3624ab"
+        },
+        "native-field-desktop-1440.png": {
+          "bytes": 103,
+          "sha256": "28cc9372feb172288f37a0b21db1fadef28eb5c374c391c7a669242205abba78"
+        },
+        "mounted-desktop-1440.png": {
+          "bytes": 47528,
+          "sha256": "d8754854cca0b3871dc747e6506e38a79e1639073c683ab022993d2a27793c3a"
+        },
+        "mounted-bar-desktop-1440.png": {
+          "bytes": 102,
+          "sha256": "f0700e5dfdb804582da522c81571b58da6a2f704602233d0c0637f19747ff023"
+        },
+        "mounted-field-desktop-1440.png": {
+          "bytes": 103,
+          "sha256": "3b07d4c32bbfe59ad867a2faa4e00aff0a8dbeee5043971ca734a0ed8cd667f3"
+        }
+      },
+      "saves": {
+        "count": 10,
+        "misses": 0,
+        "medianMs": 36.4,
+        "p95Ms": 56.6,
+        "samplesMs": [
+          39.3,
+          23.8,
+          56.6,
+          36,
+          30.1,
+          41.3,
+          36.7,
+          42,
+          21.3,
+          21.7
+        ],
+        "write": {
+          "count": 10,
+          "misses": 0,
+          "medianMs": 0.4,
+          "p95Ms": 1.6,
+          "samplesMs": [
+            1.6,
+            0.3,
+            0.5,
+            1.4,
+            0.3,
+            0.3,
+            1.1,
+            0.4,
+            1.3,
+            0.3
+          ]
+        },
+        "style": {
+          "count": 10,
+          "misses": 0,
+          "medianMs": 36.4,
+          "p95Ms": 56.6,
+          "samplesMs": [
+            39.3,
+            23.8,
+            56.6,
+            36,
+            30.1,
+            41.3,
+            36.7,
+            42,
+            21.3,
+            21.7
+          ]
+        },
+        "clock": {
+          "offset": 3330.1717200000003,
+          "rttMs": 1.9
+        },
+        "server": {
+          "count": 10,
+          "misses": 0,
+          "medianMs": 5.7,
+          "p95Ms": 16.2,
+          "samplesMs": [
+            10,
+            3.6,
+            10.2,
+            5,
+            5.7,
+            4.8,
+            16.2,
+            9.5,
+            4.9,
+            5.7
+          ]
+        },
+        "edits": [
+          {
+            "index": 0,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 1.6,
+            "styleMs": 39.3,
+            "paintMs": 39.3,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.47663,
+              "extractionEndWallMs": 1795895924328,
+              "extractionMs": 9.988617,
+              "extractionStartWallMs": 1795895924318,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.164647,
+              "publishMs": 0.047739,
+              "publishWallMs": 1795895924329,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895924318,
+              "scanMs": 0.196737,
+              "scanStartWallMs": 1795895924318
+            }
+          },
+          {
+            "index": 1,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.3,
+            "styleMs": 23.8,
+            "paintMs": 23.8,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.5430940000000001,
+              "extractionEndWallMs": 1795895924479,
+              "extractionMs": 3.563008,
+              "extractionStartWallMs": 1795895924475,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.127938,
+              "publishMs": 0.040025,
+              "publishWallMs": 1795895924479,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895924475,
+              "scanMs": 0.162533,
+              "scanStartWallMs": 1795895924475
+            }
+          },
+          {
+            "index": 2,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 0.5,
+            "styleMs": 56.6,
+            "paintMs": 56.6,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 1.390525,
+              "extractionEndWallMs": 1795895924688,
+              "extractionMs": 10.18847,
+              "extractionStartWallMs": 1795895924678,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.235981,
+              "publishMs": 0.04264,
+              "publishWallMs": 1795895924690,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895924678,
+              "scanMs": 0.143598,
+              "scanStartWallMs": 1795895924678
+            }
+          },
+          {
+            "index": 3,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 1.4,
+            "styleMs": 36,
+            "paintMs": 36,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.453636,
+              "extractionEndWallMs": 1795895924826,
+              "extractionMs": 5.018224,
+              "extractionStartWallMs": 1795895924821,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.153477,
+              "publishMs": 0.063589,
+              "publishWallMs": 1795895924827,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895924821,
+              "scanMs": 0.153025,
+              "scanStartWallMs": 1795895924821
+            }
+          },
+          {
+            "index": 4,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 0.3,
+            "styleMs": 30.1,
+            "paintMs": 30.1,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.43400999999999995,
+              "extractionEndWallMs": 1795895924917,
+              "extractionMs": 5.673026,
+              "extractionStartWallMs": 1795895924911,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.136364,
+              "publishMs": 2.8133899999999996,
+              "publishWallMs": 1795895924920,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895924911,
+              "scanMs": 0.142466,
+              "scanStartWallMs": 1795895924911
+            }
+          },
+          {
+            "index": 5,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.3,
+            "styleMs": 41.3,
+            "paintMs": 41.3,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.5107929999999999,
+              "extractionEndWallMs": 1795895925003,
+              "extractionMs": 4.754522,
+              "extractionStartWallMs": 1795895924998,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.13391999999999998,
+              "publishMs": 0.036238,
+              "publishWallMs": 1795895925004,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895924998,
+              "scanMs": 0.14899800000000002,
+              "scanStartWallMs": 1795895924998
+            }
+          },
+          {
+            "index": 6,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 1.1,
+            "styleMs": 36.7,
+            "paintMs": 36.7,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.48580599999999996,
+              "extractionEndWallMs": 1795895925103,
+              "extractionMs": 16.241325,
+              "extractionStartWallMs": 1795895925087,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.163465,
+              "publishMs": 0.039123,
+              "publishWallMs": 1795895925104,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895925087,
+              "scanMs": 0.14583200000000002,
+              "scanStartWallMs": 1795895925087
+            }
+          },
+          {
+            "index": 7,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.4,
+            "styleMs": 42,
+            "paintMs": 42,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.49730800000000003,
+              "extractionEndWallMs": 1795895925189,
+              "extractionMs": 9.518231,
+              "extractionStartWallMs": 1795895925180,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.167713,
+              "publishMs": 0.041678,
+              "publishWallMs": 1795895925190,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895925180,
+              "scanMs": 0.154268,
+              "scanStartWallMs": 1795895925180
+            }
+          },
+          {
+            "index": 8,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 1.3,
+            "styleMs": 21.3,
+            "paintMs": 21.3,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.397432,
+              "extractionEndWallMs": 1795895925290,
+              "extractionMs": 4.907477,
+              "extractionStartWallMs": 1795895925285,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.11230000000000001,
+              "publishMs": 0.03229,
+              "publishWallMs": 1795895925291,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895925285,
+              "scanMs": 0.175418,
+              "scanStartWallMs": 1795895925285
+            }
+          },
+          {
+            "index": 9,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.3,
+            "styleMs": 21.7,
+            "paintMs": 21.7,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.441294,
+              "extractionEndWallMs": 1795895925484,
+              "extractionMs": 5.652509,
+              "extractionStartWallMs": 1795895925478,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.156552,
+              "publishMs": 4.48628,
+              "publishWallMs": 1795895925489,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895925477,
+              "scanMs": 0.14743499999999998,
+              "scanStartWallMs": 1795895925476
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "inputs": [
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/native.html",
+          "bytes": 514,
+          "sha256": "0f0f4386eb3a7f60e773d2e84b877613b8da44f6d7f3f2231388698ce5890feb"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/tokens.css",
+          "bytes": 83,
+          "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/bar.css",
+          "bytes": 121,
+          "sha256": "b87dbdbef2b6b44410b9f6a71cd9e41b33ebeee352d6176458e58c76eba55382"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/app.css",
+          "bytes": 162,
+          "sha256": "06f34ee0aa1d36e900cca0c7b944297ba414f30c3a158206c4d976e458cf3d6c"
+        },
+        {
+          "path": "/tmp/dui-document-contrast-knlXDN/project/src/App.tsx",
+          "bytes": 218,
+          "sha256": "44aa873b38be57ca4a1bf7c4bbc448796a7dbb8cd8b7d3de92f1e24ef1e5f9a5"
+        }
+      ],
+      "native": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(0, 0, 0)",
+        "bodyBackground": "rgb(36, 48, 68)",
+        "bodyColor": "rgb(247, 244, 238)",
+        "text": "rgb(247, 244, 238)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 0,
+          "y": 50,
+          "w": 120,
+          "h": 8
+        },
+        "fieldBox": {
+          "x": 0,
+          "y": 58,
+          "w": 120,
+          "h": 24
+        },
+        "viewport": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": false
+        }
+      },
+      "mounted": {
+        "rootBackground": "rgba(0, 0, 0, 0)",
+        "rootColor": "rgb(25, 25, 25)",
+        "bodyBackground": "rgb(36, 48, 68)",
+        "bodyColor": "rgb(247, 244, 238)",
+        "text": "rgb(247, 244, 238)",
+        "bar": "rgba(255, 255, 255, 0.4)",
+        "label": "Paper",
+        "barBox": {
+          "x": 19.59375,
+          "y": 368.6758728027344,
+          "w": 103.3269271850586,
+          "h": 6.888458251953125
+        },
+        "fieldBox": {
+          "x": 19.59375,
+          "y": 375.5643310546875,
+          "w": 103.3269271850586,
+          "h": 20.6654052734375
+        },
+        "viewport": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "pageX": 0,
+          "pageY": 0,
+          "offsetTop": 0,
+          "scrollY": 0,
+          "mobileDeck": true
+        }
+      },
+      "nativePixels": {
+        "bar": {
+          "r": 123,
+          "g": 130,
+          "b": 142,
+          "a": 255
+        },
+        "field": {
+          "r": 36,
+          "g": 48,
+          "b": 68,
+          "a": 255
+        }
+      },
+      "mountedPixels": {
+        "bar": {
+          "r": 123,
+          "g": 130,
+          "b": 142,
+          "a": 255
+        },
+        "field": {
+          "r": 36,
+          "g": 48,
+          "b": 68,
+          "a": 255
+        }
+      },
+      "contrast": {
+        "native": 12.1,
+        "mounted": 12.1
+      },
+      "artifacts": {
+        "native-mobile-390.png": {
+          "bytes": 3791,
+          "sha256": "d2b7dc6b2e5a03669eb4ba37e325732a69a6d454ee0ffdf255ce080919edd156"
+        },
+        "native-bar-mobile-390.png": {
+          "bytes": 102,
+          "sha256": "98eadf47a38440c21aee0e5c587d3a0d2ddb98b5f203cdd31194fffb8d3624ab"
+        },
+        "native-field-mobile-390.png": {
+          "bytes": 103,
+          "sha256": "28cc9372feb172288f37a0b21db1fadef28eb5c374c391c7a669242205abba78"
+        },
+        "mounted-mobile-390.png": {
+          "bytes": 25563,
+          "sha256": "758a1368423a4ae05a913a3afc71bedfd325d88c79fb7e283170aefba0822ee7"
+        },
+        "mounted-bar-mobile-390.png": {
+          "bytes": 102,
+          "sha256": "6de851a5e5484a6757975471d13c59a5263691b82f9ed57003029376940a7d5d"
+        },
+        "mounted-field-mobile-390.png": {
+          "bytes": 103,
+          "sha256": "a7761279b106c09c4736e7f642765f28d2d87cdd88ddab611a298a94de1ca4ca"
+        }
+      },
+      "saves": {
+        "count": 10,
+        "misses": 0,
+        "medianMs": 26.8,
+        "p95Ms": 52.1,
+        "samplesMs": [
+          32.3,
+          30.5,
+          15.5,
+          28.3,
+          22.1,
+          25,
+          25.2,
+          52.1,
+          24.9,
+          30.9
+        ],
+        "write": {
+          "count": 10,
+          "misses": 0,
+          "medianMs": 0.4,
+          "p95Ms": 1.6,
+          "samplesMs": [
+            0.3,
+            0.3,
+            0.3,
+            1.5,
+            1.5,
+            0.4,
+            1.1,
+            0.4,
+            1.6,
+            0.4
+          ]
+        },
+        "style": {
+          "count": 10,
+          "misses": 0,
+          "medianMs": 26.8,
+          "p95Ms": 52.1,
+          "samplesMs": [
+            32.3,
+            30.5,
+            15.5,
+            28.3,
+            22.1,
+            25,
+            25.2,
+            52.1,
+            24.9,
+            30.9
+          ]
+        },
+        "clock": {
+          "offset": 7858.25326550028,
+          "rttMs": 2.5
+        },
+        "server": {
+          "count": 10,
+          "misses": 0,
+          "medianMs": 7,
+          "p95Ms": 17,
+          "samplesMs": [
+            6.8,
+            7.2,
+            4.1,
+            9.6,
+            7.2,
+            8.9,
+            3.8,
+            17,
+            5.4,
+            6.8
+          ]
+        },
+        "edits": [
+          {
+            "index": 0,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 0.3,
+            "styleMs": 32.3,
+            "paintMs": 32.3,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 3.1083,
+              "extractionEndWallMs": 1795895927930,
+              "extractionMs": 6.815338,
+              "extractionStartWallMs": 1795895927924,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.183392,
+              "publishMs": 0.58911,
+              "publishWallMs": 1795895927934,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895927924,
+              "scanMs": 0.19343100000000002,
+              "scanStartWallMs": 1795895927923
+            }
+          },
+          {
+            "index": 1,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.3,
+            "styleMs": 30.5,
+            "paintMs": 30.5,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.450201,
+              "extractionEndWallMs": 1795895928018,
+              "extractionMs": 7.171312,
+              "extractionStartWallMs": 1795895928011,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.171891,
+              "publishMs": 0.040716,
+              "publishWallMs": 1795895928019,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928011,
+              "scanMs": 0.260907,
+              "scanStartWallMs": 1795895928011
+            }
+          },
+          {
+            "index": 2,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 0.3,
+            "styleMs": 15.5,
+            "paintMs": 15.5,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.39607899999999996,
+              "extractionEndWallMs": 1795895928124,
+              "extractionMs": 4.143452,
+              "extractionStartWallMs": 1795895928120,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.126276,
+              "publishMs": 0.040996,
+              "publishWallMs": 1795895928125,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928120,
+              "scanMs": 0.184725,
+              "scanStartWallMs": 1795895928120
+            }
+          },
+          {
+            "index": 3,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 1.5,
+            "styleMs": 28.3,
+            "paintMs": 28.3,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.464988,
+              "extractionEndWallMs": 1795895928238,
+              "extractionMs": 9.598321,
+              "extractionStartWallMs": 1795895928229,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.152876,
+              "publishMs": 0.06580299999999999,
+              "publishWallMs": 1795895928239,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928228,
+              "scanMs": 0.216734,
+              "scanStartWallMs": 1795895928228
+            }
+          },
+          {
+            "index": 4,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 1.5,
+            "styleMs": 22.1,
+            "paintMs": 22.1,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.453537,
+              "extractionEndWallMs": 1795895928323,
+              "extractionMs": 7.214453,
+              "extractionStartWallMs": 1795895928315,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.14894800000000002,
+              "publishMs": 0.040976000000000005,
+              "publishWallMs": 1795895928323,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928315,
+              "scanMs": 0.17607899999999999,
+              "scanStartWallMs": 1795895928315
+            }
+          },
+          {
+            "index": 5,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.4,
+            "styleMs": 25,
+            "paintMs": 25,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.441494,
+              "extractionEndWallMs": 1795895928400,
+              "extractionMs": 8.929083,
+              "extractionStartWallMs": 1795895928391,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.12338099999999999,
+              "publishMs": 0.031719,
+              "publishWallMs": 1795895928401,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928391,
+              "scanMs": 0.174175,
+              "scanStartWallMs": 1795895928391
+            }
+          },
+          {
+            "index": 6,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 1.1,
+            "styleMs": 25.2,
+            "paintMs": 25.2,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.416397,
+              "extractionEndWallMs": 1795895928497,
+              "extractionMs": 3.823905,
+              "extractionStartWallMs": 1795895928493,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.125995,
+              "publishMs": 0.653129,
+              "publishWallMs": 1795895928498,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928493,
+              "scanMs": 0.18459499999999998,
+              "scanStartWallMs": 1795895928493
+            }
+          },
+          {
+            "index": 7,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.4,
+            "styleMs": 52.1,
+            "paintMs": 52.1,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.44678399999999996,
+              "extractionEndWallMs": 1795895928591,
+              "extractionMs": 17.042592,
+              "extractionStartWallMs": 1795895928574,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.143227,
+              "publishMs": 2.414576,
+              "publishWallMs": 1795895928594,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928574,
+              "scanMs": 0.21152500000000002,
+              "scanStartWallMs": 1795895928574
+            }
+          },
+          {
+            "index": 8,
+            "bytes": 83,
+            "sha256": "0ed76b500384194de05e6dc1bf104d6b2146381b30059369c989d78c56afe56d",
+            "writeMs": 1.6,
+            "styleMs": 24.9,
+            "paintMs": 24.9,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.41071599999999997,
+              "extractionEndWallMs": 1795895928683,
+              "extractionMs": 5.433007999999999,
+              "extractionStartWallMs": 1795895928678,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.129521,
+              "publishMs": 0.038461999999999996,
+              "publishWallMs": 1795895928684,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928678,
+              "scanMs": 0.161752,
+              "scanStartWallMs": 1795895928677
+            }
+          },
+          {
+            "index": 9,
+            "bytes": 83,
+            "sha256": "8cf5d8b0e6c0471f7b5f9855719ff57b209a819667759cc3bbd76fa00549c380",
+            "writeMs": 0.4,
+            "styleMs": 30.9,
+            "paintMs": 30.9,
+            "server": {
+              "changedFiles": [
+                "src/tokens.css"
+              ],
+              "diffMs": 0.43700500000000003,
+              "extractionEndWallMs": 1795895928778,
+              "extractionMs": 6.767688,
+              "extractionStartWallMs": 1795895928771,
+              "kind": "hot-edit",
+              "parsedFiles": [
+                "src/tokens.css"
+              ],
+              "projectionMs": 0.137036,
+              "publishMs": 3.932207,
+              "publishWallMs": 1795895928783,
+              "reusedFiles": 3,
+              "scanEndWallMs": 1795895928771,
+              "scanMs": 0.172122,
+              "scanStartWallMs": 1795895928771
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

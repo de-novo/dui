@@ -1,0 +1,11 @@
+@import "./tokens.css";
+@import "./bar.css";
+
+@theme inline {
+  --color-paper: var(--surface);
+  --color-ink: var(--ink);
+}
+
+body {
+  @apply bg-paper text-ink;
+}

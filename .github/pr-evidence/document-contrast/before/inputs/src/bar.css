@@ -1,0 +1,10 @@
+.indicator {
+  background-color: #ffffff66;
+  width: 120px;
+  height: 8px;
+}
+
+.field {
+  width: 120px;
+  height: 24px;
+}
