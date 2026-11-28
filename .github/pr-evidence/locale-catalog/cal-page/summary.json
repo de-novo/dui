@@ -1,6 +1,6 @@
 {
   "product": "0b7b9dc7cb6ed94f70f26d429ef93a64676d2b15",
-  "tree": "0f52b77d426d8db60c3d86d621a89e37057f2e63",
+  "tree": "a4e95d7a268c4c970dc73b39fcf3cf3b6db31718",
   "binarySha256": "be9b128e951fb1f3f9739bc7f7978d6f55e83d16b0dd3672b6332d41540e9a56",
   "platform": "Boat Linux x86_64",
   "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
@@ -268,5 +268,10 @@
         "end": 196
       }
     }
+  },
+  "verifiedSourceSubtrees": {
+    "apps": "b41f57105a38a1066a09186a455c78848fb1ff39",
+    "crates": "86375a81f86a34adb68999aa3d90bf66bbf37012",
+    "docs": "8c86207f622f52890f2c8a92f016dbeddd31f8b4"
   }
 }
