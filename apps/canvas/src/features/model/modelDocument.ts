@@ -4,6 +4,7 @@ import schema from "../../../../../schemas/source-model.v1.schema.json" with { t
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Expr =
+  | { kind: "viewportMatches"; minWidth?: ModelLength; maxWidth?: ModelLength }
   | { kind: "context"; context: string; path?: string[] }
   | { kind: "record"; fields: Record<string, Expr>; base?: Expr }
   | { kind: "literal"; value: Json }
@@ -69,7 +70,7 @@ type Declaration = {
   property: string;
   value: Value;
   when?: Condition;
-  from: { text: string };
+  from: { text: string; syntax?: string };
 };
 type Arm = {
   when: "otherwise" | { equals: Json } | { truthy: boolean };
@@ -132,6 +133,7 @@ type DocumentElementStyle = { style?: Declaration[] };
 export type Model = {
   schemaVersion: number;
   documentStyle?: {
+    displayClasses?: Record<string, { className: string; declaration: Declaration }[]>;
     root?: DocumentElementStyle;
     body?: DocumentElementStyle;
     externalStylesheets?: string[];
@@ -385,7 +387,9 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
 
 export type ResolvedExpression = { known: boolean; value?: unknown };
 type Resolved = ResolvedExpression;
+type Viewport = { width: number; initialFontSize: number };
 type Scope = {
+  viewport?: Viewport;
   contexts?: ReadonlyMap<string, Resolved>;
   slots: Map<string, unknown>;
   items: Map<string, unknown>;
@@ -616,17 +620,19 @@ function tableLookup(
 
 function lookupPath(value: unknown, path: string[] | undefined): Resolved {
   let current = value;
-  for (const key of path ?? []) {
-    if (
-      (typeof current !== "object" && typeof current !== "function") ||
-      current === null ||
-      !Object.hasOwn(current, key)
-    )
+  for (const [index, key] of (path ?? []).entries()) {
+    if ((typeof current !== "object" && typeof current !== "function") || current === null)
       return { known: false };
+    if (!Object.hasOwn(current, key)) {
+      return closedRecords.has(current) && index === (path?.length ?? 0) - 1
+        ? { known: true, value: undefined }
+        : { known: false };
+    }
     current = (current as Record<string, unknown>)[key];
   }
   return current === unknownProperty ? { known: false } : { known: true, value: current };
 }
+const closedRecords = new WeakSet<object>();
 const unknownProperty = Symbol("unresolved model property");
 
 function resolveExpr(
@@ -637,6 +643,10 @@ function resolveExpr(
 ): Resolved {
   if (--budget.remaining < 0) return { known: false };
   const read = (operand: Expr, lexical = scope) => resolveExpr(operand, lexical, undefined, budget);
+  if (e.kind === "viewportMatches") {
+    if (!scope.viewport) return { known: false };
+    return { known: true, value: documentConditionStatus(e, scope.viewport, "light") === "yes" };
+  }
   if (e.kind === "literal") return { known: true, value: e.value };
   if (e.kind === "project" || e.kind === "entries") {
     const source = read(e.source);
@@ -733,6 +743,7 @@ function resolveExpr(
       const resolved = read(property);
       value[key] = resolved.known ? resolved.value : unknownProperty;
     }
+    closedRecords.add(value);
     return { known: true, value };
   }
   if (e.kind === "unary") {
@@ -762,6 +773,13 @@ function resolveExpr(
     const right = read(e.right);
     if (!right.known) return { known: false };
     if (e.operator === "??") return left.value === null || left.value === undefined ? right : left;
+    if (e.operator === "+" && (typeof left.value === "string" || typeof right.value === "string")) {
+      const primitive = (value: unknown) =>
+        value === null || ["undefined", "string", "number", "boolean"].includes(typeof value);
+      if (primitive(left.value) && primitive(right.value))
+        return { known: true, value: String(left.value) + String(right.value) };
+      return { known: false };
+    }
     if (e.operator === "+" && typeof left.value === "number" && typeof right.value === "number")
       return { known: true, value: left.value + right.value };
     if (e.operator === "===") return { known: true, value: sameJson(left.value, right.value) };
@@ -787,6 +805,7 @@ function resolveExpr(
 export function resolveModelExpression(
   e: Expr,
   values: {
+    viewport?: Viewport;
     slots?: Record<string, unknown>;
     items?: Record<string, unknown>;
     bindings?: Record<string, unknown>;
@@ -794,6 +813,7 @@ export function resolveModelExpression(
   } = {},
 ): ResolvedExpression {
   return resolveExpr(e, {
+    viewport: values.viewport,
     slots: new Map(Object.entries(values.slots ?? {})),
     items: new Map(Object.entries(values.items ?? {})),
     bindings: new Map(Object.entries(values.bindings ?? {})),
@@ -802,6 +822,7 @@ export function resolveModelExpression(
 }
 function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
+  if (e.kind === "viewportMatches") return "viewport width";
   if (e.kind === "template") return "render function";
   if (e.kind === "entries") return exprLabel(e.source);
   if (e.kind === "project") return exprLabel(e.source) + ".map";
@@ -836,6 +857,7 @@ function truthy(value: unknown): boolean {
 function copyScope(scope: Scope): Scope {
   return {
     contexts: scope.contexts,
+    viewport: scope.viewport,
     slots: new Map(scope.slots),
     items: new Map(scope.items),
     bindings: new Map(scope.bindings),
@@ -905,7 +927,7 @@ function modeledRootFontSize(
 
 function documentConditionStatus(
   when: Condition | undefined,
-  env: LengthEnvironment,
+  env: Pick<LengthEnvironment, "width" | "initialFontSize">,
   colorScheme: "light" | "dark",
 ): "yes" | "no" | "unknown" {
   if (!when) return "yes";
@@ -1207,6 +1229,13 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     function applyProps(el: HTMLElement, n: Node, scope: Scope) {
       const visualAttributes = new Set([
         "aria-label",
+        "aria-sort",
+        "aria-expanded",
+        "aria-selected",
+        "aria-checked",
+        "aria-pressed",
+        "aria-haspopup",
+        "role",
         "type",
         "checked",
         "disabled",
@@ -1230,10 +1259,35 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         "open",
       ]);
       for (const [name, raw] of resolvedPropEntries(n, scope)) {
+        if (
+          name === "className" &&
+          !n.style?.some((d) => d.property === "display" && d.from?.syntax === "inline")
+        ) {
+          const classes = new Set(
+            (Array.isArray(raw) ? raw : [raw])
+              .filter((item): item is string => typeof item === "string")
+              .flatMap((item) => item.split(/\s+/)),
+          );
+          for (const { className, declaration } of model.documentStyle?.displayClasses?.[
+            componentId
+          ] ??
+            model.documentStyle?.displayClasses?.["*"] ??
+            []) {
+            if (
+              classes.has(className) &&
+              declaration.value.kind === "keyword" &&
+              conditionStatus(declaration.when, scope) === "yes"
+            ) {
+              el.style.display = declaration.value.value;
+            }
+          }
+          continue;
+        }
         if (!visualAttributes.has(name)) continue;
-        const attr = name === "for" ? "for" : name;
+        const attr = name;
         if (typeof raw === "boolean") {
-          if (raw) el.setAttribute(attr, "");
+          if (name.startsWith("aria-")) el.setAttribute(attr, String(raw));
+          else if (raw) el.setAttribute(attr, "");
         } else if (typeof raw === "string" || typeof raw === "number") {
           el.setAttribute(attr, String(raw));
         }
@@ -1269,6 +1323,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         return placeholder("Unresolved component");
       const slots = new Map<string, unknown>();
       const scope: Scope = {
+        viewport: context.width ? { width, initialFontSize } : undefined,
         contexts,
         slots,
         items: new Map(),
@@ -1280,11 +1335,13 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       );
       const rest = new Map<string, unknown>();
       for (const [key, value] of props)
-        if (!ordinary.has(key) && value !== undefined) rest.set(key, value);
+        if (!ordinary.has(key)) rest.set(key, value === undefined ? unknownProperty : value);
+      const restProps = Object.fromEntries(rest);
+      if (![...rest.keys()].some((key) => key.startsWith("..."))) closedRecords.add(restProps);
       for (const s of c.slots ?? []) {
         const explicit = Object.hasOwn(context.slotValues ?? {}, s.id);
         const initial = s.name.startsWith("...")
-          ? { known: true, value: Object.fromEntries(rest) }
+          ? { known: true, value: restProps }
           : props.has(s.name)
             ? { known: true, value: props.get(s.name) }
             : explicit

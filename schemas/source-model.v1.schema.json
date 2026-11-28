@@ -689,6 +689,36 @@
               "$ref": "#/$defs/expr"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "minWidth"
+              ]
+            },
+            {
+              "required": [
+                "maxWidth"
+              ]
+            }
+          ],
+          "properties": {
+            "kind": {
+              "const": "viewportMatches"
+            },
+            "minWidth": {
+              "$ref": "#/$defs/length"
+            },
+            "maxWidth": {
+              "$ref": "#/$defs/length"
+            }
+          }
         }
       ]
     },
@@ -1484,6 +1514,28 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/fontFace"
+          }
+        },
+        "displayClasses": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "className",
+                "declaration"
+              ],
+              "properties": {
+                "className": {
+                  "$ref": "#/$defs/text"
+                },
+                "declaration": {
+                  "$ref": "#/$defs/styleDeclaration"
+                }
+              }
+            }
           }
         }
       }

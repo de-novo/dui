@@ -1470,3 +1470,46 @@ export default function App({options, createStore: other}) {
         .expect("deferred");
     assert!(matches!(deferred.initial, Some(m::Expr::Record { .. })));
 }
+
+#[test]
+fn query_hooks_require_a_literal_width_and_a_proven_client_snapshot() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(dir.path().join("modes.ts"),r#"
+import {useSyncExternalStore as listen} from 'react';
+export function available(query:string) {return listen(subscribe, () => window.matchMedia(query).matches, () => false)}
+export function unrelated(query:string) {return true}
+"#).expect("hooks");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import {available,unrelated} from './modes';
+export default function App({query}){
+  const wide=available('(min-width: 53rem)');
+  const narrow=available('(width < 710px)');
+  const dynamic=available(query);
+  const color=available('(color-gamut: p3)');
+  const coincidence=unrelated('(min-width: 1px)');
+  return <section>{wide ? <p>Wide ledger</p>: <p>Compact ledger</p>}</section>
+}"#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("model");
+    let slots = &model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App")
+        .slots;
+    for name in ["wide", "narrow"] {
+        assert!(matches!(
+            slots.iter().find(|s| s.name == name).expect(name).initial,
+            Some(m::Expr::ViewportMatches { .. })
+        ));
+    }
+    for name in ["dynamic", "color", "coincidence"] {
+        assert!(!matches!(
+            slots.iter().find(|s| s.name == name).expect(name).initial,
+            Some(m::Expr::ViewportMatches { .. })
+        ));
+    }
+}

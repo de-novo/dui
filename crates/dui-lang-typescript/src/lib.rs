@@ -1,5 +1,7 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
 mod class_view;
+mod compiled_display;
+pub use compiled_display::attach as attach_next_display_styles;
 mod fonts;
 mod hash_routes;
 mod provider;
@@ -820,7 +822,8 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
             .filter(|body| body.kind() != "statement_block")
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
-            derived_expr(file, &out, props_object, call, 0)
+            compiled_display::hook(files, file, call)
+                .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
         };
         let mut ty = type_ref(files, file, field(var, "type"));
@@ -2557,6 +2560,7 @@ fn extract_in_context_impl(
         let document = model
             .document_style
             .get_or_insert_with(|| m::DocumentStyle {
+                display_classes: Default::default(),
                 root: None,
                 body: None,
                 external_stylesheets: vec![],

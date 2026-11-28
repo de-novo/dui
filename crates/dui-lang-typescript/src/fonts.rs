@@ -30,7 +30,7 @@ pub(crate) struct DocumentResources {
     pub html_file: Option<m::SourceFile>,
 }
 
-fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let mut rest = tag;
     while let Some(at) = rest.find(name) {
         let before = &rest[..at];

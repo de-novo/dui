@@ -210,11 +210,27 @@ impl<'a> Check<'a> {
                 && document.body.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
+                && document.display_classes.is_empty()
             {
                 self.error(
                     "/documentStyle",
                     "must describe the root, body or document resources",
                 );
+            }
+            for (component, classes) in &document.display_classes {
+                let pointer = format!("/documentStyle/displayClasses/{component}");
+                if component != "*" && model.component(component).is_none() {
+                    self.error(&pointer, "missing component");
+                }
+                for class in classes {
+                    if class.class_name.is_empty()
+                        || class.class_name.contains(char::is_whitespace)
+                        || class.declaration.property != StyleProperty::Display
+                    {
+                        self.error(&pointer, "expected a class name and display declaration");
+                    }
+                    self.document_declaration(&pointer, &class.declaration);
+                }
             }
             for (name, part) in [("root", &document.root), ("body", &document.body)] {
                 if let Some(part) = part {
@@ -779,6 +795,22 @@ impl<'a> Check<'a> {
 
     fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
+            Expr::ViewportMatches {
+                min_width,
+                max_width,
+            } => {
+                if (min_width.is_none() && max_width.is_none())
+                    || min_width.iter().chain(max_width).any(|length| {
+                        !matches!(
+                            length.unit,
+                            super::LengthUnit::Px | super::LengthUnit::Em | super::LengthUnit::Rem
+                        ) || !length.value.is_finite()
+                            || length.value < 0.
+                    })
+                {
+                    self.error(pointer, "expected a finite viewport width bound");
+                }
+            }
             Expr::Literal { .. } => {}
             Expr::Context { context, path } => {
                 self.non_empty(format!("{pointer}/context"), context);
@@ -890,6 +922,7 @@ impl<'a> Check<'a> {
                             self.expr(&read_pointer, read, scope);
                         }
                         Expr::Literal { .. }
+                        | Expr::ViewportMatches { .. }
                         | Expr::Project { .. }
                         | Expr::Entries { .. }
                         | Expr::Array { .. }
@@ -1125,6 +1158,12 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "block",
                 "inline",
                 "inline-block",
+                "inline-grid",
+                "contents",
+                "table",
+                "table-cell",
+                "table-row",
+                "list-item",
                 "none",
             ]),
         ),

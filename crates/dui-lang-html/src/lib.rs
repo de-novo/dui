@@ -665,6 +665,7 @@ fn document_style(
         None
     } else {
         Some(m::DocumentStyle {
+            display_classes: Default::default(),
             root,
             body,
             external_stylesheets: vec![],
