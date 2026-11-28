@@ -6,7 +6,9 @@ body {
 }
 
 body {
-  font: 16px/1.4 system-ui, sans-serif;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
 }
 
 main {
