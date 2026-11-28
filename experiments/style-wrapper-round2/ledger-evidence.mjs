@@ -44,6 +44,7 @@ export function verifyEvidence(ledger) {
   const ios = load('./ios/evidence/results.json');
   const inline = load('./ios-inline/evidence/results.json');
   const mac = load('./macos/evidence/results.json');
+  const imageOrientation = load('./macos-image-orientation/evidence/results.json');
   const context = load('./macos-context/evidence/results.json');
   const web = load('./web-ledger/diagnostics.json');
   const webContext = load('./web-context-replay/evidence/results.json');
@@ -185,6 +186,24 @@ export function verifyEvidence(ledger) {
       iosResult = `L ${counts.join('/')}`;
     }
     let macResult = appleEvidence('macOS', 'appkit', mac.rows, meaning);
+    if (meaning === 'image.fit') {
+      const counts = widths.map(width => {
+        const arm = name => imageOrientation.rows.find(row => row.width === width && row.arm === name);
+        const none = arm('cache-flipped-cgimage-none');
+        const fill = arm('cache-flipped-cgimage-fill');
+        for (const row of [none, fill]) {
+          assert.equal(row.planFitSource, 'plan.fields');
+          assert.equal(row.sourceFit, row.planFit);
+          assert.equal(row.appkitRepeat.deltaOver20, 0);
+          assert.equal(row.referenceRepeat.deltaOver20, 0);
+          assert.ok(Object.values(row.nonblank).every(count => count > 20));
+        }
+        assert.equal(none.againstSwiftUI.whole.deltaOver20, 0);
+        assert.ok(arm('plan-fill-source-none').againstSwiftUI.whole.deltaOver20 > 0);
+        return fill.againstSwiftUI.whole.deltaOver20;
+      });
+      macResult = `${counts.some(value => value > 0) ? 'L' : 'P'} ${counts.join('/')}`;
+    }
     if (['style.default', 'length.resolve'].includes(meaning)) {
       for (const width of widths) {
         const rows = context.rows.filter(row => row.width === width && row.meaning === meaning);

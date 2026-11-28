@@ -22,7 +22,7 @@ P means a passing wrapper fixture, L a measured or source-verified wrapper loss,
 | layout.grid | P 0/0 | P 0/0 | C 972/972 | P 0/0 |
 | layout.overlay | P 0/0 | P 0/0 | P 0/0 | P 0/0 |
 | text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
-| image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
+| image.fit | P 0/0 | L 24/24 | C 0/0 | L 12/12 |
 | control.edit | P 0/0 | L 167/167 | C 249/249 | C |
 | control.action | L 836/836 | L 1710/1710 | C 321/321 | C |
 | list.items | P 0/0 | L 1397/1397 | P 0/0 | C |
@@ -65,3 +65,5 @@ Five web layout rows now have full-frame evidence. The neutral table lost block 
 All 16 web rows now have registered-path evidence. Ten pass and six retain a diagnosed loss. Preserving the disabled flag prevents the button click and reduces its whole-frame mismatch from 960 to 836. The link dispatches both declared destinations; restoring its href alone changes zero pixels. Its missing 12px margin leaves 623 mismatches. Both references repeated exactly. The pilot that recovered user-agent sizing and the margin matched visually; its additional steps are outside these registered results. [390px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-390.png) · [1440px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-1440.png)
 
 In the independent AndroidX replay, Compose kept the authored inputs while the View list and Fragment read the neutral plan. The populated list matched in all five phases at both widths; changing only View keys moved 3,000 crop pixels. The pushed destination met the history checks and differed by 224 whole-frame pixels. Compose painted the 16px mark at the origin while View applied a 4px margin in each axis. The initial and popped screens differed by 512 pixels. This is a Robolectric software-Canvas comparison. [390px](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/plate-nav-390.png) · [1440px](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/plate-nav-1440.png) · [JSON](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/stats.json)
+
+The macOS image study isolated a capture error. Manual CGContext traversal put the red mark at y=34 instead of y=16. NSImageView.cacheDisplay placed it at y=16 for three image representations. Intrinsic size now matches across the whole frame. Stretching still differs by 12 pixels at each width; the ledger records that remaining loss. [390px](../../experiments/style-wrapper-round2/macos-image-orientation/evidence/plate-frame-390.png) · [1440px](../../experiments/style-wrapper-round2/macos-image-orientation/evidence/plate-frame-1440.png)

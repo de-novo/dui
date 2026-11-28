@@ -1,0 +1,469 @@
+{
+  "study": "macos-image-orientation",
+  "question": "Is the NSImageView red mark at y=34, against the SwiftUI oracle at y=16, caused by the offscreen CGContext traversal, the image representation, or plan.fields.fit?",
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "columns": {
+    "macos-swiftui": {
+      "path": "experiments/platform-style-rules/platforms/macos-swiftui.json",
+      "sha256": "5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25",
+      "id": "macos-swiftui",
+      "measurementPlan": "On the M1, capture independent SwiftUI reference, repeat and AppKit replay at 390×844 and 1440×920 logical points. Record the installed macOS, Xcode and SDK versions, actual bitmap dimensions and scale, font, appearance and locale. Probe the parent proposal, child bounds and text baselines. Navigation requires a declared selection and detail destination; capture separate state evidence for selection changes."
+    },
+    "appkit": {
+      "path": "experiments/platform-style-rules/platforms/appkit.json",
+      "sha256": "67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f",
+      "id": "appkit",
+      "measurementPlan": "Use the same M1, logical viewports (390×844 and 1440×920), locale, appearance and font as the SwiftUI reference. Record the actual scale, coordinate origin and AppKit frames after layout. Compare window or offscreen content using the same capture path and label it. A split layout requires a selection-to-destination binding to establish navigation."
+    }
+  },
+  "sourcePlatform": "macos-swiftui",
+  "targetPlatform": "appkit",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "scale": 1,
+  "background": "#ffffff",
+  "asset": {
+    "width": 32,
+    "height": 24,
+    "background": "#f4f0e6",
+    "sha256": "69fafc5cdbff88679ee096544f5942db33dd3bd2e6e6ba519006347bed2a3d38",
+    "matrixSha256": "69fafc5cdbff88679ee096544f5942db33dd3bd2e6e6ba519006347bed2a3d38",
+    "orientationProperty": "absent on the generated PNG"
+  },
+  "marks": {
+    "red": {
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 6,
+      "color": "#ff0000"
+    },
+    "blue": {
+      "x": 26,
+      "y": 0,
+      "width": 6,
+      "height": 6,
+      "color": "#0000ff"
+    },
+    "green": {
+      "x": 0,
+      "y": 18,
+      "width": 6,
+      "height": 6,
+      "color": "#00aa00"
+    },
+    "ink": {
+      "x": 26,
+      "y": 18,
+      "width": 6,
+      "height": 6,
+      "color": "#111111"
+    },
+    "magenta": {
+      "x": 8,
+      "y": 14,
+      "width": 4,
+      "height": 4,
+      "color": "#ff00ff"
+    }
+  },
+  "coordinate": {
+    "swiftui": "top-left, y down, sourceDeclaration.values only",
+    "appkitFrame": "NSImageView frame comes from the dropped box, not from plan.fields",
+    "fit": "NSImageView.imageScaling reads plan.fields.fit. none is scaleNone. fill is scaleAxesIndependently."
+  },
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "plate": {
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 160
+  },
+  "box": {
+    "x": 18,
+    "y": 16,
+    "width": 48,
+    "height": 32
+  },
+  "passes": [
+    "a",
+    "b"
+  ],
+  "cases": [
+    {
+      "meaning": "image.fit",
+      "id": "none",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Image.resizable",
+        "values": {
+          "asset": "asset-marks.png",
+          "fit": "none",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          },
+          "box": {
+            "x": 18,
+            "y": 16,
+            "width": 48,
+            "height": 32
+          }
+        }
+      },
+      "consumed": [
+        "asset",
+        "fit",
+        "intrinsicSize"
+      ],
+      "dropped": [
+        "box"
+      ],
+      "fact": {
+        "meaning": "image.fit",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "none",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Image.resizable",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+            "line": 1,
+            "fixture": "image.fit/none"
+          },
+          "residual": {
+            "box": {
+              "x": 18,
+              "y": 16,
+              "width": 48,
+              "height": 32
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 1,
+              "fixture": "image.fit/none"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "image-content-mode",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "none",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 1,
+              "fixture": "image.fit/none"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 1,
+              "fixture": "image.fit/none"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 1,
+              "fixture": "image.fit/none"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Image.resizable",
+          "draw": "fit-image",
+          "loss": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name."
+        },
+        "target": {
+          "read": "NSImageView.imageScaling",
+          "draw": "image-content-mode",
+          "loss": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds."
+        }
+      },
+      "fixed": {
+        "box": {
+          "x": 18,
+          "y": 16,
+          "width": 48,
+          "height": 32
+        },
+        "asset": "asset-marks.png"
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#ff0000",
+            "rect": {
+              "x": 18,
+              "y": 16,
+              "width": 6,
+              "height": 6
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 18,
+            "y": 16,
+            "color": "#ff0000"
+          },
+          {
+            "x": 19,
+            "y": 17,
+            "color": "#ff0000"
+          },
+          {
+            "x": 44,
+            "y": 16,
+            "color": "#0000ff"
+          },
+          {
+            "x": 18,
+            "y": 34,
+            "color": "#00aa00"
+          },
+          {
+            "x": 44,
+            "y": 34,
+            "color": "#111111"
+          },
+          {
+            "x": 26,
+            "y": 30,
+            "color": "#ff00ff"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "image.fit",
+      "id": "fill",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Image.resizable",
+        "values": {
+          "asset": "asset-marks.png",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          },
+          "box": {
+            "x": 18,
+            "y": 16,
+            "width": 48,
+            "height": 32
+          }
+        }
+      },
+      "consumed": [
+        "asset",
+        "fit",
+        "intrinsicSize"
+      ],
+      "dropped": [
+        "box"
+      ],
+      "fact": {
+        "meaning": "image.fit",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Image.resizable",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+            "line": 2,
+            "fixture": "image.fit/fill"
+          },
+          "residual": {
+            "box": {
+              "x": 18,
+              "y": 16,
+              "width": 48,
+              "height": 32
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 2,
+              "fixture": "image.fit/fill"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "image-content-mode",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 2,
+              "fixture": "image.fit/fill"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 2,
+              "fixture": "image.fit/fill"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-image-orientation/plan.mjs",
+              "line": 2,
+              "fixture": "image.fit/fill"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Image.resizable",
+          "draw": "fit-image",
+          "loss": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name."
+        },
+        "target": {
+          "read": "NSImageView.imageScaling",
+          "draw": "image-content-mode",
+          "loss": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds."
+        }
+      },
+      "fixed": {
+        "box": {
+          "x": 18,
+          "y": 16,
+          "width": 48,
+          "height": 32
+        },
+        "asset": "asset-marks.png"
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#ff0000",
+            "rect": {
+              "x": 18,
+              "y": 16,
+              "width": 6,
+              "height": 6
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 18,
+            "y": 16,
+            "color": "#ff0000"
+          },
+          {
+            "x": 19,
+            "y": 17,
+            "color": "#ff0000"
+          },
+          {
+            "x": 44,
+            "y": 16,
+            "color": "#0000ff"
+          },
+          {
+            "x": 18,
+            "y": 34,
+            "color": "#00aa00"
+          },
+          {
+            "x": 44,
+            "y": 34,
+            "color": "#111111"
+          },
+          {
+            "x": 26,
+            "y": 30,
+            "color": "#ff00ff"
+          }
+        ]
+      }
+    }
+  ]
+}

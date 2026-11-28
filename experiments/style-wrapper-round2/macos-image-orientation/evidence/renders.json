@@ -1,0 +1,6806 @@
+{
+  "host" : {
+    "appearance" : "NSAppearance.aqua \/ SwiftUI colorScheme light",
+    "arch" : "arm64",
+    "assetProperties" : {
+      "keys" : [
+        "ColorModel",
+        "Depth",
+        "HasAlpha",
+        "PixelHeight",
+        "PixelWidth",
+        "{PNG}"
+      ],
+      "orientation" : "absent",
+      "pixelHeight" : 24,
+      "pixelWidth" : 32,
+      "tiffOrientation" : "absent"
+    },
+    "backingScaleFactor" : 2,
+    "candidateFit" : "plan.fields.fit",
+    "composite" : "bottomLeft",
+    "compositeCheck" : {
+      "bottomLeft" : {
+        "directRed" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "passes" : true,
+        "storedGreen" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "storedRed" : [
+          255,
+          0,
+          0,
+          255
+        ]
+      },
+      "chosen" : "bottomLeft",
+      "inputRect" : "top-left (18, 16, 32, 24)",
+      "yDown" : {
+        "directRed" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "passes" : false,
+        "storedGreen" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "storedRed" : [
+          0,
+          170,
+          0,
+          255
+        ]
+      }
+    },
+    "focus" : {
+      "activationChanged" : false,
+      "activationPolicy" : "prohibited",
+      "activationPolicyAccepted" : false,
+      "appActiveAtEnd" : false,
+      "appActiveAtStart" : false,
+      "foregroundOrder" : "not called",
+      "keyWindowRequest" : "not called",
+      "windowAttempts" : 0,
+      "windowKey" : false,
+      "windowStopped" : false,
+      "windowVisible" : false
+    },
+    "locale" : "ko_KR",
+    "pixelReader" : "direct",
+    "pixelReaderCheck" : {
+      "directPassesAsset" : true,
+      "directTopLeft" : [
+        255,
+        0,
+        0,
+        255
+      ],
+      "yDownPassesAsset" : false,
+      "yDownTopLeft" : [
+        0,
+        170,
+        0,
+        255
+      ]
+    },
+    "referenceInput" : "sourceDeclaration.values",
+    "renderScale" : 1
+  },
+  "renders" : [
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-none-390-a.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav flip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-none-390-a.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-cgimage-none-390-a.png",
+        "recommendedFile" : "raw-recommended-cache-flipped-cgimage-none-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache flip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-cache-flipped-cgimage-none-390-a.png",
+      "appkitSha256" : "4d7ab0817f85cd47a46321dabf7d7002c8c0984bfa52520ed84aa1fedee2e479",
+      "arm" : "wrongflip-cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "cacheDisplay only. Overriding draw changes the traversal path, so the traversal arms use NSImageView unchanged.",
+        "flipIsNativeDraw" : true,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "rawFile" : "raw-wrongflip-cache-flipped-cgimage-none-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip cache",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 24
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 42
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-traversal-flipped-cgimage-none-390-a.png",
+      "appkitSha256" : "29dabbd51df7b1d4c845658563cda005418c1265967f23b8c6d74ee2ed6b4662",
+      "arm" : "wrongflip-traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "plain NSImageView traversal, then a vertical flip of placedRect",
+        "drawOverride" : "none",
+        "flipIsNativeDraw" : false,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip trav",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 42
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 24
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-unflipped-cgimage-none-390-a.png",
+      "appkitSha256" : "989df8a276058b06c258ba11f8b66c9ec9a2596c909a9b9487f4288e9e91d2be",
+      "arm" : "traversal-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav unflip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 796
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 796
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 814
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-unflipped-cgimage-none-390-a.png",
+      "appkitSha256" : "c94b8a8399be81e18bea8e5e72b9f359ddfb40b37882497c514efc5838c6ddaf",
+      "arm" : "cache-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-unflipped-cgimage-none-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache unflip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 796
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 814
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 796
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-file-none-390-a.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "traversal-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav file",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-file-none-390-a.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cache-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-file-none-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache file",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-bitmap-none-390-a.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "traversal-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav bitmap",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-bitmap-none-390-a.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cache-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-bitmap-none-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache bitmap",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-fill-390-a.png",
+      "appkitSha256" : "dc261ef969989ac44ba3a35c62222510da991f6554cb0b1ac3b40fda5e214e34",
+      "arm" : "traversal-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav fill",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "975c0222f35fff1bf424b71ac371b5c1f34c7d7e92e8c096373dc9ab2ec184bf",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-fill-390-a.png",
+      "appkitSha256" : "44ae12f350d1085f60a6ef31b60f0b11f4a0b9910eea935760a6bc7fb6faf95f",
+      "arm" : "cache-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "label" : "offscreen",
+        "nonblank" : 1536,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-cgimage-fill-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 6144,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache fill",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 41
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "975c0222f35fff1bf424b71ac371b5c1f34c7d7e92e8c096373dc9ab2ec184bf",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-fill-source-none-390-a.png",
+      "appkitSha256" : "dc261ef969989ac44ba3a35c62222510da991f6554cb0b1ac3b40fda5e214e34",
+      "arm" : "plan-fill-source-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan fill src none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-plan-fill-source-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-none-source-fill-390-a.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "plan-none-source-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan none src fill",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-plan-none-source-fill-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "975c0222f35fff1bf424b71ac371b5c1f34c7d7e92e8c096373dc9ab2ec184bf",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-flipped-traversal-390-a.png",
+      "appkitSha256" : "f81534e89aaea9a42d2cd522118796950725523a0d8c71386f50fc45e7d1a454",
+      "arm" : "color-flipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : true,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color flipped trav",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-traversal-390-a.png",
+      "appkitSha256" : "e8d4798669bef3efa0d49057fff323914cfc4b93562b4900b9565a97db0134f1",
+      "arm" : "color-unflipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped trav",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-cache-390-a.png",
+      "appkitSha256" : "f81534e89aaea9a42d2cd522118796950725523a0d8c71386f50fc45e7d1a454",
+      "arm" : "color-unflipped-cache",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 128,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 24,
+        "pixelsWide" : 32,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-color-unflipped-cache-390-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          64,
+          48
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped cache",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-traversal-390-a.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "cgimage-draw-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage draw",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-wrongflip-traversal-390-a.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cgimage-draw-wrongflip-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage wrongflip",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-none-390-b.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav flip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-none-390-b.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache flip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-cache-flipped-cgimage-none-390-b.png",
+      "appkitSha256" : "4d7ab0817f85cd47a46321dabf7d7002c8c0984bfa52520ed84aa1fedee2e479",
+      "arm" : "wrongflip-cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "cacheDisplay only. Overriding draw changes the traversal path, so the traversal arms use NSImageView unchanged.",
+        "flipIsNativeDraw" : true,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip cache",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 24
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 42
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-traversal-flipped-cgimage-none-390-b.png",
+      "appkitSha256" : "29dabbd51df7b1d4c845658563cda005418c1265967f23b8c6d74ee2ed6b4662",
+      "arm" : "wrongflip-traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "plain NSImageView traversal, then a vertical flip of placedRect",
+        "drawOverride" : "none",
+        "flipIsNativeDraw" : false,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip trav",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 42
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 24
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-unflipped-cgimage-none-390-b.png",
+      "appkitSha256" : "989df8a276058b06c258ba11f8b66c9ec9a2596c909a9b9487f4288e9e91d2be",
+      "arm" : "traversal-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav unflip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 796
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 796
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 814
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-unflipped-cgimage-none-390-b.png",
+      "appkitSha256" : "c94b8a8399be81e18bea8e5e72b9f359ddfb40b37882497c514efc5838c6ddaf",
+      "arm" : "cache-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache unflip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 796
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 814
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 796
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-file-none-390-b.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "traversal-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav file",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-file-none-390-b.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cache-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache file",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-bitmap-none-390-b.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "traversal-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav bitmap",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-bitmap-none-390-b.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cache-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache bitmap",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-fill-390-b.png",
+      "appkitSha256" : "dc261ef969989ac44ba3a35c62222510da991f6554cb0b1ac3b40fda5e214e34",
+      "arm" : "traversal-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav fill",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "975c0222f35fff1bf424b71ac371b5c1f34c7d7e92e8c096373dc9ab2ec184bf",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-fill-390-b.png",
+      "appkitSha256" : "44ae12f350d1085f60a6ef31b60f0b11f4a0b9910eea935760a6bc7fb6faf95f",
+      "arm" : "cache-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "label" : "offscreen",
+        "nonblank" : 1536,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache fill",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 41
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "975c0222f35fff1bf424b71ac371b5c1f34c7d7e92e8c096373dc9ab2ec184bf",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-fill-source-none-390-b.png",
+      "appkitSha256" : "dc261ef969989ac44ba3a35c62222510da991f6554cb0b1ac3b40fda5e214e34",
+      "arm" : "plan-fill-source-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan fill src none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-plan-fill-source-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-none-source-fill-390-b.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "plan-none-source-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan none src fill",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-plan-none-source-fill-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "975c0222f35fff1bf424b71ac371b5c1f34c7d7e92e8c096373dc9ab2ec184bf",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-flipped-traversal-390-b.png",
+      "appkitSha256" : "f81534e89aaea9a42d2cd522118796950725523a0d8c71386f50fc45e7d1a454",
+      "arm" : "color-flipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : true,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color flipped trav",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-traversal-390-b.png",
+      "appkitSha256" : "e8d4798669bef3efa0d49057fff323914cfc4b93562b4900b9565a97db0134f1",
+      "arm" : "color-unflipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped trav",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-cache-390-b.png",
+      "appkitSha256" : "f81534e89aaea9a42d2cd522118796950725523a0d8c71386f50fc45e7d1a454",
+      "arm" : "color-unflipped-cache",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 128,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 24,
+        "pixelsWide" : 32,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          64,
+          48
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped cache",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-traversal-390-b.png",
+      "appkitSha256" : "cd549ebaa49a998e4f4f721d21f6d2628f8e97db33fc71bb70ef7230e7ed92b1",
+      "arm" : "cgimage-draw-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage draw",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-wrongflip-traversal-390-b.png",
+      "appkitSha256" : "9a36624730bd4bcb4e5770454ba8b9502ed8d0bc038de88ca22d836ce6330ee1",
+      "arm" : "cgimage-draw-wrongflip-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 844,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage wrongflip",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-390-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "e5cc06f692b1525b498baeba9c72caf33c9677e467a3e957707251b67247a50d",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 390,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-none-1440-a.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav flip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-none-1440-a.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-cgimage-none-1440-a.png",
+        "recommendedFile" : "raw-recommended-cache-flipped-cgimage-none-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache flip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-cache-flipped-cgimage-none-1440-a.png",
+      "appkitSha256" : "2987eb8368dd40676823b5ce848a87adaf8fefbf874ea3a43cc2b5ef914d542d",
+      "arm" : "wrongflip-cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "cacheDisplay only. Overriding draw changes the traversal path, so the traversal arms use NSImageView unchanged.",
+        "flipIsNativeDraw" : true,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "rawFile" : "raw-wrongflip-cache-flipped-cgimage-none-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip cache",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 24
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 42
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-traversal-flipped-cgimage-none-1440-a.png",
+      "appkitSha256" : "9cbc6192092badbbe97a418c1278883b65e08a1de248da18e5c5663f886fa1a7",
+      "arm" : "wrongflip-traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "plain NSImageView traversal, then a vertical flip of placedRect",
+        "drawOverride" : "none",
+        "flipIsNativeDraw" : false,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip trav",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 42
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 24
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-unflipped-cgimage-none-1440-a.png",
+      "appkitSha256" : "3e6357927b923f82f51ad4a336ca0b52bac03dd984bdf0431f024129c8628756",
+      "arm" : "traversal-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav unflip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 872
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 872
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 890
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-unflipped-cgimage-none-1440-a.png",
+      "appkitSha256" : "86bb23e793a9ef252c4c07a4ea1b6f9b3a4f9889cdde4c78e430cb6b33e76a80",
+      "arm" : "cache-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-unflipped-cgimage-none-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache unflip none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 872
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 890
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 872
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-file-none-1440-a.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "traversal-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav file",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-file-none-1440-a.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cache-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-file-none-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache file",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-bitmap-none-1440-a.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "traversal-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav bitmap",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-bitmap-none-1440-a.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cache-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-bitmap-none-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache bitmap",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-fill-1440-a.png",
+      "appkitSha256" : "3f64417cfddb8814adef42ae77595d797de09b30098b590572f4d42a87aedcd0",
+      "arm" : "traversal-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav fill",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "7e8b5f2ef7c1618116efc1f05dcb50602553d70f3b9a553071aaa1558868f5f9",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-fill-1440-a.png",
+      "appkitSha256" : "557e71c620a128c4d734f3e7e622bd6622e49c91b406a6c85f6a793cf5146876",
+      "arm" : "cache-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "label" : "offscreen",
+        "nonblank" : 1536,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-cache-flipped-cgimage-fill-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 6144,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache fill",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 41
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "7e8b5f2ef7c1618116efc1f05dcb50602553d70f3b9a553071aaa1558868f5f9",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-fill-source-none-1440-a.png",
+      "appkitSha256" : "3f64417cfddb8814adef42ae77595d797de09b30098b590572f4d42a87aedcd0",
+      "arm" : "plan-fill-source-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan fill src none",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-plan-fill-source-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-none-source-fill-1440-a.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "plan-none-source-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan none src fill",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-plan-none-source-fill-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "7e8b5f2ef7c1618116efc1f05dcb50602553d70f3b9a553071aaa1558868f5f9",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-flipped-traversal-1440-a.png",
+      "appkitSha256" : "3a2acbf5dd273b1d603942812326006b24b44e443a3d310c7f808d6d18d06770",
+      "arm" : "color-flipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : true,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color flipped trav",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-traversal-1440-a.png",
+      "appkitSha256" : "ed58a0adc064765ae5e5faf8cf323b613f75ee8c9fbb2bdbef300fec6eb3e0f0",
+      "arm" : "color-unflipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped trav",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-cache-1440-a.png",
+      "appkitSha256" : "3a2acbf5dd273b1d603942812326006b24b44e443a3d310c7f808d6d18d06770",
+      "arm" : "color-unflipped-cache",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 128,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 24,
+        "pixelsWide" : 32,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "rawFile" : "raw-color-unflipped-cache-1440-a.png",
+        "recommendedOrientation" : {
+          "green" : {
+
+          },
+          "nonblank" : 3072,
+          "red" : {
+
+          }
+        },
+        "recommendedPixels" : [
+          64,
+          48
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped cache",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-traversal-1440-a.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "cgimage-draw-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage draw",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-wrongflip-traversal-1440-a.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cgimage-draw-wrongflip-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage wrongflip",
+      "pass" : "a",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-a.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-none-1440-b.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav flip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-none-1440-b.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache flip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-cache-flipped-cgimage-none-1440-b.png",
+      "appkitSha256" : "2987eb8368dd40676823b5ce848a87adaf8fefbf874ea3a43cc2b5ef914d542d",
+      "arm" : "wrongflip-cache-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "cacheDisplay only. Overriding draw changes the traversal path, so the traversal arms use NSImageView unchanged.",
+        "flipIsNativeDraw" : true,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip cache",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 24
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 42
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-wrongflip-traversal-flipped-cgimage-none-1440-b.png",
+      "appkitSha256" : "9cbc6192092badbbe97a418c1278883b65e08a1de248da18e5c5663f886fa1a7",
+      "arm" : "wrongflip-traversal-flipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "plain NSImageView traversal, then a vertical flip of placedRect",
+        "drawOverride" : "none",
+        "flipIsNativeDraw" : false,
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "wrongflip trav",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 42
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 24
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : true
+    },
+    {
+      "appkitFile" : "appkit-traversal-unflipped-cgimage-none-1440-b.png",
+      "appkitSha256" : "3e6357927b923f82f51ad4a336ca0b52bac03dd984bdf0431f024129c8628756",
+      "arm" : "traversal-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav unflip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 872
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 872
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 890
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-unflipped-cgimage-none-1440-b.png",
+      "appkitSha256" : "86bb23e793a9ef252c4c07a4ea1b6f9b3a4f9889cdde4c78e430cb6b33e76a80",
+      "arm" : "cache-unflipped-cgimage-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : false,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache unflip none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 872
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 890
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 872
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-file-none-1440-b.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "traversal-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav file",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-file-none-1440-b.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cache-flipped-file-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "sizeBefore" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(contentsOf:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache file",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "file",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-bitmap-none-1440-b.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "traversal-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav bitmap",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-bitmap-none-1440-b.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cache-flipped-bitmap-none",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          255,
+          255,
+          255,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "bitsPerPixel" : 32,
+            "bytesPerRow" : 128,
+            "class" : "NSBitmapImageRep",
+            "colorSpaceName" : "NSCalibratedRGBColorSpace",
+            "pixelsHigh" : 24,
+            "pixelsWide" : 32,
+            "samplesPerPixel" : 4,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSBitmapImageRep(cgImage:) added to NSImage"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache bitmap",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "bitmap",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-traversal-flipped-cgimage-fill-1440-b.png",
+      "appkitSha256" : "3f64417cfddb8814adef42ae77595d797de09b30098b590572f4d42a87aedcd0",
+      "arm" : "traversal-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "trav fill",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "7e8b5f2ef7c1618116efc1f05dcb50602553d70f3b9a553071aaa1558868f5f9",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cache-flipped-cgimage-fill-1440-b.png",
+      "appkitSha256" : "557e71c620a128c4d734f3e7e622bd6622e49c91b406a6c85f6a793cf5146876",
+      "arm" : "cache-flipped-cgimage-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 192,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "label" : "offscreen",
+        "nonblank" : 1536,
+        "pixelsHigh" : 32,
+        "pixelsWide" : 48,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          96,
+          64
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "cache fill",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 41
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-fill-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "7e8b5f2ef7c1618116efc1f05dcb50602553d70f3b9a553071aaa1558868f5f9",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-fill-source-none-1440-b.png",
+      "appkitSha256" : "3f64417cfddb8814adef42ae77595d797de09b30098b590572f4d42a87aedcd0",
+      "arm" : "plan-fill-source-none",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleAxesIndependently",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan fill src none",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "fill",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 1536,
+        "red" : {
+          "x" : 18,
+          "y" : 40
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-plan-fill-source-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-plan-none-source-fill-1440-b.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "plan-none-source-fill",
+      "authoredPlanFit" : "fill",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "drawOverride" : "none",
+        "imageAlignment" : "alignTopLeft",
+        "imageScaling" : "scaleNone",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "alignmentRect" : {
+          "height" : 24,
+          "width" : 32,
+          "x" : 0,
+          "y" : 0
+        },
+        "isTemplate" : false,
+        "representations" : [
+          {
+            "class" : "NSCGImageSnapshotRep",
+            "pixelsHigh" : 48,
+            "pixelsWide" : 64,
+            "size" : {
+              "height" : 24,
+              "width" : 32
+            }
+          }
+        ],
+        "size" : {
+          "height" : 24,
+          "width" : 32
+        },
+        "source" : "NSImage(cgImage:size:)"
+      },
+      "kind" : "nsimageview",
+      "label" : "plan none src fill",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields override",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "fill",
+      "swiftuiFile" : "swiftui-plan-none-source-fill-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "7e8b5f2ef7c1618116efc1f05dcb50602553d70f3b9a553071aaa1558868f5f9",
+      "viewFrame" : {
+        "height" : 32,
+        "width" : 48,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-flipped-traversal-1440-b.png",
+      "appkitSha256" : "3a2acbf5dd273b1d603942812326006b24b44e443a3d310c7f808d6d18d06770",
+      "arm" : "color-flipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : true,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color flipped trav",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-traversal-1440-b.png",
+      "appkitSha256" : "ed58a0adc064765ae5e5faf8cf323b613f75ee8c9fbb2bdbef300fec6eb3e0f0",
+      "arm" : "color-unflipped-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped trav",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-color-unflipped-cache-1440-b.png",
+      "appkitSha256" : "3a2acbf5dd273b1d603942812326006b24b44e443a3d310c7f808d6d18d06770",
+      "arm" : "color-unflipped-cache",
+      "authoredPlanFit" : "none",
+      "capture" : "cacheDisplay",
+      "captureMeta" : {
+        "bufferLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "bufferRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "bytesPerRow" : 128,
+        "capturePath" : "cacheDisplay",
+        "chroma" : true,
+        "clearedToWhite" : true,
+        "colorSpaceName" : "NSDeviceRGBColorSpace",
+        "label" : "offscreen",
+        "nonblank" : 768,
+        "pixelsHigh" : 24,
+        "pixelsWide" : 32,
+        "placedBy" : "view frame converted to top-left bitmap coordinates",
+        "pngLastRow" : [
+          0,
+          170,
+          0,
+          255
+        ],
+        "pngRow0" : [
+          255,
+          0,
+          0,
+          255
+        ],
+        "recommendedPixels" : [
+          64,
+          48
+        ],
+        "requested" : "cache",
+        "viewIsFlipped" : false
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "NSView color marks, not NSImageView",
+        "representation" : "none"
+      },
+      "kind" : "color",
+      "label" : "color unflipped cache",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "none",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-traversal-1440-b.png",
+      "appkitSha256" : "c51d4a4c7190486eb5180e208b2ce86cb74ad75bf844d99c2786fa21da878627",
+      "arm" : "cgimage-draw-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage draw",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 16
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 34
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : false
+    },
+    {
+      "appkitFile" : "appkit-cgimage-draw-wrongflip-traversal-1440-b.png",
+      "appkitSha256" : "9f4cf0a545bcef22275cc71247ee678b3398b873373573f64802ac9c4b98e290",
+      "arm" : "cgimage-draw-wrongflip-traversal",
+      "authoredPlanFit" : "none",
+      "capture" : "traversal",
+      "captureMeta" : {
+        "bitmapPath" : "custom NSView CGContext traversal",
+        "requested" : "traversal",
+        "viewIsFlipped" : false,
+        "window" : "not used"
+      },
+      "height" : 920,
+      "hostFlipped" : true,
+      "image" : {
+        "note" : "CGContext.draw of the asset CGImage, not NSImageView",
+        "representation" : "cgimage"
+      },
+      "kind" : "cgimage",
+      "label" : "cgimage wrongflip",
+      "pass" : "b",
+      "placedRect" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "planFit" : "none",
+      "planFitSource" : "plan.fields",
+      "quick" : {
+        "green" : {
+          "x" : 18,
+          "y" : 34
+        },
+        "nonblank" : 768,
+        "red" : {
+          "x" : 18,
+          "y" : 16
+        }
+      },
+      "representation" : "cgimage",
+      "sourceFit" : "none",
+      "swiftuiFile" : "swiftui-none-1440-b.png",
+      "swiftuiMatchesAuthoredFit" : true,
+      "swiftuiSha256" : "af5d8b04e665c0cefdbbf92c2a732071e20a335405aefdd6d751b26e0a1ac3c1",
+      "viewFrame" : {
+        "height" : 24,
+        "width" : 32,
+        "x" : 18,
+        "y" : 16
+      },
+      "width" : 1440,
+      "wrongVerticalFlip" : true
+    }
+  ]
+}
