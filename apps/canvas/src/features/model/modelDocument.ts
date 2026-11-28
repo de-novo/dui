@@ -8,7 +8,7 @@ import {
   foldSvgAttributes,
   isOmittedSvgResourceTag,
   isSvgGeometryTag,
-} from "./svgGeometry";
+} from "./svgGeometry.ts";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Expr =
