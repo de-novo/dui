@@ -107,6 +107,8 @@ A screen with a `route` maps to the capture context's `ScreenId` through its pat
 
 A **slot** is a value a component reads that a reviewer may set: a `prop`, declared `local` state, or data from a `store`, `context`, `route`, `query` or other `external` call. This is the [state slot](../i18n.md#glossary) of the glossary. A slot has a `type`, an optional `initial` value (a local state's initial value or a prop's default), `optional` for props, and the `source` text of the read for non-local data.
 
+The TypeScript adapter can initialize a query slot with a deterministic populated sample. It reads value syntax, including literal query fixtures and local collection factories connected to a literal resource key. For a generator that pushes records, it samples up to three records from the record expression. Dynamic fields without usable evidence are omitted. The slot carries `origin: inferred`, and the `static-query-sample` diagnostic identifies the resource, fixture location, and omitted fields. These are preview values. The adapter does not execute the generator, make a request, or use a type oracle for this step. Explicit source inputs still take precedence.
+
 | Type `kind` | Meaning |
 | --- | --- |
 | `boolean`, `string`, `number` | Primitive values |

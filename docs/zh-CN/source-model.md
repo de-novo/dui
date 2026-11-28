@@ -101,6 +101,8 @@ flowchart LR
 
 **槽位**是组件读取、审阅者可以设置的值：`prop`、已声明的 `local` 状态，或来自 `store`、`context`、`route`、`query` 或其他 `external` 调用的数据。它就是术语表中的[状态槽](../i18n.md#glossary)。槽位有 `type`、可选的 `initial` 值（local 状态的初始值或 prop 的默认值）、prop 的 `optional`，以及非 local 数据读取的 `source` 文本。
 
+TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它从值语法中读取查询的字面量夹具以及与字面量资源键关联的本地集合工厂。对于将记录追加到数组的生成器，它从记录表达式中生成最多三个样本。缺少依据的动态字段会被省略。槽位标记为 `origin: inferred`，`static-query-sample` 诊断列出资源、夹具位置和省略的字段。这些值仅用于预览。适配器在这一步不会执行生成器、发送请求或调用类型预言机。显式源输入仍优先。
+
 | 类型 `kind` | 含义 |
 | --- | --- |
 | `boolean`、`string`、`number` | 基本值 |

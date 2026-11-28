@@ -2,8 +2,8 @@
 mod class_view;
 mod fonts;
 mod hash_routes;
-mod query_views;
 mod query_samples;
+mod query_views;
 mod render;
 mod root_classes;
 mod routes;
@@ -513,7 +513,13 @@ fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
             })
 }
 
-fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str, sample_diagnostics: &mut Vec<m::Diagnostic>) -> Vec<m::Slot> {
+fn slots(
+    files: &Files,
+    file: &File,
+    f: Ast<'_>,
+    id: &str,
+    sample_diagnostics: &mut Vec<m::Diagnostic>,
+) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         return class_view::props(file, f, id);
     }
@@ -815,11 +821,24 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str, sample_diagnostics: &
         } else {
             derived_expr(file, &out, props_object, call, 0)
         };
-        let sample = query.then(|| query_samples::for_call(files, file, f, call)).flatten();
+        let sample = query
+            .then(|| query_samples::for_call(files, file, f, call))
+            .flatten();
         let (initial, origin) = if let Some(sample) = sample {
-            sample_diagnostics.push(m::Diagnostic { code: "static-query-sample".into(), message: sample.evidence, location: Some(file.loc(call)) });
-            (Some(m::Expr::Literal {value:sample.value}), m::Origin::Inferred)
-        } else {(initial,m::Origin::Syntax)};
+            sample_diagnostics.push(m::Diagnostic {
+                code: "static-query-sample".into(),
+                message: sample.evidence,
+                location: Some(file.loc(call)),
+            });
+            (
+                Some(m::Expr::Literal {
+                    value: sample.value,
+                }),
+                m::Origin::Inferred,
+            )
+        } else {
+            (initial, m::Origin::Syntax)
+        };
         let mut ty = type_ref(files, file, field(var, "type"));
         if local {
             ty = if let Some(t) = field(call, "type_arguments").and_then(first) {
@@ -2294,7 +2313,10 @@ fn extract_in_context_impl(
                 if file.path.ends_with(".tsx") {
                     for (name, f) in file.functions() {
                         let id = format!("{}#{name}", file.path);
-                        file_signatures.push((id.clone(), slots(&files, file, f, &id, &mut sample_diagnostics)));
+                        file_signatures.push((
+                            id.clone(),
+                            slots(&files, file, f, &id, &mut sample_diagnostics),
+                        ));
                     }
                 }
             }
@@ -2309,7 +2331,9 @@ fn extract_in_context_impl(
                 .insert(file.path.clone(), (dependency_hash, facts.clone()));
             (String::new(), facts)
         });
-        model.diagnostics.extend(facts.sample_diagnostics.iter().cloned());
+        model
+            .diagnostics
+            .extend(facts.sample_diagnostics.iter().cloned());
         model.tokens.extend(facts.tokens.iter().cloned());
         model
             .item_schemas
