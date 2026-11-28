@@ -2328,6 +2328,28 @@ fn unresolved_jsx_locals_are_not_treated_as_children() {
 }"#,
         ),
         (
+            "later let",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  const mark = <>{children}<small>!</small></>;
+  if (children) {
+    return <button>{mark}</button>;
+    let mark = <em>later</em>;
+  }
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "destructured",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  const mark = <>{children}<small>!</small></>;
+  if (children) {
+    const { mark } = { mark: <em>inner</em> };
+    return <button>{mark}</button>;
+  }
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
             "cyclic",
             r#"export default function Page() {
   const mark = <>{echo}</>;
@@ -2372,7 +2394,7 @@ export default function Page() {
         m::validate(&model).expect(name);
         let page = component_named(&model, "Page");
         let root_tags = tags_under(&page.root, "small");
-        if name == "shadowed" {
+        if matches!(name, "shadowed" | "later let" | "destructured") {
             let m::Node::Branch(branch) = &page.root else {
                 panic!("{name}: {:?}", page.root);
             };

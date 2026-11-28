@@ -43,7 +43,10 @@ let rawTrials = 0;
 
 function trial(kind: string) {
   rawTrials += 1;
-  assert.ok(rawTrials <= RAW_TRIAL_LIMIT, `raw trial ${rawTrials} (${kind}) exceeds ${RAW_TRIAL_LIMIT}`);
+  assert.ok(
+    rawTrials <= RAW_TRIAL_LIMIT,
+    `raw trial ${rawTrials} (${kind}) exceeds ${RAW_TRIAL_LIMIT}`,
+  );
   return rawTrials;
 }
 
@@ -135,7 +138,10 @@ async function waitMounted(page: ChromiumPage, caller: string, timeout: number) 
   let last: PageView | null = null;
   for (;;) {
     last = await evaluate<PageView | null>(page, buttonExpression(true));
-    if (last?.buttons.length === 2 && last.buttons.every((button) => button.text.includes(caller))) {
+    if (
+      last?.buttons.length === 2 &&
+      last.buttons.every((button) => button.text.includes(caller))
+    ) {
       return last;
     }
     if (performance.now() - start > timeout) {
@@ -222,7 +228,11 @@ try {
     screens?: { id: string }[];
   };
   const serialized = JSON.stringify(model);
-  assert.equal(serialized.includes("[label]"), false, "archived model still has the label placeholder");
+  assert.equal(
+    serialized.includes("[label]"),
+    false,
+    "archived model still has the label placeholder",
+  );
   assert.ok(serialized.includes("Send notice"), "archived model is missing the caller text");
   const screen = model.screens?.[0]?.id;
   assert.ok(screen, "fixture has no screen");
