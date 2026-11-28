@@ -933,6 +933,7 @@ impl<'a> Check<'a> {
                 self.expr(&format!("{pointer}/left"), left, scope);
                 self.expr(&format!("{pointer}/right"), right, scope);
             }
+            Expr::Undefined => {}
             Expr::Opaque { text, reads } => {
                 self.non_empty(format!("{pointer}/text"), text);
                 for (index, read) in reads.iter().enumerate() {
@@ -956,7 +957,8 @@ impl<'a> Check<'a> {
                         | Expr::Record { .. }
                         | Expr::Conditional { .. }
                         | Expr::Unary { .. }
-                        | Expr::Binary { .. } => {
+                        | Expr::Binary { .. }
+                        | Expr::Undefined => {
                             self.error(read_pointer, "must be a slot or item read");
                         }
                     }

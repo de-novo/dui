@@ -23,6 +23,7 @@ export type Expr =
   | { kind: "unary"; operator: string; value: Expr }
   | { kind: "conditional"; condition: Expr; consequent: Expr; alternate: Expr }
   | { kind: "binary"; operator: string; left: Expr; right: Expr }
+  | { kind: "undefined" }
   | { kind: "opaque"; text: string; reads?: Expr[] };
 type TypeRef =
   | { kind: "boolean" | "string" | "number" | "node" | "function" }
@@ -788,11 +789,9 @@ function resolveExpr(
     if (!scope.bindings.has(e.name)) return { known: false };
     return lookupPath(scope.bindings.get(e.name), e.path);
   }
+  if (e.kind === "undefined") return { known: true, value: undefined };
   if (e.kind === "opaque" && scope.expressions.has(e.text)) {
     return { known: true, value: scope.expressions.get(e.text) };
-  }
-  if (e.kind === "opaque" && e.text === "undefined" && (e.reads?.length ?? 0) === 0) {
-    return { known: true, value: undefined };
   }
   if (e.kind === "index" || e.kind === "optionalIndex") {
     const object = read(e.object);
@@ -949,6 +948,7 @@ function exprLabel(e: Expr): string {
   if (e.kind === "viewportMatches") return "viewport width";
   if (e.kind === "template") return "render function";
   if (e.kind === "nodeValue") return "element";
+  if (e.kind === "undefined") return "undefined";
   if (e.kind === "entries") return exprLabel(e.source);
   if (e.kind === "project") return exprLabel(e.source) + ".map";
   if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";

@@ -288,6 +288,9 @@ pub enum Expr {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// The source keyword `undefined`. This is a known undefined value.
+    /// An opaque expression whose text is the same word stays unresolved.
+    Undefined,
     /// Code the model does not evaluate. `reads` lists the slot and item reads in it.
     Opaque {
         text: String,

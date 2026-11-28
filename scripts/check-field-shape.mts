@@ -283,11 +283,11 @@ function assertModel(model: Model) {
   assert.equal(fromAsync?.initial, undefined);
   const shown = slotOf(model, "Override", "shown")?.initial as {
     kind?: string;
-    condition?: { kind?: string; operator?: string; right?: { text?: string } };
+    condition?: { kind?: string; operator?: string; right?: { kind?: string; text?: string } };
   };
   assert.equal(shown?.kind, "conditional");
   assert.equal(shown?.condition?.operator, "===");
-  assert.equal(shown?.condition?.right?.text, "undefined");
+  assert.equal(shown?.condition?.right?.kind, "undefined");
 }
 
 try {
@@ -413,7 +413,7 @@ try {
     }
     lines.push(
       "",
-      "The mounted card does not substitute the strings returned by the same-file accessor functions. `lower_literal_message` stays empty for this fixture.",
+      "The mounted card does not substitute the strings returned by the same-file accessor functions. Catalog binding stays downstream of this fixture.",
       "",
     );
     writeFileSync(join(evidence, "README.md"), lines.join("\n"));

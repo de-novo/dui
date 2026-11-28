@@ -459,7 +459,7 @@ fn opaque_factory_fields_keep_present_keys() {
     };
     assert_eq!(operator, "===");
     assert!(matches!(left.as_ref(), m::Expr::Slot { path, .. } if path.is_empty()));
-    assert_eq!(opaque_text(right), Some("undefined"));
+    assert!(matches!(right.as_ref(), m::Expr::Undefined));
     assert!(matches!(
         consequent.as_ref(),
         m::Expr::Slot { path, .. } if *path == ["action"]

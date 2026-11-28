@@ -632,6 +632,7 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         m::Expr::ViewportMatches { .. }
         | m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::Undefined
         | m::Expr::Opaque { .. } => {}
     }
 }
@@ -1124,10 +1125,7 @@ impl Context<'_> {
         if n.kind() == "ternary_expression" {
             let arm = |node| {
                 self.structured_operand_at(node, depth + 1).or_else(|| {
-                    (self.file.text(node) == "undefined").then(|| m::Expr::Opaque {
-                        text: "undefined".into(),
-                        reads: vec![],
-                    })
+                    (self.file.text(node) == "undefined").then_some(m::Expr::Undefined)
                 })
             };
             return Some(m::Expr::Conditional {

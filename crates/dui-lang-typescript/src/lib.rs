@@ -397,10 +397,7 @@ fn derived_expr(
             && file.text(n) == "undefined"
             && !slots.iter().any(|slot| slot.name == "undefined"))
     {
-        return Some(m::Expr::Opaque {
-            text: "undefined".into(),
-            reads: vec![],
-        });
+        return Some(m::Expr::Undefined);
     }
     if let Some(read) = derived_chain(file, slots, props_object, n, depth) {
         return Some(read);
@@ -2036,6 +2033,8 @@ fn semantic_fingerprint(
     hash_part(&mut hasher, "indexed-factory-defaults");
     // Opaque factory fields and element node values change the extracted model.
     hash_part(&mut hasher, "factory-field-facts");
+    // The source keyword `undefined` is a proven value, distinct from opaque text.
+    hash_part(&mut hasher, "source-proven-undefined");
     hash_part(&mut hasher, entry);
     hash_part(&mut hasher, artifact.unwrap_or(""));
     hash_part(

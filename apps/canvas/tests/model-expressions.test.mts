@@ -102,6 +102,11 @@ test("conditional inputs resolve only the selected arm", () => {
   );
   assert.equal(resolveModelExpression(expr, { slots: { pending: true } }).known, false);
   assert.equal(resolveModelExpression(expr).known, false);
+  assert.deepEqual(resolveModelExpression({ kind: "undefined" }), {
+    known: true,
+    value: undefined,
+  });
+  assert.equal(resolveModelExpression({ kind: "opaque", text: "undefined" }).known, false);
 });
 
 test("pagination and a single cell lookup materialize only the requested row", () => {

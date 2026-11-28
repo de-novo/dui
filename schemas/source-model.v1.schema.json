@@ -692,6 +692,17 @@
         {
           "additionalProperties": false,
           "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "undefined"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "source",
             "parameter",
             "body"

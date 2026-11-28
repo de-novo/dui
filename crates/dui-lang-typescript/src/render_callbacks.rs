@@ -472,11 +472,7 @@ impl Context<'_> {
                 };
             }
         }
-        // #513 may return an exact literal for a declared catalog accessor.
-        // None keeps this present key unresolved instead of guessing copy.
-        if let Some(lowered) = lower_literal_message(self.file, value) {
-            return lowered;
-        }
+        // A catalog accessor stays opaque. The working binding is introduced downstream.
         m::Expr::Opaque {
             text: self.file.text(value).into(),
             reads: vec![],
@@ -561,14 +557,6 @@ fn zero_arg_function(node: Ast<'_>) -> bool {
         return false;
     }
     field(node, "parameters").is_some_and(|parameters| children(parameters).is_empty())
-}
-
-/// Exact lowering for a parameterless literal message accessor.
-/// Issue #513 owns the declared catalog binding. Until that binding is proven,
-/// this returns None and the caller records the source text as an opaque field.
-pub(crate) fn lower_literal_message(file: &File, value: Ast<'_>) -> Option<m::Expr> {
-    let _ = (file, value);
-    None
 }
 
 fn body_declares(file: &File, function: Ast<'_>, name: &str) -> bool {
