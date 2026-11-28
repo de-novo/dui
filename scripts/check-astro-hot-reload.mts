@@ -17,6 +17,8 @@ mkdirSync(join(project, "src/pages"), { recursive: true });
 mkdirSync(join(project, "dist"), { recursive: true });
 writeFileSync(join(project, "package.json"), JSON.stringify({ dependencies: { astro: "^7.0.0" } }));
 const sourcePath = join(project, "src/pages/index.astro");
+const disclosures =
+  "<details><summary>More</summary><p>Initially concealed</p></details><details open><summary>Note</summary><blockquote><p>Initially shown</p></blockquote></details>";
 const pageSource = `---
 const title = "Astro mounted regression";
 ---
@@ -28,6 +30,7 @@ const title = "Astro mounted regression";
         Mingalaba
       </h1>
       <p>Updated <time>Friday</time> at <em>noon</em> <strong>UTC</strong>, note<sup>2</sup>.</p>
+      ${disclosures}
       <table><tr><th>Plan</th></tr><tr><td>mounted cell</td></tr></table>
     </main>
   </body>
@@ -36,7 +39,7 @@ const title = "Astro mounted regression";
 writeFileSync(sourcePath, pageSource);
 writeFileSync(
   join(project, "dist/index.html"),
-  `<!doctype html><html><head><title>Astro mounted regression</title></head><body><main><h1>Mingalaba</h1><p>Updated <time>Friday</time> at <em>noon</em> <strong>UTC</strong>, note<sup>2</sup>.</p><table><tr><th>Plan</th></tr><tr><td>mounted cell</td></tr></table></main></body></html>`,
+  `<!doctype html><html><head><title>Astro mounted regression</title></head><body><main><h1>Mingalaba</h1><p>Updated <time>Friday</time> at <em>noon</em> <strong>UTC</strong>, note<sup>2</sup>.</p>${disclosures}<table><tr><th>Plan</th></tr><tr><td>mounted cell</td></tr></table></main></body></html>`,
 );
 
 const env = { ...process.env, HOME: home, DUI_CHROMIUM: "/absent" };
@@ -141,6 +144,15 @@ try {
       assert.ok(initial.includes("mounted cell"), initial);
       assert.ok(initial.includes("Updated Friday at noon UTC, note2."), initial);
       assert.ok(!initial.includes("[html]"), initial);
+      const disclosure = await ev<string[]>(`(() => {
+        const root = document.querySelector('.approximate-model-content')?.shadowRoot;
+        return [...root.querySelectorAll('details')].map(el => [
+          el.open, el.querySelector('summary')?.textContent,
+          el.querySelector('p')?.checkVisibility({contentVisibilityAuto: true}),
+          el.querySelector('blockquote p')?.textContent ?? ''
+        ].join('|'));
+      })()`);
+      assert.deepEqual(disclosure, ["false|More|false|", "true|Note|true|Initially shown"]);
     }
 
     writeFileSync(sourcePath, pageSource.replace("Mingalaba", "Mingalaba mounted save marker"));
