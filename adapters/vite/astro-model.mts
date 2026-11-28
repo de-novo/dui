@@ -50,7 +50,8 @@ function parseAttrs(raw: string): Record<string, string | boolean> {
   const attrs: Record<string, string | boolean> = {};
   const pattern = /([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
   for (let match; (match = pattern.exec(raw)); ) {
-    attrs[match[1].toLowerCase()] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? true as string | boolean);
+    const value = match[2] ?? match[3] ?? match[4];
+    attrs[match[1].toLowerCase()] = value === undefined ? true : decodeEntities(value);
   }
   return attrs;
 }
