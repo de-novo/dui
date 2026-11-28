@@ -2570,8 +2570,9 @@ fn extract_in_context_impl(
         let file_render_start = Instant::now();
         let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
         // Locale catalog bytes are not part of the file fingerprint. A component records the
-        // static keys it rendered and stays cached until one of those values changes. A dynamic
-        // key keeps that component dependent on every catalog byte.
+        // static keys it rendered and stays cached until one of those values, including
+        // presence, changes. A non-literal key is an opaque unresolved translation and does
+        // not read catalog bytes, so it does not invalidate this component.
         let dependency_hash = if let Some(preview) = preview {
             dependency_content_hash_excluding(
                 &files,

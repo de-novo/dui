@@ -16,6 +16,8 @@ use std::{
 #[derive(Clone, Default)]
 pub(crate) struct CatalogUse {
     keys: BTreeSet<String>,
+    /// Set only when a call's modeled output reads catalog bytes. A non-literal
+    /// key does not: it is an opaque unresolved translation.
     dynamic: bool,
 }
 
@@ -34,6 +36,18 @@ pub(crate) struct Preview {
     pub files: BTreeMap<String, String>,
     catalog_paths: BTreeSet<String>,
     uses: RefCell<CatalogUse>,
+}
+
+fn frame(hasher: &mut Sha256, tag: u8, bytes: &[u8]) {
+    hasher.update([tag]);
+    hasher.update((bytes.len() as u64).to_be_bytes());
+    hasher.update(bytes);
+}
+
+/// A catalog string expr will bake. Empty is supported. Missing, non-strings, and
+/// strings that still contain interpolation braces are not.
+fn supported_translation(value: &Value) -> Option<&str> {
+    value.as_str().filter(|text| !text.contains(['{', '}']))
 }
 
 fn read(root: &Path, path: &Path, limit: u64) -> Option<(String, Vec<u8>)> {
@@ -562,29 +576,42 @@ impl Preview {
     fn catalog_bytes_hash(&self) -> String {
         let mut hasher = Sha256::new();
         for path in &self.catalog_paths {
-            hasher.update(path.as_bytes());
-            hasher.update([0]);
-            hasher.update(self.files.get(path).map(String::as_str).unwrap_or(""));
-            hasher.update([0]);
+            frame(&mut hasher, b'p', path.as_bytes());
+            frame(
+                &mut hasher,
+                b'h',
+                self.files.get(path).map(String::as_str).unwrap_or("").as_bytes(),
+            );
         }
         format!("{:x}", hasher.finalize())
     }
 
     fn hash_keys(&self, keys: &[String]) -> String {
         let mut hasher = Sha256::new();
+        // Source locale is the inferred preview slot. Loaded locale names are the
+        // catalogs whose availability can add or drop a diagnostic.
+        frame(&mut hasher, b'd', self.default.as_bytes());
+        for locale in self.catalogs.keys() {
+            frame(&mut hasher, b'l', locale.as_bytes());
+        }
         for key in keys {
-            hasher.update(key.as_bytes());
-            hasher.update([0]);
+            frame(&mut hasher, b'k', key.as_bytes());
             for (locale, catalog) in &self.catalogs {
-                hasher.update(locale.as_bytes());
-                hasher.update([0]);
-                let value = catalog
-                    .get(key)
-                    .and_then(Value::as_str)
-                    .filter(|text| !text.contains(['{', '}']))
-                    .unwrap_or("");
-                hasher.update(value.as_bytes());
-                hasher.update([0]);
+                frame(&mut hasher, b'c', locale.as_bytes());
+                match catalog.get(key) {
+                    None => frame(&mut hasher, b'a', b""),
+                    Some(value) => {
+                        if let Some(text) = supported_translation(value) {
+                            frame(&mut hasher, b's', text.as_bytes());
+                        } else {
+                            frame(
+                                &mut hasher,
+                                b'r',
+                                &serde_json::to_vec(value).unwrap_or_default(),
+                            );
+                        }
+                    }
+                }
             }
         }
         format!("{:x}", hasher.finalize())
@@ -629,9 +656,10 @@ impl Preview {
             .and_then(|v| v.as_str().map(str::to_owned));
         if let Some(key) = &key {
             self.uses.borrow_mut().keys.insert(key.clone());
-        } else {
-            self.uses.borrow_mut().dynamic = true;
         }
+        // A non-literal key is not executed or guessed. Render and diagnostics both
+        // receive this opaque value, and it does not read catalog bytes, so the
+        // component keeps the static keys recorded above.
         let unresolved = || m::Expr::Opaque {
             text: format!(
                 "Unresolved translation: {}",
@@ -647,12 +675,8 @@ impl Preview {
         }
         let mut values = Map::new();
         for (lang, catalog) in &self.catalogs {
-            if let Some(s) = catalog
-                .get(k)
-                .and_then(Value::as_str)
-                .filter(|s| !s.contains(['{', '}']))
-            {
-                values.insert(lang.clone(), s.into());
+            if let Some(text) = catalog.get(k).and_then(supported_translation) {
+                values.insert(lang.clone(), text.into());
             }
         }
         if let Hook::Fixed(lang) = hook {
