@@ -1353,6 +1353,56 @@ impl Context<'_> {
             reads,
         }
     }
+    /// A closed binding pattern cannot read a declared prop it omits. An explicit
+    /// rest binding or indirect access through arguments/eval keeps the old boundary.
+    fn ignores_declared_prop(&self, target: &str, key: &str) -> bool {
+        let Some((path, name)) = target.rsplit_once('#') else {
+            return false;
+        };
+        let Some(file) = self.files.get(path) else {
+            return false;
+        };
+        let Some((_, func)) = file.functions().into_iter().find(|(n, _)| *n == name) else {
+            return false;
+        };
+        if file.text(func).contains("arguments") || file.text(func).contains("eval") {
+            return false;
+        }
+        let Some(param) = field(func, "parameters").and_then(first) else {
+            return false;
+        };
+        let Some(pattern) = field(param, "pattern").filter(|p| p.kind() == "object_pattern") else {
+            return false;
+        };
+        let props = crate::destructured_props(file, pattern);
+        if props.len() != children(pattern).len() || props.iter().any(|(name, ..)| name == key) {
+            return false;
+        }
+        let Some(mut ty) = field(param, "type").map(unwrap_expr) else {
+            return false;
+        };
+        let mut source = file.as_ref();
+        if ty.kind() == "type_identifier" {
+            let Some((owner, name)) = symbol(self.files, source, source.text(ty)) else {
+                return false;
+            };
+            let Some(decl) = owner.declarations().into_iter().find(|n| {
+                matches!(n.kind(), "interface_declaration" | "type_alias_declaration")
+                    && owner.name(*n, "name") == Some(name)
+            }) else {
+                return false;
+            };
+            let Some(body) = field(decl, "body").or_else(|| field(decl, "value")) else {
+                return false;
+            };
+            ty = body;
+            source = owner;
+        }
+        matches!(ty.kind(), "object_type" | "interface_body")
+            && children(ty).into_iter().any(|member| {
+                member.kind() == "property_signature" && source.name(member, "name") == Some(key)
+            })
+    }
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
             id,
@@ -2077,6 +2127,9 @@ impl Context<'_> {
                                     && (s.name == key || s.name.starts_with("..."))
                             })
                         {
+                            if self.ignores_declared_prop(target, &key) {
+                                continue;
+                            }
                             return self.placeholder(n, id, "Unsupported component prop");
                         }
                         el.props.insert(key, m::Expr::Literal { value });
@@ -2155,6 +2208,9 @@ impl Context<'_> {
                     s.kind == m::SlotKind::Prop && (s.name == key || s.name.starts_with("..."))
                 })
             {
+                if self.ignores_declared_prop(target, key) {
+                    continue;
+                }
                 return self.placeholder(n, id, "Unsupported component prop");
             }
             if key == "className"

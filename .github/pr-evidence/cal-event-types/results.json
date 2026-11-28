@@ -1,0 +1,714 @@
+{
+  "main": "78a5b5ef71e7c22d3d9e6115cefb98c590c223a1",
+  "candidate": "0c2d112",
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "boat": "bx_3y7qswvw",
+  "binarySha256": {
+    "dui-current": "ef726ac14ff8bc89246999674c406f182734086324cc6ba3d6589293a5fe3646",
+    "dui-current-fixed": "d5caa7a8fbb1b016caf2d5b20359fa3a72c8de74e65fb9883db9c5c81d3ba381"
+  },
+  "pixels": [
+    {
+      "state": "populated",
+      "w": 1440,
+      "h": 920,
+      "exact": 1,
+      "within2": 1824,
+      "pixels": 1324800,
+      "ratio": 0.0013768115942028986,
+      "coreContent": false
+    },
+    {
+      "state": "loading",
+      "w": 1440,
+      "h": 920,
+      "exact": 2,
+      "within2": 50,
+      "pixels": 1324800,
+      "ratio": 3.7741545893719805e-05,
+      "coreContent": false
+    },
+    {
+      "state": "empty",
+      "w": 1440,
+      "h": 920,
+      "exact": 107163,
+      "within2": 107465,
+      "pixels": 1324800,
+      "ratio": 0.08111790458937199,
+      "coreContent": false
+    },
+    {
+      "state": "error",
+      "w": 1440,
+      "h": 920,
+      "exact": 107164,
+      "within2": 107467,
+      "pixels": 1324800,
+      "ratio": 0.08111941425120774,
+      "coreContent": false
+    },
+    {
+      "state": "populated",
+      "w": 390,
+      "h": 844,
+      "exact": 82737,
+      "within2": 82975,
+      "pixels": 329160,
+      "ratio": 0.25208105480617327,
+      "coreContent": false
+    },
+    {
+      "state": "loading",
+      "w": 390,
+      "h": 844,
+      "exact": 288994,
+      "within2": 292479,
+      "pixels": 329160,
+      "ratio": 0.8885617936565804,
+      "coreContent": false
+    },
+    {
+      "state": "empty",
+      "w": 390,
+      "h": 844,
+      "exact": 0,
+      "within2": 38,
+      "pixels": 329160,
+      "ratio": 0.00011544537610888322,
+      "coreContent": false
+    },
+    {
+      "state": "error",
+      "w": 390,
+      "h": 844,
+      "exact": 82737,
+      "within2": 82988,
+      "pixels": 329160,
+      "ratio": 0.2521205492769474,
+      "coreContent": false
+    }
+  ],
+  "bareSaves": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000
+    }
+  ],
+  "candidateSaves": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deadline": 5000
+    }
+  ],
+  "configuredSingleClient": [
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        784.5653359999997,
+        754.2862659999955,
+        831.1103690000018,
+        774.7597580000001,
+        802.0556140000044,
+        812.7692119999992,
+        816.1419410000017,
+        787.2847499999989,
+        785.9773710000009,
+        814.148417999997
+      ]
+    }
+  ],
+  "configuredSimultaneousClients": {
+    "desktop": {
+      "samples": [
+        {
+          "iteration": 0,
+          "status": "reflected",
+          "ms": 986.9
+        },
+        {
+          "iteration": 1,
+          "status": "reflected",
+          "ms": 865
+        },
+        {
+          "iteration": 2,
+          "status": "reflected",
+          "ms": 757.1
+        },
+        {
+          "iteration": 3,
+          "status": "reflected",
+          "ms": 898.2
+        },
+        {
+          "iteration": 4,
+          "status": "reflected",
+          "ms": 872.1
+        },
+        {
+          "iteration": 5,
+          "status": "reflected",
+          "ms": 949.7
+        },
+        {
+          "iteration": 6,
+          "status": "reflected",
+          "ms": 879.1
+        },
+        {
+          "iteration": 7,
+          "status": "reflected",
+          "ms": 947.7
+        },
+        {
+          "iteration": 8,
+          "status": "reflected",
+          "ms": 874.6
+        },
+        {
+          "iteration": 9,
+          "status": "reflected",
+          "ms": 1181.6
+        }
+      ],
+      "card": {
+        "found": true,
+        "selected": true,
+        "title": "EventTypesPage",
+        "logicalWidth": "1440",
+        "logicalHeight": "920",
+        "visibleTextLength": 1230,
+        "visibleText": "[!lastItem&&lastItem.id===0 item.id][eventTypeColor]Benchmark Intro[group.profile.slug && type.schedulingType\u2026][showAssignedBadge][EventTypeDescription][!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026][!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType][Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType][ArrowButton][!lastItem&&lastItem.id===0 item.id][eventTypeColor]Benchmark Deep Dive[group.profile.slug && type.schedulingType\u2026][showAssignedBadge][EventTypeDescription][!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026][!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType][Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType][deleteDialogTypeSchedulingType === Schedu\u2026][EventTypeEmbedDialog][searchParams?.get(\"dialog\")]"
+      },
+      "missingText": [],
+      "assertedTextCount": 2,
+      "attempted": 10,
+      "reflectedCount": 10,
+      "missed": 0,
+      "medianMs": 879.1,
+      "p95Ms": 1181.6
+    },
+    "mobile": {
+      "samples": [
+        {
+          "iteration": 0,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 1,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 2,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 3,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 4,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 5,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 6,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 7,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 8,
+          "status": "deadline",
+          "ms": null
+        },
+        {
+          "iteration": 9,
+          "status": "deadline",
+          "ms": null
+        }
+      ],
+      "card": {
+        "found": true,
+        "selected": true,
+        "title": "modules/event-types/views/event-types-listing-view.tsx#EventTypesPage",
+        "logicalWidth": "390",
+        "logicalHeight": "844",
+        "visibleTextLength": 1230,
+        "visibleText": "[!lastItem&&lastItem.id===0 item.id][eventTypeColor]Benchmark Intro[group.profile.slug && type.schedulingType\u2026][showAssignedBadge][EventTypeDescription][!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026][!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType][Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType][ArrowButton][!lastItem&&lastItem.id===0 item.id][eventTypeColor]Benchmark Deep Dive[group.profile.slug && type.schedulingType\u2026][showAssignedBadge][EventTypeDescription][!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026][!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType][Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType][deleteDialogTypeSchedulingType === Schedu\u2026][EventTypeEmbedDialog][searchParams?.get(\"dialog\")]"
+      },
+      "missingText": [],
+      "assertedTextCount": 2,
+      "attempted": 10,
+      "reflectedCount": 0,
+      "missed": 10,
+      "medianMs": null,
+      "p95Ms": null
+    }
+  },
+  "states": [
+    {
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Intro[group.profile.slug && type.schedulingType\u2026][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n[ArrowButton][!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Deep Dive[group.profile.slug && type.schedulingType\u2026][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n\n[deleteDialogTypeSchedulingType === Schedu\u2026]\n\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-populated-1440.png"
+    },
+    {
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-loading-1440.png"
+    },
+    {
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[EmptyScreen][EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-empty-1440.png"
+    },
+    {
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-error-1440.png"
+    },
+    {
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Intro[group.profile.slug && type.schedulingType\u2026][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n[ArrowButton][!lastItem&&lastItem.id===0 item.id]\n[eventTypeColor]\nBenchmark Deep Dive[group.profile.slug && type.schedulingType\u2026][showAssignedBadge]\n[EventTypeDescription]\n[!!type.teamId && !isManagedEventType][isManagedEventType && type?.children && t\u2026]\n[!isManagedEventType][!isManagedEventType][Button][t][!readOnly && !isManagedEventType && !isCh\u2026][!isManagedEventType][!readOnly && !isChildrenManagedEventType]\n[Button][!isManagedEventType][t][t][!readOnly && !isManagedEventType && !isCh\u2026][!readOnly && !isChildrenManagedEventType][DropdownMenuSeparator][!isManagedEventType]\n\n[deleteDialogTypeSchedulingType === Schedu\u2026]\n\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-populated-390.png"
+    },
+    {
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-loading-390.png"
+    },
+    {
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[EmptyScreen][EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-empty-390.png"
+    },
+    {
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "text": "[pages.0.eventTypes.length]\n[EventTypeEmbedDialog][searchParams?.get(\"dialog\")]",
+      "file": "configured-error-390.png"
+    }
+  ],
+  "bareCards": [
+    {
+      "port": 19403,
+      "width": 1440,
+      "height": 920,
+      "text": "[IconSprites][Script][Unsupported component prop]",
+      "rect": {
+        "x": 239.82017517089844,
+        "y": 79.49952697753906,
+        "width": 1138.3597564697266,
+        "height": 727.2853851318359
+      },
+      "full": {
+        "same": true,
+        "logical": [
+          "1440",
+          "920"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        }
+      }
+    },
+    {
+      "port": 19403,
+      "width": 390,
+      "height": 844,
+      "text": "[IconSprites][Script][Unsupported component prop]",
+      "rect": {
+        "x": 19.59375,
+        "y": 16594.203125,
+        "width": 350.8125,
+        "height": 759.193359375
+      },
+      "full": {
+        "same": true,
+        "logical": [
+          "390",
+          "844"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      }
+    }
+  ],
+  "candidateCards": [
+    {
+      "port": 19404,
+      "width": 1440,
+      "height": 920,
+      "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][Unsupported component prop]",
+      "rect": {
+        "x": 239.82017517089844,
+        "y": 79.49952697753906,
+        "width": 1138.3597564697266,
+        "height": 727.2853851318359
+      },
+      "full": {
+        "same": true,
+        "logical": [
+          "1440",
+          "920"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        }
+      }
+    },
+    {
+      "port": 19404,
+      "width": 390,
+      "height": 844,
+      "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][Unsupported component prop]",
+      "rect": {
+        "x": 19.59375,
+        "y": 16594.203125,
+        "width": 350.8125,
+        "height": 759.193359375
+      },
+      "full": {
+        "same": true,
+        "logical": [
+          "390",
+          "844"
+        ],
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      }
+    }
+  ],
+  "nativeStates": {
+    "populated": {
+      "desktop": {
+        "passed": true,
+        "textSha256": "5d65aa49d841ff29d9053d8ca86e3ffb8fb34c4562859a3f5c8fb136348f6e91",
+        "requests": [
+          {
+            "action": "observed",
+            "status": 200,
+            "responseSha256": "a8364c52ee8e26f5284ca76970c2eae86f35766092475b4a055afbf205bfd88c"
+          }
+        ]
+      },
+      "mobile": {
+        "passed": true,
+        "textSha256": "8111ba735f91fa2ca0acfe1ecb8ba1f601f7beb37a641d97aa5ce26efdad7842",
+        "requests": [
+          {
+            "action": "observed",
+            "status": 200,
+            "responseSha256": "a8364c52ee8e26f5284ca76970c2eae86f35766092475b4a055afbf205bfd88c"
+          }
+        ]
+      }
+    },
+    "loading": {
+      "desktop": {
+        "passed": true,
+        "textSha256": "dff05e4378dd26a0bccf432f32f94f8aa2e7f59986f851513afc658bc1c024ec",
+        "requests": [
+          {
+            "action": "held-open",
+            "status": null,
+            "responseSha256": null
+          }
+        ]
+      },
+      "mobile": {
+        "passed": true,
+        "textSha256": "18fdd549b2ed367ac0c74cbec1214644728515b30edbcb78e7d322757a7c8359",
+        "requests": [
+          {
+            "action": "held-open",
+            "status": null,
+            "responseSha256": null
+          }
+        ]
+      }
+    },
+    "empty": {
+      "desktop": {
+        "passed": true,
+        "textSha256": "0564f2f18599d72559cf7d9b7611d78407129d1071bbc83a7c0bf803acc5316d",
+        "requests": [
+          {
+            "action": "rewritten-empty",
+            "status": 200,
+            "responseSha256": "72e4c291bea43e7e833a5d5a314d406f1abf6557268f71ec071f03e3d6aed5d4"
+          }
+        ]
+      },
+      "mobile": {
+        "passed": true,
+        "textSha256": "a0fd0191eba42c4ef6d80200d1e6ec11d7cfa690e9eb854b040abbb6371c5f85",
+        "requests": [
+          {
+            "action": "rewritten-empty",
+            "status": 200,
+            "responseSha256": "72e4c291bea43e7e833a5d5a314d406f1abf6557268f71ec071f03e3d6aed5d4"
+          }
+        ]
+      }
+    },
+    "error": {
+      "desktop": {
+        "passed": true,
+        "textSha256": "106b250ddf9ddac331b22ecee5b86e8d8e3ed1e1d4bc145b9c929792668f775e",
+        "requests": [
+          {
+            "action": "rewritten-error",
+            "status": 500,
+            "responseSha256": null
+          },
+          {
+            "action": "rewritten-error",
+            "status": 500,
+            "responseSha256": null
+          }
+        ]
+      },
+      "mobile": {
+        "passed": true,
+        "textSha256": "80d6ae87f9f429a7f44864c00dead934cde7a1080d1a478f1891f27ce8329de1",
+        "requests": [
+          {
+            "action": "rewritten-error",
+            "status": 500,
+            "responseSha256": null
+          },
+          {
+            "action": "rewritten-error",
+            "status": 500,
+            "responseSha256": null
+          }
+        ]
+      }
+    }
+  }
+}
