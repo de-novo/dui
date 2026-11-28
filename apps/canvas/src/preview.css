@@ -292,7 +292,7 @@ h2 {
 }
 .screen-card.selected {
   border-color: var(--primary);
-  border-width: 2px;
+  /* Stay at 1px. The card is border-box, and expanded source-model metrics reserve that 1px outside the logical width. A 2px border shrinks the content box and scales a native 1:1 model. */
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent),
     var(--capture-shadow);
