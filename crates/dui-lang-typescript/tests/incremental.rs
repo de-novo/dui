@@ -276,3 +276,164 @@ export default function App() {
         model.diagnostics
     );
 }
+
+#[test]
+fn catalog_edits_including_invalid_and_restored_json_match_cold_extraction() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    write(
+        root,
+        "App.tsx",
+        r#"import { useShelf } from './hook';
+export default function App() { const {t}=useShelf(); return <h1>{t("empty")}</h1>; }"#,
+    );
+    write(
+        root,
+        "hook.ts",
+        r#"import notes from './notes.json';
+const catalog={en:{main:notes}}; export function useShelf() { return {t:(k:string)=>catalog["en"]["main"][k]}; }"#,
+    );
+    let mut cache = ParseCache::default();
+    for value in [
+        r#"{"empty":"First"}"#,
+        r#"{"empty":"Other"}"#,
+        "{",
+        r#"{"empty":"Restored"}"#,
+    ] {
+        write(root, "notes.json", value);
+        let entry = root.join("App.tsx");
+        let (model, _) =
+            dui_lang_typescript::extract_incremental_watched(root, &entry, &mut cache, false)
+                .expect("warm");
+        assert_eq!(model, extract(root, &entry).expect("cold"));
+        if let Ok(catalog) = serde_json::from_str::<serde_json::Value>(value) {
+            assert!(
+                serde_json::to_string(&model.components)
+                    .expect("components")
+                    .contains(catalog["empty"].as_str().expect("message"))
+            );
+            assert!(
+                model
+                    .files
+                    .iter()
+                    .any(|f| f.path == "hook.ts" && f.imports.iter().any(|p| p == "notes.json"))
+            );
+        }
+    }
+}
+
+#[test]
+fn project_catalog_previews_declared_locale_and_tracks_exact_input_files() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    write(
+        root,
+        "i18n.json",
+        r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"es","targets":["nl"]},"buckets":{"json":{"include":["copy/[locale]/shelf.json"]}}}"#,
+    );
+    write(root, "copy/es/shelf.json", r#"{"nothing":"Sin libros"}"#);
+    write(root, "copy/nl/shelf.json", r#"{"nothing":"Geen boeken"}"#);
+    write(
+        root,
+        "App.tsx",
+        r#"import {useTranslation as useCopy} from "react-i18next";
+    export default function Shelf(){const {t: translate}=useCopy("shelf");return <section><h1>{translate("nothing")}</h1><p>{translate("absent")}</p></section>;}"#,
+    );
+    let entry = root.join("App.tsx");
+    let mut cache = ParseCache::default();
+    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
+    let component = &initial.components[0];
+    let locale = component
+        .slots
+        .iter()
+        .find(|s| s.name == "$previewLocale")
+        .expect("locale");
+    assert!(
+        matches!(&locale.initial,Some(dui_core::source_model::Expr::Literal{value}) if value=="es")
+    );
+    let serialized = serde_json::to_string(&component.root).expect("serialize");
+    assert!(serialized.contains("Sin libros") && serialized.contains("Geen boeken"));
+    assert!(
+        initial
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "unresolved-translation" && d.message.contains("absent"))
+    );
+    write(root, "copy/es/shelf.json", r#"{"nothing":"Estante vacío"}"#);
+    let (warm, _) = extract_incremental(root, &entry, &mut cache).expect("warm");
+    assert_eq!(warm, extract(root, &entry).expect("fresh"));
+    assert_ne!(warm, initial);
+}
+
+#[test]
+fn preview_uses_only_the_returned_translator_and_its_resource_coordinates() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    write(
+        root,
+        "i18n.json",
+        r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"en","targets":["nl"]},"buckets":{"json":{"include":["locales/[locale]/library.json"]}}}"#,
+    );
+    write(
+        root,
+        "locales/en/library.json",
+        r#"{"title":"English books"}"#,
+    );
+    write(
+        root,
+        "locales/nl/library.json",
+        r#"{"title":"Nederlandse boeken"}"#,
+    );
+    for (name, body, expected) in [
+        (
+            "Fixed",
+            "return {t: i.getFixedT('nl','library')};",
+            Some("Nederlandse boeken"),
+        ),
+        ("Elsewhere", "return {t: i.getFixedT('nl','admin')};", None),
+        (
+            "Prefix",
+            "return {t: i.getFixedT('nl','library','staff')};",
+            None,
+        ),
+        (
+            "Competing",
+            "if (flag) return {t: custom};return {t: i.getFixedT('nl','library')};",
+            None,
+        ),
+        (
+            "Unrelated",
+            "const hidden={t: i.getFixedT('nl','library')};return {t: other};",
+            None,
+        ),
+    ] {
+        write(
+            root,
+            "hook.ts",
+            &format!(
+                "import {{createInstance}} from 'i18next';export function useLabels(){{const i=createInstance();{body}}}"
+            ),
+        );
+        write(
+            root,
+            "App.tsx",
+            &format!(
+                "import {{useLabels}} from './hook';export default function {name}(){{const {{t}}=useLabels();return <h1>{{t('title')}}</h1>}}"
+            ),
+        );
+        let m = extract(root, &root.join("App.tsx")).expect("model");
+        let view = serde_json::to_string(&m.components[0].root).expect("serialize");
+        assert!(!view.contains("English books"), "{name}");
+        if let Some(label) = expected {
+            assert!(view.contains(label), "{name}: {view}")
+        } else {
+            assert!(!view.contains("Nederlandse boeken"), "{name}");
+            assert!(
+                m.diagnostics
+                    .iter()
+                    .any(|d| d.code == "unresolved-translation"),
+                "{name}"
+            );
+        }
+    }
+}

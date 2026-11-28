@@ -10,6 +10,7 @@ use tree_sitter::Node as Ast;
 
 pub struct Context<'a> {
     pub file: &'a File,
+    pub catalog_preview: Option<&'a crate::catalog_preview::Preview>,
     pub files: &'a Files,
     pub slots: &'a [m::Slot],
     pub props_object: Option<&'a str>,
@@ -977,6 +978,9 @@ impl Context<'_> {
                 Some((!truthy_json(&self.static_value(field(n, "argument")?)?)).into())
             }
             "call_expression" => {
+                if let Some(value) = crate::catalog::lookup(self.files, self.file, n) {
+                    return Some(value);
+                }
                 let function = field(n, "function")?;
                 let local = if function.kind() == "identifier" {
                     self.file.text(function)
@@ -1099,6 +1103,12 @@ impl Context<'_> {
             return None;
         }
         let n = unwrap_expr(node);
+        if let Some(expr) = self
+            .catalog_preview
+            .and_then(|p| p.expr(self.file, n, self.slots))
+        {
+            return Some(expr);
+        }
         if let Some(value) = literal(self.file, n) {
             return Some(m::Expr::Literal { value });
         }
@@ -1408,6 +1418,12 @@ impl Context<'_> {
     }
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
         let n = unwrap_expr(node);
+        if let Some(expr) = self
+            .catalog_preview
+            .and_then(|p| p.expr(self.file, n, self.slots))
+        {
+            return expr;
+        }
         if n.kind() == "template_string" {
             let parts = children(n);
             if parts.len() <= 32
@@ -1770,6 +1786,25 @@ impl Context<'_> {
         }
         if n.kind() == "call_expression" && self.is_react_create_element(n) {
             return self.create_element(n, id);
+        }
+        if let Some(expr) = self
+            .catalog_preview
+            .and_then(|p| p.expr(self.file, n, self.slots))
+        {
+            return m::Node::Text(m::Text {
+                id,
+                parts: vec![expr],
+                location: loc,
+            });
+        }
+        if n.kind() == "call_expression"
+            && let Some(value) = crate::catalog::lookup(self.files, self.file, n)
+        {
+            return m::Node::Text(m::Text {
+                id,
+                parts: vec![m::Expr::Literal { value }],
+                location: loc,
+            });
         }
         if n.kind() == "call_expression"
             && field(n, "function").is_some_and(|function| {

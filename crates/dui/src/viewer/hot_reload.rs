@@ -402,6 +402,7 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                 path.extension().and_then(|ext| ext.to_str()),
                 Some(
                     "ts" | "tsx"
+                        | "json"
                         | "astro"
                         | "md"
                         | "mdx"

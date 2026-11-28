@@ -1,0 +1,277 @@
+{
+  "product": "f1fb297f05b9c69b5e9425d59a9ba4255ced7351",
+  "tree": "a4e95d7a268c4c970dc73b39fcf3cf3b6db31718",
+  "binarySha256": "da68802aa05b6082f0d849c6ccc0616f0f6adb19b06e1212eaaa07be2b4af5df",
+  "platform": "Boat Linux x86_64",
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "mode": "workspace root, real Next page entry, layouts excluded",
+  "sessionQueryProvenance": {
+    "userIdEqual": true,
+    "sharedLocalUserSha256": "422ae8ee6a156ca96d99244d413df84dee29499bdf877c5cdcbe67b934693588",
+    "rowCount": 2,
+    "orderedTitles": [
+      "Benchmark Deep Dive",
+      "Benchmark Intro"
+    ],
+    "orderedRecordsDigest": "c0a7dcd0a0f1b4f7938b26a05c33246e818b2a740728e822f2ff5e36b1c71854",
+    "pageDigest": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc",
+    "emptyDigest": "a2b272569fda076ba313fc7219b67d89e0aaff38c088c1f47657f3a3a8e39b44",
+    "modelPageDigest": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc"
+  },
+  "states": [
+    {
+      "width": 1440,
+      "height": 920,
+      "state": "populated",
+      "headings": [],
+      "observedOrderedRows": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "nativeSha": "5bd9029772a803f9f1167f93f06577199dc8d192d3d7b1b87c5b7c47d48e2ffa",
+      "candidateSha": "320f8f4b32194ee58869f34405a306c369b7fcc75ccfacf37b2a507f2080d9a8",
+      "pixels": {
+        "exact": 81077,
+        "within2": 82187,
+        "within20": 143576,
+        "total": 1324800
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "state": "loading",
+      "headings": [],
+      "observedOrderedRows": [],
+      "nativeSha": "60714d3f1d4ec384100dc727922dbd282df573332b311360857cf724b49659f5",
+      "candidateSha": "72c3a23bd2ff828ef18be51ac2c6bfd85997db2e0d17e65363a3c17a84ffbf72",
+      "pixels": {
+        "exact": 6,
+        "within2": 44,
+        "within20": 109256,
+        "total": 1324800
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "state": "error",
+      "headings": [
+        "Create your first event type"
+      ],
+      "observedOrderedRows": [],
+      "nativeSha": "002e78a47c0b2998810637ce6cebd47540f32d3d062fb176ff0bb2f24519e2d6",
+      "candidateSha": "68d537d4f72fa3ca16fc08f58cc45ada457256dfb00182ae42356eee970d5cfc",
+      "pixels": {
+        "exact": 107165,
+        "within2": 107610,
+        "within20": 140639,
+        "total": 1324800
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "state": "empty-nl",
+      "headings": [
+        "Maak uw eerste evenement aan"
+      ],
+      "observedOrderedRows": []
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "state": "empty",
+      "headings": [
+        "Create your first event type"
+      ],
+      "observedOrderedRows": [],
+      "nativeSha": "f651cc45fa53d67fc78450266da652134e02fdd75451e3ccae0d3debcfa4729a",
+      "candidateSha": "68d537d4f72fa3ca16fc08f58cc45ada457256dfb00182ae42356eee970d5cfc",
+      "pixels": {
+        "exact": 107170,
+        "within2": 107594,
+        "within20": 140661,
+        "total": 1324800
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "state": "populated",
+      "headings": [],
+      "observedOrderedRows": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "nativeSha": "3e4b0f4e23ed937b78484320275892abc4b1ad20f453145ca28fc210f2f00f19",
+      "candidateSha": "138ad7aa867a0392cc7bc64ff975ef0810960c9aed9e1d0362ed2698884f5cdd",
+      "pixels": {
+        "exact": 40653,
+        "within2": 41194,
+        "within20": 93152,
+        "total": 329160
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "state": "loading",
+      "headings": [],
+      "observedOrderedRows": [],
+      "nativeSha": "a75fbb0d237d799b26823a04716549730cf65dae121d187f85cd4c6230df8e5c",
+      "candidateSha": "ca8f600ba896e18083d5287727a5593ad61e58958eca2f75c6e2591450912b29",
+      "pixels": {
+        "exact": 87,
+        "within2": 159,
+        "within20": 880,
+        "total": 329160
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "state": "error",
+      "headings": [
+        "Create your first event type"
+      ],
+      "observedOrderedRows": [],
+      "nativeSha": "00eae07fedc4ed719650a8343a2d5698a4f06d769f875616b215fad948f104d4",
+      "candidateSha": "84b40318b12d5a88a2f3b05f9b431c5dc6b8a9a62a273cae204e04c2e5511dd6",
+      "pixels": {
+        "exact": 82099,
+        "within2": 82459,
+        "within20": 102990,
+        "total": 329160
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "state": "empty-nl",
+      "headings": [
+        "Maak uw eerste evenement aan"
+      ],
+      "observedOrderedRows": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "state": "empty",
+      "headings": [
+        "Create your first event type"
+      ],
+      "observedOrderedRows": [],
+      "nativeSha": "c65bf4c3c122c9a6e6fc6dc4ac545727fcb8e564b7c1a8c934b2de515c337c8c",
+      "candidateSha": "84b40318b12d5a88a2f3b05f9b431c5dc6b8a9a62a273cae204e04c2e5511dd6",
+      "pixels": {
+        "exact": 18,
+        "within2": 178,
+        "within20": 102015,
+        "total": 329160
+      }
+    }
+  ],
+  "saves": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        2317.1376119999986,
+        3021.3126669999983,
+        2540.4732440000007,
+        2597.9494680000025,
+        2429.680602999997,
+        2462.507981999999,
+        2424.9164240000027,
+        2616.395064000004,
+        2469.2551499999972,
+        2605.537347999998
+      ],
+      "reflected": 10,
+      "deadlineMs": 5000,
+      "within66": 0,
+      "medianMs": 2504.864196999999,
+      "p95Ms": 3021.3126669999983
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        2300.9320899999984,
+        2945.7998439999974,
+        2608.0409,
+        2495.3850120000025,
+        2283.5533209999994,
+        2519.439021000002,
+        2514.3099690000017,
+        2568.6068950000044,
+        2609.6403289999944,
+        2546.947070000002
+      ],
+      "reflected": 10,
+      "deadlineMs": 5000,
+      "within66": 0,
+      "medianMs": 2533.193045500002,
+      "p95Ms": 2945.7998439999974
+    }
+  ],
+  "modelSha": "4def2d55298a2541f9a299adae69976e2aad5aac041085329a96f90cb62a1ca9",
+  "inputsSha": "fdc35de5b5f795ea3ff21d9599f42f99c77026b2178e62bd77091c38a8c180f6",
+  "independentControl": {
+    "output": [
+      {
+        "width": 1440,
+        "height": 920,
+        "state": "default",
+        "heading": "Sin libros"
+      },
+      {
+        "width": 1440,
+        "height": 920,
+        "state": "dutch",
+        "heading": "Geen boeken"
+      },
+      {
+        "width": 1440,
+        "height": 920,
+        "state": "unknown",
+        "heading": "[{\"es\":\"Sin libros\",\"nl\":\"Geen boeken\"}[$previewLocale]]"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "state": "default",
+        "heading": "Sin libros"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "state": "dutch",
+        "heading": "Geen boeken"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "state": "unknown",
+        "heading": "[{\"es\":\"Sin libros\",\"nl\":\"Geen boeken\"}[$previewLocale]]"
+      }
+    ],
+    "diagnostic": {
+      "code": "unresolved-translation",
+      "message": "Unresolved translation: missing",
+      "location": {
+        "file": "App.tsx",
+        "line": 1,
+        "column": 177,
+        "start": 176,
+        "end": 196
+      }
+    }
+  },
+  "verifiedSourceSubtrees": {
+    "apps": "b41f57105a38a1066a09186a455c78848fb1ff39",
+    "crates": "86375a81f86a34adb68999aa3d90bf66bbf37012",
+    "docs": "8c86207f622f52890f2c8a92f016dbeddd31f8b4"
+  }
+}
