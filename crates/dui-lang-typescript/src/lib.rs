@@ -549,7 +549,14 @@ fn collect_unresolved_reads(
         return;
     }
     for child in children(n) {
-        collect_unresolved_reads(file, slots, props_object, child, reads, depth + 1);
+        // `arguments` only groups a call's operand expressions. It is not an
+        // expression, so charging it dropped an in-budget slot read.
+        let next = if child.kind() == "arguments" {
+            depth
+        } else {
+            depth + 1
+        };
+        collect_unresolved_reads(file, slots, props_object, child, reads, next);
     }
 }
 

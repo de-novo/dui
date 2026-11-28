@@ -378,6 +378,7 @@ fn depth_bound_keeps_an_outer_false_and_leaves_the_tail_unresolved() {
 }
 
 /// Guard expression recorded for product f4a8e05. Pixel captures stay valid while this matches.
+/// Key order here is the recorded document. Semantic equality does not depend on it.
 const MEASURED_F4A8E05_GUARD: &str = r#"{
   "kind": "binary",
   "operator": "&&",
@@ -398,6 +399,11 @@ const MEASURED_F4A8E05_GUARD: &str = r#"{
   }
 }"#;
 
+/// `serde_json::Value` sorts object keys. Linux job 141098053828 serialized this
+/// exact string and digested it as `b7f12034...`. A Python insertion-order digest
+/// (`a8bc2479...`) is a different encoding of the same value.
+const MEASURED_F4A8E05_GUARD_SERDE: &str = r#"{"kind":"binary","left":{"kind":"binary","left":{"kind":"slot","slot":"Access.tsx#Access.record"},"operator":"!==","right":{"kind":"literal","value":null}},"operator":"&&","right":{"kind":"unary","operator":"!","value":{"kind":"opaque","reads":[{"kind":"slot","slot":"Access.tsx#Access.record"}],"text":"needsReview(record)"}}}"#;
+
 #[test]
 fn public_fixture_guard_matches_the_measured_f4a8e05_expression() {
     let model = model_from(public_source());
@@ -408,9 +414,13 @@ fn public_fixture_guard_matches_the_measured_f4a8e05_expression() {
     assert_eq!(actual, measured, "public fixture guard expression changed");
     let encoded = serde_json::to_string(&actual).expect("canonical");
     assert_eq!(
+        encoded, MEASURED_F4A8E05_GUARD_SERDE,
+        "canonical guard encoding changed"
+    );
+    assert_eq!(
         sha256(encoded.as_bytes()),
-        "a8bc2479b72ab35593d77a5b204b4f6a4fce792967cbf6146cff8fce5baee49d",
-        "canonical guard encoding changed: {encoded}"
+        "b7f12034c5232dcdae5c76c1c13c1536f3f9222f9e79b90383f3ef959ece409f",
+        "canonical guard digest changed: {encoded}"
     );
 }
 
@@ -479,6 +489,8 @@ fn depth_budget_records_a_slot_at_the_last_open_level_and_stops_at_the_cutoff() 
     };
     assert_eq!(text, "needsReview(record)");
     let record = slot(access(&open_model), "record");
+    // Twenty-two `&&` nodes enter the call at depth 22. The argument identifier
+    // is one expression lower, at 23. The `arguments` wrapper is not a level.
     assert!(
         reads.iter().any(|read| is_slot(read, &record.id)),
         "depth 22 still has budget for the call's record read: {reads:#?}"
