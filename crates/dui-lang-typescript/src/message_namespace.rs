@@ -10,10 +10,16 @@
 //! code, or a plugin. Generated JavaScript and declarations may be present or absent; their
 //! bytes are provenance only.
 //!
-//! `#511` factory fields keep a present key when [`lower_literal_message`] returns `None`.
-//! That placeholder is commit `07014f503ab10c89aa41391870e6af72eeece323`, with head evidence
-//! `0b8736449ec9baa711374a350603e3978654001f`. This branch supplies the working call. It does
-//! not edit the factory resolver or carry private data.
+//! Official calls pass inputs first and a locale option second:
+//! `labels["shelf.closed"]({}, { locale: "nl" })`. A `locale` field on the inputs
+//! object is message data. A parameter, block binding, or destructuring pattern that
+//! shadows the namespace keeps that call opaque.
+//!
+//! `#511` still has a no-op `lower_literal_message` that returns `None`
+//! (`07014f503ab10c89aa41391870e6af72eeece323`, evidence
+//! `0b8736449ec9baa711374a350603e3978654001f`). Remove that no-op on rebase and call
+//! this hook. `None` means the value is not a catalog call. This branch does not edit
+//! the factory resolver or carry private data.
 
 use crate::{
     Files, literal,
@@ -217,14 +223,24 @@ impl Catalog {
                     Outcome::Skip => {}
                     Outcome::Value(expr) => runtime |= uses_preview_slot(&expr),
                     Outcome::Opaque(m::Expr::Opaque { text, .. }) => {
-                        if matches!(self.bind(files, file, node), Bind::Declared) {
-                            runtime = true;
+                        match self.bind(files, file, node) {
+                            Bind::Declared => {
+                                runtime = true;
+                                diagnostics.push(m::Diagnostic {
+                                    code: "unresolved-translation".into(),
+                                    message: text,
+                                    location: Some(file.loc(node)),
+                                });
+                            }
+                            Bind::Other | Bind::Ambiguous => {
+                                diagnostics.push(m::Diagnostic {
+                                    code: "unresolved-translation".into(),
+                                    message: text,
+                                    location: Some(file.loc(node)),
+                                });
+                            }
+                            Bind::None | Bind::Shadowed => {}
                         }
-                        diagnostics.push(m::Diagnostic {
-                            code: "unresolved-translation".into(),
-                            message: text,
-                            location: Some(file.loc(node)),
-                        });
                     }
                     Outcome::Opaque(_) => {}
                 }
@@ -244,10 +260,18 @@ impl Catalog {
     }
 
     fn bind(&self, files: &Files, file: &File, call: tree_sitter::Node<'_>) -> Bind {
-        let Some(local) = subscript_namespace(file, call) else {
+        let Some(ident) = namespace_ident(file, call) else {
             return Bind::None;
         };
-        namespace_bind(files, file, local, self.declared.as_str(), 0)
+        let local = file.text(ident);
+        let resolved = namespace_bind(files, file, local, self.declared.as_str(), 0);
+        if matches!(resolved, Bind::None) {
+            return Bind::None;
+        }
+        if name_is_shadowed(file, ident, local) {
+            return Bind::Shadowed;
+        }
+        resolved
     }
 
     fn translations(&self, key: &str) -> Map<String, Value> {
@@ -272,6 +296,7 @@ enum Bind {
     Declared,
     Other,
     Ambiguous,
+    Shadowed,
 }
 
 fn classify(
@@ -319,10 +344,7 @@ fn classify(
             }),
         });
     }
-    let [argument] = args.as_slice() else {
-        return Outcome::Opaque(opaque(format!("Unresolved translation: {key}")));
-    };
-    let Some(locale) = explicit_locale(file, *argument) else {
+    let Some(locale) = options_locale(file, &args) else {
         return Outcome::Opaque(opaque(format!("Unresolved translation: {key}")));
     };
     if !catalog.locales.iter().any(|item| item == &locale) {
@@ -381,19 +403,108 @@ fn token_kind(node: tree_sitter::Node<'_>, kind: &str) -> bool {
     node.children(&mut cursor).any(|child| child.kind() == kind)
 }
 
-fn subscript_namespace<'a>(file: &'a File, call: tree_sitter::Node<'a>) -> Option<&'a str> {
+fn namespace_ident<'a>(
+    file: &'a File,
+    call: tree_sitter::Node<'a>,
+) -> Option<tree_sitter::Node<'a>> {
     let function = unwrap_expr(field(call, "function")?);
     if function.kind() != "subscript_expression" {
         return None;
     }
     let object = unwrap_expr(field(function, "object")?);
-    (object.kind() == "identifier").then(|| file.text(object))
+    (object.kind() == "identifier").then_some(object)
+}
+
+fn name_is_shadowed(file: &File, ident: tree_sitter::Node<'_>, name: &str) -> bool {
+    let mut scope = ident.parent();
+    while let Some(node) = scope {
+        if scope_shadows(file, node, name) {
+            return true;
+        }
+        scope = node.parent();
+    }
+    false
+}
+
+fn scope_shadows(file: &File, node: tree_sitter::Node<'_>, name: &str) -> bool {
+    match node.kind() {
+        "arrow_function"
+        | "function_declaration"
+        | "function_expression"
+        | "generator_function"
+        | "generator_function_declaration"
+        | "method_definition" => function_shadows(file, node, name),
+        "statement_block" => children(node)
+            .iter()
+            .any(|stmt| declaration_binds(file, *stmt, name)),
+        _ => false,
+    }
+}
+
+fn function_shadows(file: &File, node: tree_sitter::Node<'_>, name: &str) -> bool {
+    if field(node, "name").is_some_and(|id| id.kind() == "identifier" && file.text(id) == name) {
+        return true;
+    }
+    if field(node, "parameter").is_some_and(|pattern| pattern_binds(file, pattern, name)) {
+        return true;
+    }
+    field(node, "parameters").is_some_and(|pattern| pattern_binds(file, pattern, name))
+}
+
+fn declaration_binds(file: &File, node: tree_sitter::Node<'_>, name: &str) -> bool {
+    match node.kind() {
+        "lexical_declaration" | "variable_declaration" => children(node).iter().any(|decl| {
+            decl.kind() == "variable_declarator"
+                && field(*decl, "name").is_some_and(|pattern| pattern_binds(file, pattern, name))
+        }),
+        "function_declaration" | "class_declaration" | "generator_function_declaration" => {
+            field(node, "name").is_some_and(|id| id.kind() == "identifier" && file.text(id) == name)
+        }
+        _ => false,
+    }
+}
+
+fn pattern_binds(file: &File, pattern: tree_sitter::Node<'_>, name: &str) -> bool {
+    match pattern.kind() {
+        "identifier" | "shorthand_property_identifier_pattern" => file.text(pattern) == name,
+        "rest_pattern" | "formal_parameters" | "object_pattern" | "array_pattern" => {
+            children(pattern)
+                .iter()
+                .any(|child| pattern_binds(file, *child, name))
+        }
+        "assignment_pattern" | "object_assignment_pattern" => {
+            field(pattern, "left").is_some_and(|left| pattern_binds(file, left, name))
+        }
+        "pair_pattern" => {
+            field(pattern, "value").is_some_and(|value| pattern_binds(file, value, name))
+        }
+        "required_parameter" | "optional_parameter" => {
+            field(pattern, "pattern").is_some_and(|item| pattern_binds(file, item, name))
+                || field(pattern, "name").is_some_and(|item| pattern_binds(file, item, name))
+        }
+        _ => false,
+    }
 }
 
 fn literal_index(file: &File, call: tree_sitter::Node<'_>) -> Option<String> {
     let function = field(call, "function")?;
     let index = unwrap_expr(field(function, "index")?);
     literal(file, index)?.as_str().map(str::to_owned)
+}
+
+fn options_locale(file: &File, args: &[tree_sitter::Node<'_>]) -> Option<String> {
+    let [inputs, options] = args else {
+        return None;
+    };
+    if !closed_empty_object(*inputs) {
+        return None;
+    }
+    explicit_locale(file, *options)
+}
+
+fn closed_empty_object(node: tree_sitter::Node<'_>) -> bool {
+    let node = unwrap_expr(node);
+    node.kind() == "object" && children(node).is_empty()
 }
 
 fn explicit_locale(file: &File, argument: tree_sitter::Node<'_>) -> Option<String> {

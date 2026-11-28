@@ -169,7 +169,7 @@ fn explicit_locale_is_exact_and_does_not_fall_back() {
     let root = temp.path();
     shelf(
         root,
-        r#"<h1>{labels["shelf.closed"]({ locale: "nl" })}</h1>"#,
+        r#"<h1>{labels["shelf.closed"]({}, { locale: "nl" })}</h1>"#,
     );
     let model = extract_page(root);
     let view = root_json(&model);
@@ -209,9 +209,14 @@ fn missing_unknown_parameterized_and_dynamic_calls_stay_unresolved() {
             "The shelf is closed",
         ),
         (
-            r#"<h1>{labels["shelf.closed"]({ locale: "fr" })}</h1>"#,
+            r#"<h1>{labels["shelf.closed"]({}, { locale: "fr" })}</h1>"#,
             "unknown locale fr",
             "The shelf is closed",
+        ),
+        (
+            r#"<h1>{labels["shelf.closed"]({ locale: "nl" })}</h1>"#,
+            "Unresolved translation: shelf.closed",
+            "De plank is gesloten",
         ),
         (
             r#"<h1>{labels["shelf.named"]()}</h1>"#,
@@ -224,7 +229,7 @@ fn missing_unknown_parameterized_and_dynamic_calls_stay_unresolved() {
             "The shelf is closed",
         ),
         (
-            r#"<h1>{labels["shelf.closed"]({ locale: "nl", name: "a" })}</h1>"#,
+            r#"<h1>{labels["shelf.closed"]({}, { locale: "nl", name: "a" })}</h1>"#,
             "Unresolved translation: shelf.closed",
             "De plank is gesloten",
         ),
@@ -438,4 +443,109 @@ fn committed_shelf_fixture_matches_the_declared_catalog() {
             .iter()
             .any(|screen| screen.component == page.id)
     );
+}
+
+fn namespace_alias(root: &Path, name: &str, page: &str) {
+    shelf(root, "<h1/>");
+    write(
+        root,
+        "src/labels.ts",
+        &format!("export * as {name} from './generated/messages.js';\n"),
+    );
+    write(
+        root,
+        "src/App.tsx",
+        &format!(
+            "import {{ {name} }} from \"./labels\";\nexport default function Page() {{\n  return {page};\n}}\n"
+        ),
+    );
+}
+
+#[test]
+fn locale_option_is_the_second_argument() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    namespace_alias(
+        root,
+        "phrases",
+        r#"<h1>{phrases["shelf.closed"]({ locale: "nl" })}</h1>"#,
+    );
+    assert!(
+        !root.join("src/generated/messages.js").exists(),
+        "default fixture must not assume generated output"
+    );
+    let data_field = extract_page(root);
+    let data_view = root_json(&data_field);
+    assert!(!data_view.contains("De plank is gesloten"), "{data_view}");
+    assert!(!data_view.contains("The shelf is closed"), "{data_view}");
+    assert!(has_diagnostic(
+        &data_field,
+        "Unresolved translation: shelf.closed"
+    ));
+
+    namespace_alias(
+        root,
+        "phrases",
+        r#"<h1>{phrases["shelf.closed"]({}, { locale: "nl" })}</h1>"#,
+    );
+    let model = extract_page(root);
+    let view = root_json(&model);
+    assert!(view.contains("De plank is gesloten"), "{view}");
+    assert!(!view.contains("The shelf is closed"), "{view}");
+    assert!(!view.contains("\"kind\":\"index\""), "{view}");
+    assert!(
+        !has_diagnostic(&model, "localStorage"),
+        "{:?}",
+        model.diagnostics
+    );
+}
+
+#[test]
+fn shadowed_namespace_calls_stay_opaque() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    shelf(root, "<h1/>");
+    write(
+        root,
+        "src/labels.ts",
+        "export * as copy from './generated/messages.js';\nexport * as bag from './generated/messages.js';\nexport * as title from './generated/messages.js';\n",
+    );
+    write(
+        root,
+        "src/App.tsx",
+        r#"import { copy, bag, title } from "./labels";
+export default function Page(copy) {
+  const bag = null;
+  const row = { title: null };
+  const { title } = row;
+  return <section><h1>{copy["shelf.closed"]()}</h1><p>{bag["shelf.retry"]()}</p><button type="button">{title["shelf.closed"]()}</button></section>;
+}
+"#,
+    );
+    assert!(!root.join("src/generated/messages.js").exists());
+    let shadowed = root_json(&extract_page(root));
+    assert!(!shadowed.contains("The shelf is closed"), "{shadowed}");
+    assert!(!shadowed.contains("De plank is gesloten"), "{shadowed}");
+    assert!(!shadowed.contains("Retry"), "{shadowed}");
+    assert!(!shadowed.contains("Opnieuw"), "{shadowed}");
+    assert!(
+        shadowed.contains("copy[\\\"shelf.closed\\\"]()")
+            || shadowed.contains("copy[\"shelf.closed\"]()"),
+        "{shadowed}"
+    );
+    assert!(
+        shadowed.contains("bag[\\\"shelf.retry\\\"]()")
+            || shadowed.contains("bag[\"shelf.retry\"]()"),
+        "{shadowed}"
+    );
+    assert!(
+        shadowed.contains("title[\\\"shelf.closed\\\"]()")
+            || shadowed.contains("title[\"shelf.closed\"]()"),
+        "{shadowed}"
+    );
+
+    namespace_alias(root, "marks", r#"<h1>{marks["shelf.closed"]()}</h1>"#);
+    let open = root_json(&extract_page(root));
+    assert!(open.contains("The shelf is closed"), "{open}");
+    assert!(open.contains("De plank is gesloten"), "{open}");
 }
