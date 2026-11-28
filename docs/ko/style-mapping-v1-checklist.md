@@ -34,3 +34,5 @@ P는 해당 픽스처 통과, L은 반복 편차를 초과한 손실, —는 판
 | paint.order | P 0/0 | — | — | — |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
+
+[원인 분석 / Cause analysis](style-loss-causes.md)

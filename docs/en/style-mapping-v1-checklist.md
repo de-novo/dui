@@ -34,3 +34,5 @@ P means the fixture passed, L denotes loss beyond repeat variation, and — mean
 | paint.order | P 0/0 | — | — | — |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
+
+[원인 분석 / Cause analysis](style-loss-causes.md)
