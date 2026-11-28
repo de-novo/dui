@@ -1,0 +1,4778 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "frozen": true,
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "scale": 1,
+  "background": "#ffffff",
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "fixedInputs": {
+    "colorScheme": "light",
+    "dynamicType": "large",
+    "locale": "en_US",
+    "font": "simulator SF system face at the stated point size; no font file is pinned in the repo",
+    "scale": 1,
+    "background": "#ffffff",
+    "imageAsset": "80×40 PNG, left 10 px #c4521a, remainder #123a73, embedded as authored.png",
+    "listRowHeight": 36,
+    "textWidth": 160,
+    "parentWidthForPercent": 180,
+    "initialColor": "#000000",
+    "probeInkDefault": "#000000",
+    "scrollInsetAdjustment": "never"
+  },
+  "oracles": {
+    "style.default": "SwiftUI paints @Environment(\\.probeInk). ProbeInkKey.defaultValue is #000000. policy inherit attaches .environment(\\.probeInk, inheritedValue). policy initial attaches nothing. UIKit resolve-trait reads plan.fields.policy and does not read the environment. style-default-plan-only keeps the inherit source and changes only plan.fields.policy to initial after lowering.",
+    "length.resolve": "SwiftUI percent is GeometryReader { proxy in frame(width: proxy.size.width * value/100) } proposed by a 180-point frame. SwiftUI points are frame(width: value) and do not read a proposal. UIKit constrain-points computes its own constant from plan.fields. length-plan-only keeps the percent source and changes only plan.fields.unit to pt after lowering. A shared resolvedLength helper is not used."
+  },
+  "notCovered": {
+    "flow.block": [
+      "margin-collapse",
+      "adaptive-spacing",
+      "constraint-priorities",
+      "weight-distribution"
+    ],
+    "flow.inline": [
+      "anonymous-boxes",
+      "inline-view-limit",
+      "attachment-metrics",
+      "bidi reordering of strong RTL characters",
+      "Text concatenation ignored layoutDirection in a spike; both arms use a horizontal run stack so direction moves the pair"
+    ],
+    "layout.axis": [
+      "flex-basis-and-shrink",
+      "layout-priority",
+      "distribution",
+      "weighted-measurement"
+    ],
+    "layout.grid": [
+      "track-sizing beyond the frozen tracks",
+      "lazy-track-policy",
+      "custom-layout-callback"
+    ],
+    "layout.overlay": [
+      "size-proposal",
+      "constraints",
+      "width height and color do not survive lowering"
+    ],
+    "text.run": [
+      "dynamic-type",
+      "opsz",
+      "fallback fonts",
+      "font features",
+      "identical line-break positions"
+    ],
+    "image.fit": [
+      "resizability-and-scale beyond content mode",
+      "asset scale other than 1x",
+      "unspecified height from the layout engine"
+    ],
+    "control.edit": [
+      "focus",
+      "IME",
+      "environment-style",
+      "native-insets",
+      "ua chrome"
+    ],
+    "control.action": [
+      "role-and-style",
+      "configuration-insets",
+      "touch-target",
+      "the action is recorded and not invoked"
+    ],
+    "list.items": [
+      "markers",
+      "cell-reuse recycling",
+      "separators as a scored pixel feature",
+      "offscreen realization"
+    ],
+    "scroll.axis": [
+      "safe-area",
+      "bounce",
+      "adjusted-insets",
+      "nested clipping"
+    ],
+    "navigation.destination": [
+      "history",
+      "bound-path versus imperative stack animation",
+      "interactive pop"
+    ],
+    "style.winner": [
+      "origin-layer-specificity",
+      "selector ranking",
+      "declarations other than padding and background"
+    ],
+    "style.default": [
+      "environment-scope beyond this view",
+      "trait-scope",
+      "properties other than color",
+      "ProbeInkKey is a fixture key, not the system color environment"
+    ],
+    "length.resolve": [
+      "constraint-priority",
+      "em rem and viewport units",
+      "parent negotiation beyond the frozen 180-point width",
+      "the point twin does not read a proposal"
+    ],
+    "paint.order": [
+      "context isolation",
+      "layer.render ignores CALayer.zPosition; the UIKit handler also reorders subviews by depth"
+    ]
+  },
+  "cases": [
+    {
+      "id": "flow-block-spacing",
+      "meaning": "flow.block",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The second block starts one spacing below the first.",
+      "authored": {
+        "children": [
+          "alpha",
+          "beta"
+        ],
+        "spacing": 14,
+        "boxes": {
+          "alpha": {
+            "width": 90,
+            "height": 22,
+            "color": "#123a73"
+          },
+          "beta": {
+            "width": 70,
+            "height": 22,
+            "color": "#c4521a"
+          }
+        },
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 40,
+          "y": 44,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 40,
+          "y": 60,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "flow.block",
+        "fields": {
+          "children": [
+            "alpha",
+            "beta"
+          ],
+          "spacing": 14
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "VStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 118
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 118
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "vertical-stack",
+        "fields": {
+          "children": [
+            "alpha",
+            "beta"
+          ],
+          "spacing": 14
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 118
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "adaptive-spacing",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 118
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraint-priorities",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 118
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flow-block-touch",
+      "meaning": "flow.block",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Spacing zero makes the second block touch the first.",
+      "authored": {
+        "children": [
+          "alpha",
+          "beta"
+        ],
+        "spacing": 0,
+        "boxes": {
+          "alpha": {
+            "width": 90,
+            "height": 22,
+            "color": "#123a73"
+          },
+          "beta": {
+            "width": 70,
+            "height": 22,
+            "color": "#c4521a"
+          }
+        },
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 40,
+          "y": 44,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "flow.block",
+        "fields": {
+          "children": [
+            "alpha",
+            "beta"
+          ],
+          "spacing": 0
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "VStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 136
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 136
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "vertical-stack",
+        "fields": {
+          "children": [
+            "alpha",
+            "beta"
+          ],
+          "spacing": 0
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 136
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "adaptive-spacing",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 136
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraint-priorities",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 136
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flow-inline-ltr",
+      "meaning": "flow.inline",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Left-to-right places the pair at the leading edge.",
+      "authored": {
+        "runs": [
+          {
+            "text": "가",
+            "color": "#921c36",
+            "weight": "bold"
+          },
+          {
+            "text": "W",
+            "color": "#123a73",
+            "weight": "regular"
+          }
+        ],
+        "direction": "ltr",
+        "box": {
+          "x": 8,
+          "y": 8,
+          "width": 140,
+          "height": 40
+        },
+        "fontSize": 28
+      },
+      "checks": [
+        {
+          "type": "ink-min-x",
+          "max": 30
+        },
+        {
+          "type": "ink-color",
+          "hex": "#921c36",
+          "min": 20
+        },
+        {
+          "type": "ink-color",
+          "hex": "#123a73",
+          "min": 20
+        }
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "style": "emphasis"
+            },
+            {
+              "text": "W",
+              "style": "plain"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 154
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 154
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "style": "emphasis"
+            },
+            {
+              "text": "W",
+              "style": "plain"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 154
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 154
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 154
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flow-inline-rtl",
+      "meaning": "flow.inline",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Right-to-left places the same pair at the trailing edge.",
+      "authored": {
+        "runs": [
+          {
+            "text": "가",
+            "color": "#921c36",
+            "weight": "bold"
+          },
+          {
+            "text": "W",
+            "color": "#123a73",
+            "weight": "regular"
+          }
+        ],
+        "direction": "rtl",
+        "box": {
+          "x": 8,
+          "y": 8,
+          "width": 140,
+          "height": 40
+        },
+        "fontSize": 28
+      },
+      "checks": [
+        {
+          "type": "ink-min-x",
+          "min": 70
+        },
+        {
+          "type": "ink-color",
+          "hex": "#921c36",
+          "min": 20
+        },
+        {
+          "type": "ink-color",
+          "hex": "#123a73",
+          "min": 20
+        }
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "style": "emphasis"
+            },
+            {
+              "text": "W",
+              "style": "plain"
+            }
+          ],
+          "direction": "rtl"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text.concatenated",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 176
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 176
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "가",
+              "style": "emphasis"
+            },
+            {
+              "text": "W",
+              "style": "plain"
+            }
+          ],
+          "direction": "rtl"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 176
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "inline-view-limit",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 176
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "attachment-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 176
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-axis-horizontal",
+      "meaning": "layout.axis",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Horizontal axis places the narrow block to the right of the wide block.",
+      "authored": {
+        "axis": "horizontal",
+        "children": [
+          "wide",
+          "narrow"
+        ],
+        "spacing": 8,
+        "boxes": {
+          "wide": {
+            "width": 70,
+            "height": 22,
+            "color": "#123a73"
+          },
+          "narrow": {
+            "width": 36,
+            "height": 22,
+            "color": "#c4521a"
+          }
+        },
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 112,
+          "y": 27,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 112,
+          "y": 57,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "layout.axis",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "wide",
+            "narrow"
+          ],
+          "spacing": 8
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "HStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 198
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 198
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "stack-layout",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "wide",
+            "narrow"
+          ],
+          "spacing": 8
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 198
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "layout-priority",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 198
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "distribution",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 198
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-axis-vertical",
+      "meaning": "layout.axis",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Vertical axis places the narrow block below the wide block.",
+      "authored": {
+        "axis": "vertical",
+        "children": [
+          "wide",
+          "narrow"
+        ],
+        "spacing": 8,
+        "boxes": {
+          "wide": {
+            "width": 70,
+            "height": 22,
+            "color": "#123a73"
+          },
+          "narrow": {
+            "width": 36,
+            "height": 22,
+            "color": "#c4521a"
+          }
+        },
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 112,
+          "y": 27,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 34,
+          "y": 57,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "layout.axis",
+        "fields": {
+          "axis": "vertical",
+          "children": [
+            "wide",
+            "narrow"
+          ],
+          "spacing": 8
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "HStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 216
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 216
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "stack-layout",
+        "fields": {
+          "axis": "vertical",
+          "children": [
+            "wide",
+            "narrow"
+          ],
+          "spacing": 8
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 216
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "layout-priority",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 216
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "distribution",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 216
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-grid-span2",
+      "meaning": "layout.grid",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Item d occupies the first two tracks.",
+      "authored": {
+        "tracks": [
+          32,
+          32,
+          32
+        ],
+        "items": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "spans": {
+          "d": 2
+        },
+        "colors": {
+          "a": "#123a73",
+          "b": "#c4521a",
+          "c": "#1f7a4d",
+          "d": "#921c36"
+        },
+        "rowHeight": 20,
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 56,
+          "y": 46,
+          "rgb": [
+            146,
+            28,
+            54
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 20,
+          "y": 26,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "layout.grid",
+        "fields": {
+          "tracks": [
+            32,
+            32,
+            32
+          ],
+          "items": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "spans": {
+            "d": 2
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Grid",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 234
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 234
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "collection-layout",
+        "fields": {
+          "tracks": [
+            32,
+            32,
+            32
+          ],
+          "items": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "spans": {
+            "d": 2
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 234
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "lazy-track-policy",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 234
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "custom-layout-callback",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 234
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-grid-span1",
+      "meaning": "layout.grid",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "A one-track span leaves the second track of that row empty.",
+      "authored": {
+        "tracks": [
+          32,
+          32,
+          32
+        ],
+        "items": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "spans": {
+          "d": 1
+        },
+        "colors": {
+          "a": "#123a73",
+          "b": "#c4521a",
+          "c": "#1f7a4d",
+          "d": "#921c36"
+        },
+        "rowHeight": 20,
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 56,
+          "y": 46,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 26,
+          "y": 46,
+          "rgb": [
+            146,
+            28,
+            54
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "layout.grid",
+        "fields": {
+          "tracks": [
+            32,
+            32,
+            32
+          ],
+          "items": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "spans": {
+            "d": 1
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Grid",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 252
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 252
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "collection-layout",
+        "fields": {
+          "tracks": [
+            32,
+            32,
+            32
+          ],
+          "items": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "spans": {
+            "d": 1
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 252
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "lazy-track-policy",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 252
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "custom-layout-callback",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 252
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-overlay-positive",
+      "meaning": "layout.overlay",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The child sits at the parent origin plus the child offset.",
+      "authored": {
+        "alignment": "topLeading",
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "x": 24,
+          "y": 16,
+          "width": 36,
+          "height": 20,
+          "color": "#921c36"
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 70,
+          "y": 44,
+          "rgb": [
+            146,
+            28,
+            54
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 170,
+          "y": 96,
+          "rgb": [
+            231,
+            225,
+            214
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 270
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 270
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 270
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "size-proposal",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 270
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraints",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 270
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout-overlay-negative",
+      "meaning": "layout.overlay",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "A negated child offset hangs outside the parent instead of moving inward.",
+      "authored": {
+        "alignment": "topLeading",
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "x": -24,
+          "y": -16,
+          "width": 36,
+          "height": 20,
+          "color": "#921c36"
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 22,
+          "y": 12,
+          "rgb": [
+            146,
+            28,
+            54
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 70,
+          "y": 44,
+          "rgb": [
+            231,
+            225,
+            214
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 288
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 288
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 288
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "size-proposal",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 288
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraints",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 288
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "text-run-wrap",
+      "meaning": "text.run",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The sentence wraps to at least two lines inside the fixed width.",
+      "authored": {
+        "text": "Bright maple leaves cover the narrow stone path today",
+        "font": {
+          "family": "system",
+          "size": 17,
+          "weight": "regular"
+        },
+        "language": "en",
+        "direction": "ltr",
+        "color": "#000000",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 160
+        }
+      },
+      "checks": [
+        {
+          "type": "bands",
+          "x": 16,
+          "y": 12,
+          "width": 180,
+          "height": 100,
+          "min": 2,
+          "max": 6
+        }
+      ],
+      "fact": {
+        "meaning": "text.run",
+        "fields": {
+          "text": "Bright maple leaves cover the narrow stone path today",
+          "font": {
+            "family": "system",
+            "size": 17,
+            "weight": "regular"
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 306
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 306
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "label-text",
+        "fields": {
+          "text": "Bright maple leaves cover the narrow stone path today",
+          "font": {
+            "family": "system",
+            "size": 17,
+            "weight": "regular"
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 306
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "dynamic-type-and-opsz",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 306
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "preferred-font-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 306
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "text-run-single",
+      "meaning": "text.run",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The short string stays on one line in the same width.",
+      "authored": {
+        "text": "Maple",
+        "font": {
+          "family": "system",
+          "size": 17,
+          "weight": "regular"
+        },
+        "language": "en",
+        "direction": "ltr",
+        "color": "#000000",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 160
+        }
+      },
+      "checks": [
+        {
+          "type": "bands",
+          "x": 16,
+          "y": 12,
+          "width": 180,
+          "height": 100,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fact": {
+        "meaning": "text.run",
+        "fields": {
+          "text": "Maple",
+          "font": {
+            "family": "system",
+            "size": 17,
+            "weight": "regular"
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Text",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 326
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 326
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "label-text",
+        "fields": {
+          "text": "Maple",
+          "font": {
+            "family": "system",
+            "size": 17,
+            "weight": "regular"
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 326
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "dynamic-type-and-opsz",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 326
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "preferred-font-metrics",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 326
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-fit-cover",
+      "meaning": "image.fit",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Cover fills the square and crops the leading orange strip.",
+      "authored": {
+        "asset": "mark-80x40",
+        "fit": "cover",
+        "intrinsicSize": {
+          "width": 80,
+          "height": 40
+        },
+        "png": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAAoCAYAAABpYH0BAAAAZElEQVR4nO3QMRGAMAAAsWpgrBRk1AoW6wsMMHT9uwwxkLHXfE9c98OPIVCgwDKBAgWmCRQoME2gQIFpAgUKTBMoUGCaQIEC0wQKFJgmUKDANIECBaYJFCgwTaBAgWkCBQpM+wBrsXjbUDuitQAAAABJRU5ErkJggg==",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 48
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 40,
+          "y": 18,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 18,
+          "y": 40,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "image.fit",
+        "fields": {
+          "asset": "mark-80x40",
+          "fit": "cover",
+          "intrinsicSize": {
+            "width": 80,
+            "height": 40
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Image",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 346
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 346
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "image-content-mode",
+        "fields": {
+          "asset": "mark-80x40",
+          "fit": "cover",
+          "intrinsicSize": {
+            "width": 80,
+            "height": 40
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 346
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "resizability-and-scale",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 346
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "asset-scale",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 346
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-fit-contain",
+      "meaning": "image.fit",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Contain letterboxes the 2:1 asset and keeps the leading orange strip.",
+      "authored": {
+        "asset": "mark-80x40",
+        "fit": "contain",
+        "intrinsicSize": {
+          "width": 80,
+          "height": 40
+        },
+        "png": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAAoCAYAAABpYH0BAAAAZElEQVR4nO3QMRGAMAAAsWpgrBRk1AoW6wsMMHT9uwwxkLHXfE9c98OPIVCgwDKBAgWmCRQoME2gQIFpAgUKTBMoUGCaQIEC0wQKFJgmUKDANIECBaYJFCgwTaBAgWkCBQpM+wBrsXjbUDuitQAAAABJRU5ErkJggg==",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 48
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 40,
+          "y": 18,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 18,
+          "y": 40,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "image.fit",
+        "fields": {
+          "asset": "mark-80x40",
+          "fit": "contain",
+          "intrinsicSize": {
+            "width": 80,
+            "height": 40
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Image",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 364
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 364
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "image-content-mode",
+        "fields": {
+          "asset": "mark-80x40",
+          "fit": "contain",
+          "intrinsicSize": {
+            "width": 80,
+            "height": 40
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 364
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "resizability-and-scale",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 364
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "asset-scale",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 364
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "control-edit-value",
+      "meaning": "control.edit",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The field shows the value Oak.",
+      "authored": {
+        "value": "Oak",
+        "hint": "Species",
+        "enabled": true,
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 34
+        },
+        "fontSize": 17
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "text",
+          "equals": "Oak"
+        },
+        {
+          "type": "semantic",
+          "field": "placeholder",
+          "equals": "Species"
+        },
+        {
+          "type": "nonblank-min",
+          "min": 100
+        }
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 382
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 382
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 382
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 382
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "native-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 382
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "control-edit-hint",
+      "meaning": "control.edit",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "An empty value keeps the hint and does not invent Oak.",
+      "authored": {
+        "value": "",
+        "hint": "Species",
+        "enabled": true,
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 34
+        },
+        "fontSize": 17
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "text",
+          "equals": ""
+        },
+        {
+          "type": "semantic",
+          "field": "placeholder",
+          "equals": "Species"
+        },
+        {
+          "type": "nonblank-min",
+          "min": 100
+        }
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "",
+          "hint": "Species",
+          "enabled": true
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 398
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 398
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "",
+          "hint": "Species",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 398
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 398
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "native-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 398
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "control-action-disabled",
+      "meaning": "control.action",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The Save button is disabled.",
+      "authored": {
+        "label": "Save",
+        "enabled": false,
+        "action": "save",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 120,
+          "height": 36
+        }
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "enabled",
+          "equals": false
+        },
+        {
+          "type": "nonblank-min",
+          "min": 30
+        }
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 414
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 414
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 414
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "role-and-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 414
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "configuration-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 414
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "control-action-enabled",
+      "meaning": "control.action",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The same label is enabled.",
+      "authored": {
+        "label": "Save",
+        "enabled": true,
+        "action": "save",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 120,
+          "height": 36
+        }
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "enabled",
+          "equals": true
+        },
+        {
+          "type": "nonblank-min",
+          "min": 30
+        }
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 430
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 430
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 430
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "role-and-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 430
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "configuration-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 430
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "list-before",
+      "meaning": "list.items",
+      "twin": "state",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Before the insert, Ash then Birch stay on their keys.",
+      "authored": {
+        "items": [
+          {
+            "key": "k1",
+            "title": "Ash"
+          },
+          {
+            "key": "k2",
+            "title": "Birch"
+          }
+        ],
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "rowHeight": 36,
+        "chips": {
+          "k0": "#921c36",
+          "k1": "#123a73",
+          "k2": "#c4521a"
+        }
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "order",
+          "equals": [
+            "k1",
+            "k2"
+          ]
+        },
+        {
+          "type": "nonblank-min",
+          "min": 50
+        }
+      ],
+      "fact": {
+        "meaning": "list.items",
+        "fields": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "Ash"
+            },
+            {
+              "key": "k2",
+              "title": "Birch"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ]
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "List",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 460
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 460
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "Ash"
+            },
+            {
+              "key": "k2",
+              "title": "Birch"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 460
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "identity-and-separators",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 460
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "cell-reuse",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 460
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "list-after",
+      "meaning": "list.items",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "After inserting Alder, Ash and Birch keep their keys and follow the new key.",
+      "authored": {
+        "items": [
+          {
+            "key": "k0",
+            "title": "Alder"
+          },
+          {
+            "key": "k1",
+            "title": "Ash"
+          },
+          {
+            "key": "k2",
+            "title": "Birch"
+          }
+        ],
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "rowHeight": 36,
+        "chips": {
+          "k0": "#921c36",
+          "k1": "#123a73",
+          "k2": "#c4521a"
+        }
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "order",
+          "equals": [
+            "k0",
+            "k1",
+            "k2"
+          ]
+        },
+        {
+          "type": "nonblank-min",
+          "min": 50
+        }
+      ],
+      "fact": {
+        "meaning": "list.items",
+        "fields": {
+          "items": [
+            {
+              "key": "k0",
+              "title": "Alder"
+            },
+            {
+              "key": "k1",
+              "title": "Ash"
+            },
+            {
+              "key": "k2",
+              "title": "Birch"
+            }
+          ],
+          "keys": [
+            "k0",
+            "k1",
+            "k2"
+          ]
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "List",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 461
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 461
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k0",
+              "title": "Alder"
+            },
+            {
+              "key": "k1",
+              "title": "Ash"
+            },
+            {
+              "key": "k2",
+              "title": "Birch"
+            }
+          ],
+          "keys": [
+            "k0",
+            "k1",
+            "k2"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 461
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "identity-and-separators",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 461
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "cell-reuse",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 461
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "list-reversed",
+      "meaning": "list.items",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Key order, not the title sort, decides the rows.",
+      "authored": {
+        "items": [
+          {
+            "key": "k2",
+            "title": "Birch"
+          },
+          {
+            "key": "k1",
+            "title": "Ash"
+          }
+        ],
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "rowHeight": 36,
+        "chips": {
+          "k0": "#921c36",
+          "k1": "#123a73",
+          "k2": "#c4521a"
+        }
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "order",
+          "equals": [
+            "k2",
+            "k1"
+          ]
+        },
+        {
+          "type": "nonblank-min",
+          "min": 50
+        }
+      ],
+      "fact": {
+        "meaning": "list.items",
+        "fields": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Birch"
+            },
+            {
+              "key": "k1",
+              "title": "Ash"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ]
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "List",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 462
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 462
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Birch"
+            },
+            {
+              "key": "k1",
+              "title": "Ash"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 462
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "identity-and-separators",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 462
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "cell-reuse",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 462
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scroll-offset",
+      "meaning": "scroll.axis",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Offset 52 hides the leading navy band and shows the orange band.",
+      "authored": {
+        "bands": [
+          {
+            "y": 0,
+            "height": 24,
+            "color": "#123a73"
+          },
+          {
+            "y": 64,
+            "height": 24,
+            "color": "#c4521a"
+          }
+        ],
+        "axis": "vertical",
+        "offset": 52,
+        "content": {
+          "width": 90,
+          "height": 168
+        },
+        "viewport": {
+          "x": 16,
+          "y": 16,
+          "width": 90,
+          "height": 48
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 36,
+          "y": 24,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 36,
+          "y": 36,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "scroll.axis",
+        "fields": {
+          "axis": "vertical",
+          "offset": 52,
+          "content": {
+            "width": 90,
+            "height": 168
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "ScrollView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 466
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 466
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": 52,
+          "content": {
+            "width": 90,
+            "height": 168
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 466
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "safe-area",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 466
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "adjusted-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 466
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scroll-rest",
+      "meaning": "scroll.axis",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Offset zero keeps the navy band at the top of the port.",
+      "authored": {
+        "bands": [
+          {
+            "y": 0,
+            "height": 24,
+            "color": "#123a73"
+          },
+          {
+            "y": 64,
+            "height": 24,
+            "color": "#c4521a"
+          }
+        ],
+        "axis": "vertical",
+        "offset": 0,
+        "content": {
+          "width": 90,
+          "height": 168
+        },
+        "viewport": {
+          "x": 16,
+          "y": 16,
+          "width": 90,
+          "height": 48
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 36,
+          "y": 24,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "scroll.axis",
+        "fields": {
+          "axis": "vertical",
+          "offset": 0,
+          "content": {
+            "width": 90,
+            "height": 168
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "ScrollView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 486
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 486
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": 0,
+          "content": {
+            "width": 90,
+            "height": 168
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 486
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "safe-area",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 486
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "adjusted-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 486
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nav-pushed",
+      "meaning": "navigation.destination",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The stack shows the detail for argument oak.",
+      "authored": {
+        "destination": "detail",
+        "arguments": {
+          "id": "oak"
+        },
+        "trace": [
+          "root",
+          "detail"
+        ],
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73"
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "visible",
+          "equals": "detail"
+        },
+        {
+          "type": "semantic",
+          "field": "trace",
+          "equals": [
+            "root",
+            "detail"
+          ]
+        },
+        {
+          "type": "nonblank-min",
+          "min": 100
+        }
+      ],
+      "fact": {
+        "meaning": "navigation.destination",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "NavigationLink",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 514
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 514
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 514
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "bound-path",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 514
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "imperative-stack",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 514
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nav-back",
+      "meaning": "navigation.destination",
+      "twin": "state",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Pop returns to root after the detail was pushed.",
+      "authored": {
+        "destination": "root",
+        "arguments": {
+          "id": "oak"
+        },
+        "trace": [
+          "root",
+          "detail",
+          "root"
+        ],
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73"
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "visible",
+          "equals": "root"
+        },
+        {
+          "type": "semantic",
+          "field": "trace",
+          "equals": [
+            "root",
+            "detail",
+            "root"
+          ]
+        },
+        {
+          "type": "nonblank-min",
+          "min": 100
+        }
+      ],
+      "fact": {
+        "meaning": "navigation.destination",
+        "fields": {
+          "destination": "root",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "NavigationLink",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 515
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 515
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "root",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 515
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "bound-path",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 515
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "imperative-stack",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 515
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nav-root",
+      "meaning": "navigation.destination",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "hosting-layer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The same argument does not push when the destination is root.",
+      "authored": {
+        "destination": "root",
+        "arguments": {
+          "id": "oak"
+        },
+        "trace": [
+          "root"
+        ],
+        "rootColor": "#e7e1d6",
+        "detailColor": "#123a73"
+      },
+      "checks": [
+        {
+          "type": "semantic",
+          "field": "visible",
+          "equals": "root"
+        },
+        {
+          "type": "semantic",
+          "field": "trace",
+          "equals": [
+            "root"
+          ]
+        },
+        {
+          "type": "nonblank-min",
+          "min": 100
+        }
+      ],
+      "fact": {
+        "meaning": "navigation.destination",
+        "fields": {
+          "destination": "root",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "NavigationLink",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 516
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 516
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "push-controller",
+        "fields": {
+          "destination": "root",
+          "arguments": {
+            "id": "oak"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 516
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "bound-path",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 516
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "imperative-stack",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 516
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "style-winner-padding-background",
+      "meaning": "style.winner",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Background outside padding paints the padding navy.",
+      "authored": {
+        "declarations": [
+          {
+            "property": "padding",
+            "value": 12
+          },
+          {
+            "property": "background",
+            "color": "#123a73"
+          }
+        ],
+        "scope": "view",
+        "content": {
+          "width": 36,
+          "height": 18,
+          "color": "#c4521a"
+        },
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 18,
+          "y": 18,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 34,
+          "y": 34,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "style.winner",
+        "fields": {
+          "declarations": [
+            {
+              "property": "padding",
+              "value": 12
+            },
+            {
+              "property": "background",
+              "color": "#123a73"
+            }
+          ],
+          "scope": "view"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "modifier-chain",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 520
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 520
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "apply-setter",
+        "fields": {
+          "declarations": [
+            {
+              "property": "padding",
+              "value": 12
+            },
+            {
+              "property": "background",
+              "color": "#123a73"
+            }
+          ],
+          "scope": "view"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 520
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "wrapper-order",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 520
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "runtime-order",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 520
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "style-winner-background-padding",
+      "meaning": "style.winner",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Padding outside background leaves the padding clear.",
+      "authored": {
+        "declarations": [
+          {
+            "property": "background",
+            "color": "#123a73"
+          },
+          {
+            "property": "padding",
+            "value": 12
+          }
+        ],
+        "scope": "view",
+        "content": {
+          "width": 36,
+          "height": 18,
+          "color": "#c4521a"
+        },
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 18,
+          "y": 18,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 34,
+          "y": 34,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "style.winner",
+        "fields": {
+          "declarations": [
+            {
+              "property": "background",
+              "color": "#123a73"
+            },
+            {
+              "property": "padding",
+              "value": 12
+            }
+          ],
+          "scope": "view"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "modifier-chain",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 536
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 536
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "apply-setter",
+        "fields": {
+          "declarations": [
+            {
+              "property": "background",
+              "color": "#123a73"
+            },
+            {
+              "property": "padding",
+              "value": 12
+            }
+          ],
+          "scope": "view"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 536
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "wrapper-order",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 536
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "runtime-order",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 536
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "style-default-inherit",
+      "meaning": "style.default",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The swatch color is the value read from ProbeInkKey after the source supplies navy.",
+      "oracle": {
+        "probe": "ProbeInkKey",
+        "backend": "image-renderer",
+        "reads": "@Environment(\\.probeInk)",
+        "supplies": "#123a73",
+        "defaultValue": "#000000"
+      },
+      "authored": {
+        "property": "color",
+        "policy": "inherit",
+        "inheritedValue": "#123a73",
+        "initial": "#000000",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 24
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 30,
+          "y": 28,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "semantic",
+          "field": "resolved",
+          "equals": "#123a73"
+        },
+        {
+          "type": "semantic",
+          "field": "probe",
+          "arms": {
+            "swiftui": {
+              "equals": "ProbeInkKey"
+            },
+            "uikit": {
+              "equals": "resolve-trait"
+            }
+          }
+        }
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#123a73"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 680
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 680
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-trait",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#123a73"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 680
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 680
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "trait-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 680
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "style-default-initial",
+      "meaning": "style.default",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "With no supplied value, the swatch color is ProbeInkKey.defaultValue black.",
+      "oracle": {
+        "probe": "ProbeInkKey",
+        "backend": "image-renderer",
+        "reads": "@Environment(\\.probeInk)",
+        "supplies": null,
+        "defaultValue": "#000000"
+      },
+      "authored": {
+        "property": "color",
+        "policy": "initial",
+        "inheritedValue": "#123a73",
+        "initial": "#000000",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 24
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 30,
+          "y": 28,
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "semantic",
+          "field": "resolved",
+          "equals": "#000000"
+        },
+        {
+          "type": "semantic",
+          "field": "probe",
+          "arms": {
+            "swiftui": {
+              "equals": "ProbeInkKey"
+            },
+            "uikit": {
+              "equals": "resolve-trait"
+            }
+          }
+        }
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#123a73"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 706
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 706
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-trait",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#123a73"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 706
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 706
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "trait-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 706
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "style-default-plan-only",
+      "meaning": "style.default",
+      "twin": "plan-only",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The supplied environment stays navy while plan.fields.policy initial paints black.",
+      "oracle": {
+        "probe": "ProbeInkKey",
+        "backend": "image-renderer",
+        "reads": "@Environment(\\.probeInk)",
+        "heldSource": "style-default-inherit",
+        "planMutation": {
+          "policy": "initial"
+        }
+      },
+      "authored": {
+        "property": "color",
+        "policy": "inherit",
+        "inheritedValue": "#123a73",
+        "initial": "#000000",
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 24
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 30,
+          "y": 28,
+          "tolerance": 0,
+          "arms": {
+            "swiftui": {
+              "rgb": [
+                18,
+                58,
+                115
+              ]
+            },
+            "uikit": {
+              "rgb": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "semantic",
+          "field": "resolved",
+          "arms": {
+            "swiftui": {
+              "equals": "#123a73"
+            },
+            "uikit": {
+              "equals": "#000000"
+            }
+          }
+        },
+        {
+          "type": "semantic",
+          "field": "probe",
+          "arms": {
+            "swiftui": {
+              "equals": "ProbeInkKey"
+            },
+            "uikit": {
+              "equals": "resolve-trait"
+            }
+          }
+        }
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#123a73"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 732
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 732
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-trait",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#123a73"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 732
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 732
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "trait-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 732
+            }
+          }
+        ]
+      },
+      "planOnly": {
+        "heldSource": true,
+        "mutation": {
+          "policy": "initial"
+        }
+      }
+    },
+    {
+      "id": "length-percent",
+      "meaning": "length.resolve",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "GeometryReader proposal width 180 times one half is 90 points, so x=110 stays white.",
+      "oracle": {
+        "probe": "GeometryReader",
+        "backend": "image-renderer",
+        "reads": "proxy.size.width * fraction inside a 180-point frame",
+        "fraction": 0.5
+      },
+      "authored": {
+        "value": 50,
+        "unit": "%",
+        "reference": "parent-content-width",
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 16,
+          "color": "#123a73"
+        },
+        "child": {
+          "y": 40,
+          "height": 16,
+          "color": "#c4521a"
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 36,
+          "y": 48,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 86,
+          "y": 48,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 110,
+          "y": 48,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "semantic",
+          "field": "resolved",
+          "equals": 90
+        },
+        {
+          "type": "semantic",
+          "field": "proposed",
+          "equals": 180
+        },
+        {
+          "type": "semantic",
+          "field": "probe",
+          "arms": {
+            "swiftui": {
+              "equals": "GeometryReader"
+            },
+            "uikit": {
+              "equals": "constrain-points"
+            }
+          }
+        }
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "frame.dimension",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 760
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 760
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 760
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "parent-proposal",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 760
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraint-priority",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 760
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "length-point",
+      "meaning": "length.resolve",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "A 50-point frame ignores the parent proposal.",
+      "oracle": {
+        "probe": "frame-points",
+        "backend": "image-renderer",
+        "reads": "frame(width: value) without GeometryReader"
+      },
+      "authored": {
+        "value": 50,
+        "unit": "pt",
+        "reference": "parent-content-width",
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 16,
+          "color": "#123a73"
+        },
+        "child": {
+          "y": 40,
+          "height": 16,
+          "color": "#c4521a"
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 36,
+          "y": 48,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 86,
+          "y": 48,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "semantic",
+          "field": "resolved",
+          "equals": 50
+        },
+        {
+          "type": "semantic",
+          "field": "proposed",
+          "equals": "not-read"
+        },
+        {
+          "type": "semantic",
+          "field": "probe",
+          "arms": {
+            "swiftui": {
+              "equals": "frame-points"
+            },
+            "uikit": {
+              "equals": "constrain-points"
+            }
+          }
+        }
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent-content-width"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "frame.dimension",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 790
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 790
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent-content-width"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 790
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "parent-proposal",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 790
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraint-priority",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 790
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "length-plan-only",
+      "meaning": "length.resolve",
+      "twin": "plan-only",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The same GeometryReader fraction stays 90 points while plan.fields.unit pt paints 50.",
+      "oracle": {
+        "probe": "GeometryReader",
+        "backend": "image-renderer",
+        "reads": "proxy.size.width * fraction inside a 180-point frame",
+        "heldSource": "length-percent",
+        "planMutation": {
+          "unit": "pt"
+        }
+      },
+      "authored": {
+        "value": 50,
+        "unit": "%",
+        "reference": "parent-content-width",
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 16,
+          "color": "#123a73"
+        },
+        "child": {
+          "y": 40,
+          "height": 16,
+          "color": "#c4521a"
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 36,
+          "y": 48,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 86,
+          "y": 48,
+          "tolerance": 0,
+          "arms": {
+            "swiftui": {
+              "rgb": [
+                196,
+                82,
+                26
+              ]
+            },
+            "uikit": {
+              "rgb": [
+                255,
+                255,
+                255
+              ]
+            }
+          }
+        },
+        {
+          "type": "sample",
+          "x": 110,
+          "y": 48,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "semantic",
+          "field": "resolved",
+          "arms": {
+            "swiftui": {
+              "equals": 90
+            },
+            "uikit": {
+              "equals": 50
+            }
+          }
+        },
+        {
+          "type": "semantic",
+          "field": "probe",
+          "arms": {
+            "swiftui": {
+              "equals": "GeometryReader"
+            },
+            "uikit": {
+              "equals": "constrain-points"
+            }
+          }
+        }
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "frame.dimension",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 816
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 816
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent-content-width"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 816
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "parent-proposal",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 816
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraint-priority",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 816
+            }
+          }
+        ]
+      },
+      "planOnly": {
+        "heldSource": true,
+        "mutation": {
+          "unit": "pt"
+        }
+      }
+    },
+    {
+      "id": "paint-order-blue-front",
+      "meaning": "paint.order",
+      "twin": "positive",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "The higher depth paints the overlap.",
+      "authored": {
+        "children": [
+          "red",
+          "blue"
+        ],
+        "depth": {
+          "red": 0,
+          "blue": 1
+        },
+        "rects": {
+          "red": {
+            "x": 16,
+            "y": 16,
+            "width": 70,
+            "height": 50,
+            "color": "#c4521a"
+          },
+          "blue": {
+            "x": 46,
+            "y": 36,
+            "width": 70,
+            "height": 50,
+            "color": "#123a73"
+          }
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 70,
+          "y": 52,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 24,
+          "y": 24,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "paint.order",
+        "fields": {
+          "children": [
+            "red",
+            "blue"
+          ],
+          "depth": {
+            "red": 0,
+            "blue": 1
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "zIndex",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 608
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 608
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "order-layers",
+        "fields": {
+          "children": [
+            "red",
+            "blue"
+          ],
+          "depth": {
+            "red": 0,
+            "blue": 1
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 608
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "sibling-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 608
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "layer-hierarchy",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 608
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "paint-order-red-front",
+      "meaning": "paint.order",
+      "twin": "negative",
+      "capture": {
+        "swiftui": "image-renderer",
+        "uikit": "layer-render"
+      },
+      "assertion": "Reversing depth paints the overlap with the other sibling.",
+      "authored": {
+        "children": [
+          "red",
+          "blue"
+        ],
+        "depth": {
+          "red": 1,
+          "blue": 0
+        },
+        "rects": {
+          "red": {
+            "x": 16,
+            "y": 16,
+            "width": 70,
+            "height": 50,
+            "color": "#c4521a"
+          },
+          "blue": {
+            "x": 46,
+            "y": 36,
+            "width": 70,
+            "height": 50,
+            "color": "#123a73"
+          }
+        }
+      },
+      "checks": [
+        {
+          "type": "sample",
+          "x": 70,
+          "y": 52,
+          "rgb": [
+            196,
+            82,
+            26
+          ],
+          "tolerance": 0
+        },
+        {
+          "type": "sample",
+          "x": 80,
+          "y": 70,
+          "rgb": [
+            18,
+            58,
+            115
+          ],
+          "tolerance": 0
+        }
+      ],
+      "fact": {
+        "meaning": "paint.order",
+        "fields": {
+          "children": [
+            "red",
+            "blue"
+          ],
+          "depth": {
+            "red": 1,
+            "blue": 0
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "zIndex",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+            "line": 624
+          },
+          "residual": {
+            "platformOnly": "probe"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 624
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "order-layers",
+        "fields": {
+          "children": [
+            "red",
+            "blue"
+          ],
+          "depth": {
+            "red": 1,
+            "blue": 0
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "platformOnly",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 624
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "sibling-scope",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 624
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "layer-hierarchy",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios/plan.mjs",
+              "line": 624
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

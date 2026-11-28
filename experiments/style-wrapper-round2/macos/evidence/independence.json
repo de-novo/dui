@@ -1,0 +1,28 @@
+{
+  "case": "flow.block/positive",
+  "checks": [
+    {
+      "appkitChanged": true,
+      "appkitMutatedSha256": "53ce2b69afc4aeabccb98b191679b9d379cff5b5558972b3a73c5798e0323074",
+      "appkitSha256": "99043dfdb43638e41f57a72d1ede00b0c35052b476e3af26dfbfbcd5e9d0311b",
+      "authoredSpacing": 12,
+      "candidateSpacing": 48,
+      "mutatedField": "plan.fields.spacing",
+      "swiftuiSha256": "17d927eddfe55cb96bc05005dd9e083c329b3665daabab0f683d0c66d2e84aff",
+      "swiftuiUnchanged": true,
+      "width": 390
+    },
+    {
+      "appkitChanged": true,
+      "appkitMutatedSha256": "1b69977572678b278b32bdbabca92552449c059c4abe2701ebf8f569d72b1b77",
+      "appkitSha256": "c119b6e03e038e5dd6aa6ceb6b99bbd344e75cf474e0e61ffff228cb19fb3259",
+      "authoredSpacing": 12,
+      "candidateSpacing": 48,
+      "mutatedField": "plan.fields.spacing",
+      "swiftuiSha256": "682f1e1f536e8898927205eb3274719032c2ebd3814907b8a2608f6fb79a0278",
+      "swiftuiUnchanged": true,
+      "width": 1440
+    }
+  ],
+  "note": "Candidate spacing is plan.fields only. sourceDeclaration.values is not rewritten."
+}

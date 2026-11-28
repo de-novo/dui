@@ -1,0 +1,4589 @@
+{
+  "cases": [
+    {
+      "id": "positive",
+      "width": 390,
+      "height": 844,
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 14400
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 14400
+        }
+      },
+      "composeChildInk": 720,
+      "referenceRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "viewport-host": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "draw-child": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "viewport-host": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "draw-child": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        }
+      },
+      "regions": {
+        "compose": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "default": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "blanket": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "ownership": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "viewport-host": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "draw-child": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ]
+        },
+        "parentChildOverlap": {
+          "compose": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ]
+        }
+      },
+      "frozenLayout": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 52,
+          "y": 34,
+          "width": 36,
+          "height": 20
+        }
+      }
+    },
+    {
+      "id": "positive",
+      "width": 1440,
+      "height": 920,
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 14400
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 14400
+        }
+      },
+      "composeChildInk": 720,
+      "referenceRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "viewport-host": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "draw-child": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 52,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        }
+      },
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "viewport-host": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "draw-child": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        }
+      },
+      "regions": {
+        "compose": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "default": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "blanket": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "ownership": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "viewport-host": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        },
+        "draw-child": {
+          "childInk": 720,
+          "insideParent": 720,
+          "outsideParent": 0
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            70,
+            44,
+            146,
+            28,
+            54
+          ]
+        },
+        "parentChildOverlap": {
+          "compose": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            52,
+            34,
+            146,
+            28,
+            54
+          ]
+        }
+      },
+      "frozenLayout": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 52,
+          "y": 34,
+          "width": 36,
+          "height": 20
+        }
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 390,
+      "height": 844,
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 15072
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 15072
+        }
+      },
+      "composeChildInk": 720,
+      "referenceRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "viewport-host": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "draw-child": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 672,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 672,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "viewport-host": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "draw-child": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        }
+      },
+      "regions": {
+        "compose": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        },
+        "default": {
+          "childInk": 48,
+          "insideParent": 48,
+          "outsideParent": 0
+        },
+        "blanket": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        },
+        "ownership": {
+          "childInk": 48,
+          "insideParent": 48,
+          "outsideParent": 0
+        },
+        "viewport-host": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        },
+        "draw-child": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ],
+          "viewport-host": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ]
+        },
+        "parentChildOverlap": {
+          "compose": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ]
+        },
+        "outsideParent": {
+          "compose": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ],
+          "viewport-host": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ]
+        }
+      },
+      "frozenLayout": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 4,
+          "y": 2,
+          "width": 36,
+          "height": 20
+        }
+      }
+    },
+    {
+      "id": "negative-origin",
+      "width": 1440,
+      "height": 920,
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            },
+            "child": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          },
+          "nonblank": 15072
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 15072
+        }
+      },
+      "composeChildInk": 720,
+      "referenceRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 14400,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "viewport-host": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "draw-child": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "parent",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              },
+              "child": {
+                "x": 4,
+                "y": 2,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 15072,
+            "width": 1440,
+            "height": 920
+          }
+        }
+      },
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 672,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 672,
+            "deltaOver20": 672,
+            "maxDelta": 227
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 672,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "viewport-host": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "draw-child": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        }
+      },
+      "regions": {
+        "compose": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        },
+        "default": {
+          "childInk": 48,
+          "insideParent": 48,
+          "outsideParent": 0
+        },
+        "blanket": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        },
+        "ownership": {
+          "childInk": 48,
+          "insideParent": 48,
+          "outsideParent": 0
+        },
+        "viewport-host": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        },
+        "draw-child": {
+          "childInk": 720,
+          "insideParent": 48,
+          "outsideParent": 672
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            22,
+            12,
+            255,
+            255,
+            255
+          ],
+          "viewport-host": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            22,
+            12,
+            146,
+            28,
+            54
+          ]
+        },
+        "parentChildOverlap": {
+          "compose": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            28,
+            18,
+            146,
+            28,
+            54
+          ]
+        },
+        "outsideParent": {
+          "compose": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            6,
+            12,
+            255,
+            255,
+            255
+          ],
+          "viewport-host": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            6,
+            12,
+            146,
+            28,
+            54
+          ]
+        }
+      },
+      "frozenLayout": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 4,
+          "y": 2,
+          "width": 36,
+          "height": 20
+        }
+      }
+    },
+    {
+      "id": "nested-mixed",
+      "width": 390,
+      "height": 844,
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "ancestor": {
+              "x": 10,
+              "y": 10,
+              "width": 180,
+              "height": 110
+            },
+            "inner": {
+              "x": 30,
+              "y": 26,
+              "width": 100,
+              "height": 60
+            },
+            "child": {
+              "x": 10,
+              "y": 10,
+              "width": 32,
+              "height": 20
+            }
+          },
+          "nonblank": 19800
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 19800
+        }
+      },
+      "composeChildInk": 640,
+      "referenceRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "viewport-host": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "dispatch-draw"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "dispatch-draw"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          }
+        },
+        "draw-child": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "draw-child"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "draw-child"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 592,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 80,
+            "deltaOver20": 80,
+            "maxDelta": 227
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 80,
+          "layoutMatchesFrozen": true
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 592,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "viewport-host": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 640,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "draw-child": {
+          "againstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 640,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        }
+      },
+      "regions": {
+        "compose": {
+          "childInk": 640,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        },
+        "default": {
+          "childInk": 48,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 0,
+          "insideInner": 48
+        },
+        "blanket": {
+          "childInk": 720,
+          "outsideAncestor": 80,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        },
+        "ownership": {
+          "childInk": 48,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 0,
+          "insideInner": 48
+        },
+        "viewport-host": {
+          "childInk": 640,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        },
+        "draw-child": {
+          "childInk": 640,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ],
+          "viewport-host": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ]
+        },
+        "outsideAncestor": {
+          "compose": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "default": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            8,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "viewport-host": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "draw-child": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ]
+        },
+        "insideAncestorOutsideInner": {
+          "compose": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ],
+          "viewport-host": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ]
+        },
+        "innerChildOverlap": {
+          "compose": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ]
+        }
+      },
+      "frozenLayout": {
+        "ancestor": {
+          "x": 10,
+          "y": 10,
+          "width": 180,
+          "height": 110
+        },
+        "inner": {
+          "x": 30,
+          "y": 26,
+          "width": 100,
+          "height": 60
+        },
+        "child": {
+          "x": 6,
+          "y": 10,
+          "width": 36,
+          "height": 20
+        }
+      }
+    },
+    {
+      "id": "nested-mixed",
+      "width": 1440,
+      "height": 920,
+      "compose": {
+        "a": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {
+            "ancestor": {
+              "x": 10,
+              "y": 10,
+              "width": 180,
+              "height": 110
+            },
+            "inner": {
+              "x": 30,
+              "y": 26,
+              "width": 100,
+              "height": 60
+            },
+            "child": {
+              "x": 10,
+              "y": 10,
+              "width": 32,
+              "height": 20
+            }
+          },
+          "nonblank": 19800
+        },
+        "b": {
+          "kind": "compose-view-draw-after-ComposeTimeoutException",
+          "placed": {},
+          "nonblank": 19800
+        }
+      },
+      "composeChildInk": 640,
+      "referenceRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "modes": {
+        "default": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "default",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": false,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "blanket": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "blanket",
+            "rootClipChildren": false,
+            "rootClipAssigned": true,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19880,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "ownership": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "ownership",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": true,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": true,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "layout": {
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "viewport-host": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "dispatch-draw"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "viewport-host",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "dispatch-draw"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          }
+        },
+        "draw-child": {
+          "a": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "draw-child"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          },
+          "b": {
+            "kind": "view-canvas-draw",
+            "mode": "draw-child",
+            "rootClipChildren": true,
+            "rootClipAssigned": false,
+            "owned": [
+              {
+                "role": "ancestor",
+                "childClip": "bounds",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "draw-child"
+              },
+              {
+                "role": "inner",
+                "childClip": "visible",
+                "clipChildren": false,
+                "clipToPadding": false,
+                "applied": true,
+                "explicitClip": "none"
+              }
+            ],
+            "rootClipBeforeHost": true,
+            "viewportClipChildren": false,
+            "viewportClipToPadding": false,
+            "layout": {
+              "viewport": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 920
+              },
+              "ancestor": {
+                "x": 10,
+                "y": 10,
+                "width": 180,
+                "height": 110
+              },
+              "inner": {
+                "x": 30,
+                "y": 26,
+                "width": 100,
+                "height": 60
+              },
+              "child": {
+                "x": 6,
+                "y": 10,
+                "width": 36,
+                "height": 20
+              }
+            },
+            "density": 1,
+            "nonblank": 19800,
+            "width": 1440,
+            "height": 920
+          }
+        }
+      },
+      "scores": {
+        "default": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 592,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "blanket": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 80,
+            "deltaOver20": 80,
+            "maxDelta": 227
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 720,
+          "inkLoss": 0,
+          "inkExtra": 80,
+          "layoutMatchesFrozen": true
+        },
+        "ownership": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 592,
+            "deltaOver20": 592,
+            "maxDelta": 156
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": false,
+          "childInk": 48,
+          "inkLoss": 592,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "viewport-host": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 640,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        },
+        "draw-child": {
+          "againstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "ownRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "childInk": 640,
+          "inkLoss": 0,
+          "inkExtra": 0,
+          "layoutMatchesFrozen": true
+        }
+      },
+      "regions": {
+        "compose": {
+          "childInk": 640,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        },
+        "default": {
+          "childInk": 48,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 0,
+          "insideInner": 48
+        },
+        "blanket": {
+          "childInk": 720,
+          "outsideAncestor": 80,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        },
+        "ownership": {
+          "childInk": 48,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 0,
+          "insideInner": 48
+        },
+        "viewport-host": {
+          "childInk": 640,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        },
+        "draw-child": {
+          "childInk": 640,
+          "outsideAncestor": 0,
+          "insideAncestorOutsideInner": 592,
+          "insideInner": 48
+        }
+      },
+      "samples": {
+        "childCenter": {
+          "compose": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            24,
+            20,
+            196,
+            184,
+            164
+          ],
+          "viewport-host": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            24,
+            20,
+            146,
+            28,
+            54
+          ]
+        },
+        "outsideAncestor": {
+          "compose": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "default": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "blanket": [
+            8,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "viewport-host": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ],
+          "draw-child": [
+            8,
+            20,
+            255,
+            255,
+            255
+          ]
+        },
+        "insideAncestorOutsideInner": {
+          "compose": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ],
+          "blanket": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            16,
+            20,
+            196,
+            184,
+            164
+          ],
+          "viewport-host": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            16,
+            20,
+            146,
+            28,
+            54
+          ]
+        },
+        "innerChildOverlap": {
+          "compose": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "default": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "blanket": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "ownership": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "viewport-host": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ],
+          "draw-child": [
+            30,
+            26,
+            146,
+            28,
+            54
+          ]
+        }
+      },
+      "frozenLayout": {
+        "ancestor": {
+          "x": 10,
+          "y": 10,
+          "width": 180,
+          "height": 110
+        },
+        "inner": {
+          "x": 30,
+          "y": 26,
+          "width": 100,
+          "height": 60
+        },
+        "child": {
+          "x": 6,
+          "y": 10,
+          "width": 36,
+          "height": 20
+        }
+      }
+    },
+    {
+      "id": "opaque-unresolved",
+      "candidate": false,
+      "reason": "opaque clip stays unresolved; target pixels are not a candidate",
+      "ownershipClipChildren": true,
+      "ownershipLeftFrameworkDefault": true,
+      "viewportExplicitClip": "none",
+      "viewportHostClipChildren": false,
+      "viewportRootClipAssigned": false,
+      "viewportRootClipChildren": true,
+      "pixels": false
+    }
+  ],
+  "planSha256": "4e031bd89e253ae426f6fbd4ed5dc75f1195f56b3a8947ba7b4d239ffa28b256",
+  "oracle": {
+    "label": "org.robolectric:robolectric:unknown @GraphicsMode(NATIVE) @Config(sdk=33) android.graphics.Canvas. Compose pixels are captureToImage when that call returns, otherwise ComposeView.draw onto the same native Canvas. View pixels are View.draw. Not an emulator framebuffer. HardwareRenderer.syncAndDraw is not called.",
+    "robolectricPackageVersion": null,
+    "declaredRobolectric": "4.16.1",
+    "graphicsMode": "NATIVE",
+    "sdk": 33,
+    "java": "21.0.13.1",
+    "os": "Linux amd64 6.8.0-117-generic"
+  },
+  "nativeProbe": {
+    "canvas": "android.graphics.Canvas",
+    "bitmapConfig": "ARGB_8888",
+    "drew": "#ff0000",
+    "pixel": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "matchesDrawnColor": true
+  },
+  "compositor": {
+    "constructed": true,
+    "syncAndDraw": "not called: HardwareRenderer needs a Surface, and no emulator framebuffer is available",
+    "classes": "android.graphics.HardwareRenderer, android.graphics.RenderNode, android.graphics.RecordingCanvas"
+  },
+  "classpath": {
+    "recyclerView": false,
+    "navController": false,
+    "material3Button": false,
+    "composeUi": true,
+    "foundation": true,
+    "canvasClipRect": true
+  },
+  "decision": {
+    "matching": [
+      "viewport-host",
+      "draw-child"
+    ],
+    "rejected": {},
+    "selected": "tie",
+    "rule": "A candidate matches only when every pixel case at both viewports keeps frozen layout, root clipChildren stays at the framework default, child ink equals the independent Compose ink, nested inside\/outside counts equal Compose, and deltaOver20 is within the Compose repeat. default, blanket, and ownership are controls. A tie records both. Lost ink is not success."
+  },
+  "status": "recorded"
+}

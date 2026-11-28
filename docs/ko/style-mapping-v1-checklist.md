@@ -16,22 +16,22 @@ P는 래퍼 픽스처 통과, L은 실측한 래퍼 손실, C는 캡처한 대�
 
 | ID | Web (390/1440) | iOS | Android | macOS |
 |---|---|---|---|---|
-| flow.block | C 0/0 | — | C 0/0 | — |
-| flow.inline | C 0/0 | — | C 70/70 | — |
-| layout.axis | C 0/0 | — | C 0/0 | — |
-| layout.grid | P 0/0 | — | C 972/972 | — |
-| layout.overlay | C 0/0 | P | L 672/672 | — |
-| text.run | C 2808/2808 | — | C 0/0 | — |
-| image.fit | P 0/0 | — | C 0/0 | — |
-| control.edit | C 1332/1332 | — | C 249/249 | — |
-| control.action | C 960/960 | — | C 321/321 | — |
-| list.items | C 4583/4583 | — | — | — |
-| scroll.axis | C 0/0 | — | C 0/0 | — |
-| navigation.destination | C 623/623 | — | — | — |
-| style.winner | P 0/0 | — | C 0/0 | — |
-| style.default | C 2352/2352 | — | C 320/320 | — |
-| length.resolve | C 2832/1152 | — | C 0/0 | — |
-| paint.order | C 0/0 | — | C 0/0 | — |
+| flow.block | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| flow.inline | C 0/0 | C 232/232 | C 70/70 | L 381/381 |
+| layout.axis | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| layout.grid | P 0/0 | P 0/0 | C 972/972 | P 0/0 |
+| layout.overlay | C 0/0 | P 0/0 | P 0/0 | P 0/0 |
+| text.run | C 2808/2808 | L 778/778 | C 0/0 | L 337/337 |
+| image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
+| control.edit | C 1332/1332 | L 167/167 | C 249/249 | C |
+| control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
+| list.items | C 4583/4583 | L 1397/1397 | — | C |
+| scroll.axis | C 0/0 | P 0/0 | C 0/0 | — |
+| navigation.destination | C 623/623 | L 46951/216151 | — | C |
+| style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
+| style.default | C 2352/2352 | P 0/0 | C 320/320 | C 0/0 |
+| length.resolve | C 2832/1152 | P 0/0 | C 0/0 | C 0/0 |
+| paint.order | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
 
@@ -41,3 +41,11 @@ P는 래퍼 픽스처 통과, L은 실측한 래퍼 손실, C는 캡처한 대�
 
 
 앞선 웹 비교의 픽셀 결과는 일치 9행, 차이 7행이었다. 네 플랫폼의 완료 판정에서는 해당 중립 의미를 실제로 재생한 칸을 센다. [실측 근거와 원인](style-loss-causes.md) · [Android 비교](../../experiments/style-wrapper-round2/android/README.md) · [양쪽 표 검산](../../experiments/style-wrapper-round2/checklist.mjs)
+
+## 네이티브 클리핑과 macOS 측정 범위
+
+Android 오버레이는 SDK 33 소프트웨어 Canvas에서 그린 세 경우 모두 통과했다. 뷰포트 크기의 래퍼는 Android 루트의 경계를 유지했다. 컨테이너가 자신의 경계를 적용하면 음수 원점에서 사라졌던 672픽셀이 복원됐고, 중첩 경계 사이에 보여야 할 592픽셀도 보존됐다. 그룹 단위와 자식 단위 클리핑의 결과는 같았다. 해석할 수 없는 수식자는 미해결로 남는다. [390px](../../experiments/style-wrapper-round2/android-clip-isolation/evidence/plate-clip-390.png) · [1440px](../../experiments/style-wrapper-round2/android-clip-isolation/evidence/plate-clip-1440.png)
+
+macOS 정답은 작성한 선언을, AppKit 후보는 중립 필드를 읽었다. 오프스크린에서 기하 배치 다섯 행이 두 너비 모두 통과했다. 표의 텍스트·이미지·수식자 행에는 첫 측정 사례를 적었다. RTL 인라인 텍스트는 392픽셀, 다른 문자열은 498픽셀, fill은 348픽셀, 수식자 역순은 1,080픽셀이 달랐다. 포인트 고정 너비와 계산이 끝난 색은 일치했다. 비율 너비 자식과 스크롤 정답은 양성 비교에 필요한 그림을 얻지 못했다. 입력·버튼·목록·목적지는 이 캡처에서 상태값만 검증했다. [방법과 전체 사례](../../experiments/style-wrapper-round2/macos/README.md) · [390px 이미지 방향](../../experiments/style-wrapper-round2/macos/evidence/plate-image.fit-390.png) · [1440px 수식자 순서](../../experiments/style-wrapper-round2/macos/evidence/plate-style.winner-1440.png)
+
+M1 Pro의 iPhone 17 시뮬레이터(iOS 26.5)에서 72개 사례·뷰포트 쌍 모두 양쪽 반복 캡처가 일치했다. UIKit은 cover에서 일치했고 contain에서는 가장자리 24픽셀이 달랐다. 이동 행은 목적지를 연 뒤의 수치다. 인라인 행은 이어 붙인 텍스트로 선언했지만 양쪽 모두 스택으로 그렸으므로 232픽셀 차이를 대조군으로 기록했다. 독립성 검사에서 정답 입력을 고정한 채 후보의 기본값 정책만 바꾸면 1,152픽셀, 길이 단위만 바꾸면 640픽셀이 달라졌다. 이 의도적인 차이는 손실 건수에서 제외했다. [iOS 소스·측정 방법·비교판 32장](../../experiments/style-wrapper-round2/ios/README.md)

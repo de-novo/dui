@@ -1,0 +1,6717 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "columns": {
+    "macos-swiftui": {
+      "path": "experiments/platform-style-rules/platforms/macos-swiftui.json",
+      "sha256": "5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25",
+      "id": "macos-swiftui",
+      "measurementPlan": "On the M1, capture independent SwiftUI reference, repeat and AppKit replay at 390×844 and 1440×920 logical points. Record the installed macOS, Xcode and SDK versions, actual bitmap dimensions and scale, font, appearance and locale. Probe the parent proposal, child bounds and text baselines. Navigation requires a declared selection and detail destination; capture separate state evidence for selection changes."
+    },
+    "appkit": {
+      "path": "experiments/platform-style-rules/platforms/appkit.json",
+      "sha256": "67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f",
+      "id": "appkit",
+      "measurementPlan": "Use the same M1, logical viewports (390×844 and 1440×920), locale, appearance and font as the SwiftUI reference. Record the actual scale, coordinate origin and AppKit frames after layout. Compare window or offscreen content using the same capture path and label it. A split layout requires a selection-to-destination binding to establish navigation."
+    }
+  },
+  "sourcePlatform": "macos-swiftui",
+  "targetPlatform": "appkit",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "scale": 1,
+  "screenScaleNote": "Host backingScaleFactor is recorded by the probe and is not the render scale. Logical viewports stay 390×844 and 1440×920.",
+  "background": "#ffffff",
+  "font": {
+    "name": "Helvetica",
+    "size": 21
+  },
+  "asset": {
+    "width": 32,
+    "height": 24,
+    "background": "#f4f0e6"
+  },
+  "coordinate": {
+    "swiftui": "top-left, y down",
+    "appkit": "Root NSView.isFlipped is true, so frame origin is top-left and y increases downward. The unflipped-y and unflipped-document controls set isFlipped false and reuse the same y numbers.",
+    "scaling": "Captured bitmaps use the case scale. Scale 1 maps one logical point to one pixel. The scale2 control uses scale 2 at 390×844 only."
+  },
+  "lengthFormula": "View.frame and NSLayoutConstraint.constant accept points. Percent is extracted and left unresolved.",
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "plate": {
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 160
+  },
+  "passes": [
+    "a",
+    "b"
+  ],
+  "controls": {
+    "unknown": {
+      "diagnostics": [
+        {
+          "code": "unsupported-source-operation",
+          "key": "macos-swiftui/Canvas",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "fixture": "unsupported"
+          }
+        }
+      ]
+    },
+    "missingTarget": {
+      "diagnostics": [
+        {
+          "code": "unsupported-target",
+          "target": "no-such-platform",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs"
+          }
+        }
+      ]
+    }
+  },
+  "scaleControl": {
+    "meaning": "layout.overlay",
+    "id": "scale2",
+    "role": "scale",
+    "basedOn": "positive",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "scale": 2,
+    "expect": {
+      "pixels": "scale",
+      "logical": {
+        "width": 390,
+        "height": 844
+      },
+      "pixel": {
+        "width": 780,
+        "height": 1688
+      }
+    }
+  },
+  "cases": [
+    {
+      "meaning": "flow.block",
+      "id": "positive",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "VStack",
+        "values": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 12,
+          "origin": {
+            "x": 24,
+            "y": 20
+          },
+          "paint": [
+            {
+              "id": "a",
+              "width": 72,
+              "height": 28,
+              "color": "#1f4e79"
+            },
+            {
+              "id": "b",
+              "width": 72,
+              "height": 36,
+              "color": "#c4492c"
+            }
+          ]
+        }
+      },
+      "consumed": [
+        "children",
+        "spacing"
+      ],
+      "dropped": [
+        "origin",
+        "paint"
+      ],
+      "fact": {
+        "meaning": "flow.block",
+        "fields": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 12
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "VStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 1,
+            "fixture": "flow.block/positive"
+          },
+          "residual": {
+            "origin": {
+              "x": 24,
+              "y": 20
+            },
+            "paint": [
+              {
+                "id": "a",
+                "width": 72,
+                "height": 28,
+                "color": "#1f4e79"
+              },
+              {
+                "id": "b",
+                "width": 72,
+                "height": 36,
+                "color": "#c4492c"
+              }
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 1,
+              "fixture": "flow.block/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 1,
+              "fixture": "flow.block/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "vertical-stack",
+        "fields": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 12
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 1,
+              "fixture": "flow.block/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 1,
+              "fixture": "flow.block/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "VStack does not collapse adjacent margins. Spacing is an explicit point value or the platform default between siblings.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 1,
+              "fixture": "flow.block/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A vertical NSStackView spaces views. AppKit does not collapse adjacent margins.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 1,
+              "fixture": "flow.block/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "VStack",
+          "draw": "vertical-stack",
+          "loss": "VStack does not collapse adjacent margins. Spacing is an explicit point value or the platform default between siblings."
+        },
+        "target": {
+          "read": "NSStackView.vertical",
+          "draw": "vertical-stack",
+          "loss": "A vertical NSStackView spaces views. AppKit does not collapse adjacent margins."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 24,
+          "y": 20
+        },
+        "children": [
+          {
+            "id": "a",
+            "width": 72,
+            "height": 28,
+            "color": "#1f4e79"
+          },
+          {
+            "id": "b",
+            "width": 72,
+            "height": 36,
+            "color": "#c4492c"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 24,
+              "y": 20,
+              "width": 72,
+              "height": 28
+            }
+          },
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 24,
+              "y": 60,
+              "width": 72,
+              "height": 36
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 28,
+            "y": 24,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 28,
+            "y": 64,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "flow.block",
+      "id": "negative-spacing",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "VStack",
+        "values": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": -8,
+          "origin": {
+            "x": 24,
+            "y": 20
+          },
+          "paint": [
+            {
+              "id": "a",
+              "width": 72,
+              "height": 28,
+              "color": "#1f4e79"
+            },
+            {
+              "id": "b",
+              "width": 72,
+              "height": 36,
+              "color": "#c4492c"
+            }
+          ]
+        }
+      },
+      "consumed": [
+        "children",
+        "spacing"
+      ],
+      "dropped": [
+        "origin",
+        "paint"
+      ],
+      "fact": {
+        "meaning": "flow.block",
+        "fields": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": -8
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "VStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 2,
+            "fixture": "flow.block/negative-spacing"
+          },
+          "residual": {
+            "origin": {
+              "x": 24,
+              "y": 20
+            },
+            "paint": [
+              {
+                "id": "a",
+                "width": 72,
+                "height": 28,
+                "color": "#1f4e79"
+              },
+              {
+                "id": "b",
+                "width": 72,
+                "height": 36,
+                "color": "#c4492c"
+              }
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 2,
+              "fixture": "flow.block/negative-spacing"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 2,
+              "fixture": "flow.block/negative-spacing"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "vertical-stack",
+        "fields": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": -8
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 2,
+              "fixture": "flow.block/negative-spacing"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 2,
+              "fixture": "flow.block/negative-spacing"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "VStack does not collapse adjacent margins. Spacing is an explicit point value or the platform default between siblings.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 2,
+              "fixture": "flow.block/negative-spacing"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A vertical NSStackView spaces views. AppKit does not collapse adjacent margins.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 2,
+              "fixture": "flow.block/negative-spacing"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "VStack",
+          "draw": "vertical-stack",
+          "loss": "VStack does not collapse adjacent margins. Spacing is an explicit point value or the platform default between siblings."
+        },
+        "target": {
+          "read": "NSStackView.vertical",
+          "draw": "vertical-stack",
+          "loss": "A vertical NSStackView spaces views. AppKit does not collapse adjacent margins."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 24,
+          "y": 20
+        },
+        "children": [
+          {
+            "id": "a",
+            "width": 72,
+            "height": 28,
+            "color": "#1f4e79"
+          },
+          {
+            "id": "b",
+            "width": 72,
+            "height": 36,
+            "color": "#c4492c"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 24,
+              "y": 20,
+              "width": 72,
+              "height": 28
+            }
+          },
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 24,
+              "y": 40,
+              "width": 72,
+              "height": 36
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 28,
+            "y": 24,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 28,
+            "y": 44,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "flow.inline",
+      "id": "positive",
+      "role": "text",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Text.concat",
+        "values": {
+          "runs": [
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            },
+            {
+              "text": "A",
+              "color": "#c4492c"
+            }
+          ],
+          "direction": "ltr",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "origin": {
+            "x": 20,
+            "y": 24
+          }
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "font",
+        "origin"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            },
+            {
+              "text": "A",
+              "color": "#c4492c"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Text.concat",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 3,
+            "fixture": "flow.inline/positive"
+          },
+          "residual": {
+            "font": {
+              "name": "Helvetica",
+              "size": 21
+            },
+            "origin": {
+              "x": 20,
+              "y": 24
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "font",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 3,
+              "fixture": "flow.inline/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 3,
+              "fixture": "flow.inline/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            },
+            {
+              "text": "A",
+              "color": "#c4492c"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "font",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 3,
+              "fixture": "flow.inline/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 3,
+              "fixture": "flow.inline/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 3,
+              "fixture": "flow.inline/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 3,
+              "fixture": "flow.inline/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Text.concat",
+          "draw": "styled-text",
+          "loss": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes."
+        },
+        "target": {
+          "read": "NSTextView.attachment",
+          "draw": "attributed-text",
+          "loss": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 24
+        },
+        "font": {
+          "name": "Helvetica",
+          "size": 21
+        }
+      },
+      "expect": {
+        "pixels": "text"
+      }
+    },
+    {
+      "meaning": "flow.inline",
+      "id": "reversed-runs",
+      "role": "text",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Text.concat",
+        "values": {
+          "runs": [
+            {
+              "text": "A",
+              "color": "#c4492c"
+            },
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            }
+          ],
+          "direction": "ltr",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "origin": {
+            "x": 20,
+            "y": 24
+          }
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "font",
+        "origin"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "A",
+              "color": "#c4492c"
+            },
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Text.concat",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 4,
+            "fixture": "flow.inline/reversed-runs"
+          },
+          "residual": {
+            "font": {
+              "name": "Helvetica",
+              "size": 21
+            },
+            "origin": {
+              "x": 20,
+              "y": 24
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "font",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 4,
+              "fixture": "flow.inline/reversed-runs"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 4,
+              "fixture": "flow.inline/reversed-runs"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "A",
+              "color": "#c4492c"
+            },
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            }
+          ],
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "font",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 4,
+              "fixture": "flow.inline/reversed-runs"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 4,
+              "fixture": "flow.inline/reversed-runs"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 4,
+              "fixture": "flow.inline/reversed-runs"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 4,
+              "fixture": "flow.inline/reversed-runs"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Text.concat",
+          "draw": "styled-text",
+          "loss": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes."
+        },
+        "target": {
+          "read": "NSTextView.attachment",
+          "draw": "attributed-text",
+          "loss": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 24
+        },
+        "font": {
+          "name": "Helvetica",
+          "size": 21
+        }
+      },
+      "expect": {
+        "pixels": "text"
+      }
+    },
+    {
+      "meaning": "flow.inline",
+      "id": "rtl",
+      "role": "text",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Text.concat",
+        "values": {
+          "runs": [
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            },
+            {
+              "text": "A",
+              "color": "#c4492c"
+            }
+          ],
+          "direction": "rtl",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "origin": {
+            "x": 20,
+            "y": 24
+          }
+        }
+      },
+      "consumed": [
+        "runs",
+        "direction"
+      ],
+      "dropped": [
+        "font",
+        "origin"
+      ],
+      "fact": {
+        "meaning": "flow.inline",
+        "fields": {
+          "runs": [
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            },
+            {
+              "text": "A",
+              "color": "#c4492c"
+            }
+          ],
+          "direction": "rtl"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Text.concat",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 5,
+            "fixture": "flow.inline/rtl"
+          },
+          "residual": {
+            "font": {
+              "name": "Helvetica",
+              "size": 21
+            },
+            "origin": {
+              "x": 20,
+              "y": 24
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "font",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 5,
+              "fixture": "flow.inline/rtl"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 5,
+              "fixture": "flow.inline/rtl"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "attributed-text",
+        "fields": {
+          "runs": [
+            {
+              "text": "한",
+              "color": "#1f4e79"
+            },
+            {
+              "text": "A",
+              "color": "#c4492c"
+            }
+          ],
+          "direction": "rtl"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "font",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 5,
+              "fixture": "flow.inline/rtl"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 5,
+              "fixture": "flow.inline/rtl"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 5,
+              "fixture": "flow.inline/rtl"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 5,
+              "fixture": "flow.inline/rtl"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Text.concat",
+          "draw": "styled-text",
+          "loss": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes."
+        },
+        "target": {
+          "read": "NSTextView.attachment",
+          "draw": "attributed-text",
+          "loss": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 24
+        },
+        "font": {
+          "name": "Helvetica",
+          "size": 21
+        }
+      },
+      "expect": {
+        "pixels": "text"
+      }
+    },
+    {
+      "meaning": "layout.axis",
+      "id": "positive",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "HStack",
+        "values": {
+          "axis": "horizontal",
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 16,
+          "origin": {
+            "x": 20,
+            "y": 36
+          },
+          "paint": [
+            {
+              "id": "a",
+              "width": 40,
+              "height": 24,
+              "color": "#1f4e79"
+            },
+            {
+              "id": "b",
+              "width": 64,
+              "height": 24,
+              "color": "#c4492c"
+            }
+          ]
+        }
+      },
+      "consumed": [
+        "axis",
+        "children",
+        "spacing"
+      ],
+      "dropped": [
+        "origin",
+        "paint"
+      ],
+      "fact": {
+        "meaning": "layout.axis",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 16
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "HStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 6,
+            "fixture": "layout.axis/positive"
+          },
+          "residual": {
+            "origin": {
+              "x": 20,
+              "y": 36
+            },
+            "paint": [
+              {
+                "id": "a",
+                "width": 40,
+                "height": 24,
+                "color": "#1f4e79"
+              },
+              {
+                "id": "b",
+                "width": 64,
+                "height": 24,
+                "color": "#c4492c"
+              }
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 6,
+              "fixture": "layout.axis/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 6,
+              "fixture": "layout.axis/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "stack-layout",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 16
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 6,
+              "fixture": "layout.axis/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 6,
+              "fixture": "layout.axis/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "HStack keeps child order and an optional point spacing. Layout priority is not flex basis or shrink.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 6,
+              "fixture": "layout.axis/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Orientation, distribution, and spacing set the axis. Hugging and compression resistance are not flex shrink.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 6,
+              "fixture": "layout.axis/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "HStack",
+          "draw": "horizontal-stack",
+          "loss": "HStack keeps child order and an optional point spacing. Layout priority is not flex basis or shrink."
+        },
+        "target": {
+          "read": "NSStackView.orientation",
+          "draw": "stack-layout",
+          "loss": "Orientation, distribution, and spacing set the axis. Hugging and compression resistance are not flex shrink."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 36
+        },
+        "children": [
+          {
+            "id": "a",
+            "width": 40,
+            "height": 24,
+            "color": "#1f4e79"
+          },
+          {
+            "id": "b",
+            "width": 64,
+            "height": 24,
+            "color": "#c4492c"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 20,
+              "y": 36,
+              "width": 40,
+              "height": 24
+            }
+          },
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 76,
+              "y": 36,
+              "width": 64,
+              "height": 24
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 24,
+            "y": 40,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 80,
+            "y": 40,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.axis",
+      "id": "negative-spacing",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "HStack",
+        "values": {
+          "axis": "horizontal",
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": -10,
+          "origin": {
+            "x": 20,
+            "y": 36
+          },
+          "paint": [
+            {
+              "id": "a",
+              "width": 40,
+              "height": 24,
+              "color": "#1f4e79"
+            },
+            {
+              "id": "b",
+              "width": 64,
+              "height": 24,
+              "color": "#c4492c"
+            }
+          ]
+        }
+      },
+      "consumed": [
+        "axis",
+        "children",
+        "spacing"
+      ],
+      "dropped": [
+        "origin",
+        "paint"
+      ],
+      "fact": {
+        "meaning": "layout.axis",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": -10
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "HStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 7,
+            "fixture": "layout.axis/negative-spacing"
+          },
+          "residual": {
+            "origin": {
+              "x": 20,
+              "y": 36
+            },
+            "paint": [
+              {
+                "id": "a",
+                "width": 40,
+                "height": 24,
+                "color": "#1f4e79"
+              },
+              {
+                "id": "b",
+                "width": 64,
+                "height": 24,
+                "color": "#c4492c"
+              }
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 7,
+              "fixture": "layout.axis/negative-spacing"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 7,
+              "fixture": "layout.axis/negative-spacing"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "stack-layout",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": -10
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 7,
+              "fixture": "layout.axis/negative-spacing"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 7,
+              "fixture": "layout.axis/negative-spacing"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "HStack keeps child order and an optional point spacing. Layout priority is not flex basis or shrink.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 7,
+              "fixture": "layout.axis/negative-spacing"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Orientation, distribution, and spacing set the axis. Hugging and compression resistance are not flex shrink.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 7,
+              "fixture": "layout.axis/negative-spacing"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "HStack",
+          "draw": "horizontal-stack",
+          "loss": "HStack keeps child order and an optional point spacing. Layout priority is not flex basis or shrink."
+        },
+        "target": {
+          "read": "NSStackView.orientation",
+          "draw": "stack-layout",
+          "loss": "Orientation, distribution, and spacing set the axis. Hugging and compression resistance are not flex shrink."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 36
+        },
+        "children": [
+          {
+            "id": "a",
+            "width": 40,
+            "height": 24,
+            "color": "#1f4e79"
+          },
+          {
+            "id": "b",
+            "width": 64,
+            "height": 24,
+            "color": "#c4492c"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 20,
+              "y": 36,
+              "width": 40,
+              "height": 24
+            }
+          },
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 50,
+              "y": 36,
+              "width": 64,
+              "height": 24
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 24,
+            "y": 40,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 54,
+            "y": 40,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.grid",
+      "id": "positive",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Grid",
+        "values": {
+          "tracks": [
+            36,
+            60
+          ],
+          "items": [
+            "a",
+            "b",
+            "c"
+          ],
+          "spans": [
+            1,
+            1,
+            2
+          ],
+          "origin": {
+            "x": 16,
+            "y": 16
+          },
+          "gap": 8,
+          "rowHeight": 20,
+          "colors": [
+            "#1f4e79",
+            "#c4492c",
+            "#2f6f4e"
+          ]
+        }
+      },
+      "consumed": [
+        "tracks",
+        "items",
+        "spans"
+      ],
+      "dropped": [
+        "origin",
+        "gap",
+        "rowHeight",
+        "colors"
+      ],
+      "fact": {
+        "meaning": "layout.grid",
+        "fields": {
+          "tracks": [
+            36,
+            60
+          ],
+          "items": [
+            "a",
+            "b",
+            "c"
+          ],
+          "spans": [
+            1,
+            1,
+            2
+          ]
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Grid",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 8,
+            "fixture": "layout.grid/positive"
+          },
+          "residual": {
+            "origin": {
+              "x": 16,
+              "y": 16
+            },
+            "gap": 8,
+            "rowHeight": 20,
+            "colors": [
+              "#1f4e79",
+              "#c4492c",
+              "#2f6f4e"
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "colors",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "grid-cells",
+        "fields": {
+          "tracks": [
+            36,
+            60
+          ],
+          "items": [
+            "a",
+            "b",
+            "c"
+          ],
+          "spans": [
+            1,
+            1,
+            2
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "colors",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Grid sizes columns from GridRow cells. LazyVGrid uses GridItem tracks and is a different sizing input.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSGridView places views in rows and columns. It has no CSS track-sizing functions.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 8,
+              "fixture": "layout.grid/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Grid",
+          "draw": "grid-rows",
+          "loss": "Grid sizes columns from GridRow cells. LazyVGrid uses GridItem tracks and is a different sizing input."
+        },
+        "target": {
+          "read": "NSGridView",
+          "draw": "grid-cells",
+          "loss": "NSGridView places views in rows and columns. It has no CSS track-sizing functions."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "rowHeight": 20,
+        "gap": 8,
+        "colors": [
+          "#1f4e79",
+          "#c4492c",
+          "#2f6f4e"
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 36,
+              "height": 20
+            }
+          },
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 60,
+              "y": 16,
+              "width": 60,
+              "height": 20
+            }
+          },
+          {
+            "color": "#2f6f4e",
+            "rect": {
+              "x": 16,
+              "y": 44,
+              "width": 104,
+              "height": 20
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 18,
+            "y": 18,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 62,
+            "y": 18,
+            "color": "#c4492c"
+          },
+          {
+            "x": 18,
+            "y": 46,
+            "color": "#2f6f4e"
+          },
+          {
+            "x": 56,
+            "y": 46,
+            "color": "#2f6f4e"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.grid",
+      "id": "span-one",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Grid",
+        "values": {
+          "tracks": [
+            36,
+            60
+          ],
+          "items": [
+            "a",
+            "b",
+            "c"
+          ],
+          "spans": [
+            1,
+            1,
+            1
+          ],
+          "origin": {
+            "x": 16,
+            "y": 16
+          },
+          "gap": 8,
+          "rowHeight": 20,
+          "colors": [
+            "#1f4e79",
+            "#c4492c",
+            "#2f6f4e"
+          ]
+        }
+      },
+      "consumed": [
+        "tracks",
+        "items",
+        "spans"
+      ],
+      "dropped": [
+        "origin",
+        "gap",
+        "rowHeight",
+        "colors"
+      ],
+      "fact": {
+        "meaning": "layout.grid",
+        "fields": {
+          "tracks": [
+            36,
+            60
+          ],
+          "items": [
+            "a",
+            "b",
+            "c"
+          ],
+          "spans": [
+            1,
+            1,
+            1
+          ]
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Grid",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 9,
+            "fixture": "layout.grid/span-one"
+          },
+          "residual": {
+            "origin": {
+              "x": 16,
+              "y": 16
+            },
+            "gap": 8,
+            "rowHeight": 20,
+            "colors": [
+              "#1f4e79",
+              "#c4492c",
+              "#2f6f4e"
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "colors",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "grid-cells",
+        "fields": {
+          "tracks": [
+            36,
+            60
+          ],
+          "items": [
+            "a",
+            "b",
+            "c"
+          ],
+          "spans": [
+            1,
+            1,
+            1
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "gap",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "colors",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Grid sizes columns from GridRow cells. LazyVGrid uses GridItem tracks and is a different sizing input.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSGridView places views in rows and columns. It has no CSS track-sizing functions.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 9,
+              "fixture": "layout.grid/span-one"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Grid",
+          "draw": "grid-rows",
+          "loss": "Grid sizes columns from GridRow cells. LazyVGrid uses GridItem tracks and is a different sizing input."
+        },
+        "target": {
+          "read": "NSGridView",
+          "draw": "grid-cells",
+          "loss": "NSGridView places views in rows and columns. It has no CSS track-sizing functions."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "rowHeight": 20,
+        "gap": 8,
+        "colors": [
+          "#1f4e79",
+          "#c4492c",
+          "#2f6f4e"
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 36,
+              "height": 20
+            }
+          },
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 60,
+              "y": 16,
+              "width": 60,
+              "height": 20
+            }
+          },
+          {
+            "color": "#2f6f4e",
+            "rect": {
+              "x": 16,
+              "y": 44,
+              "width": 36,
+              "height": 20
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 18,
+            "y": 18,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 62,
+            "y": 18,
+            "color": "#c4492c"
+          },
+          {
+            "x": 18,
+            "y": 46,
+            "color": "#2f6f4e"
+          },
+          {
+            "x": 56,
+            "y": 46,
+            "color": "#ffffff"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.overlay",
+      "id": "positive",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ZStack",
+        "values": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          },
+          "paint": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "width": 36,
+              "height": 20,
+              "color": "#921c36",
+              "x": 24,
+              "y": 16
+            }
+          }
+        }
+      },
+      "consumed": [
+        "children",
+        "alignment",
+        "childClip",
+        "offsets"
+      ],
+      "dropped": [
+        "paint"
+      ],
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 10,
+            "fixture": "layout.overlay/positive"
+          },
+          "residual": {
+            "paint": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              },
+              "child": {
+                "width": 36,
+                "height": 20,
+                "color": "#921c36",
+                "x": 24,
+                "y": 16
+              }
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 10,
+              "fixture": "layout.overlay/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 10,
+              "fixture": "layout.overlay/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ZStack aligns children in the proposed size. It has no CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 10,
+              "fixture": "layout.overlay/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 10,
+              "fixture": "layout.overlay/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ZStack",
+          "draw": "stack-layers",
+          "loss": "ZStack aligns children in the proposed size. It has no CSS containing block."
+        },
+        "target": {
+          "read": "NSView.subviews",
+          "draw": "layered-views",
+          "loss": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "width": 36,
+          "height": 20,
+          "color": "#921c36",
+          "x": 24,
+          "y": 16
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#e7e1d6",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            }
+          },
+          {
+            "color": "#921c36",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 180,
+            "y": 100,
+            "color": "#e7e1d6"
+          },
+          {
+            "x": 70,
+            "y": 44,
+            "color": "#921c36"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.overlay",
+      "id": "negative-origin",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ZStack",
+        "values": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          },
+          "paint": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "width": 36,
+              "height": 20,
+              "color": "#921c36",
+              "x": -24,
+              "y": -16
+            }
+          }
+        }
+      },
+      "consumed": [
+        "children",
+        "alignment",
+        "childClip",
+        "offsets"
+      ],
+      "dropped": [
+        "paint"
+      ],
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 11,
+            "fixture": "layout.overlay/negative-origin"
+          },
+          "residual": {
+            "paint": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              },
+              "child": {
+                "width": 36,
+                "height": 20,
+                "color": "#921c36",
+                "x": -24,
+                "y": -16
+              }
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 11,
+              "fixture": "layout.overlay/negative-origin"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 11,
+              "fixture": "layout.overlay/negative-origin"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ZStack aligns children in the proposed size. It has no CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 11,
+              "fixture": "layout.overlay/negative-origin"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 11,
+              "fixture": "layout.overlay/negative-origin"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ZStack",
+          "draw": "stack-layers",
+          "loss": "ZStack aligns children in the proposed size. It has no CSS containing block."
+        },
+        "target": {
+          "read": "NSView.subviews",
+          "draw": "layered-views",
+          "loss": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "width": 36,
+          "height": 20,
+          "color": "#921c36",
+          "x": -24,
+          "y": -16
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#e7e1d6",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            }
+          },
+          {
+            "color": "#921c36",
+            "rect": {
+              "x": 4,
+              "y": 2,
+              "width": 36,
+              "height": 20
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 180,
+            "y": 100,
+            "color": "#e7e1d6"
+          },
+          {
+            "x": 22,
+            "y": 12,
+            "color": "#921c36"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.overlay",
+      "id": "clipped-negative",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ZStack",
+        "values": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "bounds",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          },
+          "paint": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "width": 36,
+              "height": 20,
+              "color": "#921c36",
+              "x": -24,
+              "y": -16
+            }
+          }
+        }
+      },
+      "consumed": [
+        "children",
+        "alignment",
+        "childClip",
+        "offsets"
+      ],
+      "dropped": [
+        "paint"
+      ],
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "bounds",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 12,
+            "fixture": "layout.overlay/clipped-negative"
+          },
+          "residual": {
+            "paint": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              },
+              "child": {
+                "width": 36,
+                "height": 20,
+                "color": "#921c36",
+                "x": -24,
+                "y": -16
+              }
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 12,
+              "fixture": "layout.overlay/clipped-negative"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "bounds",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 12,
+              "fixture": "layout.overlay/clipped-negative"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ZStack aligns children in the proposed size. It has no CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 12,
+              "fixture": "layout.overlay/clipped-negative"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 12,
+              "fixture": "layout.overlay/clipped-negative"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ZStack",
+          "draw": "stack-layers",
+          "loss": "ZStack aligns children in the proposed size. It has no CSS containing block."
+        },
+        "target": {
+          "read": "NSView.subviews",
+          "draw": "layered-views",
+          "loss": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "width": 36,
+          "height": 20,
+          "color": "#921c36",
+          "x": -24,
+          "y": -16
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#e7e1d6",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            }
+          },
+          {
+            "color": "#921c36",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 12,
+              "height": 4
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 180,
+            "y": 100,
+            "color": "#e7e1d6"
+          },
+          {
+            "x": 34,
+            "y": 20,
+            "color": "#921c36"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "layout.overlay",
+      "id": "unflipped-y",
+      "role": "coordinate-negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ZStack",
+        "values": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          },
+          "paint": {
+            "parent": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "width": 36,
+              "height": 20,
+              "color": "#921c36",
+              "x": 24,
+              "y": 16
+            }
+          }
+        }
+      },
+      "consumed": [
+        "children",
+        "alignment",
+        "childClip",
+        "offsets"
+      ],
+      "dropped": [
+        "paint"
+      ],
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 13,
+            "fixture": "layout.overlay/unflipped-y"
+          },
+          "residual": {
+            "paint": {
+              "parent": {
+                "x": 28,
+                "y": 18,
+                "width": 160,
+                "height": 90,
+                "color": "#e7e1d6"
+              },
+              "child": {
+                "width": 36,
+                "height": 20,
+                "color": "#921c36",
+                "x": 24,
+                "y": 16
+              }
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 13,
+              "fixture": "layout.overlay/unflipped-y"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "childClip": "visible",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 13,
+              "fixture": "layout.overlay/unflipped-y"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ZStack aligns children in the proposed size. It has no CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 13,
+              "fixture": "layout.overlay/unflipped-y"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 13,
+              "fixture": "layout.overlay/unflipped-y"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ZStack",
+          "draw": "stack-layers",
+          "loss": "ZStack aligns children in the proposed size. It has no CSS containing block."
+        },
+        "target": {
+          "read": "NSView.subviews",
+          "draw": "layered-views",
+          "loss": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "width": 36,
+          "height": 20,
+          "color": "#921c36",
+          "x": 24,
+          "y": 16
+        },
+        "appkitFlipped": false
+      },
+      "expect": {
+        "pixels": "coordinate-negative",
+        "samples": [
+          {
+            "x": 36,
+            "y": 26,
+            "color": "#e7e1d6"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "text.run",
+      "id": "positive",
+      "role": "text",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Text",
+        "values": {
+          "text": "Ag",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "language": "en",
+          "direction": "ltr",
+          "origin": {
+            "x": 20,
+            "y": 24
+          },
+          "color": "#1f4e79"
+        }
+      },
+      "consumed": [
+        "text",
+        "font",
+        "language",
+        "direction"
+      ],
+      "dropped": [
+        "origin",
+        "color"
+      ],
+      "fact": {
+        "meaning": "text.run",
+        "fields": {
+          "text": "Ag",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Text",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 14,
+            "fixture": "text.run/positive"
+          },
+          "residual": {
+            "origin": {
+              "x": 20,
+              "y": 24
+            },
+            "color": "#1f4e79"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 14,
+              "fixture": "text.run/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 14,
+              "fixture": "text.run/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "field-text",
+        "fields": {
+          "text": "Ag",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 14,
+              "fixture": "text.run/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 14,
+              "fixture": "text.run/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Text uses the system font, Dynamic Type, and optical size. Fallback faces are not a CSS font-family list.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 14,
+              "fixture": "text.run/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSTextField draws one string with the field cell font. Line breaking and fallback are cell metrics, not CSS shaping.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 14,
+              "fixture": "text.run/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Text",
+          "draw": "system-text",
+          "loss": "Text uses the system font, Dynamic Type, and optical size. Fallback faces are not a CSS font-family list."
+        },
+        "target": {
+          "read": "NSTextField.stringValue",
+          "draw": "field-text",
+          "loss": "NSTextField draws one string with the field cell font. Line breaking and fallback are cell metrics, not CSS shaping."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 24
+        },
+        "color": "#1f4e79"
+      },
+      "expect": {
+        "pixels": "text"
+      }
+    },
+    {
+      "meaning": "text.run",
+      "id": "other-text",
+      "role": "text",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Text",
+        "values": {
+          "text": "WW",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "language": "en",
+          "direction": "ltr",
+          "origin": {
+            "x": 20,
+            "y": 24
+          },
+          "color": "#1f4e79"
+        }
+      },
+      "consumed": [
+        "text",
+        "font",
+        "language",
+        "direction"
+      ],
+      "dropped": [
+        "origin",
+        "color"
+      ],
+      "fact": {
+        "meaning": "text.run",
+        "fields": {
+          "text": "WW",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Text",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 15,
+            "fixture": "text.run/other-text"
+          },
+          "residual": {
+            "origin": {
+              "x": 20,
+              "y": 24
+            },
+            "color": "#1f4e79"
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 15,
+              "fixture": "text.run/other-text"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 15,
+              "fixture": "text.run/other-text"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "field-text",
+        "fields": {
+          "text": "WW",
+          "font": {
+            "name": "Helvetica",
+            "size": 21
+          },
+          "language": "en",
+          "direction": "ltr"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 15,
+              "fixture": "text.run/other-text"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 15,
+              "fixture": "text.run/other-text"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Text uses the system font, Dynamic Type, and optical size. Fallback faces are not a CSS font-family list.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 15,
+              "fixture": "text.run/other-text"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSTextField draws one string with the field cell font. Line breaking and fallback are cell metrics, not CSS shaping.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 15,
+              "fixture": "text.run/other-text"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Text",
+          "draw": "system-text",
+          "loss": "Text uses the system font, Dynamic Type, and optical size. Fallback faces are not a CSS font-family list."
+        },
+        "target": {
+          "read": "NSTextField.stringValue",
+          "draw": "field-text",
+          "loss": "NSTextField draws one string with the field cell font. Line breaking and fallback are cell metrics, not CSS shaping."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 20,
+          "y": 24
+        },
+        "color": "#1f4e79"
+      },
+      "expect": {
+        "pixels": "text"
+      }
+    },
+    {
+      "meaning": "image.fit",
+      "id": "none",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Image.resizable",
+        "values": {
+          "asset": "asset-marks.png",
+          "fit": "none",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          },
+          "box": {
+            "x": 18,
+            "y": 16,
+            "width": 48,
+            "height": 32
+          }
+        }
+      },
+      "consumed": [
+        "asset",
+        "fit",
+        "intrinsicSize"
+      ],
+      "dropped": [
+        "box"
+      ],
+      "fact": {
+        "meaning": "image.fit",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "none",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Image.resizable",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 16,
+            "fixture": "image.fit/none"
+          },
+          "residual": {
+            "box": {
+              "x": 18,
+              "y": 16,
+              "width": 48,
+              "height": 32
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 16,
+              "fixture": "image.fit/none"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "image-content-mode",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "none",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 16,
+              "fixture": "image.fit/none"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 16,
+              "fixture": "image.fit/none"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 16,
+              "fixture": "image.fit/none"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Image.resizable",
+          "draw": "fit-image",
+          "loss": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name."
+        },
+        "target": {
+          "read": "NSImageView.imageScaling",
+          "draw": "image-content-mode",
+          "loss": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds."
+        }
+      },
+      "fixed": {
+        "box": {
+          "x": 18,
+          "y": 16,
+          "width": 48,
+          "height": 32
+        },
+        "asset": "asset-marks.png"
+      },
+      "expect": {
+        "pixels": "geometry",
+        "inks": [
+          {
+            "color": "#ff0000",
+            "rect": {
+              "x": 18,
+              "y": 16,
+              "width": 6,
+              "height": 6
+            }
+          }
+        ],
+        "samples": [
+          {
+            "x": 19,
+            "y": 17,
+            "color": "#ff0000"
+          },
+          {
+            "x": 45,
+            "y": 17,
+            "color": "#0000ff"
+          },
+          {
+            "x": 27,
+            "y": 31,
+            "color": "#ff00ff"
+          },
+          {
+            "x": 52,
+            "y": 18,
+            "color": "#ffffff"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "image.fit",
+      "id": "fill",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Image.resizable",
+        "values": {
+          "asset": "asset-marks.png",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          },
+          "box": {
+            "x": 18,
+            "y": 16,
+            "width": 48,
+            "height": 32
+          }
+        }
+      },
+      "consumed": [
+        "asset",
+        "fit",
+        "intrinsicSize"
+      ],
+      "dropped": [
+        "box"
+      ],
+      "fact": {
+        "meaning": "image.fit",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Image.resizable",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 17,
+            "fixture": "image.fit/fill"
+          },
+          "residual": {
+            "box": {
+              "x": 18,
+              "y": 16,
+              "width": 48,
+              "height": 32
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 17,
+              "fixture": "image.fit/fill"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "image-content-mode",
+        "fields": {
+          "asset": "asset-marks.png",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 32,
+            "height": 24
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 17,
+              "fixture": "image.fit/fill"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 17,
+              "fixture": "image.fit/fill"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 17,
+              "fixture": "image.fit/fill"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Image.resizable",
+          "draw": "fit-image",
+          "loss": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name."
+        },
+        "target": {
+          "read": "NSImageView.imageScaling",
+          "draw": "image-content-mode",
+          "loss": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds."
+        }
+      },
+      "fixed": {
+        "box": {
+          "x": 18,
+          "y": 16,
+          "width": 48,
+          "height": 32
+        },
+        "asset": "asset-marks.png"
+      },
+      "expect": {
+        "pixels": "reported",
+        "samples": [
+          {
+            "x": 19,
+            "y": 17,
+            "color": "#ff0000"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "control.edit",
+      "id": "positive",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "Hi",
+          "hint": "Name",
+          "enabled": true,
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 140,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "Hi",
+          "hint": "Name",
+          "enabled": true
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 18,
+            "fixture": "control.edit/positive"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 140,
+              "height": 28
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 18,
+              "fixture": "control.edit/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "Hi",
+          "hint": "Name",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 18,
+              "fixture": "control.edit/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 18,
+              "fixture": "control.edit/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 18,
+              "fixture": "control.edit/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "TextField",
+          "draw": "text-field",
+          "loss": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet."
+        },
+        "target": {
+          "read": "NSTextField.editable",
+          "draw": "text-field",
+          "loss": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 140,
+          "height": 28
+        },
+        "fontSize": 13
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "value",
+          "hint",
+          "enabled"
+        ]
+      }
+    },
+    {
+      "meaning": "control.edit",
+      "id": "disabled",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "Hi",
+          "hint": "Name",
+          "enabled": false,
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 140,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "Hi",
+          "hint": "Name",
+          "enabled": false
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 19,
+            "fixture": "control.edit/disabled"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 140,
+              "height": 28
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 19,
+              "fixture": "control.edit/disabled"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "Hi",
+          "hint": "Name",
+          "enabled": false
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 19,
+              "fixture": "control.edit/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 19,
+              "fixture": "control.edit/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 19,
+              "fixture": "control.edit/disabled"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "TextField",
+          "draw": "text-field",
+          "loss": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet."
+        },
+        "target": {
+          "read": "NSTextField.editable",
+          "draw": "text-field",
+          "loss": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 140,
+          "height": 28
+        },
+        "fontSize": 13
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "value",
+          "hint",
+          "enabled"
+        ]
+      }
+    },
+    {
+      "meaning": "control.action",
+      "id": "positive",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit",
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 20,
+            "fixture": "control.action/positive"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 28
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 20,
+              "fixture": "control.action/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 20,
+              "fixture": "control.action/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 20,
+              "fixture": "control.action/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 20,
+              "fixture": "control.action/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Button",
+          "draw": "button",
+          "loss": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+        },
+        "target": {
+          "read": "NSButton",
+          "draw": "button",
+          "loss": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 28
+        }
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "label",
+          "enabled"
+        ],
+        "unverified": [
+          "action",
+          "ime"
+        ]
+      }
+    },
+    {
+      "meaning": "control.action",
+      "id": "disabled",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit",
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 21,
+            "fixture": "control.action/disabled"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 28
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 21,
+              "fixture": "control.action/disabled"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 21,
+              "fixture": "control.action/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 21,
+              "fixture": "control.action/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 21,
+              "fixture": "control.action/disabled"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "Button",
+          "draw": "button",
+          "loss": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+        },
+        "target": {
+          "read": "NSButton",
+          "draw": "button",
+          "loss": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 28
+        }
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "label",
+          "enabled"
+        ],
+        "unverified": [
+          "action"
+        ]
+      }
+    },
+    {
+      "meaning": "list.items",
+      "id": "positive",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "List",
+        "values": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            },
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ],
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 140,
+            "height": 80
+          },
+          "rowHeight": 22
+        }
+      },
+      "consumed": [
+        "items",
+        "keys"
+      ],
+      "dropped": [
+        "frame",
+        "rowHeight"
+      ],
+      "fact": {
+        "meaning": "list.items",
+        "fields": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            },
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ]
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "List",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 22,
+            "fixture": "list.items/positive"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 140,
+              "height": 80
+            },
+            "rowHeight": 22
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 22,
+              "fixture": "list.items/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 22,
+              "fixture": "list.items/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            },
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 22,
+              "fixture": "list.items/positive"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 22,
+              "fixture": "list.items/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 22,
+              "fixture": "list.items/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Rows are reused through a data source. Row height and identifiers are not HTML list markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 22,
+              "fixture": "list.items/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "List",
+          "draw": "list-rows",
+          "loss": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers."
+        },
+        "target": {
+          "read": "NSTableView",
+          "draw": "table-rows",
+          "loss": "Rows are reused through a data source. Row height and identifiers are not HTML list markers."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 140,
+          "height": 80
+        },
+        "rowHeight": 22
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "keys"
+        ],
+        "unverified": [
+          "identity",
+          "reuse"
+        ]
+      }
+    },
+    {
+      "meaning": "list.items",
+      "id": "reversed-keys",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "List",
+        "values": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            },
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ],
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 140,
+            "height": 80
+          },
+          "rowHeight": 22
+        }
+      },
+      "consumed": [
+        "items",
+        "keys"
+      ],
+      "dropped": [
+        "frame",
+        "rowHeight"
+      ],
+      "fact": {
+        "meaning": "list.items",
+        "fields": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            },
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ]
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "List",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 23,
+            "fixture": "list.items/reversed-keys"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 140,
+              "height": 80
+            },
+            "rowHeight": 22
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 23,
+              "fixture": "list.items/reversed-keys"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 23,
+              "fixture": "list.items/reversed-keys"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            },
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 23,
+              "fixture": "list.items/reversed-keys"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rowHeight",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 23,
+              "fixture": "list.items/reversed-keys"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 23,
+              "fixture": "list.items/reversed-keys"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Rows are reused through a data source. Row height and identifiers are not HTML list markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 23,
+              "fixture": "list.items/reversed-keys"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "List",
+          "draw": "list-rows",
+          "loss": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers."
+        },
+        "target": {
+          "read": "NSTableView",
+          "draw": "table-rows",
+          "loss": "Rows are reused through a data source. Row height and identifiers are not HTML list markers."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 140,
+          "height": 80
+        },
+        "rowHeight": 22
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "keys"
+        ],
+        "unverified": [
+          "identity",
+          "reuse"
+        ]
+      }
+    },
+    {
+      "meaning": "scroll.axis",
+      "id": "positive",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ScrollView",
+        "values": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          },
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 36
+          }
+        }
+      },
+      "consumed": [
+        "axis",
+        "offset",
+        "content"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "scroll.axis",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ScrollView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 24,
+            "fixture": "scroll.axis/positive"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 36
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 24,
+              "fixture": "scroll.axis/positive"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 24,
+              "fixture": "scroll.axis/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 24,
+              "fixture": "scroll.axis/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 24,
+              "fixture": "scroll.axis/positive"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ScrollView",
+          "draw": "scroll-container",
+          "loss": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow."
+        },
+        "target": {
+          "read": "NSScrollView",
+          "draw": "scroll-container",
+          "loss": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 36
+        },
+        "bands": [
+          {
+            "y": 0,
+            "height": 36,
+            "color": "#1f4e79"
+          },
+          {
+            "y": 36,
+            "height": 36,
+            "color": "#c4492c"
+          },
+          {
+            "y": 72,
+            "height": 48,
+            "color": "#2f6f4e"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "samples": [
+          {
+            "x": 20,
+            "y": 20,
+            "color": "#c4492c"
+          }
+        ],
+        "inks": [
+          {
+            "color": "#c4492c",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 36
+            }
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "scroll.axis",
+      "id": "zero-offset",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ScrollView",
+        "values": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          },
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 36
+          }
+        }
+      },
+      "consumed": [
+        "axis",
+        "offset",
+        "content"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "scroll.axis",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ScrollView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 25,
+            "fixture": "scroll.axis/zero-offset"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 36
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 25,
+              "fixture": "scroll.axis/zero-offset"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 25,
+              "fixture": "scroll.axis/zero-offset"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 25,
+              "fixture": "scroll.axis/zero-offset"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 25,
+              "fixture": "scroll.axis/zero-offset"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ScrollView",
+          "draw": "scroll-container",
+          "loss": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow."
+        },
+        "target": {
+          "read": "NSScrollView",
+          "draw": "scroll-container",
+          "loss": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 36
+        },
+        "bands": [
+          {
+            "y": 0,
+            "height": 36,
+            "color": "#1f4e79"
+          },
+          {
+            "y": 36,
+            "height": 36,
+            "color": "#c4492c"
+          },
+          {
+            "y": 72,
+            "height": 48,
+            "color": "#2f6f4e"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "samples": [
+          {
+            "x": 20,
+            "y": 20,
+            "color": "#1f4e79"
+          }
+        ],
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 36
+            }
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "scroll.axis",
+      "id": "unflipped-document",
+      "role": "coordinate-negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ScrollView",
+        "values": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          },
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 36
+          }
+        }
+      },
+      "consumed": [
+        "axis",
+        "offset",
+        "content"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "fact": {
+        "meaning": "scroll.axis",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ScrollView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 26,
+            "fixture": "scroll.axis/unflipped-document"
+          },
+          "residual": {
+            "frame": {
+              "x": 16,
+              "y": 16,
+              "width": 80,
+              "height": 36
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 26,
+              "fixture": "scroll.axis/unflipped-document"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 26,
+              "fixture": "scroll.axis/unflipped-document"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 26,
+              "fixture": "scroll.axis/unflipped-document"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 26,
+              "fixture": "scroll.axis/unflipped-document"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ScrollView",
+          "draw": "scroll-container",
+          "loss": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow."
+        },
+        "target": {
+          "read": "NSScrollView",
+          "draw": "scroll-container",
+          "loss": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow."
+        }
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 36
+        },
+        "appkitFlipped": false,
+        "bands": [
+          {
+            "y": 0,
+            "height": 36,
+            "color": "#1f4e79"
+          },
+          {
+            "y": 36,
+            "height": 36,
+            "color": "#c4492c"
+          },
+          {
+            "y": 72,
+            "height": 48,
+            "color": "#2f6f4e"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "coordinate-negative",
+        "samples": [
+          {
+            "x": 20,
+            "y": 20,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "navigation.destination",
+      "id": "detail",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "NavigationSplitView",
+        "values": {
+          "destination": "detail",
+          "arguments": {
+            "id": "7"
+          }
+        }
+      },
+      "consumed": [
+        "destination",
+        "arguments"
+      ],
+      "dropped": [],
+      "fact": {
+        "meaning": "navigation.destination",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "7"
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "NavigationSplitView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 27,
+            "fixture": "navigation.destination/detail"
+          },
+          "residual": {}
+        },
+        "diagnostics": []
+      },
+      "plan": {
+        "operation": "split-items",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "7"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "A selection binding chooses the detail column. It does not store a URL path or route arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 27,
+              "fixture": "navigation.destination/detail"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Split items show view controllers side by side. There is no bound path and no route-argument object.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 27,
+              "fixture": "navigation.destination/detail"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "NavigationSplitView",
+          "draw": "split-columns",
+          "loss": "A selection binding chooses the detail column. It does not store a URL path or route arguments."
+        },
+        "target": {
+          "read": "NSSplitViewController",
+          "draw": "split-items",
+          "loss": "Split items show view controllers side by side. There is no bound path and no route-argument object."
+        }
+      },
+      "fixed": {
+        "selection": "detail",
+        "destinations": {
+          "detail": {
+            "title": "Detail",
+            "color": "#1f4e79"
+          },
+          "other": {
+            "title": "Other",
+            "color": "#2f6f4e"
+          }
+        },
+        "split": {
+          "x": 16,
+          "y": 16,
+          "sidebar": 120,
+          "detail": 160,
+          "height": 140
+        }
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "selection"
+        ],
+        "unverified": [
+          "route-arguments",
+          "back-stack",
+          "click-activation"
+        ]
+      }
+    },
+    {
+      "meaning": "navigation.destination",
+      "id": "other",
+      "role": "symbolic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "NavigationSplitView",
+        "values": {
+          "destination": "other",
+          "arguments": {
+            "id": "7"
+          }
+        }
+      },
+      "consumed": [
+        "destination",
+        "arguments"
+      ],
+      "dropped": [],
+      "fact": {
+        "meaning": "navigation.destination",
+        "fields": {
+          "destination": "other",
+          "arguments": {
+            "id": "7"
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "NavigationSplitView",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 28,
+            "fixture": "navigation.destination/other"
+          },
+          "residual": {}
+        },
+        "diagnostics": []
+      },
+      "plan": {
+        "operation": "split-items",
+        "fields": {
+          "destination": "other",
+          "arguments": {
+            "id": "7"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "A selection binding chooses the detail column. It does not store a URL path or route arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 28,
+              "fixture": "navigation.destination/other"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Split items show view controllers side by side. There is no bound path and no route-argument object.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 28,
+              "fixture": "navigation.destination/other"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "NavigationSplitView",
+          "draw": "split-columns",
+          "loss": "A selection binding chooses the detail column. It does not store a URL path or route arguments."
+        },
+        "target": {
+          "read": "NSSplitViewController",
+          "draw": "split-items",
+          "loss": "Split items show view controllers side by side. There is no bound path and no route-argument object."
+        }
+      },
+      "fixed": {
+        "selection": "other",
+        "destinations": {
+          "detail": {
+            "title": "Detail",
+            "color": "#1f4e79"
+          },
+          "other": {
+            "title": "Other",
+            "color": "#2f6f4e"
+          }
+        },
+        "split": {
+          "x": 16,
+          "y": 16,
+          "sidebar": 120,
+          "detail": 160,
+          "height": 140
+        }
+      },
+      "expect": {
+        "pixels": "symbolic",
+        "symbolic": [
+          "selection"
+        ],
+        "unverified": [
+          "route-arguments",
+          "back-stack",
+          "click-activation"
+        ]
+      }
+    },
+    {
+      "meaning": "style.winner",
+      "id": "padding-then-background",
+      "role": "reported",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ViewModifier.chain",
+        "values": {
+          "declarations": [
+            {
+              "property": "padding",
+              "value": 10
+            },
+            {
+              "property": "background",
+              "value": "#1f4e79"
+            }
+          ],
+          "scope": "child",
+          "content": {
+            "width": 40,
+            "height": 24,
+            "color": "#c4492c"
+          },
+          "origin": {
+            "x": 16,
+            "y": 16
+          }
+        }
+      },
+      "consumed": [
+        "declarations",
+        "scope"
+      ],
+      "dropped": [
+        "content",
+        "origin"
+      ],
+      "fact": {
+        "meaning": "style.winner",
+        "fields": {
+          "declarations": [
+            {
+              "property": "padding",
+              "value": 10
+            },
+            {
+              "property": "background",
+              "value": "#1f4e79"
+            }
+          ],
+          "scope": "child"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ViewModifier.chain",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 29,
+            "fixture": "style.winner/padding-then-background"
+          },
+          "residual": {
+            "content": {
+              "width": 40,
+              "height": 24,
+              "color": "#c4492c"
+            },
+            "origin": {
+              "x": 16,
+              "y": 16
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "content",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 29,
+              "fixture": "style.winner/padding-then-background"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 29,
+              "fixture": "style.winner/padding-then-background"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "apply-setter",
+        "fields": {
+          "declarations": [
+            {
+              "property": "padding",
+              "value": 10
+            },
+            {
+              "property": "background",
+              "value": "#1f4e79"
+            }
+          ],
+          "scope": "child"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "content",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 29,
+              "fixture": "style.winner/padding-then-background"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 29,
+              "fixture": "style.winner/padding-then-background"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Later modifiers wrap earlier ones. There is no origin, layer, or specificity ranking.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 29,
+              "fixture": "style.winner/padding-then-background"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "The last setter on the view wins. AppKit has no cascade origin, importance, or specificity.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 29,
+              "fixture": "style.winner/padding-then-background"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ViewModifier.chain",
+          "draw": "apply-wrappers",
+          "loss": "Later modifiers wrap earlier ones. There is no origin, layer, or specificity ranking."
+        },
+        "target": {
+          "read": "NSView.property-setter",
+          "draw": "apply-setter",
+          "loss": "The last setter on the view wins. AppKit has no cascade origin, importance, or specificity."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "content": {
+          "width": 40,
+          "height": 24,
+          "color": "#c4492c"
+        }
+      },
+      "expect": {
+        "pixels": "reported",
+        "note": "SwiftUI wraps. AppKit apply-setter keeps the last property on one view and does not grow a wrapper.",
+        "referenceSamples": [
+          {
+            "x": 18,
+            "y": 18,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 30,
+            "y": 30,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "style.winner",
+      "id": "background-then-padding",
+      "role": "reported",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ViewModifier.chain",
+        "values": {
+          "declarations": [
+            {
+              "property": "background",
+              "value": "#1f4e79"
+            },
+            {
+              "property": "padding",
+              "value": 10
+            }
+          ],
+          "scope": "child",
+          "content": {
+            "width": 40,
+            "height": 24,
+            "color": "#c4492c"
+          },
+          "origin": {
+            "x": 16,
+            "y": 16
+          }
+        }
+      },
+      "consumed": [
+        "declarations",
+        "scope"
+      ],
+      "dropped": [
+        "content",
+        "origin"
+      ],
+      "fact": {
+        "meaning": "style.winner",
+        "fields": {
+          "declarations": [
+            {
+              "property": "background",
+              "value": "#1f4e79"
+            },
+            {
+              "property": "padding",
+              "value": 10
+            }
+          ],
+          "scope": "child"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "ViewModifier.chain",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 30,
+            "fixture": "style.winner/background-then-padding"
+          },
+          "residual": {
+            "content": {
+              "width": 40,
+              "height": 24,
+              "color": "#c4492c"
+            },
+            "origin": {
+              "x": 16,
+              "y": 16
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "content",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 30,
+              "fixture": "style.winner/background-then-padding"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 30,
+              "fixture": "style.winner/background-then-padding"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "apply-setter",
+        "fields": {
+          "declarations": [
+            {
+              "property": "background",
+              "value": "#1f4e79"
+            },
+            {
+              "property": "padding",
+              "value": 10
+            }
+          ],
+          "scope": "child"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "content",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 30,
+              "fixture": "style.winner/background-then-padding"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "origin",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 30,
+              "fixture": "style.winner/background-then-padding"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Later modifiers wrap earlier ones. There is no origin, layer, or specificity ranking.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 30,
+              "fixture": "style.winner/background-then-padding"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "The last setter on the view wins. AppKit has no cascade origin, importance, or specificity.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 30,
+              "fixture": "style.winner/background-then-padding"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "ViewModifier.chain",
+          "draw": "apply-wrappers",
+          "loss": "Later modifiers wrap earlier ones. There is no origin, layer, or specificity ranking."
+        },
+        "target": {
+          "read": "NSView.property-setter",
+          "draw": "apply-setter",
+          "loss": "The last setter on the view wins. AppKit has no cascade origin, importance, or specificity."
+        }
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        },
+        "content": {
+          "width": 40,
+          "height": 24,
+          "color": "#c4492c"
+        }
+      },
+      "expect": {
+        "pixels": "reported",
+        "note": "SwiftUI wraps. AppKit apply-setter keeps the last property on one view and does not grow a wrapper.",
+        "referenceSamples": [
+          {
+            "x": 18,
+            "y": 18,
+            "color": "#ffffff"
+          },
+          {
+            "x": 30,
+            "y": 30,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "style.default",
+      "id": "inherit",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "EnvironmentValues",
+        "values": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79",
+          "initialValue": "#111111",
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 48,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "property",
+        "policy",
+        "inheritedValue"
+      ],
+      "dropped": [
+        "initialValue",
+        "rect"
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 31,
+            "fixture": "style.default/inherit"
+          },
+          "residual": {
+            "initialValue": "#111111",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 48,
+              "height": 28
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "initialValue",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 31,
+              "fixture": "style.default/inherit"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rect",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 31,
+              "fixture": "style.default/inherit"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-appearance",
+        "fields": {
+          "property": "color",
+          "policy": "inherit",
+          "inheritedValue": "#1f4e79"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "initialValue",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 31,
+              "fixture": "style.default/inherit"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rect",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 31,
+              "fixture": "style.default/inherit"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 31,
+              "fixture": "style.default/inherit"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 31,
+              "fixture": "style.default/inherit"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "EnvironmentValues",
+          "draw": "resolve-environment",
+          "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+        },
+        "target": {
+          "read": "NSAppearance",
+          "draw": "resolve-appearance",
+          "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+        }
+      },
+      "fixed": {
+        "initialValue": "#111111",
+        "rect": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 28
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "samples": [
+          {
+            "x": 20,
+            "y": 20,
+            "color": "#1f4e79"
+          }
+        ],
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 48,
+              "height": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "style.default",
+      "id": "initial",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "EnvironmentValues",
+        "values": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#1f4e79",
+          "initialValue": "#111111",
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 48,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "property",
+        "policy",
+        "inheritedValue"
+      ],
+      "dropped": [
+        "initialValue",
+        "rect"
+      ],
+      "fact": {
+        "meaning": "style.default",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#1f4e79"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "EnvironmentValues",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 32,
+            "fixture": "style.default/initial"
+          },
+          "residual": {
+            "initialValue": "#111111",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 48,
+              "height": 28
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "initialValue",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 32,
+              "fixture": "style.default/initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rect",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 32,
+              "fixture": "style.default/initial"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "resolve-appearance",
+        "fields": {
+          "property": "color",
+          "policy": "initial",
+          "inheritedValue": "#1f4e79"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "initialValue",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 32,
+              "fixture": "style.default/initial"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "rect",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 32,
+              "fixture": "style.default/initial"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 32,
+              "fixture": "style.default/initial"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 32,
+              "fixture": "style.default/initial"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "EnvironmentValues",
+          "draw": "resolve-environment",
+          "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+        },
+        "target": {
+          "read": "NSAppearance",
+          "draw": "resolve-appearance",
+          "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+        }
+      },
+      "fixed": {
+        "initialValue": "#111111",
+        "rect": {
+          "x": 16,
+          "y": 16,
+          "width": 48,
+          "height": 28
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "samples": [
+          {
+            "x": 20,
+            "y": 20,
+            "color": "#111111"
+          }
+        ],
+        "inks": [
+          {
+            "color": "#111111",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 48,
+              "height": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "percent",
+      "role": "unsupported",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 200,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        }
+      },
+      "consumed": [
+        "value",
+        "unit",
+        "reference"
+      ],
+      "dropped": [
+        "parent",
+        "child"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 33,
+            "fixture": "length.resolve/percent"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 200,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 33,
+              "fixture": "length.resolve/percent"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 33,
+              "fixture": "length.resolve/percent"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "%",
+          "reference": "parent-content-width"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 33,
+              "fixture": "length.resolve/percent"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 33,
+              "fixture": "length.resolve/percent"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 33,
+              "fixture": "length.resolve/percent"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 33,
+              "fixture": "length.resolve/percent"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 200,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      },
+      "expect": {
+        "pixels": "unsupported",
+        "note": "View.frame and NSLayoutConstraint.constant take points. A percent is not resolved through a multiplier."
+      }
+    },
+    {
+      "meaning": "length.resolve",
+      "id": "points",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.frame",
+        "values": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent-content-width",
+          "parent": {
+            "x": 16,
+            "y": 16,
+            "width": 200,
+            "height": 40,
+            "color": "#e7e1d6"
+          },
+          "child": {
+            "height": 16,
+            "color": "#1f4e79"
+          }
+        }
+      },
+      "consumed": [
+        "value",
+        "unit",
+        "reference"
+      ],
+      "dropped": [
+        "parent",
+        "child"
+      ],
+      "fact": {
+        "meaning": "length.resolve",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent-content-width"
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 34,
+            "fixture": "length.resolve/points"
+          },
+          "residual": {
+            "parent": {
+              "x": 16,
+              "y": 16,
+              "width": 200,
+              "height": 40,
+              "color": "#e7e1d6"
+            },
+            "child": {
+              "height": 16,
+              "color": "#1f4e79"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 34,
+              "fixture": "length.resolve/points"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 34,
+              "fixture": "length.resolve/points"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "constrain-points",
+        "fields": {
+          "value": 50,
+          "unit": "pt",
+          "reference": "parent-content-width"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "parent",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 34,
+              "fixture": "length.resolve/points"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "child",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 34,
+              "fixture": "length.resolve/points"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "frame takes points and a proposal. Percent, em, and rem are not frame arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 34,
+              "fixture": "length.resolve/points"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 34,
+              "fixture": "length.resolve/points"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.frame",
+          "draw": "propose-points",
+          "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+        },
+        "target": {
+          "read": "NSLayoutConstraint.constant",
+          "draw": "constrain-points",
+          "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+        }
+      },
+      "fixed": {
+        "parent": {
+          "x": 16,
+          "y": 16,
+          "width": 200,
+          "height": 40,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "height": 16,
+          "color": "#1f4e79"
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "formula": "unit % resolves to value / 100 * parent.width; unit pt resolves to value",
+        "samples": [
+          {
+            "x": 20,
+            "y": 20,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 80,
+            "y": 20,
+            "color": "#e7e1d6"
+          }
+        ],
+        "inks": [
+          {
+            "color": "#1f4e79",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "width": 50,
+              "height": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "paint.order",
+      "id": "front-on-top",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.zIndex",
+        "values": {
+          "children": [
+            "back",
+            "front"
+          ],
+          "depth": {
+            "back": 0,
+            "front": 1
+          },
+          "paint": {
+            "back": {
+              "x": 20,
+              "y": 20,
+              "width": 70,
+              "height": 50,
+              "color": "#1f4e79"
+            },
+            "front": {
+              "x": 50,
+              "y": 40,
+              "width": 70,
+              "height": 50,
+              "color": "#c4492c"
+            }
+          }
+        }
+      },
+      "consumed": [
+        "children",
+        "depth"
+      ],
+      "dropped": [
+        "paint"
+      ],
+      "fact": {
+        "meaning": "paint.order",
+        "fields": {
+          "children": [
+            "back",
+            "front"
+          ],
+          "depth": {
+            "back": 0,
+            "front": 1
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.zIndex",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 35,
+            "fixture": "paint.order/front-on-top"
+          },
+          "residual": {
+            "paint": {
+              "back": {
+                "x": 20,
+                "y": 20,
+                "width": 70,
+                "height": 50,
+                "color": "#1f4e79"
+              },
+              "front": {
+                "x": 50,
+                "y": 40,
+                "width": 70,
+                "height": 50,
+                "color": "#c4492c"
+              }
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 35,
+              "fixture": "paint.order/front-on-top"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "order-subviews",
+        "fields": {
+          "children": [
+            "back",
+            "front"
+          ],
+          "depth": {
+            "back": 0,
+            "front": 1
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 35,
+              "fixture": "paint.order/front-on-top"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "zIndex orders siblings in the same container. It does not create a CSS stacking context.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 35,
+              "fixture": "paint.order/front-on-top"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Later subviews draw above earlier ones. CALayer.zPosition is a separate layer order and is not a CSS stacking context.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 35,
+              "fixture": "paint.order/front-on-top"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.zIndex",
+          "draw": "order-siblings",
+          "loss": "zIndex orders siblings in the same container. It does not create a CSS stacking context."
+        },
+        "target": {
+          "read": "NSView.subviews-order",
+          "draw": "order-subviews",
+          "loss": "Later subviews draw above earlier ones. CALayer.zPosition is a separate layer order and is not a CSS stacking context."
+        }
+      },
+      "fixed": {
+        "back": {
+          "x": 20,
+          "y": 20,
+          "width": 70,
+          "height": 50,
+          "color": "#1f4e79"
+        },
+        "front": {
+          "x": 50,
+          "y": 40,
+          "width": 70,
+          "height": 50,
+          "color": "#c4492c"
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "samples": [
+          {
+            "x": 30,
+            "y": 30,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 60,
+            "y": 50,
+            "color": "#c4492c"
+          },
+          {
+            "x": 100,
+            "y": 70,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    },
+    {
+      "meaning": "paint.order",
+      "id": "depth-swapped",
+      "role": "semantic",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "View.zIndex",
+        "values": {
+          "children": [
+            "back",
+            "front"
+          ],
+          "depth": {
+            "back": 1,
+            "front": 0
+          },
+          "paint": {
+            "back": {
+              "x": 20,
+              "y": 20,
+              "width": 70,
+              "height": 50,
+              "color": "#1f4e79"
+            },
+            "front": {
+              "x": 50,
+              "y": 40,
+              "width": 70,
+              "height": 50,
+              "color": "#c4492c"
+            }
+          }
+        }
+      },
+      "consumed": [
+        "children",
+        "depth"
+      ],
+      "dropped": [
+        "paint"
+      ],
+      "fact": {
+        "meaning": "paint.order",
+        "fields": {
+          "children": [
+            "back",
+            "front"
+          ],
+          "depth": {
+            "back": 1,
+            "front": 0
+          }
+        },
+        "source": {
+          "platform": "macos-swiftui",
+          "operation": "View.zIndex",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+            "line": 36,
+            "fixture": "paint.order/depth-swapped"
+          },
+          "residual": {
+            "paint": {
+              "back": {
+                "x": 20,
+                "y": 20,
+                "width": 70,
+                "height": 50,
+                "color": "#1f4e79"
+              },
+              "front": {
+                "x": 50,
+                "y": 40,
+                "width": 70,
+                "height": 50,
+                "color": "#c4492c"
+              }
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 36,
+              "fixture": "paint.order/depth-swapped"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "order-subviews",
+        "fields": {
+          "children": [
+            "back",
+            "front"
+          ],
+          "depth": {
+            "back": 1,
+            "front": 0
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "paint",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 36,
+              "fixture": "paint.order/depth-swapped"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "zIndex orders siblings in the same container. It does not create a CSS stacking context.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 36,
+              "fixture": "paint.order/depth-swapped"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Later subviews draw above earlier ones. CALayer.zPosition is a separate layer order and is not a CSS stacking context.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos/plan.mjs",
+              "line": 36,
+              "fixture": "paint.order/depth-swapped"
+            }
+          }
+        ]
+      },
+      "column": {
+        "source": {
+          "read": "View.zIndex",
+          "draw": "order-siblings",
+          "loss": "zIndex orders siblings in the same container. It does not create a CSS stacking context."
+        },
+        "target": {
+          "read": "NSView.subviews-order",
+          "draw": "order-subviews",
+          "loss": "Later subviews draw above earlier ones. CALayer.zPosition is a separate layer order and is not a CSS stacking context."
+        }
+      },
+      "fixed": {
+        "back": {
+          "x": 20,
+          "y": 20,
+          "width": 70,
+          "height": 50,
+          "color": "#1f4e79"
+        },
+        "front": {
+          "x": 50,
+          "y": 40,
+          "width": 70,
+          "height": 50,
+          "color": "#c4492c"
+        }
+      },
+      "expect": {
+        "pixels": "geometry",
+        "samples": [
+          {
+            "x": 30,
+            "y": 30,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 60,
+            "y": 50,
+            "color": "#1f4e79"
+          },
+          {
+            "x": 100,
+            "y": 70,
+            "color": "#c4492c"
+          }
+        ]
+      }
+    }
+  ]
+}

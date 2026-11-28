@@ -1,0 +1,8205 @@
+{
+  "definition" : {
+    "candidateExceedsReferenceRepeat" : "whole-frame delta>20 count against SwiftUI pass a is greater than SwiftUI pass a against pass b",
+    "checks" : "each frozen assertion is scored on SwiftUI pass a and UIKit pass a",
+    "mismatch" : "max absolute RGB channel difference",
+    "nonblank" : "any channel < 250",
+    "over20" : "max channel absolute difference > 20",
+    "plate" : "top-left 240×180, red means channel delta > 20, blue means delta 1 through 20",
+    "region" : {
+      "height" : 300,
+      "width" : 360,
+      "x" : 0,
+      "y" : 0
+    }
+  },
+  "failedChecks" : 0,
+  "rows" : [
+    {
+      "assertion" : "The second block starts one spacing below the first.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "flow-block-spacing",
+      "meaning" : "flow.block",
+      "nonblank" : {
+        "swiftuiA" : 3520,
+        "swiftuiB" : 3520,
+        "uikitA" : 3520,
+        "uikitB" : 3520
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The second block starts one spacing below the first.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "flow-block-spacing",
+      "meaning" : "flow.block",
+      "nonblank" : {
+        "swiftuiA" : 3520,
+        "swiftuiB" : 3520,
+        "uikitA" : 3520,
+        "uikitB" : 3520
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Spacing zero makes the second block touch the first.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "flow-block-touch",
+      "meaning" : "flow.block",
+      "nonblank" : {
+        "swiftuiA" : 3520,
+        "swiftuiB" : 3520,
+        "uikitA" : 3520,
+        "uikitB" : 3520
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Spacing zero makes the second block touch the first.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "flow-block-touch",
+      "meaning" : "flow.block",
+      "nonblank" : {
+        "swiftuiA" : 3520,
+        "swiftuiB" : 3520,
+        "uikitA" : 3520,
+        "uikitB" : 3520
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Left-to-right places the pair at the leading edge.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 8,
+            "pass" : true
+          },
+          "type" : "ink-min-x",
+          "uikit" : {
+            "actual" : 8,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 156,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 156,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 143,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 132,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "flow-inline-ltr",
+      "meaning" : "flow.inline",
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 533,
+        "uikitB" : 533
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 413,
+          "deltaOver20" : 232,
+          "maxDelta" : 167,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0021481481481481482
+        },
+        "whole" : {
+          "deltaOver0" : 413,
+          "deltaOver20" : 232,
+          "maxDelta" : 167,
+          "pixels" : 329160,
+          "ratioOver20" : 0.000704824401506866
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Left-to-right places the pair at the leading edge.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 8,
+            "pass" : true
+          },
+          "type" : "ink-min-x",
+          "uikit" : {
+            "actual" : 8,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 156,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 156,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 143,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 132,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "flow-inline-ltr",
+      "meaning" : "flow.inline",
+      "nonblank" : {
+        "swiftuiA" : 479,
+        "swiftuiB" : 479,
+        "uikitA" : 533,
+        "uikitB" : 533
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 413,
+          "deltaOver20" : 232,
+          "maxDelta" : 167,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0021481481481481482
+        },
+        "whole" : {
+          "deltaOver0" : 413,
+          "deltaOver20" : 232,
+          "maxDelta" : 167,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.00017512077294685991
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Right-to-left places the same pair at the trailing edge.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 97,
+            "pass" : true
+          },
+          "type" : "ink-min-x",
+          "uikit" : {
+            "actual" : 97,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 155,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 150,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 142,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 132,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "flow-inline-rtl",
+      "meaning" : "flow.inline",
+      "nonblank" : {
+        "swiftuiA" : 487,
+        "swiftuiB" : 487,
+        "uikitA" : 574,
+        "uikitB" : 574
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 539,
+          "deltaOver20" : 359,
+          "maxDelta" : 143,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0033240740740740739
+        },
+        "whole" : {
+          "deltaOver0" : 539,
+          "deltaOver20" : 359,
+          "maxDelta" : 143,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0010906550006076073
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Right-to-left places the same pair at the trailing edge.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 97,
+            "pass" : true
+          },
+          "type" : "ink-min-x",
+          "uikit" : {
+            "actual" : 97,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 155,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 150,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 142,
+            "pass" : true
+          },
+          "type" : "ink-color",
+          "uikit" : {
+            "actual" : 132,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "flow-inline-rtl",
+      "meaning" : "flow.inline",
+      "nonblank" : {
+        "swiftuiA" : 487,
+        "swiftuiB" : 487,
+        "uikitA" : 574,
+        "uikitB" : 574
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 539,
+          "deltaOver20" : 359,
+          "maxDelta" : 143,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0033240740740740739
+        },
+        "whole" : {
+          "deltaOver0" : 539,
+          "deltaOver20" : 359,
+          "maxDelta" : 143,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.00027098429951690823
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Horizontal axis places the narrow block to the right of the wide block.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "layout-axis-horizontal",
+      "meaning" : "layout.axis",
+      "nonblank" : {
+        "swiftuiA" : 2332,
+        "swiftuiB" : 2332,
+        "uikitA" : 2332,
+        "uikitB" : 2332
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Horizontal axis places the narrow block to the right of the wide block.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "layout-axis-horizontal",
+      "meaning" : "layout.axis",
+      "nonblank" : {
+        "swiftuiA" : 2332,
+        "swiftuiB" : 2332,
+        "uikitA" : 2332,
+        "uikitB" : 2332
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Vertical axis places the narrow block below the wide block.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "layout-axis-vertical",
+      "meaning" : "layout.axis",
+      "nonblank" : {
+        "swiftuiA" : 2332,
+        "swiftuiB" : 2332,
+        "uikitA" : 2332,
+        "uikitB" : 2332
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Vertical axis places the narrow block below the wide block.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "layout-axis-vertical",
+      "meaning" : "layout.axis",
+      "nonblank" : {
+        "swiftuiA" : 2332,
+        "swiftuiB" : 2332,
+        "uikitA" : 2332,
+        "uikitB" : 2332
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Item d occupies the first two tracks.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "layout-grid-span2",
+      "meaning" : "layout.grid",
+      "nonblank" : {
+        "swiftuiA" : 3200,
+        "swiftuiB" : 3200,
+        "uikitA" : 3200,
+        "uikitB" : 3200
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Item d occupies the first two tracks.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "layout-grid-span2",
+      "meaning" : "layout.grid",
+      "nonblank" : {
+        "swiftuiA" : 3200,
+        "swiftuiB" : 3200,
+        "uikitA" : 3200,
+        "uikitB" : 3200
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "A one-track span leaves the second track of that row empty.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "layout-grid-span1",
+      "meaning" : "layout.grid",
+      "nonblank" : {
+        "swiftuiA" : 2560,
+        "swiftuiB" : 2560,
+        "uikitA" : 2560,
+        "uikitB" : 2560
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "A one-track span leaves the second track of that row empty.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "layout-grid-span1",
+      "meaning" : "layout.grid",
+      "nonblank" : {
+        "swiftuiA" : 2560,
+        "swiftuiB" : 2560,
+        "uikitA" : 2560,
+        "uikitB" : 2560
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The child sits at the parent origin plus the child offset.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "layout-overlay-positive",
+      "meaning" : "layout.overlay",
+      "nonblank" : {
+        "swiftuiA" : 14400,
+        "swiftuiB" : 14400,
+        "uikitA" : 14400,
+        "uikitB" : 14400
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The child sits at the parent origin plus the child offset.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "layout-overlay-positive",
+      "meaning" : "layout.overlay",
+      "nonblank" : {
+        "swiftuiA" : 14400,
+        "swiftuiB" : 14400,
+        "uikitA" : 14400,
+        "uikitB" : 14400
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "A negated child offset hangs outside the parent instead of moving inward.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "layout-overlay-negative",
+      "meaning" : "layout.overlay",
+      "nonblank" : {
+        "swiftuiA" : 15072,
+        "swiftuiB" : 15072,
+        "uikitA" : 15072,
+        "uikitB" : 15072
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "A negated child offset hangs outside the parent instead of moving inward.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              146,
+              28,
+              54
+            ],
+            "expected" : [
+              146,
+              28,
+              54
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              231,
+              225,
+              214
+            ],
+            "expected" : [
+              231,
+              225,
+              214
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "layout-overlay-negative",
+      "meaning" : "layout.overlay",
+      "nonblank" : {
+        "swiftuiA" : 15072,
+        "swiftuiB" : 15072,
+        "uikitA" : 15072,
+        "uikitB" : 15072
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The sentence wraps to at least two lines inside the fixed width.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 3,
+            "pass" : true
+          },
+          "type" : "bands",
+          "uikit" : {
+            "actual" : 3,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "text-run-wrap",
+      "meaning" : "text.run",
+      "nonblank" : {
+        "swiftuiA" : 2367,
+        "swiftuiB" : 2367,
+        "uikitA" : 2367,
+        "uikitB" : 2367
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 929,
+          "deltaOver20" : 778,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0072037037037037035
+        },
+        "whole" : {
+          "deltaOver0" : 929,
+          "deltaOver20" : 778,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0023635921740187142
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The sentence wraps to at least two lines inside the fixed width.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 3,
+            "pass" : true
+          },
+          "type" : "bands",
+          "uikit" : {
+            "actual" : 3,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "text-run-wrap",
+      "meaning" : "text.run",
+      "nonblank" : {
+        "swiftuiA" : 2367,
+        "swiftuiB" : 2367,
+        "uikitA" : 2367,
+        "uikitB" : 2367
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 929,
+          "deltaOver20" : 778,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0072037037037037035
+        },
+        "whole" : {
+          "deltaOver0" : 929,
+          "deltaOver20" : 778,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.00058725845410628015
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The short string stays on one line in the same width.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 1,
+            "pass" : true
+          },
+          "type" : "bands",
+          "uikit" : {
+            "actual" : 1,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "text-run-single",
+      "meaning" : "text.run",
+      "nonblank" : {
+        "swiftuiA" : 313,
+        "swiftuiB" : 313,
+        "uikitA" : 313,
+        "uikitB" : 313
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The short string stays on one line in the same width.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : 1,
+            "pass" : true
+          },
+          "type" : "bands",
+          "uikit" : {
+            "actual" : 1,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "text-run-single",
+      "meaning" : "text.run",
+      "nonblank" : {
+        "swiftuiA" : 313,
+        "swiftuiB" : 313,
+        "uikitA" : 313,
+        "uikitB" : 313
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Cover fills the square and crops the leading orange strip.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "image-fit-cover",
+      "meaning" : "image.fit",
+      "nonblank" : {
+        "swiftuiA" : 2304,
+        "swiftuiB" : 2304,
+        "uikitA" : 2304,
+        "uikitB" : 2304
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Cover fills the square and crops the leading orange strip.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "image-fit-cover",
+      "meaning" : "image.fit",
+      "nonblank" : {
+        "swiftuiA" : 2304,
+        "swiftuiB" : 2304,
+        "uikitA" : 2304,
+        "uikitB" : 2304
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Contain letterboxes the 2:1 asset and keeps the leading orange strip.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "image-fit-contain",
+      "meaning" : "image.fit",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 72,
+          "deltaOver20" : 24,
+          "maxDelta" : 29,
+          "pixels" : 108000,
+          "ratioOver20" : 0.00022222222222222223
+        },
+        "whole" : {
+          "deltaOver0" : 72,
+          "deltaOver20" : 24,
+          "maxDelta" : 29,
+          "pixels" : 329160,
+          "ratioOver20" : 7.2912869121399926e-05
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Contain letterboxes the 2:1 asset and keeps the leading orange strip.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "image-fit-contain",
+      "meaning" : "image.fit",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 72,
+          "deltaOver20" : 24,
+          "maxDelta" : 29,
+          "pixels" : 108000,
+          "ratioOver20" : 0.00022222222222222223
+        },
+        "whole" : {
+          "deltaOver0" : 72,
+          "deltaOver20" : 24,
+          "maxDelta" : 29,
+          "pixels" : 1324800,
+          "ratioOver20" : 1.8115942028985507e-05
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The field shows the value Oak.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "Oak",
+          "field" : "text",
+          "swiftui" : {
+            "actual" : "Oak",
+            "expected" : "Oak",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "Oak",
+            "expected" : "Oak",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "Species",
+          "field" : "placeholder",
+          "swiftui" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 675,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 686,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "control-edit-value",
+      "meaning" : "control.edit",
+      "nonblank" : {
+        "swiftuiA" : 675,
+        "swiftuiB" : 675,
+        "uikitA" : 686,
+        "uikitB" : 686
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 266,
+          "deltaOver20" : 167,
+          "maxDelta" : 128,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0015462962962962963
+        },
+        "whole" : {
+          "deltaOver0" : 266,
+          "deltaOver20" : 167,
+          "maxDelta" : 128,
+          "pixels" : 329160,
+          "ratioOver20" : 0.00050735204763640782
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The field shows the value Oak.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "Oak",
+          "field" : "text",
+          "swiftui" : {
+            "actual" : "Oak",
+            "expected" : "Oak",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "Oak",
+            "expected" : "Oak",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "Species",
+          "field" : "placeholder",
+          "swiftui" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 675,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 686,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "control-edit-value",
+      "meaning" : "control.edit",
+      "nonblank" : {
+        "swiftuiA" : 675,
+        "swiftuiB" : 675,
+        "uikitA" : 686,
+        "uikitB" : 686
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 266,
+          "deltaOver20" : 167,
+          "maxDelta" : 128,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0015462962962962963
+        },
+        "whole" : {
+          "deltaOver0" : 266,
+          "deltaOver20" : 167,
+          "maxDelta" : 128,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.00012605676328502415
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "An empty value keeps the hint and does not invent Oak.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "",
+          "field" : "text",
+          "swiftui" : {
+            "actual" : "",
+            "expected" : "",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "",
+            "expected" : "",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "Species",
+          "field" : "placeholder",
+          "swiftui" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 811,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 860,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "control-edit-hint",
+      "meaning" : "control.edit",
+      "nonblank" : {
+        "swiftuiA" : 811,
+        "swiftuiB" : 811,
+        "uikitA" : 860,
+        "uikitB" : 860
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 542,
+          "deltaOver20" : 131,
+          "maxDelta" : 41,
+          "pixels" : 108000,
+          "ratioOver20" : 0.001212962962962963
+        },
+        "whole" : {
+          "deltaOver0" : 542,
+          "deltaOver20" : 131,
+          "maxDelta" : 41,
+          "pixels" : 329160,
+          "ratioOver20" : 0.00039798274395430795
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "An empty value keeps the hint and does not invent Oak.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "",
+          "field" : "text",
+          "swiftui" : {
+            "actual" : "",
+            "expected" : "",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "",
+            "expected" : "",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "Species",
+          "field" : "placeholder",
+          "swiftui" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "Species",
+            "expected" : "Species",
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 811,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 860,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "control-edit-hint",
+      "meaning" : "control.edit",
+      "nonblank" : {
+        "swiftuiA" : 811,
+        "swiftuiB" : 811,
+        "uikitA" : 860,
+        "uikitB" : 860
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 542,
+          "deltaOver20" : 131,
+          "maxDelta" : 41,
+          "pixels" : 108000,
+          "ratioOver20" : 0.001212962962962963
+        },
+        "whole" : {
+          "deltaOver0" : 542,
+          "deltaOver20" : 131,
+          "maxDelta" : 41,
+          "pixels" : 1324800,
+          "ratioOver20" : 9.888285024154589e-05
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The Save button is disabled.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : false,
+          "field" : "enabled",
+          "swiftui" : {
+            "actual" : false,
+            "expected" : false,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : false,
+            "expected" : false,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1873,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 272,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "control-action-disabled",
+      "meaning" : "control.action",
+      "nonblank" : {
+        "swiftuiA" : 1873,
+        "swiftuiB" : 1873,
+        "uikitA" : 272,
+        "uikitB" : 272
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1710,
+          "maxDelta" : 63,
+          "pixels" : 108000,
+          "ratioOver20" : 0.015833333333333335
+        },
+        "whole" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1710,
+          "maxDelta" : 63,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0051950419248997445
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The Save button is disabled.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : false,
+          "field" : "enabled",
+          "swiftui" : {
+            "actual" : false,
+            "expected" : false,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : false,
+            "expected" : false,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1873,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 272,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "control-action-disabled",
+      "meaning" : "control.action",
+      "nonblank" : {
+        "swiftuiA" : 1873,
+        "swiftuiB" : 1873,
+        "uikitA" : 272,
+        "uikitB" : 272
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1710,
+          "maxDelta" : 63,
+          "pixels" : 108000,
+          "ratioOver20" : 0.015833333333333335
+        },
+        "whole" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1710,
+          "maxDelta" : 63,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.0012907608695652173
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The same label is enabled.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : true,
+          "field" : "enabled",
+          "swiftui" : {
+            "actual" : true,
+            "expected" : true,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : true,
+            "expected" : true,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1873,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 333,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "control-action-enabled",
+      "meaning" : "control.action",
+      "nonblank" : {
+        "swiftuiA" : 1873,
+        "swiftuiB" : 1873,
+        "uikitA" : 333,
+        "uikitB" : 333
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1879,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.017398148148148149
+        },
+        "whole" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1879,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0057084700449629364
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The same label is enabled.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : true,
+          "field" : "enabled",
+          "swiftui" : {
+            "actual" : true,
+            "expected" : true,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : true,
+            "expected" : true,
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1873,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 333,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "control-action-enabled",
+      "meaning" : "control.action",
+      "nonblank" : {
+        "swiftuiA" : 1873,
+        "swiftuiB" : 1873,
+        "uikitA" : 333,
+        "uikitB" : 333
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1879,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.017398148148148149
+        },
+        "whole" : {
+          "deltaOver0" : 2052,
+          "deltaOver20" : 1879,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.0014183272946859903
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Before the insert, Ash then Birch stay on their keys.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : [
+            "k1",
+            "k2"
+          ],
+          "field" : "order",
+          "swiftui" : {
+            "actual" : [
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1127,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 777,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "list-before",
+      "meaning" : "list.items",
+      "nonblank" : {
+        "swiftuiA" : 1127,
+        "swiftuiB" : 1127,
+        "uikitA" : 777,
+        "uikitB" : 777
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "state",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 1894,
+          "deltaOver20" : 1397,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.012935185185185185
+        },
+        "whole" : {
+          "deltaOver0" : 1894,
+          "deltaOver20" : 1397,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0042441365901081541
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Before the insert, Ash then Birch stay on their keys.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : [
+            "k1",
+            "k2"
+          ],
+          "field" : "order",
+          "swiftui" : {
+            "actual" : [
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1127,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 777,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "list-before",
+      "meaning" : "list.items",
+      "nonblank" : {
+        "swiftuiA" : 1127,
+        "swiftuiB" : 1127,
+        "uikitA" : 777,
+        "uikitB" : 777
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "state",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 1894,
+          "deltaOver20" : 1397,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.012935185185185185
+        },
+        "whole" : {
+          "deltaOver0" : 1894,
+          "deltaOver20" : 1397,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.0010544987922705314
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "After inserting Alder, Ash and Birch keep their keys and follow the new key.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "field" : "order",
+          "swiftui" : {
+            "actual" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1629,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 1183,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "list-after",
+      "meaning" : "list.items",
+      "nonblank" : {
+        "swiftuiA" : 1629,
+        "swiftuiB" : 1629,
+        "uikitA" : 1183,
+        "uikitB" : 1183
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 2813,
+          "deltaOver20" : 1901,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.017601851851851851
+        },
+        "whole" : {
+          "deltaOver0" : 2813,
+          "deltaOver20" : 1901,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0057753068416575527
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "After inserting Alder, Ash and Birch keep their keys and follow the new key.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "field" : "order",
+          "swiftui" : {
+            "actual" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "expected" : [
+              "k0",
+              "k1",
+              "k2"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1629,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 1183,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "list-after",
+      "meaning" : "list.items",
+      "nonblank" : {
+        "swiftuiA" : 1629,
+        "swiftuiB" : 1629,
+        "uikitA" : 1183,
+        "uikitB" : 1183
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 2813,
+          "deltaOver20" : 1901,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.017601851851851851
+        },
+        "whole" : {
+          "deltaOver0" : 2813,
+          "deltaOver20" : 1901,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.0014349335748792271
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Key order, not the title sort, decides the rows.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : [
+            "k2",
+            "k1"
+          ],
+          "field" : "order",
+          "swiftui" : {
+            "actual" : [
+              "k2",
+              "k1"
+            ],
+            "expected" : [
+              "k2",
+              "k1"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "k2",
+              "k1"
+            ],
+            "expected" : [
+              "k2",
+              "k1"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1142,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 777,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "list-reversed",
+      "meaning" : "list.items",
+      "nonblank" : {
+        "swiftuiA" : 1142,
+        "swiftuiB" : 1142,
+        "uikitA" : 777,
+        "uikitB" : 777
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 1903,
+          "deltaOver20" : 1418,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.01312962962962963
+        },
+        "whole" : {
+          "deltaOver0" : 1903,
+          "deltaOver20" : 1418,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0043079353505893793
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Key order, not the title sort, decides the rows.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : [
+            "k2",
+            "k1"
+          ],
+          "field" : "order",
+          "swiftui" : {
+            "actual" : [
+              "k2",
+              "k1"
+            ],
+            "expected" : [
+              "k2",
+              "k1"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "k2",
+              "k1"
+            ],
+            "expected" : [
+              "k2",
+              "k1"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1142,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 777,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "list-reversed",
+      "meaning" : "list.items",
+      "nonblank" : {
+        "swiftuiA" : 1142,
+        "swiftuiB" : 1142,
+        "uikitA" : 777,
+        "uikitB" : 777
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 1903,
+          "deltaOver20" : 1418,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.01312962962962963
+        },
+        "whole" : {
+          "deltaOver0" : 1903,
+          "deltaOver20" : 1418,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.0010703502415458938
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Offset 52 hides the leading navy band and shows the orange band.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "scroll-offset",
+      "meaning" : "scroll.axis",
+      "nonblank" : {
+        "swiftuiA" : 2160,
+        "swiftuiB" : 2160,
+        "uikitA" : 2160,
+        "uikitB" : 2160
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Offset 52 hides the leading navy band and shows the orange band.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "scroll-offset",
+      "meaning" : "scroll.axis",
+      "nonblank" : {
+        "swiftuiA" : 2160,
+        "swiftuiB" : 2160,
+        "uikitA" : 2160,
+        "uikitB" : 2160
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Offset zero keeps the navy band at the top of the port.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "scroll-rest",
+      "meaning" : "scroll.axis",
+      "nonblank" : {
+        "swiftuiA" : 2160,
+        "swiftuiB" : 2160,
+        "uikitA" : 2160,
+        "uikitB" : 2160
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Offset zero keeps the navy band at the top of the port.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "scroll-rest",
+      "meaning" : "scroll.axis",
+      "nonblank" : {
+        "swiftuiA" : 2160,
+        "swiftuiB" : 2160,
+        "uikitA" : 2160,
+        "uikitB" : 2160
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The stack shows the detail for argument oak.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "detail",
+          "field" : "visible",
+          "swiftui" : {
+            "actual" : "detail",
+            "expected" : "detail",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "detail",
+            "expected" : "detail",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : [
+            "root",
+            "detail"
+          ],
+          "field" : "trace",
+          "swiftui" : {
+            "actual" : [
+              "root",
+              "detail"
+            ],
+            "expected" : [
+              "root",
+              "detail"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "root",
+              "detail"
+            ],
+            "expected" : [
+              "root",
+              "detail"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 282360,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 329131,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "nav-pushed",
+      "meaning" : "navigation.destination",
+      "nonblank" : {
+        "swiftuiA" : 282360,
+        "swiftuiB" : 282360,
+        "uikitA" : 329131,
+        "uikitB" : 329131
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 41996,
+          "deltaOver20" : 41911,
+          "maxDelta" : 237,
+          "pixels" : 108000,
+          "ratioOver20" : 0.38806481481481481
+        },
+        "whole" : {
+          "deltaOver0" : 47036,
+          "deltaOver20" : 46951,
+          "maxDelta" : 237,
+          "pixels" : 329160,
+          "ratioOver20" : 0.14263883825495199
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The stack shows the detail for argument oak.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "detail",
+          "field" : "visible",
+          "swiftui" : {
+            "actual" : "detail",
+            "expected" : "detail",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "detail",
+            "expected" : "detail",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : [
+            "root",
+            "detail"
+          ],
+          "field" : "trace",
+          "swiftui" : {
+            "actual" : [
+              "root",
+              "detail"
+            ],
+            "expected" : [
+              "root",
+              "detail"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "root",
+              "detail"
+            ],
+            "expected" : [
+              "root",
+              "detail"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1108800,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 1324771,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "nav-pushed",
+      "meaning" : "navigation.destination",
+      "nonblank" : {
+        "swiftuiA" : 1108800,
+        "swiftuiB" : 1108800,
+        "uikitA" : 1324771,
+        "uikitB" : 1324771
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 41996,
+          "deltaOver20" : 41911,
+          "maxDelta" : 237,
+          "pixels" : 108000,
+          "ratioOver20" : 0.38806481481481481
+        },
+        "whole" : {
+          "deltaOver0" : 216236,
+          "deltaOver20" : 216151,
+          "maxDelta" : 237,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.1631574577294686
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Pop returns to root after the detail was pushed.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "root",
+          "field" : "visible",
+          "swiftui" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : [
+            "root",
+            "detail",
+            "root"
+          ],
+          "field" : "trace",
+          "swiftui" : {
+            "actual" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "expected" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "expected" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 303420,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 329160,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "nav-back",
+      "meaning" : "navigation.destination",
+      "nonblank" : {
+        "swiftuiA" : 303420,
+        "swiftuiB" : 303420,
+        "uikitA" : 329160,
+        "uikitB" : 329160
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "state",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 22718,
+          "deltaOver20" : 22625,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.20949074074074073
+        },
+        "whole" : {
+          "deltaOver0" : 26138,
+          "deltaOver20" : 26045,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.079125653177785873
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Pop returns to root after the detail was pushed.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "root",
+          "field" : "visible",
+          "swiftui" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : [
+            "root",
+            "detail",
+            "root"
+          ],
+          "field" : "trace",
+          "swiftui" : {
+            "actual" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "expected" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "expected" : [
+              "root",
+              "detail",
+              "root"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1186560,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 1324800,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "nav-back",
+      "meaning" : "navigation.destination",
+      "nonblank" : {
+        "swiftuiA" : 1186560,
+        "swiftuiB" : 1186560,
+        "uikitA" : 1324800,
+        "uikitB" : 1324800
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "state",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 22718,
+          "deltaOver20" : 22625,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.20949074074074073
+        },
+        "whole" : {
+          "deltaOver0" : 138638,
+          "deltaOver20" : 138545,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.10457804951690822
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The same argument does not push when the destination is root.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "root",
+          "field" : "visible",
+          "swiftui" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : [
+            "root"
+          ],
+          "field" : "trace",
+          "swiftui" : {
+            "actual" : [
+              "root"
+            ],
+            "expected" : [
+              "root"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "root"
+            ],
+            "expected" : [
+              "root"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 303420,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 329160,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "nav-root",
+      "meaning" : "navigation.destination",
+      "nonblank" : {
+        "swiftuiA" : 303420,
+        "swiftuiB" : 303420,
+        "uikitA" : 329160,
+        "uikitB" : 329160
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 22718,
+          "deltaOver20" : 22625,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.20949074074074073
+        },
+        "whole" : {
+          "deltaOver0" : 26138,
+          "deltaOver20" : 26045,
+          "maxDelta" : 255,
+          "pixels" : 329160,
+          "ratioOver20" : 0.079125653177785873
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The same argument does not push when the destination is root.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "equals" : "root",
+          "field" : "visible",
+          "swiftui" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "root",
+            "expected" : "root",
+            "pass" : true
+          }
+        },
+        {
+          "equals" : [
+            "root"
+          ],
+          "field" : "trace",
+          "swiftui" : {
+            "actual" : [
+              "root"
+            ],
+            "expected" : [
+              "root"
+            ],
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : [
+              "root"
+            ],
+            "expected" : [
+              "root"
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : 1186560,
+            "pass" : true
+          },
+          "type" : "nonblank-min",
+          "uikit" : {
+            "actual" : 1324800,
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "nav-root",
+      "meaning" : "navigation.destination",
+      "nonblank" : {
+        "swiftuiA" : 1186560,
+        "swiftuiB" : 1186560,
+        "uikitA" : 1324800,
+        "uikitB" : 1324800
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 22718,
+          "deltaOver20" : 22625,
+          "maxDelta" : 255,
+          "pixels" : 108000,
+          "ratioOver20" : 0.20949074074074073
+        },
+        "whole" : {
+          "deltaOver0" : 138638,
+          "deltaOver20" : 138545,
+          "maxDelta" : 255,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.10457804951690822
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Background outside padding paints the padding navy.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "style-winner-padding-background",
+      "meaning" : "style.winner",
+      "nonblank" : {
+        "swiftuiA" : 2520,
+        "swiftuiB" : 2520,
+        "uikitA" : 2520,
+        "uikitB" : 2520
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Background outside padding paints the padding navy.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "style-winner-padding-background",
+      "meaning" : "style.winner",
+      "nonblank" : {
+        "swiftuiA" : 2520,
+        "swiftuiB" : 2520,
+        "uikitA" : 2520,
+        "uikitB" : 2520
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Padding outside background leaves the padding clear.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "style-winner-background-padding",
+      "meaning" : "style.winner",
+      "nonblank" : {
+        "swiftuiA" : 648,
+        "swiftuiB" : 648,
+        "uikitA" : 648,
+        "uikitB" : 648
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Padding outside background leaves the padding clear.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "style-winner-background-padding",
+      "meaning" : "style.winner",
+      "nonblank" : {
+        "swiftuiA" : 648,
+        "swiftuiB" : 648,
+        "uikitA" : 648,
+        "uikitB" : 648
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The swatch color is the value read from ProbeInkKey after the source supplies navy.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "#123a73",
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : "#123a73",
+            "expected" : "#123a73",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "#123a73",
+            "expected" : "#123a73",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "ProbeInkKey"
+            },
+            "uikit" : {
+              "equals" : "resolve-trait"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "ProbeInkKey",
+            "expected" : "ProbeInkKey",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "resolve-trait",
+            "expected" : "resolve-trait",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "style-default-inherit",
+      "meaning" : "style.default",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The swatch color is the value read from ProbeInkKey after the source supplies navy.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "#123a73",
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : "#123a73",
+            "expected" : "#123a73",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "#123a73",
+            "expected" : "#123a73",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "ProbeInkKey"
+            },
+            "uikit" : {
+              "equals" : "resolve-trait"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "ProbeInkKey",
+            "expected" : "ProbeInkKey",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "resolve-trait",
+            "expected" : "resolve-trait",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "style-default-inherit",
+      "meaning" : "style.default",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "With no supplied value, the swatch color is ProbeInkKey.defaultValue black.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              0,
+              0,
+              0
+            ],
+            "expected" : [
+              0,
+              0,
+              0
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              0,
+              0,
+              0
+            ],
+            "expected" : [
+              0,
+              0,
+              0
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "#000000",
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : "#000000",
+            "expected" : "#000000",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "#000000",
+            "expected" : "#000000",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "ProbeInkKey"
+            },
+            "uikit" : {
+              "equals" : "resolve-trait"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "ProbeInkKey",
+            "expected" : "ProbeInkKey",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "resolve-trait",
+            "expected" : "resolve-trait",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "style-default-initial",
+      "meaning" : "style.default",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "With no supplied value, the swatch color is ProbeInkKey.defaultValue black.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              0,
+              0,
+              0
+            ],
+            "expected" : [
+              0,
+              0,
+              0
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              0,
+              0,
+              0
+            ],
+            "expected" : [
+              0,
+              0,
+              0
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "#000000",
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : "#000000",
+            "expected" : "#000000",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "#000000",
+            "expected" : "#000000",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "ProbeInkKey"
+            },
+            "uikit" : {
+              "equals" : "resolve-trait"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "ProbeInkKey",
+            "expected" : "ProbeInkKey",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "resolve-trait",
+            "expected" : "resolve-trait",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "style-default-initial",
+      "meaning" : "style.default",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The supplied environment stays navy while plan.fields.policy initial paints black.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "arms" : {
+            "swiftui" : {
+              "rgb" : [
+                18,
+                58,
+                115
+              ]
+            },
+            "uikit" : {
+              "rgb" : [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              0,
+              0,
+              0
+            ],
+            "expected" : [
+              0,
+              0,
+              0
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "#123a73"
+            },
+            "uikit" : {
+              "equals" : "#000000"
+            }
+          },
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : "#123a73",
+            "expected" : "#123a73",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "#000000",
+            "expected" : "#000000",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "ProbeInkKey"
+            },
+            "uikit" : {
+              "equals" : "resolve-trait"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "ProbeInkKey",
+            "expected" : "ProbeInkKey",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "resolve-trait",
+            "expected" : "resolve-trait",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "style-default-plan-only",
+      "meaning" : "style.default",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "plan-only",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 1152,
+          "deltaOver20" : 1152,
+          "maxDelta" : 115,
+          "pixels" : 108000,
+          "ratioOver20" : 0.010666666666666666
+        },
+        "whole" : {
+          "deltaOver0" : 1152,
+          "deltaOver20" : 1152,
+          "maxDelta" : 115,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0034998177178271967
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The supplied environment stays navy while plan.fields.policy initial paints black.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "arms" : {
+            "swiftui" : {
+              "rgb" : [
+                18,
+                58,
+                115
+              ]
+            },
+            "uikit" : {
+              "rgb" : [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              0,
+              0,
+              0
+            ],
+            "expected" : [
+              0,
+              0,
+              0
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "#123a73"
+            },
+            "uikit" : {
+              "equals" : "#000000"
+            }
+          },
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : "#123a73",
+            "expected" : "#123a73",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "#000000",
+            "expected" : "#000000",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "ProbeInkKey"
+            },
+            "uikit" : {
+              "equals" : "resolve-trait"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "ProbeInkKey",
+            "expected" : "ProbeInkKey",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "resolve-trait",
+            "expected" : "resolve-trait",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "style-default-plan-only",
+      "meaning" : "style.default",
+      "nonblank" : {
+        "swiftuiA" : 1152,
+        "swiftuiB" : 1152,
+        "uikitA" : 1152,
+        "uikitB" : 1152
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "plan-only",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 1152,
+          "deltaOver20" : 1152,
+          "maxDelta" : 115,
+          "pixels" : 108000,
+          "ratioOver20" : 0.010666666666666666
+        },
+        "whole" : {
+          "deltaOver0" : 1152,
+          "deltaOver20" : 1152,
+          "maxDelta" : 115,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.00086956521739130438
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "GeometryReader proposal width 180 times one half is 90 points, so x=110 stays white.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : 90,
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : 90,
+            "expected" : 90,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 90,
+            "expected" : 90,
+            "pass" : true
+          }
+        },
+        {
+          "equals" : 180,
+          "field" : "proposed",
+          "swiftui" : {
+            "actual" : 180,
+            "expected" : 180,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 180,
+            "expected" : 180,
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "GeometryReader"
+            },
+            "uikit" : {
+              "equals" : "constrain-points"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "GeometryReader",
+            "expected" : "GeometryReader",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "constrain-points",
+            "expected" : "constrain-points",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "length-percent",
+      "meaning" : "length.resolve",
+      "nonblank" : {
+        "swiftuiA" : 4320,
+        "swiftuiB" : 4320,
+        "uikitA" : 4320,
+        "uikitB" : 4320
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "GeometryReader proposal width 180 times one half is 90 points, so x=110 stays white.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : 90,
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : 90,
+            "expected" : 90,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 90,
+            "expected" : 90,
+            "pass" : true
+          }
+        },
+        {
+          "equals" : 180,
+          "field" : "proposed",
+          "swiftui" : {
+            "actual" : 180,
+            "expected" : 180,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 180,
+            "expected" : 180,
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "GeometryReader"
+            },
+            "uikit" : {
+              "equals" : "constrain-points"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "GeometryReader",
+            "expected" : "GeometryReader",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "constrain-points",
+            "expected" : "constrain-points",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "length-percent",
+      "meaning" : "length.resolve",
+      "nonblank" : {
+        "swiftuiA" : 4320,
+        "swiftuiB" : 4320,
+        "uikitA" : 4320,
+        "uikitB" : 4320
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "A 50-point frame ignores the parent proposal.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : 50,
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : 50,
+            "expected" : 50,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 50,
+            "expected" : 50,
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "not-read",
+          "field" : "proposed",
+          "swiftui" : {
+            "actual" : "not-read",
+            "expected" : "not-read",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "not-read",
+            "expected" : "not-read",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "frame-points"
+            },
+            "uikit" : {
+              "equals" : "constrain-points"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "frame-points",
+            "expected" : "frame-points",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "constrain-points",
+            "expected" : "constrain-points",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "length-point",
+      "meaning" : "length.resolve",
+      "nonblank" : {
+        "swiftuiA" : 3680,
+        "swiftuiB" : 3680,
+        "uikitA" : 3680,
+        "uikitB" : 3680
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "A 50-point frame ignores the parent proposal.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "equals" : 50,
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : 50,
+            "expected" : 50,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 50,
+            "expected" : 50,
+            "pass" : true
+          }
+        },
+        {
+          "equals" : "not-read",
+          "field" : "proposed",
+          "swiftui" : {
+            "actual" : "not-read",
+            "expected" : "not-read",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "not-read",
+            "expected" : "not-read",
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "frame-points"
+            },
+            "uikit" : {
+              "equals" : "constrain-points"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "frame-points",
+            "expected" : "frame-points",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "constrain-points",
+            "expected" : "constrain-points",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "length-point",
+      "meaning" : "length.resolve",
+      "nonblank" : {
+        "swiftuiA" : 3680,
+        "swiftuiB" : 3680,
+        "uikitA" : 3680,
+        "uikitB" : 3680
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The same GeometryReader fraction stays 90 points while plan.fields.unit pt paints 50.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "rgb" : [
+                196,
+                82,
+                26
+              ]
+            },
+            "uikit" : {
+              "rgb" : [
+                255,
+                255,
+                255
+              ]
+            }
+          },
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : 90
+            },
+            "uikit" : {
+              "equals" : 50
+            }
+          },
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : 90,
+            "expected" : 90,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 50,
+            "expected" : 50,
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "GeometryReader"
+            },
+            "uikit" : {
+              "equals" : "constrain-points"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "GeometryReader",
+            "expected" : "GeometryReader",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "constrain-points",
+            "expected" : "constrain-points",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "length-plan-only",
+      "meaning" : "length.resolve",
+      "nonblank" : {
+        "swiftuiA" : 4320,
+        "swiftuiB" : 4320,
+        "uikitA" : 3680,
+        "uikitB" : 3680
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "plan-only",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 640,
+          "deltaOver20" : 640,
+          "maxDelta" : 229,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0059259259259259256
+        },
+        "whole" : {
+          "deltaOver0" : 640,
+          "deltaOver20" : 640,
+          "maxDelta" : 229,
+          "pixels" : 329160,
+          "ratioOver20" : 0.0019443431765706646
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The same GeometryReader fraction stays 90 points while plan.fields.unit pt paints 50.",
+      "candidateExceedsReferenceRepeat" : true,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "rgb" : [
+                196,
+                82,
+                26
+              ]
+            },
+            "uikit" : {
+              "rgb" : [
+                255,
+                255,
+                255
+              ]
+            }
+          },
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              255,
+              255,
+              255
+            ],
+            "expected" : [
+              255,
+              255,
+              255
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : 90
+            },
+            "uikit" : {
+              "equals" : 50
+            }
+          },
+          "field" : "resolved",
+          "swiftui" : {
+            "actual" : 90,
+            "expected" : 90,
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : 50,
+            "expected" : 50,
+            "pass" : true
+          }
+        },
+        {
+          "arms" : {
+            "swiftui" : {
+              "equals" : "GeometryReader"
+            },
+            "uikit" : {
+              "equals" : "constrain-points"
+            }
+          },
+          "field" : "probe",
+          "swiftui" : {
+            "actual" : "GeometryReader",
+            "expected" : "GeometryReader",
+            "pass" : true
+          },
+          "type" : "semantic",
+          "uikit" : {
+            "actual" : "constrain-points",
+            "expected" : "constrain-points",
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "length-plan-only",
+      "meaning" : "length.resolve",
+      "nonblank" : {
+        "swiftuiA" : 4320,
+        "swiftuiB" : 4320,
+        "uikitA" : 3680,
+        "uikitB" : 3680
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "plan-only",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 640,
+          "deltaOver20" : 640,
+          "maxDelta" : 229,
+          "pixels" : 108000,
+          "ratioOver20" : 0.0059259259259259256
+        },
+        "whole" : {
+          "deltaOver0" : 640,
+          "deltaOver20" : 640,
+          "maxDelta" : 229,
+          "pixels" : 1324800,
+          "ratioOver20" : 0.00048309178743961351
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "The higher depth paints the overlap.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "paint-order-blue-front",
+      "meaning" : "paint.order",
+      "nonblank" : {
+        "swiftuiA" : 5800,
+        "swiftuiB" : 5800,
+        "uikitA" : 5800,
+        "uikitB" : 5800
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "The higher depth paints the overlap.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "paint-order-blue-front",
+      "meaning" : "paint.order",
+      "nonblank" : {
+        "swiftuiA" : 5800,
+        "swiftuiB" : 5800,
+        "uikitA" : 5800,
+        "uikitB" : 5800
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "positive",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "assertion" : "Reversing depth paints the overlap with the other sibling.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 844,
+      "id" : "paint-order-red-front",
+      "meaning" : "paint.order",
+      "nonblank" : {
+        "swiftuiA" : 5800,
+        "swiftuiB" : 5800,
+        "uikitA" : 5800,
+        "uikitB" : 5800
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "assertion" : "Reversing depth paints the overlap with the other sibling.",
+      "candidateExceedsReferenceRepeat" : false,
+      "checks" : [
+        {
+          "swiftui" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              196,
+              82,
+              26
+            ],
+            "expected" : [
+              196,
+              82,
+              26
+            ],
+            "pass" : true
+          }
+        },
+        {
+          "swiftui" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          },
+          "type" : "sample",
+          "uikit" : {
+            "actual" : [
+              18,
+              58,
+              115
+            ],
+            "expected" : [
+              18,
+              58,
+              115
+            ],
+            "pass" : true
+          }
+        }
+      ],
+      "height" : 920,
+      "id" : "paint-order-red-front",
+      "meaning" : "paint.order",
+      "nonblank" : {
+        "swiftuiA" : 5800,
+        "swiftuiB" : 5800,
+        "uikitA" : 5800,
+        "uikitB" : 5800
+      },
+      "referenceRepeat" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "twin" : "negative",
+      "uikitAgainstSwiftUI" : {
+        "region" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    }
+  ]
+}

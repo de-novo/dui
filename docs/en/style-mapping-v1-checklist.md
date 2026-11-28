@@ -16,22 +16,22 @@ P means a passing wrapper fixture, L a measured wrapper loss, C a captured contr
 
 | ID | Web (390/1440) | iOS | Android | macOS |
 |---|---|---|---|---|
-| flow.block | C 0/0 | — | C 0/0 | — |
-| flow.inline | C 0/0 | — | C 70/70 | — |
-| layout.axis | C 0/0 | — | C 0/0 | — |
-| layout.grid | P 0/0 | — | C 972/972 | — |
-| layout.overlay | C 0/0 | P | L 672/672 | — |
-| text.run | C 2808/2808 | — | C 0/0 | — |
-| image.fit | P 0/0 | — | C 0/0 | — |
-| control.edit | C 1332/1332 | — | C 249/249 | — |
-| control.action | C 960/960 | — | C 321/321 | — |
-| list.items | C 4583/4583 | — | — | — |
-| scroll.axis | C 0/0 | — | C 0/0 | — |
-| navigation.destination | C 623/623 | — | — | — |
-| style.winner | P 0/0 | — | C 0/0 | — |
-| style.default | C 2352/2352 | — | C 320/320 | — |
-| length.resolve | C 2832/1152 | — | C 0/0 | — |
-| paint.order | C 0/0 | — | C 0/0 | — |
+| flow.block | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| flow.inline | C 0/0 | C 232/232 | C 70/70 | L 381/381 |
+| layout.axis | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| layout.grid | P 0/0 | P 0/0 | C 972/972 | P 0/0 |
+| layout.overlay | C 0/0 | P 0/0 | P 0/0 | P 0/0 |
+| text.run | C 2808/2808 | L 778/778 | C 0/0 | L 337/337 |
+| image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
+| control.edit | C 1332/1332 | L 167/167 | C 249/249 | C |
+| control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
+| list.items | C 4583/4583 | L 1397/1397 | — | C |
+| scroll.axis | C 0/0 | P 0/0 | C 0/0 | — |
+| navigation.destination | C 623/623 | L 46951/216151 | — | C |
+| style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
+| style.default | C 2352/2352 | P 0/0 | C 320/320 | C 0/0 |
+| length.resolve | C 2832/1152 | P 0/0 | C 0/0 | C 0/0 |
+| paint.order | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
 
@@ -41,3 +41,11 @@ The archive replay matched its Chrome reference on all 30 combinations of five f
 
 
 The earlier web arms produced nine matches and seven differences. The four-platform completion gate counts the cells that exercised their own mapped meaning. [Evidence and causes](style-loss-causes.md) · [Android comparisons](../../experiments/style-wrapper-round2/android/README.md) · [Check both ledgers](../../experiments/style-wrapper-round2/checklist.mjs)
+
+## Native clipping and macOS coverage
+
+The Android overlay now passes all three painted cases on SDK 33 software Canvas. A viewport-sized wrapper preserved the Android root's boundary. Clipping at the owning container restored the 672 missing pixels in the negative-origin case and preserved the 592 visible pixels between the inner and outer bounds. Per-group and per-child clipping tied. Opaque modifiers remain unresolved. [390px](../../experiments/style-wrapper-round2/android-clip-isolation/evidence/plate-clip-390.png) · [1440px](../../experiments/style-wrapper-round2/android-clip-isolation/evidence/plate-clip-1440.png)
+
+On macOS the reference read authored values and the AppKit candidate read the neutral plan. Five geometry rows passed both widths under offscreen drawing. The table reports the first named case per text, image or modifier row. RTL inline text differed by 392 pixels, the alternate text by 498, fill by 348 and reverse modifier order by 1,080. The fixed-point length and resolved-color controls matched. The percentage child and scroll reference produced no usable positive comparison. Input, button, list and destination evidence in this capture is symbolic. [Method and all cases](../../experiments/style-wrapper-round2/macos/README.md) · [390px image orientation](../../experiments/style-wrapper-round2/macos/evidence/plate-image.fit-390.png) · [1440px modifier order](../../experiments/style-wrapper-round2/macos/evidence/plate-style.winner-1440.png)
+
+The iPhone 17 simulator ran iOS 26.5 on an M1 Pro. Both capture arms repeated exactly in all 72 case/viewport pairs. UIKit matched cover; contain differed at 24 edge pixels. The navigation numbers refer to the pushed destination. The 232-pixel inline sample used two run stacks for the operation declared as concatenated text, so it remains a control. In the independent source/plan checks, changing only the lowered defaulting policy moved 1,152 pixels and changing only the lowered length unit moved 640. These deliberate differences are excluded from the loss count. [iOS source, methods and 32 comparison plates](../../experiments/style-wrapper-round2/ios/README.md)

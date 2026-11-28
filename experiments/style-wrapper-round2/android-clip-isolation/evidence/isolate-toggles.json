@@ -1,0 +1,140 @@
+{
+  "rows": [
+    {
+      "tree": "negative-origin",
+      "rootClip": false,
+      "stageClip": false,
+      "ink": 720
+    },
+    {
+      "tree": "negative-origin",
+      "rootClip": false,
+      "stageClip": true,
+      "ink": 720
+    },
+    {
+      "tree": "negative-origin",
+      "rootClip": true,
+      "stageClip": false,
+      "ink": 48
+    },
+    {
+      "tree": "negative-origin",
+      "rootClip": true,
+      "stageClip": true,
+      "ink": 48
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": false,
+      "ancestorClip": false,
+      "innerClip": false,
+      "ink": 720,
+      "outside": 80
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": false,
+      "ancestorClip": false,
+      "innerClip": true,
+      "ink": 720,
+      "outside": 80
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": false,
+      "ancestorClip": true,
+      "innerClip": false,
+      "ink": 48,
+      "outside": 0
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": false,
+      "ancestorClip": true,
+      "innerClip": true,
+      "ink": 48,
+      "outside": 0
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": false,
+      "innerClip": false,
+      "ink": 640,
+      "outside": 0
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": false,
+      "innerClip": true,
+      "ink": 640,
+      "outside": 0
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": true,
+      "innerClip": false,
+      "ink": 48,
+      "outside": 0
+    },
+    {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": true,
+      "innerClip": true,
+      "ink": 48,
+      "outside": 0
+    }
+  ],
+  "checks": {
+    "negativeRootClipsStageFalse": 48,
+    "negativeRootClipsStageTrue": 48,
+    "stageToggleChangesInkWhileRootClips": false,
+    "negativeInkWhenRootDoesNotClip": 720,
+    "negativeStageTrueStillFullWhenRootOpen": 720,
+    "mixInnerToggleChangesInkWhileRootAndAncestorClip": false,
+    "mixInnerOffWhileRootAndAncestorClip": {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": true,
+      "innerClip": false,
+      "ink": 48,
+      "outside": 0
+    },
+    "mixInnerOnWhileRootAndAncestorClip": {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": true,
+      "innerClip": true,
+      "ink": 48,
+      "outside": 0
+    },
+    "mixAncestorOpenRootClips": {
+      "tree": "nested-mixed",
+      "rootClip": true,
+      "ancestorClip": false,
+      "innerClip": false,
+      "ink": 640,
+      "outside": 0
+    },
+    "mixRootOpenAncestorClips": {
+      "tree": "nested-mixed",
+      "rootClip": false,
+      "ancestorClip": true,
+      "innerClip": false,
+      "ink": 48,
+      "outside": 0
+    },
+    "mixRootOpenAncestorOpen": {
+      "tree": "nested-mixed",
+      "rootClip": false,
+      "ancestorClip": false,
+      "innerClip": false,
+      "ink": 720,
+      "outside": 80
+    }
+  }
+}

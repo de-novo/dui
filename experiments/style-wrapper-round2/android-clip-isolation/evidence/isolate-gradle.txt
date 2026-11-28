@@ -1,0 +1,56 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.12/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :preBuild UP-TO-DATE
+> Task :preDebugBuild UP-TO-DATE
+> Task :generateDebugResValues
+> Task :checkDebugAarMetadata
+> Task :mapDebugSourceSetPaths
+> Task :generateDebugResources
+> Task :packageDebugResources
+> Task :mergeDebugResources
+> Task :createDebugCompatibleScreenManifests
+> Task :extractDeepLinksDebug
+> Task :parseDebugLocalResources
+> Task :processDebugMainManifest
+> Task :processDebugManifest
+> Task :processDebugManifestForPackage
+> Task :javaPreCompileDebug
+> Task :preDebugUnitTestBuild UP-TO-DATE
+> Task :javaPreCompileDebugUnitTest
+> Task :mergeDebugShaders
+> Task :compileDebugShaders NO-SOURCE
+> Task :generateDebugAssets UP-TO-DATE
+> Task :mergeDebugAssets
+> Task :processDebugResources
+> Task :compileDebugKotlin NO-SOURCE
+> Task :compileDebugJavaWithJavac NO-SOURCE
+> Task :bundleDebugClassesToRuntimeJar
+> Task :bundleDebugClassesToCompileJar
+> Task :packageDebugUnitTestForUnitTest
+> Task :generateDebugUnitTestConfig
+> Task :processDebugJavaRes NO-SOURCE
+> Task :compileDebugUnitTestKotlin
+> Task :compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :processDebugUnitTestJavaRes
+
+> Task :testDebugUnitTest
+
+ClipIsolateTest > isolate STANDARD_OUT
+    neg root=false stage=false ink=720
+    neg root=false stage=true ink=720
+    neg root=true stage=false ink=48
+    neg root=true stage=true ink=48
+    mix root=false ancestor=false inner=false ink=720 outside=80
+    mix root=false ancestor=false inner=true ink=720 outside=80
+    mix root=false ancestor=true inner=false ink=48 outside=0
+    mix root=false ancestor=true inner=true ink=48 outside=0
+    mix root=true ancestor=false inner=false ink=640 outside=0
+    mix root=true ancestor=false inner=true ink=640 outside=0
+    mix root=true ancestor=true inner=false ink=48 outside=0
+    mix root=true ancestor=true inner=true ink=48 outside=0
+
+ClipIsolateTest > isolate PASSED
+
+BUILD SUCCESSFUL in 53s
+24 actionable tasks: 24 executed
