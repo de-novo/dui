@@ -422,14 +422,7 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                         | "svg"
                 )
             );
-            let root_resolution_config = path
-                .strip_prefix(root)
-                .ok()
-                .and_then(|relative| relative.to_str())
-                .is_some_and(|relative| matches!(relative, "tsconfig.json" | "jsconfig.json"));
-            let package_manifest = path.file_name().is_some_and(|name| name == "package.json");
-            if !kind.is_file() || !(watched_extension || root_resolution_config || package_manifest)
-            {
+            if !kind.is_file() || !(watched_extension || resolution_config(&path)) {
                 continue;
             }
             let Ok(meta) = entry.metadata() else {
@@ -453,18 +446,20 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
     out
 }
 
+fn resolution_config(path: &Path) -> bool {
+    matches!(
+        path.file_name().and_then(|name| name.to_str()),
+        Some("tsconfig.json" | "jsconfig.json" | "package.json")
+    )
+}
+
 fn dependency_structure_changed(
     before: &BTreeMap<String, (u64, u128)>,
     after: &BTreeMap<String, (u64, u128)>,
     changed: &[String],
 ) -> bool {
     changed.iter().any(|path| {
-        before.contains_key(path) != after.contains_key(path)
-            || matches!(
-                path.as_str(),
-                "tsconfig.json" | "jsconfig.json" | "package.json"
-            )
-            || path.ends_with("/package.json")
+        before.contains_key(path) != after.contains_key(path) || resolution_config(Path::new(path))
     })
 }
 
@@ -1038,6 +1033,23 @@ mod tests {
         let before = BTreeMap::from([("src/a.tsx".to_owned(), (10, 20))]);
         let after = BTreeMap::from([("src/a.tsx".to_owned(), (10, 21))]);
         assert_eq!(scan_changed(&before, &after), vec!["src/a.tsx"]);
+    }
+
+    #[test]
+    fn nested_config_edit_refreshes_import_topology() {
+        let temp = tempfile::tempdir().expect("project");
+        let folder = temp.path().join("apps").join("office");
+        std::fs::create_dir_all(&folder).expect("subproject");
+        let path = folder.join("tsconfig.json");
+        std::fs::write(&path, "{}").expect("original");
+        let before = scan_sources(temp.path());
+        std::fs::write(&path, "{\"compilerOptions\":{}}").expect("changed");
+        let after = scan_sources(temp.path());
+        let changed = scan_changed(&before, &after);
+        assert_eq!(changed, ["apps/office/tsconfig.json"]);
+        assert!(super::dependency_structure_changed(
+            &before, &after, &changed
+        ));
     }
 
     #[test]

@@ -142,3 +142,70 @@ fn rest_forwarding_to_resolved_leaf_keeps_its_closed_prop_signature() {
     let model = extract(root.path(), Path::new("view.tsx")).expect("closed leaf instance");
     assert_eq!(model.components.len(), 2);
 }
+
+#[test]
+fn path_aliases_follow_each_importer_and_refresh_after_config_changes() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path().join("project");
+    write(
+        &root,
+        "entry.tsx",
+        "import './north/Page'; import './south/Page'; import './island/Page';",
+    );
+    let config = |target: &str| {
+        format!(
+            r#"{{"compilerOptions":{{"baseUrl":"./ui","paths":{{"@tile/current":["{target}"]}}}}}}"#
+        )
+    };
+    write(&root, "tsconfig.json", &config("should-not-cross-scope"));
+    write(
+        &root,
+        "ui/should-not-cross-scope.tsx",
+        "export function Tile(){return <b>Outer</b>}",
+    );
+    let page =
+        "import {Tile} from '@tile/current'; export function Page(){return <main><Tile/></main>}";
+    for region in ["north", "south", "island"] {
+        write(&root, &format!("{region}/Page.tsx"), page);
+    }
+    write(&root, "north/tsconfig.json", &config("one"));
+    write(&root, "south/jsconfig.json", &config("two"));
+    write(&root, "island/tsconfig.json", "{}");
+    for file in ["north/ui/one.tsx", "north/ui/three.tsx", "south/ui/two.tsx"] {
+        write(&root, file, "export function Tile(){return <b>Tile</b>}");
+    }
+    let entry = Path::new("entry.tsx");
+    let mut cache = ParseCache::default();
+    let (model, _) = extract_incremental_watched(&root, entry, &mut cache, true).expect("map");
+    let ids: Vec<_> = model.components.iter().map(|c| c.id.as_str()).collect();
+    assert!(ids.contains(&"north/ui/one.tsx#Tile"));
+    assert!(ids.contains(&"south/ui/two.tsx#Tile"));
+    assert!(!ids.contains(&"ui/should-not-cross-scope.tsx#Tile"));
+    write(&root, "north/tsconfig.json", &config("three"));
+    let (warm, _) = extract_incremental_watched(&root, entry, &mut cache, true).expect("retarget");
+    assert_eq!(warm, extract(&root, entry).expect("cold"));
+    assert!(
+        warm.components
+            .iter()
+            .any(|c| c.id == "north/ui/three.tsx#Tile")
+    );
+    assert!(
+        !warm
+            .components
+            .iter()
+            .any(|c| c.id == "north/ui/one.tsx#Tile")
+    );
+    write(
+        temp.path(),
+        "external.tsx",
+        "export function Tile(){return <b>External</b>}",
+    );
+    write(&root, "north/tsconfig.json", &config("../../../external"));
+    assert!(
+        !extract(&root, entry)
+            .expect("bounded")
+            .components
+            .iter()
+            .any(|c| c.id.contains("external.tsx"))
+    );
+}
