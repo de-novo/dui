@@ -201,7 +201,7 @@ export interface SourceModelRenderer {
 }
 
 const tags = new Set(
-  "main section article header footer nav aside div span strong em h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr".split(
+  "main section article header footer nav aside body div span strong em h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr figure figcaption img".split(
     " ",
   ),
 );
@@ -726,8 +726,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     policy.httpEquiv = "Content-Security-Policy";
     const fontCss = fontFacesCss(model, context);
     policy.content = fontCss
-      ? "default-src 'none'; style-src 'unsafe-inline'; font-src data: http:; base-uri 'none'; form-action 'none'"
-      : "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+      ? "default-src 'none'; style-src 'unsafe-inline'; font-src data: http:; img-src data: http:; base-uri 'none'; form-action 'none'"
+      : "default-src 'none'; style-src 'unsafe-inline'; img-src data: http:; base-uri 'none'; form-action 'none'";
     doc.head.append(policy);
     const style = doc.createElement("style");
     style.textContent = baseCss;
@@ -915,6 +915,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         "colspan",
         "rowspan",
         "for",
+        "href",
+        "width",
+        "height",
+        "open",
       ]);
       for (const [name, raw] of resolvedPropEntries(n, scope)) {
         if (!visualAttributes.has(name)) continue;
@@ -924,6 +928,14 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         } else if (typeof raw === "string" || typeof raw === "number") {
           el.setAttribute(attr, String(raw));
         }
+      }
+      const assetSrc = resolvedPropEntries(n, scope).find(([name]) => name === "assetSrc")?.[1];
+      if (
+        el instanceof HTMLImageElement &&
+        typeof assetSrc === "string" &&
+        /^asset-[0-9a-f]{64}\.(png|jpe?g|gif|webp|avif|svg)$/.test(assetSrc)
+      ) {
+        el.src = (context.assetUrl ?? ((asset: string) => asset))(assetSrc);
       }
       if (el instanceof HTMLInputElement || el instanceof HTMLButtonElement) el.tabIndex = -1;
     }

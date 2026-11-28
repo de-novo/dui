@@ -1,0 +1,1071 @@
+//! First-party, reusable browserless HTML intake.
+//!
+//! The public entry points extract a schema-v1 source model from ordinary static HTML without
+//! executing scripts, starting a server, or opening a browser. Framework integrations should call
+//! this crate instead of duplicating HTML parsing in Next/Vue/Astro adapters.
+mod css;
+
+use css::{Cascade, ElementFacts};
+use dui_core::source_model as m;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+};
+use tree_sitter::{Node as Ast, Parser};
+
+/// A local image or media file materialized for an archive. `path` is project-relative source
+/// evidence; `asset` is the content-addressed archive name.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MediaAsset {
+    pub path: String,
+    pub asset: String,
+    pub sha256: String,
+    pub bytes: u64,
+}
+
+/// Extraction result. The model is self-contained schema-v1 JSON; assets must be copied beside it
+/// by the caller when an archive is written.
+#[derive(Clone, Debug)]
+pub struct Extraction {
+    pub model: m::SourceModel,
+    pub assets: Vec<MediaAsset>,
+}
+
+/// Select the conventional static HTML entry, currently only an unambiguous root `index.html`.
+pub fn conventional_entry(project: &Path) -> Option<PathBuf> {
+    let entry = project.join("index.html");
+    entry.is_file().then_some(PathBuf::from("index.html"))
+}
+
+#[derive(Clone, Debug)]
+struct DomNode {
+    parent: Option<usize>,
+    children: Vec<usize>,
+    tag: Option<String>,
+    attrs: BTreeMap<String, Value>,
+    text: Option<String>,
+    location: m::Location,
+}
+
+struct Dom {
+    path: String,
+    src: String,
+    nodes: Vec<DomNode>,
+}
+
+impl ElementFacts for Dom {
+    fn tag(&self, index: usize) -> &str {
+        self.nodes[index].tag.as_deref().unwrap_or("")
+    }
+    fn attr(&self, index: usize, name: &str) -> Option<&str> {
+        self.nodes[index].attrs.get(name)?.as_str()
+    }
+    fn parent(&self, index: usize) -> Option<usize> {
+        self.nodes[index].parent
+    }
+    fn element_siblings(&self, index: usize) -> Vec<usize> {
+        let Some(parent) = self.nodes[index].parent else {
+            return vec![index];
+        };
+        self.nodes[parent]
+            .children
+            .iter()
+            .copied()
+            .filter(|child| self.nodes[*child].tag.is_some())
+            .collect()
+    }
+}
+
+fn decode_entities(raw: &str) -> String {
+    raw.replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+}
+
+fn collapse_text(raw: &str) -> String {
+    let decoded = decode_entities(raw);
+    let leading = decoded.chars().next().is_some_and(char::is_whitespace);
+    let trailing = decoded.chars().last().is_some_and(char::is_whitespace);
+    let mut out = String::new();
+    let mut space = false;
+    for c in decoded.chars() {
+        if c.is_whitespace() {
+            space = true;
+        } else {
+            if space && !out.is_empty() {
+                out.push(' ');
+            }
+            space = false;
+            out.push(c);
+        }
+    }
+    if leading && !out.is_empty() {
+        out.insert(0, ' ');
+    }
+    if trailing && !out.is_empty() {
+        out.push(' ');
+    }
+    out
+}
+
+fn parse_tag(tag: &str) -> (String, BTreeMap<String, Value>) {
+    let inner = tag
+        .trim()
+        .trim_start_matches('<')
+        .trim_end_matches('>')
+        .trim_end_matches('/')
+        .trim();
+    let mut chars = inner.char_indices().peekable();
+    let mut name = String::new();
+    while let Some((_, c)) = chars.peek().copied() {
+        if c.is_whitespace() {
+            break;
+        }
+        name.push(c);
+        chars.next();
+    }
+    let mut attrs = BTreeMap::new();
+    let rest = &inner[name.len()..];
+    let bytes = rest.as_bytes();
+    let mut at = 0usize;
+    while at < bytes.len() {
+        while at < bytes.len() && (bytes[at] as char).is_whitespace() {
+            at += 1;
+        }
+        if at >= bytes.len() {
+            break;
+        }
+        let start = at;
+        while at < bytes.len() && !matches!(bytes[at], b'=' | b' ' | b'\t' | b'\n' | b'\r' | b'/') {
+            at += 1;
+        }
+        let key = &rest[start..at];
+        if key.is_empty() {
+            at += 1;
+            continue;
+        }
+        while at < bytes.len() && (bytes[at] as char).is_whitespace() {
+            at += 1;
+        }
+        let mut value = Value::Bool(true);
+        if at < bytes.len() && bytes[at] == b'=' {
+            at += 1;
+            while at < bytes.len() && (bytes[at] as char).is_whitespace() {
+                at += 1;
+            }
+            if at < bytes.len() && matches!(bytes[at], b'"' | b'\'') {
+                let quote = bytes[at];
+                at += 1;
+                let start = at;
+                while at < bytes.len() && bytes[at] != quote {
+                    at += 1;
+                }
+                value = Value::String(decode_entities(&rest[start..at]));
+                at = (at + 1).min(bytes.len());
+            } else {
+                let start = at;
+                while at < bytes.len() && !(bytes[at] as char).is_whitespace() && bytes[at] != b'/'
+                {
+                    at += 1;
+                }
+                value = Value::String(decode_entities(&rest[start..at]));
+            }
+        }
+        attrs.insert(key.to_ascii_lowercase(), value);
+    }
+    (name.to_ascii_lowercase(), attrs)
+}
+
+fn location(path: &str, src: &str, node: Ast<'_>) -> m::Location {
+    let point = node.start_position();
+    let before = &src[..node.start_byte().min(src.len())];
+    let column = before
+        .rsplit('\n')
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .count() as u32
+        + 1;
+    m::Location {
+        file: path.into(),
+        line: point.row as u32 + 1,
+        column,
+        start: node.start_byte() as u32,
+        end: node.end_byte() as u32,
+    }
+}
+
+fn add_node(dom: &mut Dom, parent: Option<usize>, node: DomNode) -> usize {
+    let index = dom.nodes.len();
+    dom.nodes.push(node);
+    if let Some(parent) = parent {
+        dom.nodes[parent].children.push(index);
+    }
+    index
+}
+
+fn import_cst(dom: &mut Dom, node: Ast<'_>, parent: Option<usize>) {
+    match node.kind() {
+        "element" | "script_element" | "style_element" => {
+            let mut cursor = node.walk();
+            let children: Vec<_> = node.children(&mut cursor).collect();
+            let start = children
+                .iter()
+                .copied()
+                .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"));
+            let Some(start) = start else {
+                return;
+            };
+            let raw = &dom.src[start.byte_range()];
+            let (tag, attrs) = parse_tag(raw);
+            let index = add_node(
+                dom,
+                parent,
+                DomNode {
+                    parent,
+                    children: vec![],
+                    tag: Some(tag),
+                    attrs,
+                    text: None,
+                    location: location(&dom.path, &dom.src, node),
+                },
+            );
+            for child in children {
+                if matches!(child.kind(), "start_tag" | "end_tag" | "self_closing_tag") {
+                    continue;
+                }
+                import_cst(dom, child, Some(index));
+            }
+        }
+        "text" | "raw_text" => {
+            let text = collapse_text(&dom.src[node.byte_range()]);
+            if !text.trim().is_empty() {
+                add_node(
+                    dom,
+                    parent,
+                    DomNode {
+                        parent,
+                        children: vec![],
+                        tag: None,
+                        attrs: BTreeMap::new(),
+                        text: Some(text),
+                        location: location(&dom.path, &dom.src, node),
+                    },
+                );
+            }
+        }
+        _ => {
+            let mut cursor = node.walk();
+            for child in node.children(&mut cursor) {
+                import_cst(dom, child, parent);
+            }
+        }
+    }
+}
+
+fn parse_html(path: &str, src: String) -> Result<Dom, String> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_html::LANGUAGE.into())
+        .map_err(|e| e.to_string())?;
+    let tree = parser
+        .parse(&src, None)
+        .ok_or_else(|| format!("Cannot parse HTML: {path}"))?;
+    let mut dom = Dom {
+        path: path.into(),
+        src,
+        nodes: vec![DomNode {
+            parent: None,
+            children: vec![],
+            tag: Some("#document".into()),
+            attrs: BTreeMap::new(),
+            text: None,
+            location: m::Location {
+                file: path.into(),
+                line: 1,
+                column: 1,
+                start: 0,
+                end: 1,
+            },
+        }],
+    };
+    import_cst(&mut dom, tree.root_node(), Some(0));
+    if tree.root_node().has_error() {
+        return Err(format!("Cannot parse HTML completely: {path}"));
+    }
+    Ok(dom)
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn normalize_relative(base_file: &str, target: &str) -> Option<String> {
+    let target = target.split(['?', '#']).next()?.trim();
+    if target.is_empty()
+        || target.starts_with("//")
+        || target.starts_with("data:")
+        || target.contains("://")
+        || target.starts_with("mailto:")
+        || target.starts_with("tel:")
+    {
+        return None;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if target.starts_with('/') {
+        // Static project roots treat a leading slash as the project root.
+    } else {
+        let mut base: Vec<_> = base_file.split('/').collect();
+        base.pop();
+        parts = base.into_iter().map(str::to_owned).collect();
+    }
+    for part in target.trim_start_matches('/').split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part if !part.contains('\\') => parts.push(part.into()),
+            _ => return None,
+        }
+    }
+    if parts.is_empty() || target.ends_with('/') {
+        parts.push("index.html".into());
+    }
+    (!parts.is_empty()).then_some(parts.join("/"))
+}
+
+fn route_for_file(path: &str) -> String {
+    if path == "index.html" {
+        "/".into()
+    } else if let Some(stripped) = path.strip_suffix("/index.html") {
+        format!("/{stripped}/")
+    } else {
+        format!("/{path}")
+    }
+}
+
+fn file_for_route(route: &str) -> Option<String> {
+    let clean = route.split(['?', '#']).next()?.trim_start_matches('/');
+    if clean.is_empty() {
+        return Some("index.html".into());
+    }
+    if clean.ends_with('/') {
+        return Some(format!("{clean}index.html"));
+    }
+    if clean.ends_with(".html") || clean.ends_with(".htm") {
+        return Some(clean.into());
+    }
+    None
+}
+
+fn safe_project_path(project: &Path, relative: &str) -> Option<PathBuf> {
+    if relative.starts_with('/')
+        || relative.contains('\\')
+        || relative
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return None;
+    }
+    let root = project.canonicalize().ok()?;
+    let path = root.join(relative).canonicalize().ok()?;
+    (path.starts_with(root) && path.is_file()).then_some(path)
+}
+
+fn literal(value: &Value) -> m::Expr {
+    m::Expr::Literal {
+        value: value.clone(),
+    }
+}
+
+fn image_extension(path: &str) -> Option<&'static str> {
+    Some(
+        match path.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
+            "png" => "png",
+            "jpg" | "jpeg" => "jpg",
+            "gif" => "gif",
+            "webp" => "webp",
+            "avif" => "avif",
+            "svg" => "svg",
+            _ => return None,
+        },
+    )
+}
+
+fn asset_for(
+    project: &Path,
+    html_file: &str,
+    src: &str,
+    assets: &mut BTreeMap<String, MediaAsset>,
+    diagnostics: &mut Vec<m::Diagnostic>,
+    location: m::Location,
+) -> Option<String> {
+    let relative = normalize_relative(html_file, src)?;
+    if let Some(asset) = assets.get(&relative) {
+        return Some(asset.asset.clone());
+    }
+    let Some(full) = safe_project_path(project, &relative) else {
+        diagnostics.push(m::Diagnostic {
+            code: "missing-image".into(),
+            message: format!("local image `{src}` could not be resolved inside the project"),
+            location: Some(location),
+        });
+        return None;
+    };
+    let extension = image_extension(&relative)?;
+    let bytes = fs::read(&full).ok()?;
+    if bytes.is_empty() || bytes.len() > 8 * 1024 * 1024 {
+        diagnostics.push(m::Diagnostic {
+            code: "unbounded-image".into(),
+            message: format!("local image `{src}` is empty or exceeds the bounded extraction size"),
+            location: Some(location),
+        });
+        return None;
+    }
+    let sha256 = sha256(&bytes);
+    let asset = format!("asset-{sha256}.{extension}");
+    assets.insert(
+        relative.clone(),
+        MediaAsset {
+            path: relative,
+            asset: asset.clone(),
+            sha256,
+            bytes: bytes.len() as u64,
+        },
+    );
+    Some(asset)
+}
+
+fn element_children(dom: &Dom, index: usize) -> Vec<usize> {
+    dom.nodes[index].children.clone()
+}
+
+fn find_first(dom: &Dom, tag: &str) -> Option<usize> {
+    dom.nodes
+        .iter()
+        .position(|node| node.tag.as_deref() == Some(tag))
+}
+
+fn element_text_attr(dom: &Dom, index: usize, name: &str) -> Option<String> {
+    dom.nodes[index]
+        .attrs
+        .get(name)?
+        .as_str()
+        .map(str::to_owned)
+}
+
+fn slug(raw: &str) -> String {
+    let mut out = String::new();
+    for c in raw.chars() {
+        if c.is_ascii_alphanumeric() {
+            out.push(c.to_ascii_lowercase());
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.trim_matches('-').chars().take(48).collect()
+}
+
+struct Build<'a> {
+    project: &'a Path,
+    dom: &'a Dom,
+    cascade: &'a Cascade,
+    dark: bool,
+    assets: &'a mut BTreeMap<String, MediaAsset>,
+    diagnostics: &'a mut Vec<m::Diagnostic>,
+    edges: Vec<m::Edge>,
+    overlay_screens: Vec<(usize, String, String)>,
+    skip_dialogs: BTreeSet<usize>,
+    overlay_mode: bool,
+}
+
+impl Build<'_> {
+    fn style(&self, index: usize) -> (Vec<m::StyleDeclaration>, Vec<m::UnresolvedStyle>) {
+        let mut style = Vec::new();
+        let mut unresolved = Vec::new();
+        for (rule, declaration, _) in self.cascade.winning_declarations(self.dom, index) {
+            let (name, raw, value_location) = declaration;
+            let converted = css::declaration_values(name, raw, self.cascade, self.dark);
+            if converted.is_empty() {
+                unresolved.push(m::UnresolvedStyle {
+                    syntax: m::StyleSyntax::Stylesheet,
+                    text: format!("{name}: {raw};"),
+                    reason: "Unsupported static CSS property or value".into(),
+                    location: value_location.clone(),
+                });
+            } else {
+                for (property, value) in converted {
+                    style.push(m::StyleDeclaration {
+                        property,
+                        value,
+                        when: rule.condition.clone(),
+                        from: m::StyleSource {
+                            syntax: m::StyleSyntax::Stylesheet,
+                            text: format!("{} {{{name}: {raw};}}", rule.selector),
+                            location: value_location.clone(),
+                        },
+                    });
+                }
+            }
+        }
+        (style, unresolved)
+    }
+
+    fn convert(&mut self, index: usize) -> Option<m::Node> {
+        let node = &self.dom.nodes[index];
+        if let Some(text) = &node.text {
+            return Some(m::Node::Text(m::Text {
+                id: format!("{}#t{}", self.dom.path, node.location.start),
+                parts: vec![literal(&Value::String(text.clone()))],
+                location: node.location.clone(),
+            }));
+        }
+        let tag = node.tag.clone()?;
+        if matches!(tag.as_str(), "script" | "style" | "template" | "head")
+            || (!self.overlay_mode && self.skip_dialogs.contains(&index))
+        {
+            return None;
+        }
+        let mut props = BTreeMap::new();
+        for (name, value) in &node.attrs {
+            props.insert(name.clone(), literal(value));
+        }
+        if tag == "img"
+            && let Some(src) = node.attrs.get("src").and_then(Value::as_str)
+            && let Some(asset) = asset_for(
+                self.project,
+                &self.dom.path,
+                src,
+                self.assets,
+                self.diagnostics,
+                node.location.clone(),
+            )
+        {
+            props.insert("assetSrc".into(), literal(&Value::String(asset)));
+        }
+        if self.overlay_mode && tag == "dialog" {
+            props.insert("open".into(), literal(&Value::Bool(true)));
+        }
+        if tag == "a" && !self.overlay_mode {
+            if let Some(href) = node.attrs.get("href").and_then(Value::as_str) {
+                let target = normalize_relative(&self.dom.path, href)
+                    .and_then(|file| file_for_route(&route_for_file(&file)).map(|_| file));
+                if let Some(file) = target {
+                    self.edges.push(m::Edge {
+                        id: format!("edge-{}-{}", self.dom.path, node.location.start),
+                        from: format!("{}#e{}", self.dom.path, node.location.start),
+                        kind: m::EdgeKind::Link,
+                        to: m::EdgeTarget::Screen {
+                            screen: format!("route:{}", route_for_file(&file)),
+                        },
+                        origin: m::Origin::Syntax,
+                        location: node.location.clone(),
+                    });
+                }
+            }
+        }
+        if tag == "dialog" && !self.overlay_mode {
+            let id = element_text_attr(self.dom, index, "id")
+                .unwrap_or_else(|| format!("dialog-{}", node.location.start));
+            let slugged = slug(&id);
+            self.overlay_screens.push((index, id, slugged));
+        }
+        let (mut style, mut unresolved_style) = self.style(index);
+        if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
+            for (name, raw, value_location) in
+                css::inline_declarations(&self.dom.path, inline, node.location.clone())
+            {
+                let converted = css::declaration_values(&name, &raw, self.cascade, self.dark);
+                if converted.is_empty() {
+                    unresolved_style.push(m::UnresolvedStyle {
+                        syntax: m::StyleSyntax::Inline,
+                        text: format!("{name}: {raw};"),
+                        reason: "Unsupported static inline CSS property or value".into(),
+                        location: value_location,
+                    });
+                } else {
+                    for (property, value) in converted {
+                        style.push(m::StyleDeclaration {
+                            property,
+                            value,
+                            when: None,
+                            from: m::StyleSource {
+                                syntax: m::StyleSyntax::Inline,
+                                text: format!("{name}: {raw};"),
+                                location: value_location.clone(),
+                            },
+                        });
+                    }
+                }
+            }
+        }
+        let children = element_children(self.dom, index)
+            .into_iter()
+            .filter_map(|child| self.convert(child))
+            .collect();
+        Some(m::Node::Element(m::Element {
+            id: format!("{}#e{}", self.dom.path, node.location.start),
+            tag,
+            module: None,
+            props,
+            style,
+            unresolved_style,
+            children,
+            location: node.location.clone(),
+        }))
+    }
+}
+
+fn document_files(dom: &Dom) -> Vec<String> {
+    let mut out = Vec::new();
+    for node in &dom.nodes {
+        if node.tag.as_deref() != Some("link") {
+            continue;
+        }
+        let rel = node
+            .attrs
+            .get("rel")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if rel
+            .split_ascii_whitespace()
+            .any(|part| part == "stylesheet")
+            && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
+            && let Some(path) = normalize_relative(&dom.path, href)
+        {
+            out.push(path);
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn document_dark(dom: &Dom) -> bool {
+    find_first(dom, "html")
+        .and_then(|html| dom.nodes[html].attrs.get("data-theme"))
+        .and_then(Value::as_str)
+        != Some("light")
+}
+
+fn document_style(
+    build: &Build<'_>,
+    html: Option<usize>,
+    body: Option<usize>,
+) -> Option<m::DocumentStyle> {
+    let one = |index| {
+        let (style, _) = build.style(index);
+        (!style.is_empty()).then_some(m::DocumentElementStyle { style })
+    };
+    let root = html.and_then(one);
+    let body = body.and_then(one);
+    if root.is_none() && body.is_none() {
+        None
+    } else {
+        Some(m::DocumentStyle {
+            root,
+            body,
+            external_stylesheets: vec![],
+            font_faces: vec![],
+        })
+    }
+}
+
+fn collect_dialogs(dom: &Dom) -> Vec<usize> {
+    dom.nodes
+        .iter()
+        .enumerate()
+        .filter_map(|(index, node)| (node.tag.as_deref() == Some("dialog")).then_some(index))
+        .collect()
+}
+
+fn dialog_trigger_edges(
+    dom: &Dom,
+    dialogs: &[(usize, String, String)],
+    route: &str,
+) -> Vec<m::Edge> {
+    let mut out = Vec::new();
+    for node in &dom.nodes {
+        if node.tag.is_none() {
+            continue;
+        }
+        for attr in ["aria-controls", "commandfor", "popovertarget"] {
+            let Some(ids) = node.attrs.get(attr).and_then(Value::as_str) else {
+                continue;
+            };
+            for id in ids.split_ascii_whitespace() {
+                if let Some((_, _, slugged)) =
+                    dialogs.iter().find(|(_, dialog_id, _)| dialog_id == id)
+                {
+                    out.push(m::Edge {
+                        id: format!("present-{}-{}", dom.path, node.location.start),
+                        from: format!("{}#e{}", dom.path, node.location.start),
+                        kind: m::EdgeKind::Present,
+                        to: m::EdgeTarget::Screen {
+                            screen: format!("route:{route}#overlay:{slugged}"),
+                        },
+                        origin: m::Origin::Syntax,
+                        location: node.location.clone(),
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+fn extract_document(
+    project: &Path,
+    dom: &Dom,
+    cascade: &Cascade,
+    assets: &mut BTreeMap<String, MediaAsset>,
+    diagnostics: &mut Vec<m::Diagnostic>,
+) -> (
+    Vec<m::Screen>,
+    Vec<m::Component>,
+    Vec<m::Edge>,
+    Option<m::DocumentStyle>,
+) {
+    let body = find_first(dom, "body");
+    let html = find_first(dom, "html");
+    let route = route_for_file(&dom.path);
+    let dialogs = collect_dialogs(dom);
+    let dialog_meta: Vec<(usize, String, String)> = dialogs
+        .iter()
+        .copied()
+        .map(|index| {
+            let id = element_text_attr(dom, index, "id")
+                .unwrap_or_else(|| format!("dialog-{}", dom.nodes[index].location.start));
+            let slugged = slug(&id);
+            (index, id, slugged)
+        })
+        .collect();
+    let mut build = Build {
+        project,
+        dom,
+        cascade,
+        dark: document_dark(dom),
+        assets,
+        diagnostics,
+        edges: vec![],
+        overlay_screens: dialog_meta.clone(),
+        skip_dialogs: dialogs.into_iter().collect(),
+        overlay_mode: false,
+    };
+    let document = document_style(&build, html, body);
+    let root_index = body.unwrap_or(0);
+    let root = build.convert(root_index).unwrap_or_else(|| {
+        m::Node::Placeholder(m::Placeholder {
+            id: format!("{}#missing-body", dom.path),
+            reason: "HTML document body unavailable".into(),
+            location: dom.nodes[root_index].location.clone(),
+        })
+    });
+    let component_id = format!("{}#document", dom.path);
+    let component = m::Component {
+        id: component_id.clone(),
+        name: dom
+            .nodes
+            .iter()
+            .find(|node| node.tag.as_deref() == Some("title"))
+            .and_then(|title| {
+                title
+                    .children
+                    .first()
+                    .and_then(|child| dom.nodes[*child].text.clone())
+            })
+            .unwrap_or_else(|| route.clone()),
+        location: dom.nodes[root_index].location.clone(),
+        slots: vec![],
+        root,
+    };
+    let mut screens = vec![m::Screen {
+        id: format!("route:{route}"),
+        name: component.name.clone(),
+        route: Some(route.clone()),
+        component: component_id.clone(),
+        origin: m::Origin::Syntax,
+        location: dom.nodes[root_index].location.clone(),
+    }];
+    let mut components = vec![component];
+    for (dialog_index, id, slugged) in &dialog_meta {
+        build.overlay_mode = true;
+        build.skip_dialogs.clear();
+        if let Some(root) = build.convert(*dialog_index) {
+            let overlay_component_id = format!("{}#dialog-{}", dom.path, slugged);
+            let title =
+                element_text_attr(dom, *dialog_index, "aria-label").unwrap_or_else(|| id.clone());
+            components.push(m::Component {
+                id: overlay_component_id.clone(),
+                name: title.clone(),
+                location: dom.nodes[*dialog_index].location.clone(),
+                slots: vec![],
+                root,
+            });
+            screens.push(m::Screen {
+                id: format!("route:{route}#overlay:{slugged}"),
+                name: title,
+                route: Some(format!("{route}#overlay:{slugged}")),
+                component: overlay_component_id,
+                origin: m::Origin::Syntax,
+                location: dom.nodes[*dialog_index].location.clone(),
+            });
+        }
+        build.overlay_mode = false;
+        build.skip_dialogs = dialog_meta.iter().map(|(index, _, _)| *index).collect();
+    }
+    let mut edges = build.edges;
+    edges.extend(dialog_trigger_edges(dom, &dialog_meta, &route));
+    (screens, components, edges, document)
+}
+
+/// Extract a source model and bounded local media assets from a static HTML entry.
+///
+/// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
+/// breadth-first from literal anchors; scripts never execute. Stylesheet facts come from local
+/// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
+pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
+    let project = project.canonicalize().map_err(|e| e.to_string())?;
+    let entry_full = if entry.is_absolute() {
+        entry.to_owned()
+    } else {
+        project.join(entry)
+    };
+    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
+    if !entry_full.starts_with(&project) {
+        return Err("HTML entry must be inside the project".into());
+    }
+    let entry_rel = entry_full
+        .strip_prefix(&project)
+        .map_err(|e| e.to_string())?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let mut html_paths = vec![entry_rel.clone()];
+    let mut seen = BTreeSet::from([entry_rel.clone()]);
+    let mut doms = BTreeMap::new();
+    let mut diagnostics = Vec::new();
+    let mut cursor = 0usize;
+    while cursor < html_paths.len() {
+        let path = html_paths[cursor].clone();
+        cursor += 1;
+        let src = fs::read_to_string(project.join(&path)).map_err(|e| format!("{path}: {e}"))?;
+        let dom = parse_html(&path, src)?;
+        for node in &dom.nodes {
+            if node.tag.as_deref() != Some("a") {
+                continue;
+            }
+            let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
+                continue;
+            };
+            if let Some(file) = normalize_relative(&path, href)
+                && (file.ends_with(".html") || file.ends_with(".htm"))
+                && project.join(&file).is_file()
+                && seen.insert(file.clone())
+            {
+                html_paths.push(file);
+            }
+        }
+        doms.insert(path, dom);
+    }
+
+    let mut css_paths = BTreeSet::new();
+    for dom in doms.values() {
+        css_paths.extend(document_files(dom));
+    }
+    let mut css_files = BTreeMap::new();
+    let mut rules = Vec::new();
+    for path in css_paths {
+        match fs::read_to_string(project.join(&path)) {
+            Ok(src) => {
+                rules.extend(css::parse_stylesheet(&path, &src));
+                css_files.insert(path, sha256(src.as_bytes()));
+            }
+            Err(error) => diagnostics.push(m::Diagnostic {
+                code: "missing-stylesheet".into(),
+                message: format!("{path}: {error}"),
+                location: None,
+            }),
+        }
+    }
+    let cascade = Cascade::new(rules);
+
+    let mut assets = BTreeMap::new();
+    let mut screens = Vec::new();
+    let mut components = Vec::new();
+    let mut edges = Vec::new();
+    let mut document_style = None;
+    for path in &html_paths {
+        let dom = &doms[path];
+        let (s, c, e, document) =
+            extract_document(&project, dom, &cascade, &mut assets, &mut diagnostics);
+        screens.extend(s);
+        components.extend(c);
+        edges.extend(e);
+        if path == &entry_rel {
+            document_style = document;
+        }
+    }
+
+    // Route edges pointing at unavailable HTML stay explicit route targets instead of pretending
+    // they are screens.
+    let screen_ids: BTreeSet<String> = screens.iter().map(|screen| screen.id.clone()).collect();
+    for edge in &mut edges {
+        if let m::EdgeTarget::Screen { screen } = &edge.to
+            && !screen_ids.contains(screen)
+        {
+            edge.to = m::EdgeTarget::Route {
+                route: screen.trim_start_matches("route:").into(),
+            };
+        }
+    }
+
+    let mut files: Vec<m::SourceFile> = html_paths
+        .iter()
+        .map(|path| {
+            let dom = &doms[path];
+            let imports = document_files(dom)
+                .into_iter()
+                .filter(|import| css_files.contains_key(import))
+                .collect();
+            m::SourceFile {
+                path: path.clone(),
+                language: m::Language::Html,
+                sha256: sha256(dom.src.as_bytes()),
+                imports,
+            }
+        })
+        .collect();
+    files.extend(css_files.into_iter().map(|(path, hash)| m::SourceFile {
+        path,
+        language: m::Language::Css,
+        sha256: hash,
+        imports: vec![],
+    }));
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    screens.sort_by(|a, b| a.id.cmp(&b.id));
+    components.sort_by(|a, b| a.id.cmp(&b.id));
+    edges.sort_by(|a, b| a.id.cmp(&b.id));
+    edges.dedup_by(|a, b| a.id == b.id);
+    let model = m::SourceModel {
+        schema_version: m::SCHEMA_VERSION,
+        extractor: m::Extractor {
+            name: "dui-lang-html".into(),
+            version: env!("CARGO_PKG_VERSION").into(),
+        },
+        files,
+        screens,
+        components,
+        document_style,
+        item_schemas: vec![],
+        tokens: vec![],
+        edges,
+        diagnostics,
+    };
+    if let Err(errors) = m::validate(&model) {
+        return Err(errors
+            .into_iter()
+            .map(|error| error.to_string())
+            .collect::<Vec<_>>()
+            .join("; "));
+    }
+    Ok(Extraction {
+        model,
+        assets: assets.into_values().collect(),
+    })
+}
+
+/// Extract only the schema-v1 model. Use [`extract_with_assets`] when writing an archive.
+pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
+    extract_with_assets(project, entry).map(|extraction| extraction.model)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_links_tables_images_and_dialogs() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::create_dir_all(root.join("assets")).expect("assets");
+        fs::write(
+            root.join("assets/pixel.png"),
+            b"\x89PNG\r\n\x1a\n0123456789",
+        )
+        .expect("png");
+        fs::write(
+            root.join("style.css"),
+            ":root{--bg:#000}body{margin:0;background-color:var(--bg)}table{border-collapse:collapse}.card{display:flex;gap:8px}@media (max-width: 600px){.card{flex-direction:column}}",
+        )
+        .expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html data-theme="dark"><head><link rel="stylesheet" href="./style.css"><title>Home</title></head><body><nav><a href="./about.html">About</a></nav><main class="card"><h1>Hello</h1><img src="./assets/pixel.png" alt="Pixel"><table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>One</td></tr></tbody></table><button aria-controls="info">Open</button><dialog id="info" aria-label="Info"><p>Details</p></dialog></main></body></html>"#,
+        )
+        .expect("html");
+        fs::write(
+            root.join("about.html"),
+            "<!doctype html><title>About</title><body><a href=\"./\">Home</a></body>",
+        )
+        .expect("about");
+        let css_src = fs::read_to_string(root.join("style.css")).expect("read css");
+        let rules = crate::css::parse_stylesheet("style.css", &css_src);
+        let cascade = crate::css::Cascade::new(rules);
+        assert_eq!(
+            cascade.resolve_vars("var(--bg)", true).as_deref(),
+            Some("#000")
+        );
+        assert_eq!(
+            crate::css::color("#000"),
+            Some(m::StyleValue::Color {
+                value: "#000000".into()
+            })
+        );
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        assert!(
+            extraction
+                .model
+                .screens
+                .iter()
+                .any(|s| s.route.as_deref() == Some("/"))
+        );
+        assert!(
+            extraction
+                .model
+                .screens
+                .iter()
+                .any(|s| s.route.as_deref() == Some("/about.html"))
+        );
+        assert!(
+            extraction
+                .model
+                .screens
+                .iter()
+                .any(|s| s.route.as_deref() == Some("/#overlay:info"))
+        );
+        assert!(
+            extraction
+                .model
+                .edges
+                .iter()
+                .any(|e| e.kind == m::EdgeKind::Present)
+        );
+        assert_eq!(extraction.assets.len(), 1);
+        assert_eq!(
+            crate::css::color("#000"),
+            Some(m::StyleValue::Color {
+                value: "#000000".into()
+            })
+        );
+        let json = extraction.model.to_json().expect("json");
+        assert!(json.contains("\"table\""));
+        assert!(json.contains("assetSrc"));
+    }
+}
