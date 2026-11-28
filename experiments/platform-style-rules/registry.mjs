@@ -6,7 +6,7 @@ export function compile(rows = rules) {
   for (const row of rows) {
     if (draw.has(row.id)) throw Error('Duplicate meaning: ' + row.id);
     draw.set(row.id, row);
-    for (const platform of ['web','swiftui','uikit','compose','view']) {
+    for (const platform of Object.keys(row.platforms)) {
       const cell = row.platforms[platform];
       if (!cell?.read || !cell.draw || !cell.loss) throw Error('Incomplete cell: ' + row.id + '/' + platform);
       const key = platform + '/' + cell.read;

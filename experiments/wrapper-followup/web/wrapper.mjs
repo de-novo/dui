@@ -40,14 +40,12 @@ export function buildPlan(model,css,assetMap={}) {
     if(!node)return;
     const classes=new Set((node.unresolvedStyle||[]).filter(x=>x.syntax==='class').flatMap(x=>x.text.split(/\s+/)));
     const eligible=decls.filter(x=>classes.has(x.className));
-    const layeredPaint=eligible.some(x=>paint.has(x.property)&&x.important);
     const winners=new Map();
     for(const d of eligible)if(outranks(d,winners.get(d.property)))winners.set(d.property,d);
     const facts=[];
     for(const d of winners.values()){
       let mapping=properties.get(d.property);
-      if(d.property==='margin-left' && winners.get('position')?.value!=='relative')continue;
-      if(!mapping && layeredPaint && paint.has(d.property))mapping=['cascade','declarations'];
+      if(!mapping && paint.has(d.property))mapping=['cascade','declarations'];
       if(!mapping)continue;
       const [operation,field]=mapping;
       const file=(node.style||[]).map(x=>x.from?.location?.file).find(x=>x?.endsWith('.css'));

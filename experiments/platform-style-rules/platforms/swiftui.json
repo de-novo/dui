@@ -1,0 +1,85 @@
+{
+  "id": "swiftui",
+  "cells": {
+    "flow.block": {
+      "read": "VStack",
+      "draw": "vertical-stack",
+      "loss": "adaptive-spacing"
+    },
+    "flow.inline": {
+      "read": "Text.concatenated",
+      "draw": "styled-text",
+      "loss": "inline-view-limit"
+    },
+    "layout.axis": {
+      "read": "HStack",
+      "draw": "horizontal-stack",
+      "loss": "layout-priority"
+    },
+    "layout.grid": {
+      "read": "Grid",
+      "draw": "grid-rows",
+      "loss": "lazy-track-policy"
+    },
+    "layout.overlay": {
+      "read": "ZStack",
+      "draw": "stack-layers",
+      "loss": "size-proposal"
+    },
+    "text.run": {
+      "read": "Text",
+      "draw": "system-text",
+      "loss": "dynamic-type-and-opsz"
+    },
+    "image.fit": {
+      "read": "Image",
+      "draw": "fit-image",
+      "loss": "resizability-and-scale"
+    },
+    "control.edit": {
+      "read": "TextField",
+      "draw": "text-field",
+      "loss": "environment-style"
+    },
+    "control.action": {
+      "read": "Button",
+      "draw": "button",
+      "loss": "role-and-style"
+    },
+    "list.items": {
+      "read": "List",
+      "draw": "list-rows",
+      "loss": "identity-and-separators"
+    },
+    "scroll.axis": {
+      "read": "ScrollView",
+      "draw": "scroll-container",
+      "loss": "safe-area"
+    },
+    "navigation.destination": {
+      "read": "NavigationLink",
+      "draw": "stack-destination",
+      "loss": "bound-path"
+    },
+    "style.winner": {
+      "read": "modifier-chain",
+      "draw": "apply-wrappers",
+      "loss": "wrapper-order"
+    },
+    "style.default": {
+      "read": "EnvironmentValues",
+      "draw": "resolve-environment",
+      "loss": "environment-scope"
+    },
+    "length.resolve": {
+      "read": "frame.dimension",
+      "draw": "propose-points",
+      "loss": "parent-proposal"
+    },
+    "paint.order": {
+      "read": "zIndex",
+      "draw": "order-siblings",
+      "loss": "sibling-scope"
+    }
+  }
+}

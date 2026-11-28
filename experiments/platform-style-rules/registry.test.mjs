@@ -38,3 +38,22 @@ test('nested overlays retain independent child clipping policies during Compose 
     assert.ok(!fact.diagnostics.some(d => d.code === 'platform-specific-field'));
   }
 });
+
+test('a platform column and a webview alias can be added with JSON alone', async () => {
+  const {mkdtempSync, writeFileSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {pathToFileURL} = await import('node:url');
+  const {loadRules} = await import('./table.mjs');
+  const dir = mkdtempSync(join(tmpdir(),'mapping-data-'));
+  try {
+    const cells = Object.fromEntries(rules.map(row => [row.id,row.platforms.web]));
+    writeFileSync(join(dir,'sample.json'), JSON.stringify({id:'sample', cells}));
+    writeFileSync(join(dir,'sample-shell.json'), JSON.stringify({id:'sample-shell',reuse:'sample'}));
+    const registry = compile(loadRules(pathToFileURL(dir+'/')));
+    for (const cell of Object.values(cells)) {
+      const fact = registry.extract({platform:'sample-shell',operation:cell.read});
+      assert.equal(registry.lower(fact,'sample').operation,cell.draw);
+    }
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});

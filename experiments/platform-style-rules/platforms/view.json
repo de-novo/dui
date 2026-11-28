@@ -1,0 +1,85 @@
+{
+  "id": "view",
+  "cells": {
+    "flow.block": {
+      "read": "LinearLayout.vertical",
+      "draw": "vertical-layout",
+      "loss": "weight-distribution"
+    },
+    "flow.inline": {
+      "read": "Spannable",
+      "draw": "styled-text",
+      "loss": "replacement-span"
+    },
+    "layout.axis": {
+      "read": "LinearLayout.orientation",
+      "draw": "linear-layout",
+      "loss": "weighted-measurement"
+    },
+    "layout.grid": {
+      "read": "GridLayout",
+      "draw": "grid-layout",
+      "loss": "row-column-specs"
+    },
+    "layout.overlay": {
+      "read": "FrameLayout",
+      "draw": "layered-views",
+      "loss": "child-gravity"
+    },
+    "text.run": {
+      "read": "TextView",
+      "draw": "layout-text",
+      "loss": "font-padding-and-spans"
+    },
+    "image.fit": {
+      "read": "ImageView",
+      "draw": "scale-image",
+      "loss": "adjust-view-bounds"
+    },
+    "control.edit": {
+      "read": "EditText",
+      "draw": "editable-text",
+      "loss": "theme-and-ime"
+    },
+    "control.action": {
+      "read": "Button",
+      "draw": "button",
+      "loss": "theme-minimum-size"
+    },
+    "list.items": {
+      "read": "RecyclerView",
+      "draw": "adapter-items",
+      "loss": "adapter-binding"
+    },
+    "scroll.axis": {
+      "read": "ScrollView",
+      "draw": "scroll-container",
+      "loss": "single-child-policy"
+    },
+    "navigation.destination": {
+      "read": "NavController.navigate",
+      "draw": "navigate",
+      "loss": "runtime-arguments"
+    },
+    "style.winner": {
+      "read": "styled-attributes",
+      "draw": "resolve-attributes",
+      "loss": "theme-precedence"
+    },
+    "style.default": {
+      "read": "theme-attribute",
+      "draw": "resolve-theme",
+      "loss": "theme-overlay"
+    },
+    "length.resolve": {
+      "read": "dimension-resource",
+      "draw": "resolve-dimension",
+      "loss": "density-and-font-scale"
+    },
+    "paint.order": {
+      "read": "View.elevation",
+      "draw": "order-by-z",
+      "loss": "translation-z-and-parent"
+    }
+  }
+}

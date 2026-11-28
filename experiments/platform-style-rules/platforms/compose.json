@@ -1,0 +1,85 @@
+{
+  "id": "compose",
+  "cells": {
+    "flow.block": {
+      "read": "Column",
+      "draw": "column",
+      "loss": "parent-constraints"
+    },
+    "flow.inline": {
+      "read": "AnnotatedString",
+      "draw": "paragraph",
+      "loss": "placeholder-size"
+    },
+    "layout.axis": {
+      "read": "Row",
+      "draw": "row-layout",
+      "loss": "parent-scoped-weight"
+    },
+    "layout.grid": {
+      "read": "Grid",
+      "draw": "grid-layout",
+      "loss": "lazy-span-policy"
+    },
+    "layout.overlay": {
+      "read": "Box",
+      "draw": "aligned-layers",
+      "loss": "child-constraints"
+    },
+    "text.run": {
+      "read": "Text",
+      "draw": "measure-paragraph",
+      "loss": "font-scale-and-fallback"
+    },
+    "image.fit": {
+      "read": "Image",
+      "draw": "paint-image",
+      "loss": "painter-intrinsics"
+    },
+    "control.edit": {
+      "read": "TextField",
+      "draw": "material-field",
+      "loss": "decoration-and-ime"
+    },
+    "control.action": {
+      "read": "Button",
+      "draw": "material-button",
+      "loss": "touch-target"
+    },
+    "list.items": {
+      "read": "LazyColumn",
+      "draw": "lazy-items",
+      "loss": "viewport-realization"
+    },
+    "scroll.axis": {
+      "read": "verticalScroll",
+      "draw": "vertical-scroll",
+      "loss": "bounded-viewport"
+    },
+    "navigation.destination": {
+      "read": "NavController.navigate",
+      "draw": "navigate",
+      "loss": "back-stack"
+    },
+    "style.winner": {
+      "read": "Modifier.chain",
+      "draw": "apply-modifiers",
+      "loss": "modifier-order"
+    },
+    "style.default": {
+      "read": "CompositionLocal",
+      "draw": "resolve-local",
+      "loss": "provider-scope"
+    },
+    "length.resolve": {
+      "read": "Dp",
+      "draw": "resolve-dp",
+      "loss": "density"
+    },
+    "paint.order": {
+      "read": "Modifier.zIndex",
+      "draw": "order-siblings",
+      "loss": "parent-scope"
+    }
+  }
+}

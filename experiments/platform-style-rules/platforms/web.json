@@ -1,0 +1,85 @@
+{
+  "id": "web",
+  "cells": {
+    "flow.block": {
+      "read": "display:block",
+      "draw": "block-format",
+      "loss": "margin-collapse"
+    },
+    "flow.inline": {
+      "read": "inline-formatting-context",
+      "draw": "inline-layout",
+      "loss": "anonymous-boxes"
+    },
+    "layout.axis": {
+      "read": "display:flex",
+      "draw": "flex-layout",
+      "loss": "flex-basis-and-shrink"
+    },
+    "layout.grid": {
+      "read": "display:grid",
+      "draw": "grid-layout",
+      "loss": "track-sizing"
+    },
+    "layout.overlay": {
+      "read": "position:absolute",
+      "draw": "positioned-box",
+      "loss": "containing-block"
+    },
+    "text.run": {
+      "read": "text-node",
+      "draw": "shape-text",
+      "loss": "fallback-and-features"
+    },
+    "image.fit": {
+      "read": "img",
+      "draw": "replaced-image",
+      "loss": "intrinsic-ratio"
+    },
+    "control.edit": {
+      "read": "input:text",
+      "draw": "text-input",
+      "loss": "ua-appearance-ime"
+    },
+    "control.action": {
+      "read": "button",
+      "draw": "button",
+      "loss": "ua-appearance"
+    },
+    "list.items": {
+      "read": "ul",
+      "draw": "list-boxes",
+      "loss": "markers"
+    },
+    "scroll.axis": {
+      "read": "overflow:auto",
+      "draw": "scrollport",
+      "loss": "overflow-policy"
+    },
+    "navigation.destination": {
+      "read": "a[href]",
+      "draw": "link",
+      "loss": "history"
+    },
+    "style.winner": {
+      "read": "cascade",
+      "draw": "resolve-cascade",
+      "loss": "origin-layer-specificity"
+    },
+    "style.default": {
+      "read": "defaulting-keyword",
+      "draw": "resolve-default",
+      "loss": "property-inheritedness"
+    },
+    "length.resolve": {
+      "read": "css-length",
+      "draw": "resolve-css-length",
+      "loss": "reference-box"
+    },
+    "paint.order": {
+      "read": "z-index",
+      "draw": "paint-stacking-context",
+      "loss": "context-isolation"
+    }
+  }
+}

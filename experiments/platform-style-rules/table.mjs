@@ -1,73 +1,35 @@
-// A key identifies a syntax fact already resolved by the platform front end.
-// Each cell declares the read key, target operation, and remaining semantic boundary.
-const cell = (read, draw, loss) => Object.freeze({ read, draw, loss });
-const row = (id, fields, web, swiftui, uikit, compose, view) =>
-  Object.freeze({ id, fields: Object.freeze(fields.split(' ')),
-    platforms: Object.freeze({ web, swiftui, uikit, compose, view }) });
+// Research build-time loader. Native and browser adapters consume its JSON output.
+import {readFileSync, readdirSync} from 'node:fs';
 
-export const rules = Object.freeze([
-  row('flow.block', 'children spacing',
-    cell('display:block','block-format','margin-collapse'), cell('VStack','vertical-stack','adaptive-spacing'),
-    cell('UIStackView.vertical','vertical-stack','constraint-priorities'), cell('Column','column','parent-constraints'),
-    cell('LinearLayout.vertical','vertical-layout','weight-distribution')),
-  row('flow.inline', 'runs direction',
-    cell('inline-formatting-context','inline-layout','anonymous-boxes'), cell('Text.concatenated','styled-text','inline-view-limit'),
-    cell('NSAttributedString','attributed-text','attachment-metrics'), cell('AnnotatedString','paragraph','placeholder-size'),
-    cell('Spannable','styled-text','replacement-span')),
-  row('layout.axis', 'axis children spacing',
-    cell('display:flex','flex-layout','flex-basis-and-shrink'), cell('HStack','horizontal-stack','layout-priority'),
-    cell('UIStackView.axis','stack-layout','distribution'), cell('Row','row-layout','parent-scoped-weight'),
-    cell('LinearLayout.orientation','linear-layout','weighted-measurement')),
-  row('layout.grid', 'tracks items spans',
-    cell('display:grid','grid-layout','track-sizing'), cell('Grid','grid-rows','lazy-track-policy'),
-    cell('UICollectionViewLayout','collection-layout','custom-layout-callback'), cell('Grid','grid-layout','lazy-span-policy'),
-    cell('GridLayout','grid-layout','row-column-specs')),
-  row('layout.overlay', 'children alignment offsets childClip',
-    cell('position:absolute','positioned-box','containing-block'), cell('ZStack','stack-layers','size-proposal'),
-    cell('UIView.subviews','layered-views','constraints'), cell('Box','aligned-layers','child-constraints'),
-    cell('FrameLayout','layered-views','child-gravity')),
-  row('text.run', 'text font language direction',
-    cell('text-node','shape-text','fallback-and-features'), cell('Text','system-text','dynamic-type-and-opsz'),
-    cell('UILabel','label-text','preferred-font-metrics'), cell('Text','measure-paragraph','font-scale-and-fallback'),
-    cell('TextView','layout-text','font-padding-and-spans')),
-  row('image.fit', 'asset fit intrinsicSize',
-    cell('img','replaced-image','intrinsic-ratio'), cell('Image','fit-image','resizability-and-scale'),
-    cell('UIImageView','image-content-mode','asset-scale'), cell('Image','paint-image','painter-intrinsics'),
-    cell('ImageView','scale-image','adjust-view-bounds')),
-  row('control.edit', 'value hint enabled',
-    cell('input:text','text-input','ua-appearance-ime'), cell('TextField','text-field','environment-style'),
-    cell('UITextField','text-field','native-insets'), cell('TextField','material-field','decoration-and-ime'),
-    cell('EditText','editable-text','theme-and-ime')),
-  row('control.action', 'label enabled action',
-    cell('button','button','ua-appearance'), cell('Button','button','role-and-style'),
-    cell('UIButton','button','configuration-insets'), cell('Button','material-button','touch-target'),
-    cell('Button','button','theme-minimum-size')),
-  row('list.items', 'items keys',
-    cell('ul','list-boxes','markers'), cell('List','list-rows','identity-and-separators'),
-    cell('UITableView','table-rows','cell-reuse'), cell('LazyColumn','lazy-items','viewport-realization'),
-    cell('RecyclerView','adapter-items','adapter-binding')),
-  row('scroll.axis', 'axis offset content',
-    cell('overflow:auto','scrollport','overflow-policy'), cell('ScrollView','scroll-container','safe-area'),
-    cell('UIScrollView','scroll-container','adjusted-insets'), cell('verticalScroll','vertical-scroll','bounded-viewport'),
-    cell('ScrollView','scroll-container','single-child-policy')),
-  row('navigation.destination', 'destination arguments',
-    cell('a[href]','link','history'), cell('NavigationLink','stack-destination','bound-path'),
-    cell('UINavigationController.pushViewController','push-controller','imperative-stack'), cell('NavController.navigate','navigate','back-stack'),
-    cell('NavController.navigate','navigate','runtime-arguments')),
-  row('style.winner', 'declarations scope',
-    cell('cascade','resolve-cascade','origin-layer-specificity'), cell('modifier-chain','apply-wrappers','wrapper-order'),
-    cell('appearance-setter','apply-setter','runtime-order'), cell('Modifier.chain','apply-modifiers','modifier-order'),
-    cell('styled-attributes','resolve-attributes','theme-precedence')),
-  row('style.default', 'property policy inheritedValue',
-    cell('defaulting-keyword','resolve-default','property-inheritedness'), cell('EnvironmentValues','resolve-environment','environment-scope'),
-    cell('UITraitCollection','resolve-trait','trait-scope'), cell('CompositionLocal','resolve-local','provider-scope'),
-    cell('theme-attribute','resolve-theme','theme-overlay')),
-  row('length.resolve', 'value unit reference',
-    cell('css-length','resolve-css-length','reference-box'), cell('frame.dimension','propose-points','parent-proposal'),
-    cell('NSLayoutConstraint.constant','constrain-points','constraint-priority'), cell('Dp','resolve-dp','density'),
-    cell('dimension-resource','resolve-dimension','density-and-font-scale')),
-  row('paint.order', 'children depth',
-    cell('z-index','paint-stacking-context','context-isolation'), cell('zIndex','order-siblings','sibling-scope'),
-    cell('CALayer.zPosition','order-layers','layer-hierarchy'), cell('Modifier.zIndex','order-siblings','parent-scope'),
-    cell('View.elevation','order-by-z','translation-z-and-parent')),
-]);
+const parse = url => JSON.parse(readFileSync(url, 'utf8'));
+const meanings = parse(new URL('./meanings.json', import.meta.url));
+
+export function loadRules(directory = new URL('./platforms/', import.meta.url)) {
+  const definitions = new Map();
+  for (const name of readdirSync(directory).filter(name => name.endsWith('.json')).sort()) {
+    const definition = parse(new URL(name, directory));
+    if (name !== definition.id + '.json' || !/^[a-z][a-z0-9-]*$/.test(definition.id))
+      throw Error('Invalid platform filename or ID: ' + name);
+    definitions.set(definition.id, definition);
+  }
+  function cellsFor(id, ancestors = []) {
+    const definition = definitions.get(id);
+    if (!definition || ancestors.includes(id)) throw Error('Invalid platform reuse chain: ' + [...ancestors,id].join(' -> '));
+    if (definition.reuse) {
+      if (definition.cells) throw Error('Platform cannot both reuse and declare cells: ' + id);
+      return cellsFor(definition.reuse, [...ancestors,id]);
+    }
+    if (Object.keys(definition.cells ?? {}).length !== meanings.length ||
+        meanings.some(row => !Object.hasOwn(definition.cells ?? {}, row.id)))
+      throw Error('Platform must cover the neutral meaning inventory: ' + id);
+    return definition.cells;
+  }
+  const columns = Array.from(definitions.keys(), id => [id,cellsFor(id)]);
+  if (!columns.length) throw Error('No platforms registered');
+  return meanings.map(({id,fields}) => Object.freeze({
+    id, fields:Object.freeze([...fields]),
+    platforms:Object.freeze(Object.fromEntries(columns.map(([platform,cells])=>[platform,Object.freeze(cells[id])])))
+  }));
+}
+
+export const rules = Object.freeze(loadRules());

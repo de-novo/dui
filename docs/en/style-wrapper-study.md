@@ -28,3 +28,7 @@ Start with the inventory’s layout, text, image, control, list, scroll, navigat
 ## Risks and controls
 
 Similar API names can hide different sizing or inheritance rules. Use asymmetric fixtures such as reversed padding and background order. Font substitution, device scale and runtime defaults can mask a correct mapping. Pin inputs and report any missing dependency. Large uniform backgrounds can hide missing controls. Pair pixels with element and text assertions. A global cache can improve timings while leaving a card stale. Require both mounted-marker and full-snapshot checks. Publish inconclusive cases with their missing evidence before expanding the supported set.
+
+## Desktop scope
+
+Apply the same 16 meanings to macOS SwiftUI and AppKit, Windows WinUI and WPF, Linux GTK, and GPUI. A platform contributes a data file containing read keys, draw operations, losses, primary references and a measurement plan. Electron and Tauri can reuse the web column for HTML/CSS inside their webviews. Native windows, menus, OS chrome and bridge-driven runtime state need their own evidence. Capture macOS on M1 with the backing scale, coordinate orientation, fonts and window state recorded. Windows, Linux and GPUI entries initially describe mappings and verification plans; pixel acceptance requires a future native run.

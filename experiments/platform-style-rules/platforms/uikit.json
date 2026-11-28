@@ -1,0 +1,85 @@
+{
+  "id": "uikit",
+  "cells": {
+    "flow.block": {
+      "read": "UIStackView.vertical",
+      "draw": "vertical-stack",
+      "loss": "constraint-priorities"
+    },
+    "flow.inline": {
+      "read": "NSAttributedString",
+      "draw": "attributed-text",
+      "loss": "attachment-metrics"
+    },
+    "layout.axis": {
+      "read": "UIStackView.axis",
+      "draw": "stack-layout",
+      "loss": "distribution"
+    },
+    "layout.grid": {
+      "read": "UICollectionViewLayout",
+      "draw": "collection-layout",
+      "loss": "custom-layout-callback"
+    },
+    "layout.overlay": {
+      "read": "UIView.subviews",
+      "draw": "layered-views",
+      "loss": "constraints"
+    },
+    "text.run": {
+      "read": "UILabel",
+      "draw": "label-text",
+      "loss": "preferred-font-metrics"
+    },
+    "image.fit": {
+      "read": "UIImageView",
+      "draw": "image-content-mode",
+      "loss": "asset-scale"
+    },
+    "control.edit": {
+      "read": "UITextField",
+      "draw": "text-field",
+      "loss": "native-insets"
+    },
+    "control.action": {
+      "read": "UIButton",
+      "draw": "button",
+      "loss": "configuration-insets"
+    },
+    "list.items": {
+      "read": "UITableView",
+      "draw": "table-rows",
+      "loss": "cell-reuse"
+    },
+    "scroll.axis": {
+      "read": "UIScrollView",
+      "draw": "scroll-container",
+      "loss": "adjusted-insets"
+    },
+    "navigation.destination": {
+      "read": "UINavigationController.pushViewController",
+      "draw": "push-controller",
+      "loss": "imperative-stack"
+    },
+    "style.winner": {
+      "read": "appearance-setter",
+      "draw": "apply-setter",
+      "loss": "runtime-order"
+    },
+    "style.default": {
+      "read": "UITraitCollection",
+      "draw": "resolve-trait",
+      "loss": "trait-scope"
+    },
+    "length.resolve": {
+      "read": "NSLayoutConstraint.constant",
+      "draw": "constrain-points",
+      "loss": "constraint-priority"
+    },
+    "paint.order": {
+      "read": "CALayer.zPosition",
+      "draw": "order-layers",
+      "loss": "layer-hierarchy"
+    }
+  }
+}
