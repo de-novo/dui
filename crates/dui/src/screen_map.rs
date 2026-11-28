@@ -21,6 +21,11 @@ pub(crate) fn capture_target(
     capture: bool,
 ) -> Reply {
     let project = project.canonicalize().map_err(io)?;
+    // Narrow framework hook: Astro source roots have a static-build source model and must
+    // not fall through to generic Vite or static-HTML discovery.
+    if target.is_none() && crate::astro_map::is_astro_project(&project) {
+        return crate::astro_map::capture(&project, capture);
+    }
     if target.is_none()
         && let Some((app, adapter)) = crate::native_map::target(&project)?
     {
@@ -268,7 +273,10 @@ fn detect_non_vite_manifest(project: &Path) -> Option<Value> {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or(Value::Null);
 
-    let has_vite = package_has_dep(&pkg, "vite") || has_config_prefix(&app_root, "vite.config");
+    let has_vite = package_has_dep(&pkg, "vite")
+        || package_has_dep(&pkg, "astro")
+        || has_config_prefix(&app_root, "vite.config")
+        || has_config_prefix(&app_root, "astro.config");
     let has_next = package_has_dep(&pkg, "next") || has_config_prefix(&app_root, "next.config");
     let has_static_html =
         app_root.join("index.html").is_file() || app_root.join("public/index.html").is_file();

@@ -1,6 +1,7 @@
 mod analysis;
 mod android;
 mod archive;
+mod astro_map;
 use archive::Capture;
 mod chromium;
 mod coverage;

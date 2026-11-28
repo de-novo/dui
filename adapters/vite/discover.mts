@@ -3,6 +3,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolveViteEntry, viteVersion } from "./module-resolution.mjs";
 import type { Rule } from "../typescript/contracts.mjs";
 import { createAstParser } from "./parser.mjs";
 
@@ -28,7 +29,8 @@ if (
 )
   throw Error("appRoot must point to a package.json inside the project");
 const require = createRequire(join(app, "package.json"));
-const vite = await import(pathToFileURL(require.resolve("vite")).href);
+const viteEntry = resolveViteEntry(app);
+const vite = await import(pathToFileURL(viteEntry).href);
 const parser = await createAstParser({ vite, app, root });
 interface Node {
   type: string;
