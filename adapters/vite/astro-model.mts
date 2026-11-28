@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
+function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 const [rootArg] = process.argv.slice(2);
 if (!rootArg) throw Error("usage: astro-model PROJECT");
 const root = rootArg;
@@ -137,7 +138,7 @@ function walkFiles(dir: string, predicate: (name: string) => boolean): string[] 
   while (pending.length) {
     const current = pending.pop()!;
     for (const entry of readdirSync(current, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
+      cmp(a.name,b.name),
     )) {
       if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
       const path = join(current, entry.name);
@@ -259,7 +260,7 @@ const routeSet = new Set<string>();
 const pageRows = htmlFiles
   .map((file) => ({ file, route: htmlRoute(file) }))
   .filter((row): row is { file: string; route: string } => Boolean(row.route))
-  .sort((a, b) => a.route.localeCompare(b.route));
+  .sort((a, b) => cmp(a.route,b.route));
 for (const row of pageRows) routeSet.add(row.route);
 
 const files = new Map<string, { path: string; language: string; sha256: string; imports: string[] }>();
@@ -374,13 +375,13 @@ for (const row of pageRows) {
   routes.push({ route: row.route, html: htmlRel, source: sourceRel, links: [...new Set(targets)].sort() });
 }
 
-components.sort((a, b) => String((a as { id: string }).id).localeCompare(String((b as { id: string }).id)));
-screens.sort((a, b) => String((a as { id: string }).id).localeCompare(String((b as { id: string }).id)));
-edges.sort((a, b) => String((a as { id: string }).id).localeCompare(String((b as { id: string }).id)));
+components.sort((a, b) => cmp(String((a as { id: string }).id),String((b as { id: string }).id)));
+screens.sort((a, b) => cmp(String((a as { id: string }).id),String((b as { id: string }).id)));
+edges.sort((a, b) => cmp(String((a as { id: string }).id),String((b as { id: string }).id)));
 const model = {
   schemaVersion: 1,
   extractor: { name: "dui-astro-static", version: "0.2.0" },
-  files: [...files.values()].sort((a, b) => a.path.localeCompare(b.path)),
+  files: [...files.values()].sort((a, b) => cmp(a.path,b.path)),
   screens,
   components,
   edges,
