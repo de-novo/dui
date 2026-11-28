@@ -1,0 +1,282 @@
+[
+  {
+    "name": "shadcn",
+    "width": 390,
+    "mode": "stock",
+    "hostLists": {
+      ":root, :host": null,
+      "html, :host": null
+    },
+    "title": "Shadcn Admin",
+    "length": 102,
+    "url": "https://shadcn-admin.netlify.app/403",
+    "sha256": "046a9522b4c0f6b36bfbc7daf370d2c9403b34e2cbfe3bb8a41939778eddd9ab",
+    "sheets": 3,
+    "compiled": 2,
+    "selectors": 1136,
+    "unsupported": 130,
+    "mismatches": 101,
+    "pseudoRulesSkipped": 57,
+    "actualFaces": [
+      "Inter"
+    ],
+    "fonts": [
+      "Inter, \"sans-serif\""
+    ],
+    "total": 10,
+    "within1": 1,
+    "missing": 0,
+    "maxError": 280.359375,
+    "pixels": 329160,
+    "compiledControlChanged": 0,
+    "styleChanged": 25650,
+    "previewChanged": 24051
+  },
+  {
+    "name": "shadcn",
+    "width": 390,
+    "mode": "fixed",
+    "hostLists": {
+      ":root, :host": [
+        "1"
+      ],
+      "html, :host": [
+        "1"
+      ]
+    },
+    "title": "Shadcn Admin",
+    "length": 102,
+    "url": "https://shadcn-admin.netlify.app/403",
+    "sha256": "046a9522b4c0f6b36bfbc7daf370d2c9403b34e2cbfe3bb8a41939778eddd9ab",
+    "sheets": 3,
+    "compiled": 2,
+    "selectors": 1136,
+    "unsupported": 128,
+    "mismatches": 99,
+    "pseudoRulesSkipped": 57,
+    "actualFaces": [
+      "Inter"
+    ],
+    "fonts": [
+      "Inter, \"sans-serif\""
+    ],
+    "total": 10,
+    "within1": 1,
+    "missing": 0,
+    "maxError": 280.359375,
+    "pixels": 329160,
+    "compiledControlChanged": 0,
+    "styleChanged": 0,
+    "previewChanged": 21181
+  },
+  {
+    "name": "dui",
+    "width": 390,
+    "mode": "stock",
+    "hostLists": {},
+    "title": "dui \u2014 the code is the single source of truth",
+    "length": 4191,
+    "url": "https://dui.sh/",
+    "sha256": "acdc41a80901703a5db0335ca37da08f50215603410aa887766d79ed4d524fbc",
+    "sheets": 1,
+    "compiled": 1,
+    "selectors": 90,
+    "unsupported": 8,
+    "mismatches": 4,
+    "pseudoRulesSkipped": 4,
+    "actualFaces": [
+      "DejaVu Sans",
+      "DejaVu Sans Mono",
+      "Liberation Sans"
+    ],
+    "fonts": [
+      "-apple-system, BlinkMacSystemFont, Inter, \"Segoe UI\", system-ui, sans-serif",
+      "ui-monospace, \"SF Mono\", \"JetBrains Mono\", Menlo, Consolas, monospace",
+      "Arial"
+    ],
+    "total": 34,
+    "within1": 0,
+    "missing": 0,
+    "maxError": 2754.723876953125,
+    "pixels": 329160,
+    "compiledControlChanged": 0,
+    "styleChanged": 285,
+    "previewChanged": 96156
+  },
+  {
+    "name": "dui",
+    "width": 390,
+    "mode": "fixed",
+    "hostLists": {},
+    "title": "dui \u2014 the code is the single source of truth",
+    "length": 4191,
+    "url": "https://dui.sh/",
+    "sha256": "acdc41a80901703a5db0335ca37da08f50215603410aa887766d79ed4d524fbc",
+    "sheets": 1,
+    "compiled": 1,
+    "selectors": 90,
+    "unsupported": 8,
+    "mismatches": 4,
+    "pseudoRulesSkipped": 4,
+    "actualFaces": [
+      "DejaVu Sans",
+      "DejaVu Sans Mono",
+      "Liberation Sans"
+    ],
+    "fonts": [
+      "-apple-system, BlinkMacSystemFont, Inter, \"Segoe UI\", system-ui, sans-serif",
+      "ui-monospace, \"SF Mono\", \"JetBrains Mono\", Menlo, Consolas, monospace",
+      "Arial"
+    ],
+    "total": 34,
+    "within1": 0,
+    "missing": 0,
+    "maxError": 2754.723876953125,
+    "pixels": 329160,
+    "compiledControlChanged": 0,
+    "styleChanged": 285,
+    "previewChanged": 96156
+  },
+  {
+    "name": "demo",
+    "width": 390,
+    "mode": "stock",
+    "hostLists": {
+      ":root, :host": null,
+      "html, :host": null
+    },
+    "title": "dui \u00b7 Screen map",
+    "length": 1459,
+    "url": "https://dui.sh/demo/",
+    "sha256": "449cd7a016e852ca6186257df14ec966ae97b34282fbd1306a710724f93727a5",
+    "sheets": 1,
+    "compiled": 1,
+    "selectors": 632,
+    "unsupported": 64,
+    "mismatches": 48,
+    "pseudoRulesSkipped": 35,
+    "actualFaces": [
+      "DejaVu Sans"
+    ],
+    "fonts": [
+      "system-ui, sans-serif",
+      "ui-monospace, monospace"
+    ],
+    "total": 86,
+    "within1": 2,
+    "missing": 0,
+    "maxError": 4281.744140625,
+    "pixels": 329160,
+    "compiledControlChanged": 0,
+    "styleChanged": 188,
+    "previewChanged": 42190
+  },
+  {
+    "name": "demo",
+    "width": 390,
+    "mode": "fixed",
+    "hostLists": {
+      ":root, :host": [
+        "1"
+      ],
+      "html, :host": [
+        "1"
+      ]
+    },
+    "title": "dui \u00b7 Screen map",
+    "length": 1459,
+    "url": "https://dui.sh/demo/",
+    "sha256": "449cd7a016e852ca6186257df14ec966ae97b34282fbd1306a710724f93727a5",
+    "sheets": 1,
+    "compiled": 1,
+    "selectors": 632,
+    "unsupported": 62,
+    "mismatches": 46,
+    "pseudoRulesSkipped": 35,
+    "actualFaces": [
+      "DejaVu Sans"
+    ],
+    "fonts": [
+      "system-ui, sans-serif",
+      "ui-monospace, monospace"
+    ],
+    "total": 86,
+    "within1": 2,
+    "missing": 0,
+    "maxError": 4281.744140625,
+    "pixels": 329160,
+    "compiledControlChanged": 0,
+    "styleChanged": 0,
+    "previewChanged": 42209
+  },
+  {
+    "name": "obora",
+    "width": 390,
+    "mode": "stock",
+    "hostLists": {
+      ":root, :host": null,
+      "html, :host": null
+    },
+    "title": "\uc624\ubcf4\ub77c",
+    "length": 82,
+    "url": "https://app.obora.me/login",
+    "sha256": "df046b1a828850e24c99ae8315c3956c0a29e23006177e925534d61d9da8e6c7",
+    "sheets": 1,
+    "compiled": 1,
+    "selectors": 922,
+    "unsupported": 83,
+    "mismatches": 58,
+    "pseudoRulesSkipped": 36,
+    "actualFaces": [
+      "Liberation Serif"
+    ],
+    "fonts": [
+      "\"Times New Roman\""
+    ],
+    "total": 26,
+    "within1": 1,
+    "missing": 0,
+    "maxError": 382.4750061035156,
+    "pixels": 329160,
+    "compiledControlChanged": 1039,
+    "styleChanged": 17054,
+    "previewChanged": 24770
+  },
+  {
+    "name": "obora",
+    "width": 390,
+    "mode": "fixed",
+    "hostLists": {
+      ":root, :host": [
+        "1"
+      ],
+      "html, :host": [
+        "1"
+      ]
+    },
+    "title": "\uc624\ubcf4\ub77c",
+    "length": 82,
+    "url": "https://app.obora.me/login",
+    "sha256": "df046b1a828850e24c99ae8315c3956c0a29e23006177e925534d61d9da8e6c7",
+    "sheets": 1,
+    "compiled": 1,
+    "selectors": 922,
+    "unsupported": 81,
+    "mismatches": 56,
+    "pseudoRulesSkipped": 36,
+    "actualFaces": [
+      "Pretendard Variable"
+    ],
+    "fonts": [
+      "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    ],
+    "total": 26,
+    "within1": 1,
+    "missing": 0,
+    "maxError": 387.4107208251953,
+    "pixels": 329160,
+    "compiledControlChanged": 1039,
+    "styleChanged": 2983,
+    "previewChanged": 27067
+  }
+]

@@ -259,6 +259,7 @@ dependencies = [
 name = "route-selectors"
 version = "0.1.0"
 dependencies = [
+ "cssparser",
  "scraper",
  "serde_json",
 ]
