@@ -1,4 +1,5 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
+mod catalog;
 mod class_view;
 mod compiled_display;
 pub use compiled_display::attach as attach_next_display_styles;
@@ -2037,6 +2038,18 @@ fn semantic_fingerprint(
     {
         hash_part(&mut hasher, path);
         hash_part(&mut hasher, &files[path].sha256);
+    }
+    let mut catalogs = Vec::new();
+    for file in files.values() {
+        for module in file.json_modules.values() {
+            catalogs.push((module.path.as_str(), module.sha256.as_str()));
+        }
+    }
+    catalogs.sort();
+    catalogs.dedup();
+    for (path, sha) in catalogs {
+        hash_part(&mut hasher, path);
+        hash_part(&mut hasher, sha);
     }
     for path in sheet_order {
         hash_part(&mut hasher, path);

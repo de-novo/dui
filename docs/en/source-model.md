@@ -148,6 +148,8 @@ An **expression** says where a value comes from.
 | `binary` | A deterministic `&&`, `||`, `??`, equality, or numeric comparison operation over two expressions |
 | `opaque` | Code the model does not evaluate: its `text` and the slot and item `reads` in it |
 
+A call becomes a literal when it is a pure catalog lookup and four facts are closed constants in source: the locale, the namespace, the key, and a JSON module inside the project that those indexes select. The locale and namespace are static property names or static indexes on that module. A missing key, a dynamic import, a parameter, a session or request locale, or an interpolation argument stays an opaque expression. The adapter does not invent fallback copy.
+
 ### Explicit runtime input states
 
 A source model remains a record of source facts. Runtime fixture values are supplied separately in trusted local project configuration. Set `sourceInputs` in `dui.json` either to this object or to a project-relative JSON file containing it:

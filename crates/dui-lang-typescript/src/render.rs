@@ -899,6 +899,9 @@ impl Context<'_> {
                 Some((!truthy_json(&self.static_value(field(n, "argument")?)?)).into())
             }
             "call_expression" => {
+                if let Some(value) = crate::catalog::lookup(self.files, self.file, n) {
+                    return Some(value);
+                }
                 let function = field(n, "function")?;
                 let local = if function.kind() == "identifier" {
                     self.file.text(function)
@@ -1594,6 +1597,15 @@ impl Context<'_> {
         }
         if n.kind() == "call_expression" && self.is_react_create_element(n) {
             return self.create_element(n, id);
+        }
+        if n.kind() == "call_expression"
+            && let Some(value) = crate::catalog::lookup(self.files, self.file, n)
+        {
+            return m::Node::Text(m::Text {
+                id,
+                parts: vec![m::Expr::Literal { value }],
+                location: loc,
+            });
         }
         if n.kind() == "call_expression"
             && field(n, "function").is_some_and(|function| {

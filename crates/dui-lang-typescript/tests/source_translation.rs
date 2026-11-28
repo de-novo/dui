@@ -1734,3 +1734,98 @@ export default function App() { return <Note label="Shared" />; }
             .any(|d| d.code == "repeated-destructured-prop")
     );
 }
+
+#[test]
+fn static_catalog_lookup_requires_locale_namespace_key_and_json_module() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("messages.json"),
+        r#"{"empty":"Shelf is empty","greeting":"Hello {name}"}"#,
+    )
+    .expect("catalog");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import catalog from "./messages.json";
+const locale = "en";
+const namespace = "notes";
+const resources = { en: { notes: catalog } };
+function useNotes() {
+  return { t: (key: string) => resources[locale][namespace][key] };
+}
+function useRuntime(locale: string) {
+  return { t: (key: string) => resources[locale][namespace][key] };
+}
+function useFlat() {
+  return { t: (key: string) => catalog[key] };
+}
+function useRequired() {
+  const bundled = require("./messages.json");
+  const locale = "en";
+  const namespace = "notes";
+  const resources = { en: { notes: bundled } };
+  return { t: (key: string) => resources[locale][namespace][key] };
+}
+export function Shelf() {
+  const { t } = useNotes();
+  return <h1>{t("empty")}</h1>;
+}
+export function Runtime(props: { locale: string }) {
+  const { t } = useRuntime(props.locale);
+  return <h1>{t("empty")}</h1>;
+}
+export function Flat() {
+  const { t } = useFlat();
+  return <h1>{t("empty")}</h1>;
+}
+export function Required() {
+  const { t } = useRequired();
+  return <h1>{t("empty")}</h1>;
+}
+export function Interpolated() {
+  const { t } = useNotes();
+  return <h1>{t("greeting", { name: "Ada" })}</h1>;
+}
+export function Dynamic() {
+  const locale = "en";
+  const bundled = require(`./${locale}.json`);
+  return <h1>{bundled.empty}</h1>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic.message != "./messages.json"),
+        "static json import must not be an unresolved module: {:?}",
+        model.diagnostics
+    );
+    let text = |name: &str| {
+        let component = model
+            .components
+            .iter()
+            .find(|component| component.name == name)
+            .unwrap_or_else(|| panic!("missing {name}"));
+        serde_json::to_string(&component.root).expect("tree")
+    };
+    let shelf = text("Shelf");
+    assert!(
+        shelf.contains("Shelf is empty"),
+        "proven lookup must compile the catalog string: {shelf}"
+    );
+    let required = text("Required");
+    assert!(
+        required.contains("Shelf is empty"),
+        "static require must compile the same catalog string: {required}"
+    );
+    for name in ["Runtime", "Flat", "Interpolated", "Dynamic"] {
+        let tree = text(name);
+        assert!(
+            !tree.contains("Shelf is empty") && !tree.contains("Hello"),
+            "{name} must stay unresolved: {tree}"
+        );
+    }
+}
