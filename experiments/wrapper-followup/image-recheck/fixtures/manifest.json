@@ -1,0 +1,18 @@
+{
+  "source": "experiments/run39-rule-fixtures image.fit inputs pinned by the wrapper-followup web measurement",
+  "files": {
+    "mark.png": "f17ca3b4efc36b728947cce68a1f00b1c4c35c00846ba71ff8008ccff7de29f9",
+    "image-fit.css": "0de9ecc3a002f393fa0a94459d8a5d95479a19f5b2129b81246f5e76989f4091",
+    "image-fit.html": "ae6b27e430760063cd5db50f5d347687830e18047841aa5feba5be754897321c",
+    "image-fit.negative.html": "c4eb599dbe340cd4a5806c3ae42644394ff2cbbaa4f886d40a4f1034e4a99259",
+    "image-fit-390.json": "dc5e8215943f1f618ab21fd435d2294d30e639e01b7c2bf6e0ac5570e8e5bbf3",
+    "image-fit-1440.json": "dc5e8215943f1f618ab21fd435d2294d30e639e01b7c2bf6e0ac5570e8e5bbf3"
+  },
+  "harness": {
+    "bundle.js": "7bbfcdf272b14b29ffa6052ac2df88e7d83eb8a7d12280b80994963f90146d74",
+    "wrapper.mjs": "b219faf635e1aa2e6c528107fd9a1627eb45ad91070d455f5c7553fd9d23338c",
+    "archive-document.mjs": "d448a344fbbe90c470064b5dbe6cd8564793373bf7fe499cf41b067560583b02",
+    "registry.mjs": "3380189a6f41314f55440b35a75698484fcdb4203306c5ffe2d1ae19cffb93d7",
+    "table.mjs": "77e81ad4ad7317ef7308a34d345f262036a3000a5935033139e9f047598bad94"
+  }
+}

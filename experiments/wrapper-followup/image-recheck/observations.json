@@ -1,0 +1,536 @@
+{
+  "widths": {
+    "390": {
+      "files": {
+        "chrome": "image-fit-390-chrome.png",
+        "chromeRepeat": "image-fit-390-chrome-repeat.png",
+        "negative": "image-fit-390-negative.png",
+        "baseline": "image-fit-390-baseline.png",
+        "restrictive": "image-fit-390-restrictive.png",
+        "archive": "image-fit-390-archive.png",
+        "archiveRepeat": "image-fit-390-archive-repeat.png"
+      },
+      "chrome": {
+        "policy": null,
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "",
+              "height": "",
+              "objectFit": "",
+              "backgroundColor": ""
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "/source/oracle/mark.png"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ]
+      },
+      "chromeRepeat": {
+        "policy": null,
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "",
+              "height": "",
+              "objectFit": "",
+              "backgroundColor": ""
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "/source/oracle/mark.png"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ]
+      },
+      "negative": {
+        "policy": null,
+        "probes": [
+          {
+            "name": "img",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ]
+      },
+      "unresolved": [
+        "img"
+      ],
+      "drawnPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "archiveError": null,
+      "archiveChanged": true,
+      "archivedPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+      "baseline": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+        "probes": [
+          {
+            "name": "img",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "[img]"
+          }
+        ],
+        "replayed": false,
+        "images": 0
+      },
+      "restrictive": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 55.453125,
+              "height": 19
+            },
+            "box": {
+              "naturalWidth": 0,
+              "naturalHeight": 0,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "55.4531px",
+              "height": "19px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "48px",
+              "height": "32px",
+              "objectFit": "cover",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "data:image/png;base64,154"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ],
+        "replayed": true,
+        "images": 1
+      },
+      "archive": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "48px",
+              "height": "32px",
+              "objectFit": "cover",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "data:image/png;base64,154"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ],
+        "replayed": true,
+        "images": 1
+      },
+      "archiveRepeat": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "48px",
+              "height": "32px",
+              "objectFit": "cover",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "data:image/png;base64,154"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ],
+        "replayed": true,
+        "images": 1
+      }
+    },
+    "1440": {
+      "files": {
+        "chrome": "image-fit-1440-chrome.png",
+        "chromeRepeat": "image-fit-1440-chrome-repeat.png",
+        "negative": "image-fit-1440-negative.png",
+        "baseline": "image-fit-1440-baseline.png",
+        "restrictive": "image-fit-1440-restrictive.png",
+        "archive": "image-fit-1440-archive.png",
+        "archiveRepeat": "image-fit-1440-archive-repeat.png"
+      },
+      "chrome": {
+        "policy": null,
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "",
+              "height": "",
+              "objectFit": "",
+              "backgroundColor": ""
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "/source/oracle/mark.png"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ]
+      },
+      "chromeRepeat": {
+        "policy": null,
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "",
+              "height": "",
+              "objectFit": "",
+              "backgroundColor": ""
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "/source/oracle/mark.png"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ]
+      },
+      "negative": {
+        "policy": null,
+        "probes": [
+          {
+            "name": "img",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ]
+      },
+      "unresolved": [
+        "img"
+      ],
+      "drawnPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "archiveError": null,
+      "archiveChanged": true,
+      "archivedPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+      "baseline": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+        "probes": [
+          {
+            "name": "img",
+            "missing": true,
+            "count": 0
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": "[img]"
+          }
+        ],
+        "replayed": false,
+        "images": 0
+      },
+      "restrictive": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 55.453125,
+              "height": 19
+            },
+            "box": {
+              "naturalWidth": 0,
+              "naturalHeight": 0,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "55.4531px",
+              "height": "19px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "48px",
+              "height": "32px",
+              "objectFit": "cover",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "data:image/png;base64,154"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ],
+        "replayed": true,
+        "images": 1
+      },
+      "archive": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "48px",
+              "height": "32px",
+              "objectFit": "cover",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "data:image/png;base64,154"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ],
+        "replayed": true,
+        "images": 1
+      },
+      "archiveRepeat": {
+        "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+        "probes": [
+          {
+            "name": "img",
+            "tag": "IMG",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24,
+              "complete": true
+            },
+            "style": {
+              "objectFit": "cover",
+              "objectPosition": "50% 50%",
+              "width": "48px",
+              "height": "32px",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "inline": {
+              "width": "48px",
+              "height": "32px",
+              "objectFit": "cover",
+              "backgroundColor": "rgb(231, 225, 214)"
+            },
+            "attr": {
+              "alt": "Mark",
+              "src": "data:image/png;base64,154"
+            }
+          },
+          {
+            "name": "fallback",
+            "tag": "SECTION",
+            "text": ""
+          }
+        ],
+        "replayed": true,
+        "images": 1
+      }
+    }
+  }
+}

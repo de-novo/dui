@@ -1,0 +1,1318 @@
+{
+  "method": {
+    "vm": "bx_aej8h4ec",
+    "study": "image.fit paired recheck",
+    "chrome": "Chrome/151.0.7922.108",
+    "crop": {
+      "w": 360,
+      "h": 300
+    },
+    "fitBox": {
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 32
+    },
+    "channelDelta": 20,
+    "nonblankMin": 20,
+    "negativeMin": 30,
+    "widths": [
+      [
+        390,
+        844
+      ],
+      [
+        1440,
+        920
+      ]
+    ],
+    "baseline": "drawModel srcdoc, no replay",
+    "restrictive": "replay(doc, plan) on the unmodified drawModel document",
+    "archive": "archiveDocument(html, plan) in the parent before srcdoc mount, then replay(doc, plan)",
+    "oracle": "source/oracle/image-fit.html captured twice; negative twin source/oracle/image-fit.negative.html",
+    "inputs": "prior harness mark.png, image-fit.css, frozen image-fit-390/1440 models, bundle.js",
+    "referenceInput": false
+  },
+  "identity": {
+    "markSha256": "f17ca3b4efc36b728947cce68a1f00b1c4c35c00846ba71ff8008ccff7de29f9",
+    "cssSha256": "0de9ecc3a002f393fa0a94459d8a5d95479a19f5b2129b81246f5e76989f4091",
+    "oracleSha256": "ae6b27e430760063cd5db50f5d347687830e18047841aa5feba5be754897321c",
+    "negativeSha256": "c4eb599dbe340cd4a5806c3ae42644394ff2cbbaa4f886d40a4f1034e4a99259",
+    "bundleSha256": "7bbfcdf272b14b29ffa6052ac2df88e7d83eb8a7d12280b80994963f90146d74",
+    "wrapperSha256": "b219faf635e1aa2e6c528107fd9a1627eb45ad91070d455f5c7553fd9d23338c",
+    "archiveSha256": "d448a344fbbe90c470064b5dbe6cd8564793373bf7fe499cf41b067560583b02",
+    "registrySha256": "3380189a6f41314f55440b35a75698484fcdb4203306c5ffe2d1ae19cffb93d7",
+    "tableSha256": "77e81ad4ad7317ef7308a34d345f262036a3000a5935033139e9f047598bad94",
+    "models": {
+      "390": "dc5e8215943f1f618ab21fd435d2294d30e639e01b7c2bf6e0ac5570e8e5bbf3",
+      "1440": "dc5e8215943f1f618ab21fd435d2294d30e639e01b7c2bf6e0ac5570e8e5bbf3"
+    }
+  },
+  "plan": {
+    "diagnostics": [],
+    "nodeCount": 1,
+    "samePlanBothWidths": true,
+    "facts": [
+      {
+        "meaning": "image.fit",
+        "fields": {
+          "fit": {
+            "property": "object-fit",
+            "value": "cover",
+            "important": false
+          }
+        },
+        "source": {
+          "platform": "web",
+          "operation": "img",
+          "location": {
+            "file": "src/image-fit.css",
+            "line": 1,
+            "column": 36
+          },
+          "residual": {}
+        },
+        "diagnostics": [],
+        "draw": "replaced-image"
+      }
+    ],
+    "image": {
+      "alt": "Mark",
+      "srcIsDataUri": true,
+      "srcBytes": 154,
+      "style": {
+        "width": "48px",
+        "height": "32px",
+        "background-color": "#e7e1d6"
+      }
+    }
+  },
+  "plates": {
+    "plate-crop-390.png": "26ef84b6d446a8d5acdbc6a05037b2448f141ac1063d8b638a3c739d8615437b",
+    "plate-frame-390.png": "a9856fbfdd689fea4187f3b89a032ce8489ceb6c19ae66eb31eeb4dc5c21d791",
+    "plate-fit-390.png": "209b7d9f832f3161235377a9cc65dbefe5db77959bebf71a2cd498d82500a834",
+    "plate-crop-1440.png": "26ef84b6d446a8d5acdbc6a05037b2448f141ac1063d8b638a3c739d8615437b",
+    "plate-frame-1440.png": "4bfc496a4d8d793fb07f74bb8447b330e3941133ce77e20bc3bdc418d2701949",
+    "plate-fit-1440.png": "209b7d9f832f3161235377a9cc65dbefe5db77959bebf71a2cd498d82500a834"
+  },
+  "raw": {
+    "image-fit-390-chrome.png": "528f2c1b6adf4b5a5dcf6c9ecd3a0442d562b05597fa7e7f7fe64e8f368f20d5",
+    "image-fit-390-chrome-repeat.png": "528f2c1b6adf4b5a5dcf6c9ecd3a0442d562b05597fa7e7f7fe64e8f368f20d5",
+    "image-fit-390-negative.png": "2f4c2a00fbf4948ea159b103f31e7fd1c3c672fe1380e5a2685825855233abf1",
+    "image-fit-390-baseline.png": "a13adead815f2e00ca2eea860c722b6e4a7f570f0c4d603eaf520def22975cbe",
+    "image-fit-390-restrictive.png": "61fe95779a6468e2315d0c79175934e6c0631c38f112918a3308d76dfbadc08c",
+    "image-fit-390-archive.png": "528f2c1b6adf4b5a5dcf6c9ecd3a0442d562b05597fa7e7f7fe64e8f368f20d5",
+    "image-fit-390-archive-repeat.png": "528f2c1b6adf4b5a5dcf6c9ecd3a0442d562b05597fa7e7f7fe64e8f368f20d5",
+    "image-fit-1440-chrome.png": "b3b467bbd050b74eb912502b919cc38145252dbb618ed6e2411a8be3074bb5ad",
+    "image-fit-1440-chrome-repeat.png": "b3b467bbd050b74eb912502b919cc38145252dbb618ed6e2411a8be3074bb5ad",
+    "image-fit-1440-negative.png": "95b48c9a9e2a2ab1f47fbb5be59f45cffce2a6739ba15d9519b26f8957d8bdee",
+    "image-fit-1440-baseline.png": "381f54090a68ffed2231fbfa9b8ea149bbd3f9ad658931f6dd09d7b12342f1d0",
+    "image-fit-1440-restrictive.png": "4fd1b2f004f5b590c488a8e86cf58ec1db667acee440151dd7f8156998070990",
+    "image-fit-1440-archive.png": "b3b467bbd050b74eb912502b919cc38145252dbb618ed6e2411a8be3074bb5ad",
+    "image-fit-1440-archive-repeat.png": "b3b467bbd050b74eb912502b919cc38145252dbb618ed6e2411a8be3074bb5ad"
+  },
+  "widths": {
+    "390": {
+      "files": {
+        "chrome": "image-fit-390-chrome.png",
+        "chromeRepeat": "image-fit-390-chrome-repeat.png",
+        "negative": "image-fit-390-negative.png",
+        "baseline": "image-fit-390-baseline.png",
+        "restrictive": "image-fit-390-restrictive.png",
+        "archive": "image-fit-390-archive.png",
+        "archiveRepeat": "image-fit-390-archive-repeat.png"
+      },
+      "unresolved": [
+        "img"
+      ],
+      "drawnPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "archivedPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+      "archiveChanged": true,
+      "archiveError": null,
+      "arms": {
+        "chrome": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "",
+            "height": "",
+            "objectFit": "",
+            "backgroundColor": ""
+          },
+          "alt": "Mark",
+          "src": "/source/oracle/mark.png",
+          "policy": null,
+          "replayed": null,
+          "images": null
+        },
+        "chromeRepeat": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "",
+            "height": "",
+            "objectFit": "",
+            "backgroundColor": ""
+          },
+          "alt": "Mark",
+          "src": "/source/oracle/mark.png",
+          "policy": null,
+          "replayed": null,
+          "images": null
+        },
+        "negative": {
+          "missing": true,
+          "rect": null,
+          "natural": null,
+          "objectFit": null,
+          "objectPosition": null,
+          "width": null,
+          "height": null,
+          "backgroundColor": null,
+          "inline": null,
+          "alt": null,
+          "src": null,
+          "policy": null,
+          "replayed": null,
+          "images": null
+        },
+        "baseline": {
+          "missing": true,
+          "rect": null,
+          "natural": null,
+          "objectFit": null,
+          "objectPosition": null,
+          "width": null,
+          "height": null,
+          "backgroundColor": null,
+          "inline": null,
+          "alt": null,
+          "src": null,
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+          "replayed": false,
+          "images": 0
+        },
+        "restrictive": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 55.453125,
+            "height": 19
+          },
+          "natural": {
+            "naturalWidth": 0,
+            "naturalHeight": 0,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "55.4531px",
+          "height": "19px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "48px",
+            "height": "32px",
+            "objectFit": "cover",
+            "backgroundColor": "rgb(231, 225, 214)"
+          },
+          "alt": "Mark",
+          "src": "data:image/png;base64,154",
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+          "replayed": true,
+          "images": 1
+        },
+        "archive": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "48px",
+            "height": "32px",
+            "objectFit": "cover",
+            "backgroundColor": "rgb(231, 225, 214)"
+          },
+          "alt": "Mark",
+          "src": "data:image/png;base64,154",
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+          "replayed": true,
+          "images": 1
+        },
+        "archiveRepeat": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "48px",
+            "height": "32px",
+            "objectFit": "cover",
+            "backgroundColor": "rgb(231, 225, 214)"
+          },
+          "alt": "Mark",
+          "src": "data:image/png;base64,154",
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+          "replayed": true,
+          "images": 1
+        }
+      },
+      "natural": {
+        "chrome": {
+          "naturalWidth": 32,
+          "naturalHeight": 24,
+          "complete": true
+        },
+        "baseline": null,
+        "restrictive": {
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "complete": true
+        },
+        "archive": {
+          "naturalWidth": 32,
+          "naturalHeight": 24,
+          "complete": true
+        },
+        "archiveRepeat": {
+          "naturalWidth": 32,
+          "naturalHeight": 24,
+          "complete": true
+        }
+      },
+      "rect": {
+        "chrome": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 32
+        },
+        "chromeRepeat": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 32
+        },
+        "baseline": null,
+        "restrictive": {
+          "x": 0,
+          "y": 0,
+          "width": 55.453125,
+          "height": 19
+        },
+        "archive": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 32
+        },
+        "negative": null
+      },
+      "objectFit": {
+        "chrome": "cover",
+        "restrictive": "cover",
+        "archive": "cover",
+        "archivePosition": "50% 50%",
+        "chromePosition": "50% 50%"
+      },
+      "pixels": {
+        "whole": {
+          "chromeRepeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0
+          },
+          "baselineVsChrome": {
+            "mismatch": 1536,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.004666423623769595
+          },
+          "restrictiveVsChrome": {
+            "mismatch": 1669,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.005070482440150687
+          },
+          "archiveVsChrome": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0
+          },
+          "archiveRepeat": {
+            "mismatch": 0,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0
+          },
+          "pairedRestrictiveBaseline": {
+            "mismatch": 1027,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.0031200631911532384
+          },
+          "pairedArchiveRestrictive": {
+            "mismatch": 1669,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.005070482440150687
+          },
+          "pairedArchiveBaseline": {
+            "mismatch": 1536,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.004666423623769595
+          },
+          "negativeVsChrome": {
+            "mismatch": 1536,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.004666423623769595
+          },
+          "archiveVsNegative": {
+            "mismatch": 1536,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.004666423623769595
+          },
+          "restrictiveVsNegative": {
+            "mismatch": 1206,
+            "width": 390,
+            "height": 844,
+            "pixels": 329160,
+            "ratio": 0.0036638716733503464
+          }
+        },
+        "crop": {
+          "chromeRepeat": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0
+          },
+          "baselineVsChrome": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "restrictiveVsChrome": {
+            "mismatch": 1669,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.015453703703703704
+          },
+          "archiveVsChrome": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0
+          },
+          "archiveRepeat": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0
+          },
+          "pairedRestrictiveBaseline": {
+            "mismatch": 1027,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.009509259259259259
+          },
+          "pairedArchiveRestrictive": {
+            "mismatch": 1669,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.015453703703703704
+          },
+          "pairedArchiveBaseline": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "negativeVsChrome": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "archiveVsNegative": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "restrictiveVsNegative": {
+            "mismatch": 1206,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.011166666666666667
+          }
+        },
+        "fit": {
+          "chromeRepeat": {
+            "mismatch": 0,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0
+          },
+          "baselineVsChrome": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "restrictiveVsChrome": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "archiveVsChrome": {
+            "mismatch": 0,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0
+          },
+          "archiveRepeat": {
+            "mismatch": 0,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0
+          },
+          "pairedRestrictiveBaseline": {
+            "mismatch": 894,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0.58203125
+          },
+          "pairedArchiveRestrictive": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "pairedArchiveBaseline": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "negativeVsChrome": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "archiveVsNegative": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "restrictiveVsNegative": {
+            "mismatch": 1073,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0.6985677083333334
+          }
+        },
+        "nonblank": {
+          "chrome": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          },
+          "repeat": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          },
+          "negative": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          },
+          "baseline": {
+            "whole": 282,
+            "crop": 282,
+            "fit": 282
+          },
+          "restrictive": {
+            "whole": 1034,
+            "crop": 1034,
+            "fit": 901
+          },
+          "archive": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          }
+        },
+        "size": {
+          "chrome": [
+            390,
+            844
+          ],
+          "repeat": [
+            390,
+            844
+          ],
+          "negative": [
+            390,
+            844
+          ],
+          "baseline": [
+            390,
+            844
+          ],
+          "restrictive": [
+            390,
+            844
+          ],
+          "archive": [
+            390,
+            844
+          ],
+          "archiveRepeat": [
+            390,
+            844
+          ]
+        }
+      },
+      "residual": {
+        "fitMismatch": 0,
+        "fitPixels": 1536,
+        "fitRatio": 0,
+        "cropMismatch": 0,
+        "cropRatio": 0,
+        "wholeMismatch": 0,
+        "wholeRatio": 0,
+        "chromeRepeatWhole": 0,
+        "archiveRepeatFit": 0,
+        "note": "no residual in the 48×32 object-fit box"
+      },
+      "verdict": {
+        "crop": "reduced-beyond-repeat",
+        "whole": "reduced-beyond-repeat",
+        "fit": "reduced-beyond-repeat",
+        "restrictiveCrop": "increased-beyond-repeat"
+      },
+      "checks": {
+        "natural-chrome-32x24": true,
+        "natural-archive-matches-chrome": true,
+        "natural-restrictive-zero": true,
+        "baseline-img-missing": true,
+        "rect-archive-near-chrome": true,
+        "rect-repeat-matches": true,
+        "object-fit-chrome-cover": true,
+        "object-fit-restrictive-cover": true,
+        "object-fit-archive-cover": true,
+        "object-fit-archive-matches-chrome": true,
+        "nonblank-chrome": true,
+        "nonblank-baseline": true,
+        "nonblank-restrictive": true,
+        "nonblank-archive": true,
+        "negative-control": true,
+        "chrome-repeat-whole-zero": true,
+        "archive-repeat-fit-stable": true,
+        "policy-archive-img-src": true,
+        "policy-restrictive-blocks-img": true
+      },
+      "failed": []
+    },
+    "1440": {
+      "files": {
+        "chrome": "image-fit-1440-chrome.png",
+        "chromeRepeat": "image-fit-1440-chrome-repeat.png",
+        "negative": "image-fit-1440-negative.png",
+        "baseline": "image-fit-1440-baseline.png",
+        "restrictive": "image-fit-1440-restrictive.png",
+        "archive": "image-fit-1440-archive.png",
+        "archiveRepeat": "image-fit-1440-archive-repeat.png"
+      },
+      "unresolved": [
+        "img"
+      ],
+      "drawnPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "archivedPolicy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+      "archiveChanged": true,
+      "archiveError": null,
+      "arms": {
+        "chrome": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "",
+            "height": "",
+            "objectFit": "",
+            "backgroundColor": ""
+          },
+          "alt": "Mark",
+          "src": "/source/oracle/mark.png",
+          "policy": null,
+          "replayed": null,
+          "images": null
+        },
+        "chromeRepeat": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "",
+            "height": "",
+            "objectFit": "",
+            "backgroundColor": ""
+          },
+          "alt": "Mark",
+          "src": "/source/oracle/mark.png",
+          "policy": null,
+          "replayed": null,
+          "images": null
+        },
+        "negative": {
+          "missing": true,
+          "rect": null,
+          "natural": null,
+          "objectFit": null,
+          "objectPosition": null,
+          "width": null,
+          "height": null,
+          "backgroundColor": null,
+          "inline": null,
+          "alt": null,
+          "src": null,
+          "policy": null,
+          "replayed": null,
+          "images": null
+        },
+        "baseline": {
+          "missing": true,
+          "rect": null,
+          "natural": null,
+          "objectFit": null,
+          "objectPosition": null,
+          "width": null,
+          "height": null,
+          "backgroundColor": null,
+          "inline": null,
+          "alt": null,
+          "src": null,
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+          "replayed": false,
+          "images": 0
+        },
+        "restrictive": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 55.453125,
+            "height": 19
+          },
+          "natural": {
+            "naturalWidth": 0,
+            "naturalHeight": 0,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "55.4531px",
+          "height": "19px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "48px",
+            "height": "32px",
+            "objectFit": "cover",
+            "backgroundColor": "rgb(231, 225, 214)"
+          },
+          "alt": "Mark",
+          "src": "data:image/png;base64,154",
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+          "replayed": true,
+          "images": 1
+        },
+        "archive": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "48px",
+            "height": "32px",
+            "objectFit": "cover",
+            "backgroundColor": "rgb(231, 225, 214)"
+          },
+          "alt": "Mark",
+          "src": "data:image/png;base64,154",
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+          "replayed": true,
+          "images": 1
+        },
+        "archiveRepeat": {
+          "missing": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 32
+          },
+          "natural": {
+            "naturalWidth": 32,
+            "naturalHeight": 24,
+            "complete": true
+          },
+          "objectFit": "cover",
+          "objectPosition": "50% 50%",
+          "width": "48px",
+          "height": "32px",
+          "backgroundColor": "rgb(231, 225, 214)",
+          "inline": {
+            "width": "48px",
+            "height": "32px",
+            "objectFit": "cover",
+            "backgroundColor": "rgb(231, 225, 214)"
+          },
+          "alt": "Mark",
+          "src": "data:image/png;base64,154",
+          "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+          "replayed": true,
+          "images": 1
+        }
+      },
+      "natural": {
+        "chrome": {
+          "naturalWidth": 32,
+          "naturalHeight": 24,
+          "complete": true
+        },
+        "baseline": null,
+        "restrictive": {
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "complete": true
+        },
+        "archive": {
+          "naturalWidth": 32,
+          "naturalHeight": 24,
+          "complete": true
+        },
+        "archiveRepeat": {
+          "naturalWidth": 32,
+          "naturalHeight": 24,
+          "complete": true
+        }
+      },
+      "rect": {
+        "chrome": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 32
+        },
+        "chromeRepeat": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 32
+        },
+        "baseline": null,
+        "restrictive": {
+          "x": 0,
+          "y": 0,
+          "width": 55.453125,
+          "height": 19
+        },
+        "archive": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 32
+        },
+        "negative": null
+      },
+      "objectFit": {
+        "chrome": "cover",
+        "restrictive": "cover",
+        "archive": "cover",
+        "archivePosition": "50% 50%",
+        "chromePosition": "50% 50%"
+      },
+      "pixels": {
+        "whole": {
+          "chromeRepeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0
+          },
+          "baselineVsChrome": {
+            "mismatch": 1536,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0011594202898550724
+          },
+          "restrictiveVsChrome": {
+            "mismatch": 1669,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0012598128019323672
+          },
+          "archiveVsChrome": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0
+          },
+          "archiveRepeat": {
+            "mismatch": 0,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0
+          },
+          "pairedRestrictiveBaseline": {
+            "mismatch": 1027,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0007752113526570049
+          },
+          "pairedArchiveRestrictive": {
+            "mismatch": 1669,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0012598128019323672
+          },
+          "pairedArchiveBaseline": {
+            "mismatch": 1536,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0011594202898550724
+          },
+          "negativeVsChrome": {
+            "mismatch": 1536,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0011594202898550724
+          },
+          "archiveVsNegative": {
+            "mismatch": 1536,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0011594202898550724
+          },
+          "restrictiveVsNegative": {
+            "mismatch": 1206,
+            "width": 1440,
+            "height": 920,
+            "pixels": 1324800,
+            "ratio": 0.0009103260869565218
+          }
+        },
+        "crop": {
+          "chromeRepeat": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0
+          },
+          "baselineVsChrome": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "restrictiveVsChrome": {
+            "mismatch": 1669,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.015453703703703704
+          },
+          "archiveVsChrome": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0
+          },
+          "archiveRepeat": {
+            "mismatch": 0,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0
+          },
+          "pairedRestrictiveBaseline": {
+            "mismatch": 1027,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.009509259259259259
+          },
+          "pairedArchiveRestrictive": {
+            "mismatch": 1669,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.015453703703703704
+          },
+          "pairedArchiveBaseline": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "negativeVsChrome": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "archiveVsNegative": {
+            "mismatch": 1536,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.014222222222222223
+          },
+          "restrictiveVsNegative": {
+            "mismatch": 1206,
+            "width": 360,
+            "height": 300,
+            "pixels": 108000,
+            "ratio": 0.011166666666666667
+          }
+        },
+        "fit": {
+          "chromeRepeat": {
+            "mismatch": 0,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0
+          },
+          "baselineVsChrome": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "restrictiveVsChrome": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "archiveVsChrome": {
+            "mismatch": 0,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0
+          },
+          "archiveRepeat": {
+            "mismatch": 0,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0
+          },
+          "pairedRestrictiveBaseline": {
+            "mismatch": 894,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0.58203125
+          },
+          "pairedArchiveRestrictive": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "pairedArchiveBaseline": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "negativeVsChrome": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "archiveVsNegative": {
+            "mismatch": 1536,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 1
+          },
+          "restrictiveVsNegative": {
+            "mismatch": 1073,
+            "width": 48,
+            "height": 32,
+            "pixels": 1536,
+            "ratio": 0.6985677083333334
+          }
+        },
+        "nonblank": {
+          "chrome": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          },
+          "repeat": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          },
+          "negative": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          },
+          "baseline": {
+            "whole": 282,
+            "crop": 282,
+            "fit": 282
+          },
+          "restrictive": {
+            "whole": 1034,
+            "crop": 1034,
+            "fit": 901
+          },
+          "archive": {
+            "whole": 1536,
+            "crop": 1536,
+            "fit": 1536
+          }
+        },
+        "size": {
+          "chrome": [
+            1440,
+            920
+          ],
+          "repeat": [
+            1440,
+            920
+          ],
+          "negative": [
+            1440,
+            920
+          ],
+          "baseline": [
+            1440,
+            920
+          ],
+          "restrictive": [
+            1440,
+            920
+          ],
+          "archive": [
+            1440,
+            920
+          ],
+          "archiveRepeat": [
+            1440,
+            920
+          ]
+        }
+      },
+      "residual": {
+        "fitMismatch": 0,
+        "fitPixels": 1536,
+        "fitRatio": 0,
+        "cropMismatch": 0,
+        "cropRatio": 0,
+        "wholeMismatch": 0,
+        "wholeRatio": 0,
+        "chromeRepeatWhole": 0,
+        "archiveRepeatFit": 0,
+        "note": "no residual in the 48×32 object-fit box"
+      },
+      "verdict": {
+        "crop": "reduced-beyond-repeat",
+        "whole": "reduced-beyond-repeat",
+        "fit": "reduced-beyond-repeat",
+        "restrictiveCrop": "increased-beyond-repeat"
+      },
+      "checks": {
+        "natural-chrome-32x24": true,
+        "natural-archive-matches-chrome": true,
+        "natural-restrictive-zero": true,
+        "baseline-img-missing": true,
+        "rect-archive-near-chrome": true,
+        "rect-repeat-matches": true,
+        "object-fit-chrome-cover": true,
+        "object-fit-restrictive-cover": true,
+        "object-fit-archive-cover": true,
+        "object-fit-archive-matches-chrome": true,
+        "nonblank-chrome": true,
+        "nonblank-baseline": true,
+        "nonblank-restrictive": true,
+        "nonblank-archive": true,
+        "negative-control": true,
+        "chrome-repeat-whole-zero": true,
+        "archive-repeat-fit-stable": true,
+        "policy-archive-img-src": true,
+        "policy-restrictive-blocks-img": true
+      },
+      "failed": []
+    }
+  }
+}
