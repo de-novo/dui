@@ -396,11 +396,12 @@ fn url_with_router(project: &Path, url: &str) -> Reply {
 fn vite_discovery(project: &Path) -> Reply {
     let work = tempfile::tempdir().map_err(io)?;
     let discover = work.path().join("discover.mjs");
-    fs::write(
-        &discover,
-        include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs")),
-    )
-    .map_err(io)?;
+    let adapter = if crate::vue::is_vue_project(project) {
+        include_str!(concat!(env!("OUT_DIR"), "/vue/discover.mjs"))
+    } else {
+        include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"))
+    };
+    fs::write(&discover, adapter).map_err(io)?;
     fs::write(
         work.path().join("parser.mjs"),
         include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),

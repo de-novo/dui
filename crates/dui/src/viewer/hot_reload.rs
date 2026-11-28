@@ -2,7 +2,7 @@
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
-use dui_lang_typescript::{ParseCache, extract_incremental_watched};
+use dui_lang_typescript::{LoadStats, ParseCache, extract_incremental_watched};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -400,7 +400,7 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             }
             let watched_extension = matches!(
                 path.extension().and_then(|ext| ext.to_str()),
-                Some("ts" | "tsx" | "css" | "html" | "woff" | "woff2" | "ttf" | "otf")
+                Some("ts" | "tsx" | "vue" | "css" | "html" | "woff" | "woff2" | "ttf" | "otf")
             );
             let root_resolution_config = path
                 .strip_prefix(root)
@@ -587,6 +587,35 @@ fn publish_state(inner: &Inner, update: impl FnOnce(&mut HotState)) {
     }
 }
 
+fn extract_watched_source(
+    project: &Path,
+    entry: &Path,
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+) -> Result<(SourceModel, LoadStats), String> {
+    if crate::vue::is_vue_project(project) {
+        return crate::vue::extract_source_model(project)
+            .map(|model| {
+                let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+                (
+                    model,
+                    LoadStats {
+                        parsed,
+                        reused: Vec::new(),
+                    },
+                )
+            })
+            .map_err(|(_, error)| {
+                error["reason"]
+                    .as_str()
+                    .or_else(|| error["message"].as_str())
+                    .unwrap_or("Vue source extraction failed")
+                    .to_owned()
+            });
+    }
+    extract_incremental_watched(project, entry, cache, dependency_structure_changed)
+}
+
 fn watch_loop(
     inner: Arc<Inner>,
     project: PathBuf,
@@ -597,7 +626,7 @@ fn watch_loop(
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_incremental_watched(&project, &entry, &mut cache, true) {
+        match extract_watched_source(&project, &entry, &mut cache, true) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
@@ -681,7 +710,7 @@ fn watch_loop(
             scan = next;
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
-            match extract_incremental_watched(&project, &entry, &mut cache, structure_changed) {
+            match extract_watched_source(&project, &entry, &mut cache, structure_changed) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
