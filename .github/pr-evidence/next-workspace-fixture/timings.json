@@ -1,0 +1,140 @@
+[
+  {
+    "width": 1440,
+    "height": 920,
+    "coldMountMs": 1286.010379,
+    "samples": [
+      {
+        "index": 1,
+        "marker": "Shop orders ledger 01",
+        "visibleMs": 24.9216150000002
+      },
+      {
+        "index": 2,
+        "marker": "Shop orders ledger 02",
+        "visibleMs": 22.95667000000003
+      },
+      {
+        "index": 3,
+        "marker": "Shop orders ledger 03",
+        "visibleMs": 31.39961799999992
+      },
+      {
+        "index": 4,
+        "marker": "Shop orders ledger 04",
+        "visibleMs": 82.29707499999995
+      },
+      {
+        "index": 5,
+        "marker": "Shop orders ledger 05",
+        "visibleMs": 30.420411999999487
+      },
+      {
+        "index": 6,
+        "marker": "Shop orders ledger 06",
+        "visibleMs": 83.17598300000009
+      },
+      {
+        "index": 7,
+        "marker": "Shop orders ledger 07",
+        "visibleMs": 23.85421199999928
+      },
+      {
+        "index": 8,
+        "marker": "Shop orders ledger 08",
+        "visibleMs": 28.040184999999838
+      },
+      {
+        "index": 9,
+        "marker": "Shop orders ledger 09",
+        "visibleMs": 27.77450399999998
+      },
+      {
+        "index": 10,
+        "marker": "Shop orders ledger 10",
+        "visibleMs": 25.845455999999103
+      }
+    ],
+    "firstSaveMs": 24.9216150000002,
+    "warmSaveMs": [
+      22.95667000000003,
+      31.39961799999992,
+      82.29707499999995,
+      30.420411999999487,
+      83.17598300000009,
+      23.85421199999928,
+      28.040184999999838,
+      27.77450399999998,
+      25.845455999999103
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "coldMountMs": 272.82867200000055,
+    "samples": [
+      {
+        "index": 1,
+        "marker": "Shop orders ledger 01",
+        "visibleMs": 25.617565999999897
+      },
+      {
+        "index": 2,
+        "marker": "Shop orders ledger 02",
+        "visibleMs": 32.045795
+      },
+      {
+        "index": 3,
+        "marker": "Shop orders ledger 03",
+        "visibleMs": 23.09663300000011
+      },
+      {
+        "index": 4,
+        "marker": "Shop orders ledger 04",
+        "visibleMs": 23.87611300000026
+      },
+      {
+        "index": 5,
+        "marker": "Shop orders ledger 05",
+        "visibleMs": 23.58372099999997
+      },
+      {
+        "index": 6,
+        "marker": "Shop orders ledger 06",
+        "visibleMs": 28.907388999999966
+      },
+      {
+        "index": 7,
+        "marker": "Shop orders ledger 07",
+        "visibleMs": 24.916924999999537
+      },
+      {
+        "index": 8,
+        "marker": "Shop orders ledger 08",
+        "visibleMs": 23.785382000000027
+      },
+      {
+        "index": 9,
+        "marker": "Shop orders ledger 09",
+        "visibleMs": 22.94791300000088
+      },
+      {
+        "index": 10,
+        "marker": "Shop orders ledger 10",
+        "visibleMs": 23.971222000000125
+      }
+    ],
+    "firstSaveMs": 25.617565999999897,
+    "warmSaveMs": [
+      32.045795,
+      23.09663300000011,
+      23.87611300000026,
+      23.58372099999997,
+      28.907388999999966,
+      24.916924999999537,
+      23.785382000000027,
+      22.94791300000088,
+      23.971222000000125
+    ]
+  }
+]
