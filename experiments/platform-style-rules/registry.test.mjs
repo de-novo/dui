@@ -39,6 +39,43 @@ test('unknown inputs and ambiguous rules fail explicitly',()=>{
   assert.throws(()=>compile([rules[0],{...rules[0],id:'conflict'}]),/Ambiguous/);
 });
 
+test('raw CSS declarations require a conversion for targets that do not accept them', () => {
+  const registry = compile();
+  const location = {file: 'example.css', line: 3, column: 7};
+  const declaration = {property: 'object-fit', value: 'contain', important: true};
+  const fact = registry.extract({platform:'web',operation:'img',values:{fit:declaration},location});
+  assert.deepEqual(fact.source.cssDeclarationFields, ['fit']);
+  assert.deepEqual(registry.lower(fact, 'web').fields.fit, declaration);
+  const historical = structuredClone(fact);
+  delete historical.source.cssDeclarationFields;
+  for (const target of ['swiftui', 'view', 'appkit']) {
+    const plan = registry.lower(historical, target);
+    assert.equal(plan.operation, undefined);
+    assert.ok(plan.diagnostics.some(d => d.code === 'unconverted-css-declaration'
+      && d.field === 'fit' && d.target === target && d.location === historical.source.location));
+  }
+  const typed = registry.extract({platform:'web',operation:'img',values:{fit:'contain'},location});
+  assert.equal(registry.lower(typed, 'swiftui').fields.fit, 'contain');
+  const archived = [
+    ['css-length', {value:{property:'padding-top', value:'2em', important:false}}],
+    ['display:grid', {
+      tracks:{property:'grid-template-columns', value:'1fr 2fr', important:false},
+      spans:{property:'grid-column', value:'span 2', important:false},
+    }],
+    ['cascade', {declarations:{property:'display', value:'grid', important:true}}],
+  ];
+  for (const [operation, values] of archived) {
+    const item = registry.extract({platform:'web', operation, values, location});
+    assert.deepEqual(registry.lower(item, 'web').fields, values);
+    const withheld = registry.lower(item, 'appkit');
+    assert.equal(withheld.operation, undefined);
+    assert.deepEqual(withheld.diagnostics.map(entry => entry.field), Object.keys(values));
+  }
+  const row = rules.find(row => row.id === 'image.fit');
+  const web = {...row.platforms.web, cssDeclarationFields: ['misspelt']};
+  assert.throws(() => compile([{...row, platforms:{web}}]), /Unregistered CSS declaration field/);
+});
+
 test('lowering preserves unresolved source locations and residual diagnostics', () => {
   const registry = compile();
   const location = {file: 'scene.css', line: 4};
@@ -111,7 +148,14 @@ test('desktop proposals resolve webview aliases and retain the source of unsuppo
       for (const [target, cell] of Object.entries(row.platforms)) {
         checkLowered(registry, fact, target, cell);
       }
-      for (const webview of ['electron', 'tauri']) assert.deepEqual(row.platforms[webview], row.platforms.web);
+      for (const webview of ['electron', 'tauri']) {
+        assert.deepEqual(row.platforms[webview], row.platforms.web);
+        if (row.id === 'image.fit') {
+          const value = {property:'object-fit', value:'cover', important:false};
+          const raw = registry.extract({platform:'web', operation:row.platforms.web.read, location, values:{fit:value}});
+          assert.deepEqual(registry.lower(raw, webview).fields.fit, value);
+        }
+      }
     }
   } finally {
     rmSync(dir, {recursive:true, force:true});

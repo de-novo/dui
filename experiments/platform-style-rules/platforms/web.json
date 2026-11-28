@@ -19,7 +19,11 @@
     "layout.grid": {
       "read": "display:grid",
       "draw": "grid-layout",
-      "loss": "track-sizing"
+      "loss": "track-sizing",
+      "cssDeclarationFields": [
+        "tracks",
+        "spans"
+      ]
     },
     "layout.overlay": {
       "read": "position:absolute",
@@ -34,7 +38,10 @@
     "image.fit": {
       "read": "img",
       "draw": "replaced-image",
-      "loss": "intrinsic-ratio"
+      "loss": "intrinsic-ratio",
+      "cssDeclarationFields": [
+        "fit"
+      ]
     },
     "control.edit": {
       "read": "input:text",
@@ -64,7 +71,10 @@
     "style.winner": {
       "read": "cascade",
       "draw": "resolve-cascade",
-      "loss": "origin-layer-specificity"
+      "loss": "origin-layer-specificity",
+      "cssDeclarationFields": [
+        "declarations"
+      ]
     },
     "style.default": {
       "read": "defaulting-keyword",
@@ -74,7 +84,10 @@
     "length.resolve": {
       "read": "css-length",
       "draw": "resolve-css-length",
-      "loss": "reference-box"
+      "loss": "reference-box",
+      "cssDeclarationFields": [
+        "value"
+      ]
     },
     "paint.order": {
       "read": "z-index",
