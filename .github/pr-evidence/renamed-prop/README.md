@@ -25,3 +25,11 @@ The localized headline and description are opaque calls to a hook-provided trans
 | 390×844 | [Native](native-mobile.png) | [Before](before-mobile.png) · [After](after-mobile.png) | [English text](localeControl-mobile.png) | [Inventory](fixture-mobile.png) | [Video](states-mobile.webm) |
 
 [Per-state observations, provenance and timing samples](measurements.json)
+
+## Workspace route-page entry after integrating #491
+
+Release product `01184ad` also verified the actual `/event-types` App Router page as a workspace-root explicit entry. It reached 111 components through relative imports and the app's nested tsconfig. All four states were exercised at both widths using the same synthetic session and query records. The populated page rendered both event titles in order. The empty page mounted its real heading and still displayed `[headline]`.
+
+Ten edits to the shared empty component appeared in the selected page at both sizes, with zero misses. Desktop median/p95 were 1,040.3/2,199.6 ms. Mobile median/p95 were 853.5/2,039.2 ms. This measures an explicit workspace route-page entry with supported state inputs; whole-workspace zero-configuration discovery remains a separate control.
+
+[Exact SHA, binary hash, per-state pixels and timings](route-entry/summary.json) · [Desktop](route-entry/empty-desktop.png) · [Mobile](route-entry/empty-mobile.png) · [Desktop video](route-entry/desktop.webm) · [Mobile video](route-entry/mobile.webm)
