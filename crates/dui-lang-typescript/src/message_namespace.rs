@@ -260,7 +260,7 @@ impl Catalog {
     }
 
     fn bind(&self, files: &Files, file: &File, call: tree_sitter::Node<'_>) -> Bind {
-        let Some(ident) = namespace_ident(file, call) else {
+        let Some(ident) = namespace_ident(call) else {
             return Bind::None;
         };
         let local = file.text(ident);
@@ -403,10 +403,7 @@ fn token_kind(node: tree_sitter::Node<'_>, kind: &str) -> bool {
     node.children(&mut cursor).any(|child| child.kind() == kind)
 }
 
-fn namespace_ident<'a>(
-    file: &'a File,
-    call: tree_sitter::Node<'a>,
-) -> Option<tree_sitter::Node<'a>> {
+fn namespace_ident(call: tree_sitter::Node<'_>) -> Option<tree_sitter::Node<'_>> {
     let function = unwrap_expr(field(call, "function")?);
     if function.kind() != "subscript_expression" {
         return None;
