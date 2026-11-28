@@ -1,0 +1,197 @@
+// Discover Vue Router file routes without importing application modules.
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+
+const [root] = process.argv.slice(2);
+const configPath = join(root, "dui.json");
+const profile = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
+const app = resolve(root, profile.appRoot ?? ".");
+const rel = relative(root, app);
+if (
+  rel === ".." ||
+  rel.startsWith(".." + sep) ||
+  isAbsolute(rel) ||
+  !existsSync(join(app, "package.json"))
+)
+  throw Error("appRoot must point to a package.json inside the project");
+
+type RouteFact = { name: string; path: string; file?: string };
+const excluded = new Set([
+  "node_modules",
+  ".git",
+  ".dui",
+  "dist",
+  "build",
+  "target",
+  "coverage",
+  "__tests__",
+  "__fixtures__",
+]);
+
+function routeFileForName(name: string): string | undefined {
+  if (name === "/") return "src/pages/index.vue";
+  const clean = name.replace(/\/+$/, "");
+  const parts = clean.split("/").filter(Boolean);
+  if (!parts.length) return undefined;
+  const last = parts.at(-1)!;
+  const directory = parts.slice(0, -1).join("/");
+  const base = directory ? `src/pages/${directory}` : "src/pages";
+  if (last === "index") return `${base}/index.vue`;
+  if (name.endsWith("/")) return `${base}/${last}/index.vue`;
+  return `${base}/${last}.vue`;
+}
+
+function normalizePath(path: string): string {
+  return path.startsWith("/") ? path : `/${path}`;
+}
+
+function isConcrete(path: string): boolean {
+  return !path.includes("[") && !path.includes(":") && !path.includes("*");
+}
+
+function generatedRoutes(): RouteFact[] {
+  const candidates = ["src/types/route-map.d.ts", "src/route-map.d.ts", "route-map.d.ts"];
+  const file = candidates.find((candidate) => existsSync(join(app, candidate)));
+  if (!file) return [];
+  const source = readFileSync(join(app, file), "utf8");
+  const named = source.match(/export\s+interface\s+RouteNamedMap\s*\{([\s\S]*?)\n\s*\}/);
+  if (!named) return [];
+  const body = named[1];
+  const facts: RouteFact[] = [];
+  const routePattern = /'(\/[^']*)':\s*RouteRecordInfo<\s*'\/[^']*',\s*'(\/[^']*)'/gs;
+  for (const match of body.matchAll(routePattern)) {
+    facts.push({ name: match[1], path: normalizePath(match[1]) });
+  }
+  const files = new Map<string, string[]>();
+  const filePattern = /'((?:src\/)?pages\/[^']+\.vue)':\s*\{\s*routes:\s*([\s\S]*?)\n\s*views:/g;
+  for (const match of source.matchAll(filePattern)) {
+    files.set(
+      match[1],
+      [...match[2].matchAll(/'(\/[^']*)'/g)].map((name) => name[1]),
+    );
+  }
+  for (const fact of facts) {
+    for (const [page, names] of files) {
+      if (names.includes(fact.name)) {
+        // A parent layout file also lists its nested routes. Prefer the file whose own
+        // route name exactly corresponds to its path; nested leaf files are exact matches.
+        if (!fact.file || routeFileForName(fact.name) === page) fact.file = page;
+      }
+    }
+    fact.file ??= routeFileForName(fact.name);
+  }
+  return facts;
+}
+
+function conventionRoutes(): RouteFact[] {
+  const pages = globSync("src/pages/**/*.vue", {
+    cwd: app,
+    exclude: (p) => p.split(/[\\/]/).some((s) => excluded.has(s) || s.startsWith(".")),
+  }).sort();
+  return pages.map((page) => {
+    const inner = page.replace(/^src\/pages\//, "").replace(/\.vue$/, "");
+    const parts = inner.split("/").filter(Boolean);
+    if (parts.at(-1) === "index") parts.pop();
+    const path = "/" + parts.join("/");
+    return { name: path || "/", path: normalizePath(path), file: page };
+  });
+}
+
+const all = generatedRoutes();
+const facts = all.length ? all : conventionRoutes();
+const byPath = new Map<string, RouteFact>();
+const unresolved = new Set<string>();
+for (const fact of facts) {
+  if (isConcrete(fact.path)) byPath.set(fact.path, fact);
+  else unresolved.add(fact.path);
+}
+const paths = [...byPath.keys()].sort((a, b) =>
+  a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b),
+);
+const entry = paths.includes("/") ? "/" : (paths[0] ?? profile.path ?? "/");
+if (typeof entry !== "string" || !entry.startsWith("/")) {
+  throw Error("entry path must be a same-origin absolute path");
+}
+const defaultReady = "main *, [role=main] *, h1, nav a[href], form input, canvas, article, table";
+function screen(path: string) {
+  const override = profile.routeOptions?.[path];
+  return {
+    path,
+    cookies: override?.cookies ?? profile.cookies ?? {},
+    readySelector: override?.readySelector ?? profile.readySelector ?? defaultReady,
+    hasScreenAssertion: Boolean(override?.readySelector || profile.readySelector),
+  };
+}
+const routeFiles: Record<string, string> = {};
+const routeModel = [];
+for (const path of paths) {
+  const fact = byPath.get(path)!;
+  if (fact.file && existsSync(join(app, fact.file))) {
+    routeFiles[path] = fact.file;
+    routeModel.push({ path, file: fact.file, name: fact.name });
+  } else {
+    unresolved.add(`${path} (missing ${fact.file ?? "page file"})`);
+  }
+}
+const discoveredPaths = new Set([entry, ...paths]);
+const extraScenarios: Record<string, unknown>[] = [];
+const discoverySources: Record<string, unknown> = Object.fromEntries(
+  paths.map((path) => [path, routeFiles[path] ?? { kind: "router" }]),
+);
+if (Array.isArray(profile.scenarios)) {
+  for (const extra of profile.scenarios) {
+    if (!extra || typeof extra !== "object" || typeof extra.path !== "string") continue;
+    const p = extra.path;
+    if (!p.startsWith("/") || discoveredPaths.has(p)) continue;
+    discoveredPaths.add(p);
+    extraScenarios.push({
+      ...screen(p),
+      ...extra,
+      hasScreenAssertion: Boolean(
+        extra.readySelector || profile.routeOptions?.[p]?.readySelector || profile.readySelector,
+      ),
+    });
+    discoverySources[p] = "dui.json";
+  }
+}
+const config = {
+  ...profile,
+  appRoot: rel || ".",
+  widths: profile.widths ?? [375, 1280],
+  tsconfig:
+    profile.tsconfig ??
+    relative(
+      root,
+      join(app, existsSync(join(app, "tsconfig.app.json")) ? "tsconfig.app.json" : "tsconfig.json"),
+    ),
+  sources: [],
+  sourceDirs: [],
+  additionalScopes: [],
+  ...screen(entry),
+  scenarios: [...paths.filter((path) => path !== entry).map(screen), ...extraScenarios],
+  screenDiscovery: {
+    sources: discoverySources,
+    unresolved: [...unresolved].sort(),
+    parseFailures: [],
+    mode: paths.length ? "router" : "links",
+    router: "vue-router",
+    ...(routeModel.length ? { routeModel } : {}),
+  },
+};
+if (profile.routeSelector !== false) {
+  config.linkDefaults = {
+    cookies: profile.cookies ?? {},
+    readySelector: profile.readySelector ?? defaultReady,
+    hasScreenAssertion: Boolean(profile.readySelector),
+  };
+  config.routeSelector =
+    typeof profile.routeSelector === "string"
+      ? profile.routeSelector
+      : "main a[href], nav a[href], aside a[href], header a[href]";
+} else delete config.routeSelector;
+if (profile.discoverOverlays !== false) {
+  (config as Record<string, unknown>).discoverOverlays = true;
+}
+if (config.mockPreload) config.mockPreload = resolve(root, config.mockPreload);
+if (config.rulePacks) config.rulePacks = config.rulePacks.map((p: string) => resolve(root, p));
+console.log(JSON.stringify(config));

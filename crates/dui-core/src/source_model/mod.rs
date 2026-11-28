@@ -72,6 +72,7 @@ pub struct SourceFile {
 #[serde(rename_all = "camelCase")]
 pub enum Language {
     Typescript,
+    Vue,
     Swift,
     Kotlin,
     Dart,

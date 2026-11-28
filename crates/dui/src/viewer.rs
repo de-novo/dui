@@ -785,23 +785,28 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             .as_str()
             .or_else(|| report["sourceEntry"].as_str())
             .map(PathBuf::from);
-        let inferred_entry = declared_entry.or_else(|| {
-            let files: BTreeSet<&str> = archive_model
-                .screens
-                .iter()
-                .map(|screen| screen.location.file.as_str())
-                .collect();
-            if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
-                Some(PathBuf::from(file))
-            } else {
-                crate::tsx_map::entry(&project)
-                    .ok()
-                    .flatten()
-                    .and_then(|entry| {
-                        crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
-                    })
-            }
-        });
+        let inferred_entry = if crate::vue::is_vue_project(&project) {
+            Some(PathBuf::new())
+        } else {
+            declared_entry.or_else(|| {
+                let files: BTreeSet<&str> = archive_model
+                    .screens
+                    .iter()
+                    .map(|screen| screen.location.file.as_str())
+                    .collect();
+                if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
+                    Some(PathBuf::from(file))
+                } else {
+                    crate::tsx_map::entry(&project)
+                        .ok()
+                        .flatten()
+                        .and_then(|entry| {
+                            crate::tsx_map::project_relative_entry(&project, &entry)
+                                .map(PathBuf::from)
+                        })
+                }
+            })
+        };
         let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
             .as_array()
             .into_iter()
