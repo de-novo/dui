@@ -676,7 +676,12 @@ fn extract_current(
             .map_err(|(_, error)| error.to_string())?;
         *astro_state = Some(extracted.source_state);
         let stats = dui_lang_typescript::LoadStats {
-            parsed: extracted.model.files.iter().map(|file| file.path.clone()).collect(),
+            parsed: extracted
+                .model
+                .files
+                .iter()
+                .map(|file| file.path.clone())
+                .collect(),
             reused: Vec::new(),
         };
         return Ok((extracted.model, stats));
