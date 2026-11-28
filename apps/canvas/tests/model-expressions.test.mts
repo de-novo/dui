@@ -56,3 +56,73 @@ test("numeric keys use object key semantics and missing numeric keys stay unreso
     false,
   );
 });
+
+test("modeled table rows expose neutral cell and header templates", () => {
+  const tableSlot = "src/App.tsx#App.table";
+  const template = {
+    kind: "renderFunction",
+    id: "template",
+    children: [{ kind: "text", id: "template.0", parts: [{ kind: "literal", value: "User" }] }],
+  };
+  const table = {
+    $duiTable: 1,
+    data: [{ id: "a", name: "Ada" }],
+    columns: [
+      { id: "name", accessorKey: "name", header: "User", cellNode: template, headerNode: template },
+    ],
+    state: {},
+  };
+  for (const [path, expected] of [
+    [["rowModel", "rows", "0", "visibleCells", "0", "cellNode", "kind"], "renderFunction"],
+    [["headerGroups", "0", "headers", "0", "headerNode", "kind"], "renderFunction"],
+  ] as const) {
+    const resolved = resolveModelExpression(
+      { kind: "slot", slot: tableSlot, path: [...path] },
+      { slots: { [tableSlot]: table } },
+    );
+    assert.equal(resolved.known, true);
+    assert.equal(resolved.value, expected);
+  }
+});
+
+test("conditional inputs resolve only the selected arm", () => {
+  const expr: Expr = {
+    kind: "conditional",
+    condition: { kind: "slot", slot: "pending" },
+    consequent: { kind: "opaque", text: "undefined" },
+    alternate: { kind: "slot", slot: "result", path: ["rows"] },
+  };
+  assert.deepEqual(
+    resolveModelExpression(expr, { slots: { pending: false, result: { rows: ["one"] } } }),
+    { known: true, value: ["one"] },
+  );
+  assert.equal(resolveModelExpression(expr, { slots: { pending: true } }).known, false);
+  assert.equal(resolveModelExpression(expr).known, false);
+});
+
+test("pagination and a single cell lookup materialize only the requested row", () => {
+  let reads = 0;
+  const data = Array.from({ length: 500 }, (_, index) => ({
+    get name() {
+      reads++;
+      return String(index);
+    },
+  }));
+  const table = {
+    $duiTable: 1,
+    data,
+    columns: [{ id: "name", accessorKey: "name" }],
+    state: { pagination: { pageIndex: 2, pageSize: 10 } },
+  };
+  const read = (...path: string[]) =>
+    resolveModelExpression({ kind: "slot", slot: "table", path }, { slots: { table } });
+  assert.equal(read("pageCount").value, 50);
+  assert.equal(read("rowModel", "rows", "length").value, 10);
+  assert.equal(reads, 0);
+  assert.equal(
+    read("rowModel", "rows", "3", "visibleCells", "0", "row", "values", "name").value,
+    "23",
+  );
+  assert.equal(reads, 1);
+  assert.equal(read("rowModel", "rows", "10").known, false);
+});

@@ -20,6 +20,7 @@ pub struct Context<'a> {
     pub built: Option<&'a style::built::Sheet<'a>>,
     pub sources: &'a [style::built::Sheet<'a>],
     pub items: Vec<(String, String)>,
+    pub table_template: bool,
     pub bindings: Vec<std::collections::BTreeSet<String>>,
     pub constants: BTreeMap<String, serde_json::Value>,
     pub model: &'a mut m::SourceModel,
@@ -164,6 +165,211 @@ fn object_entries<'a>(file: &File, object: Ast<'a>) -> Vec<(String, Ast<'a>)> {
             }
         })
         .collect()
+}
+
+fn strip_type_assertion(mut n: Ast<'_>) -> Ast<'_> {
+    while matches!(n.kind(), "as_expression" | "satisfies_expression") {
+        let Some(child) = first(n) else { break };
+        n = child;
+    }
+    n
+}
+
+fn static_number(value: &serde_json::Value) -> Option<f64> {
+    value.as_f64()
+}
+
+fn static_bool(value: &serde_json::Value) -> bool {
+    truthy_json(value)
+}
+
+fn eval_static(
+    files: &Files,
+    file: &File,
+    node: Ast<'_>,
+    depth: usize,
+) -> Option<serde_json::Value> {
+    if depth >= 16 {
+        return None;
+    }
+    let n = strip_type_assertion(unwrap_expr(node));
+    if let Some(value) = literal(file, n) {
+        return Some(value);
+    }
+    match n.kind() {
+        "array" => {
+            let mut out = Vec::new();
+            for child in children(n) {
+                if child.kind() == "spread_element" {
+                    let value = eval_static(files, file, first(child)?, depth + 1)?;
+                    out.extend(value.as_array()?.iter().cloned());
+                } else {
+                    out.push(eval_static(files, file, child, depth + 1)?);
+                }
+            }
+            Some(out.into())
+        }
+        "object" => {
+            let mut out = serde_json::Map::new();
+            for child in children(n) {
+                match child.kind() {
+                    "pair" => {
+                        let key = field(child, "key").and_then(|key| object_key(file, key))?;
+                        let value = eval_static(files, file, field(child, "value")?, depth + 1)?;
+                        out.insert(key, value);
+                    }
+                    "spread_element" => {
+                        let value = eval_static(files, file, first(child)?, depth + 1)?;
+                        for (key, value) in value.as_object()? {
+                            out.insert(key.clone(), value.clone());
+                        }
+                    }
+                    "shorthand_property_identifier" => {
+                        let key = file.text(child).to_owned();
+                        let value = eval_static(files, file, child, depth + 1)?;
+                        out.insert(key, value);
+                    }
+                    _ => return None,
+                }
+            }
+            Some(out.into())
+        }
+        "identifier" | "shorthand_property_identifier" => {
+            let name = file.text(n);
+            if let Some(declarator) = find_declarator(file, file.tree.root_node(), name)
+                && let Some(value) = field(declarator, "value")
+            {
+                return eval_static(files, file, value, depth + 1);
+            }
+            let (target, export) = symbol(files, file, name)?;
+            let declarator = find_declarator(target, target.tree.root_node(), export)?;
+            eval_static(files, target, field(declarator, "value")?, depth + 1)
+        }
+        "member_expression" => {
+            let object = eval_static(files, file, field(n, "object")?, depth + 1)?;
+            let property = file.name(n, "property")?;
+            object.get(property).cloned()
+        }
+        "subscript_expression" => {
+            let object = eval_static(files, file, field(n, "object")?, depth + 1)?;
+            let index = eval_static(files, file, field(n, "index")?, depth + 1)?;
+            if let Some(key) = index.as_str() {
+                object.get(key).cloned()
+            } else if let Some(index) = index.as_u64() {
+                object.get(index as usize).cloned()
+            } else {
+                None
+            }
+        }
+        "unary_expression" => {
+            let value = eval_static(files, file, field(n, "argument")?, depth + 1)?;
+            match file.name(n, "operator")? {
+                "!" => Some((!static_bool(&value)).into()),
+                "-" => static_number(&value).map(|value| (-value).into()),
+                "+" => static_number(&value).map(|value| value.into()),
+                _ => None,
+            }
+        }
+        "binary_expression" => {
+            let left = eval_static(files, file, field(n, "left")?, depth + 1)?;
+            let operator = file.name(n, "operator")?;
+            if operator == "&&" {
+                return if static_bool(&left) {
+                    eval_static(files, file, field(n, "right")?, depth + 1)
+                } else {
+                    Some(left)
+                };
+            }
+            if operator == "||" {
+                return if static_bool(&left) {
+                    Some(left)
+                } else {
+                    eval_static(files, file, field(n, "right")?, depth + 1)
+                };
+            }
+            if operator == "??" {
+                return if left.is_null() {
+                    eval_static(files, file, field(n, "right")?, depth + 1)
+                } else {
+                    Some(left)
+                };
+            }
+            let right = eval_static(files, file, field(n, "right")?, depth + 1)?;
+            match operator {
+                "+" => plus_json(left, right),
+                "-" | "*" | "/" | "%" => {
+                    let a = static_number(&left)?;
+                    let b = static_number(&right)?;
+                    let value = match operator {
+                        "-" => a - b,
+                        "*" => a * b,
+                        "/" => a / b,
+                        _ => a % b,
+                    };
+                    serde_json::Number::from_f64(value).map(serde_json::Value::Number)
+                }
+                "===" => Some((left == right).into()),
+                "!==" => Some((left != right).into()),
+                ">" | ">=" | "<" | "<=" => {
+                    let a = static_number(&left)?;
+                    let b = static_number(&right)?;
+                    Some(
+                        (match operator {
+                            ">" => a > b,
+                            ">=" => a >= b,
+                            "<" => a < b,
+                            _ => a <= b,
+                        })
+                        .into(),
+                    )
+                }
+                _ => None,
+            }
+        }
+        "ternary_expression" => {
+            let condition = eval_static(files, file, field(n, "condition")?, depth + 1)?;
+            eval_static(
+                files,
+                file,
+                field(
+                    n,
+                    if static_bool(&condition) {
+                        "consequence"
+                    } else {
+                        "alternative"
+                    },
+                )?,
+                depth + 1,
+            )
+        }
+        _ => None,
+    }
+}
+
+// Restrict substitutions to a prior const in this exact statement block. Crossing
+// a callback or another lexical scope could capture a shadowing parameter.
+fn enclosing_const<'a>(file: &File, reference: Ast<'a>, name: &str) -> Option<Ast<'a>> {
+    let mut ancestor = reference.parent()?;
+    loop {
+        match ancestor.kind() {
+            "statement_block" => break,
+            "arrow_function" | "function_expression" | "function_declaration" => return None,
+            _ => ancestor = ancestor.parent()?,
+        }
+    }
+    children(ancestor)
+        .into_iter()
+        .take_while(|statement| statement.end_byte() <= reference.start_byte())
+        .filter(|statement| {
+            statement.kind() == "lexical_declaration"
+                && statement
+                    .child(0)
+                    .is_some_and(|token| token.kind() == "const")
+        })
+        .flat_map(children)
+        .find(|declaration| file.name(*declaration, "name") == Some(name))
+        .and_then(|declaration| field(declaration, "value"))
+        .map(unwrap_expr)
 }
 
 fn find_declarator<'a>(file: &File, root: Ast<'a>, name: &str) -> Option<Ast<'a>> {
@@ -325,6 +531,15 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             for value in properties.values() {
                 push_direct_reads(value, reads);
             }
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            push_direct_reads(condition, reads);
+            push_direct_reads(consequent, reads);
+            push_direct_reads(alternate, reads);
         }
         m::Expr::Unary { value, .. } => push_direct_reads(value, reads),
         m::Expr::Binary { left, right, .. } => {
@@ -551,6 +766,9 @@ impl Context<'_> {
     /// expressions. Anything outside this bounded subset remains opaque rather than executed.
     fn static_value(&self, node: Ast<'_>) -> Option<serde_json::Value> {
         let n = unwrap_expr(node);
+        if let Some(value) = eval_static(self.files, self.file, n, 0) {
+            return Some(value);
+        }
         if let Some(value) = static_literal(self.file, n) {
             return Some(value);
         }
@@ -731,6 +949,9 @@ impl Context<'_> {
         if let Some(value) = literal(self.file, n) {
             return Some(m::Expr::Literal { value });
         }
+        if let Some(read) = self.table_chain(n) {
+            return Some(read);
+        }
         if let Some(read) = self.binding_at(n, depth) {
             return Some(read);
         }
@@ -747,6 +968,21 @@ impl Context<'_> {
             return None;
         }
         let n = unwrap_expr(node);
+        if n.kind() == "ternary_expression" {
+            let arm = |node| {
+                self.structured_operand_at(node, depth + 1).or_else(|| {
+                    (self.file.text(node) == "undefined").then(|| m::Expr::Opaque {
+                        text: "undefined".into(),
+                        reads: vec![],
+                    })
+                })
+            };
+            return Some(m::Expr::Conditional {
+                condition: Box::new(self.structured_operand_at(field(n, "condition")?, depth + 1)?),
+                consequent: Box::new(arm(field(n, "consequence")?)?),
+                alternate: Box::new(arm(field(n, "alternative")?)?),
+            });
+        }
         if n.kind() == "object" {
             let mut properties = BTreeMap::new();
             for child in children(n) {
@@ -788,8 +1024,239 @@ impl Context<'_> {
         }
         None
     }
+    fn is_react_context(&self, name: &str) -> bool {
+        if !name.starts_with(char::is_uppercase) || self.named_read(name).is_some() {
+            return false;
+        }
+        let Some((file, name)) = symbol(self.files, self.file, name) else {
+            return false;
+        };
+        let Some(declarator) = Self::unique_declarator(file, name) else {
+            return false;
+        };
+        let Some(scope) = declarator
+            .parent()
+            .and_then(|declaration| declaration.parent())
+        else {
+            return false;
+        };
+        if !matches!(scope.kind(), "program" | "export_statement") {
+            return false;
+        }
+        let Some(value) = field(declarator, "value").map(unwrap_expr) else {
+            return false;
+        };
+        if value.kind() != "call_expression" {
+            return false;
+        }
+        let Some(function) = field(value, "function") else {
+            return false;
+        };
+        if function.kind() == "member_expression" {
+            if file.name(function, "property") != Some("createContext") {
+                return false;
+            }
+            return field(function, "object").is_some_and(|object| {
+                file.bindings
+                    .get(file.text(object))
+                    .is_some_and(|(module, export)| {
+                        module == "react" && matches!(export.as_str(), "*" | "default")
+                    })
+            });
+        }
+        function.kind() == "identifier"
+            && file
+                .bindings
+                .get(file.text(function))
+                .is_some_and(|(module, export)| module == "react" && export == "createContext")
+    }
+
+    fn flex_render(&self, node: Ast<'_>, id: &str) -> Option<m::Node> {
+        let file = self.file;
+        let function = field(node, "function")?;
+        let (module, export) = file.bindings.get(file.text(function))?;
+        if module != "@tanstack/react-table" || export != "flexRender" {
+            return None;
+        }
+        let arguments = children(field(node, "arguments")?);
+        let [template, context] = arguments.as_slice() else {
+            return None;
+        };
+        let kind = file.name(*template, "property")?;
+        let target = match kind {
+            "header" => "headerNode",
+            "cell" => "cellNode",
+            _ => return None,
+        };
+        let definition = field(*template, "object")?;
+        let column = field(definition, "object")?;
+        let item = field(column, "object")?;
+        let getter = field(*context, "function")?;
+        if item.kind() != "identifier"
+            || file.name(definition, "property") != Some("columnDef")
+            || file.name(column, "property") != Some("column")
+            || file.name(getter, "property") != Some("getContext")
+            || file.name(getter, "object") != Some(file.text(item))
+            || !children(field(*context, "arguments")?).is_empty()
+        {
+            return None;
+        }
+        let value = self.named_read(file.text(item))?;
+        let mut properties = BTreeMap::from([(kind.into(), value.clone())]);
+        if kind == "cell" {
+            properties.insert(
+                "row".into(),
+                Self::append_static_key(value.clone(), "row".into()),
+            );
+        }
+        properties.insert(
+            "column".into(),
+            Self::append_static_key(value.clone(), "column".into()),
+        );
+        Some(m::Node::Invoke(m::Invoke {
+            id: id.into(),
+            callee: Self::append_static_key(value, target.into()),
+            arguments: vec![m::Expr::Object { properties }],
+            location: file.loc(node),
+        }))
+    }
+
+    fn named_read(&self, name: &str) -> Option<m::Expr> {
+        if self.bindings.iter().rev().any(|scope| scope.contains(name)) {
+            Some(m::Expr::Binding {
+                name: name.into(),
+                path: vec![],
+            })
+        } else if let Some((_, list)) = self.items.iter().rev().find(|(item, _)| item == name) {
+            Some(m::Expr::Item {
+                list: list.clone(),
+                path: vec![],
+            })
+        } else {
+            let slot = self.slots.iter().find(|slot| slot.name == name)?;
+            Some(m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            })
+        }
+    }
+    /// Resolve a template literal built from constant destructuring of a callback argument.
+    fn local_template_parts(&self, usage: Ast<'_>) -> Option<Vec<m::Expr>> {
+        if usage.kind() != "identifier" {
+            return None;
+        }
+        let mut scope = usage.parent()?;
+        while scope.kind() != "statement_block" {
+            if matches!(scope.kind(), "arrow_function" | "function_expression") {
+                return None;
+            }
+            scope = scope.parent()?;
+        }
+        let mut reads = BTreeMap::new();
+        for statement in children(scope)
+            .into_iter()
+            .take_while(|s| s.end_byte() <= usage.start_byte())
+        {
+            if statement.kind() != "lexical_declaration"
+                || self.file.name(statement, "kind") != Some("const")
+            {
+                continue;
+            }
+            for declaration in children(statement) {
+                let pattern = field(declaration, "name")?;
+                let value = field(declaration, "value")?;
+                if pattern.kind() == "object_pattern" {
+                    if let Some(base) = self.binding(value) {
+                        for key in children(pattern)
+                            .into_iter()
+                            .filter(|n| n.kind() == "shorthand_property_identifier_pattern")
+                        {
+                            let key = self.file.text(key);
+                            reads.insert(key, Self::append_static_key(base.clone(), key.into()));
+                        }
+                    }
+                } else if self.file.text(pattern) == self.file.text(usage)
+                    && value.kind() == "template_string"
+                {
+                    return children(value)
+                        .into_iter()
+                        .map(|part| match part.kind() {
+                            "string_fragment" => Some(m::Expr::Literal {
+                                value: self.file.text(part).into(),
+                            }),
+                            "template_substitution" => {
+                                reads.get(self.file.text(first(part)?)).cloned()
+                            }
+                            _ => None,
+                        })
+                        .collect();
+                }
+            }
+        }
+        None
+    }
+
+    fn table_chain(&self, n: Ast<'_>) -> Option<m::Expr> {
+        let text = self.file.text(n).trim();
+        if self.table_template
+            && n.kind() == "call_expression"
+            && let Some(function) = field(n, "function")
+            && self.file.name(function, "property") == Some("getValue")
+            && let Some(receiver) = field(function, "object")
+            && let Some(m::Expr::Binding { name, .. }) = self.named_read(self.file.text(receiver))
+            && let Some(arguments) = field(n, "arguments")
+            && let [key] = children(arguments).as_slice()
+            && let Some(serde_json::Value::String(key)) = literal(self.file, *key)
+        {
+            return Some(m::Expr::Binding {
+                name,
+                path: vec!["values".into(), key],
+            });
+        }
+        let rules = [
+            (
+                ".getRowModel().rows.length",
+                &["rowModel", "rows", "length"][..],
+            ),
+            (
+                ".getRowModel().rows?.length",
+                &["rowModel", "rows", "length"][..],
+            ),
+            (
+                ".getState().pagination.pageIndex",
+                &["state", "pagination", "pageIndex"][..],
+            ),
+            (".getRowModel().rows", &["rowModel", "rows"][..]),
+            (".getCanSort()", &["canSort"][..]),
+            (".getHeaderGroups()", &["headerGroups"][..]),
+            (".getVisibleCells()", &["visibleCells"][..]),
+            (".getPageCount()", &["pageCount"][..]),
+            (".getCanPreviousPage()", &["canPreviousPage"][..]),
+            (".getCanNextPage()", &["canNextPage"][..]),
+        ];
+        for (suffix, path) in rules {
+            let Some(base) = text.strip_suffix(suffix).map(str::trim) else {
+                continue;
+            };
+            if !base
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+            {
+                continue;
+            }
+            let mut expr = self.named_read(base)?;
+            for key in path {
+                expr = Self::append_static_key(expr, (*key).into());
+            }
+            return Some(expr);
+        }
+        None
+    }
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
         let n = unwrap_expr(node);
+        if let Some(chain) = self.table_chain(n) {
+            return chain;
+        }
         if let Some(value) = literal(self.file, n) {
             return m::Expr::Literal { value };
         }
@@ -833,6 +1300,15 @@ impl Context<'_> {
             return self.placeholder(n, id, "Nesting limit reached");
         }
         let loc = self.file.loc(n);
+        if self.table_template
+            && let Some(parts) = self.local_template_parts(n)
+        {
+            return m::Node::Text(m::Text {
+                id,
+                parts,
+                location: loc,
+            });
+        }
         if n.kind() == "identifier"
             && node.kind() == "jsx_expression"
             && let Some((condition, content)) = crate::class_view::conditional_local(self.file, n)
@@ -854,6 +1330,13 @@ impl Context<'_> {
                 location: loc,
             });
         }
+        if node.kind() == "jsx_expression"
+            && n.kind() == "identifier"
+            && let Some(value) = enclosing_const(self.file, n, self.file.text(n))
+            && matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+        {
+            return self.node(value, id);
+        }
         if let m::Expr::Slot { slot, path } = self.expr(n)
             && path.is_empty()
             && let Some(slot) = self
@@ -866,6 +1349,11 @@ impl Context<'_> {
                 slot: slot.id.clone(),
                 location: loc,
             });
+        }
+        if n.kind() == "call_expression"
+            && let Some(invoke) = self.flex_render(n, &id)
+        {
+            return invoke;
         }
         if n.kind() == "call_expression" && self.is_react_create_element(n) {
             return self.create_element(n, id);
@@ -1069,7 +1557,7 @@ impl Context<'_> {
         }
         (!properties.is_empty()).then_some(m::BindingPattern::Object { properties })
     }
-    fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
+    pub(crate) fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
         let parameters = self.parameter_nodes(n);
         let mut patterns = Vec::new();
         for parameter in parameters {
@@ -1185,6 +1673,41 @@ impl Context<'_> {
                 location: self.file.loc(n),
             });
         };
+        // A local choice of native tags preserves the same attributes and children on both arms.
+        if name.starts_with(char::is_uppercase)
+            && let Some(choice) = enclosing_const(self.file, open, name)
+            && choice.kind() == "ternary_expression"
+            && let (Some(condition), Some(yes), Some(no)) = (
+                field(choice, "condition"),
+                field(choice, "consequence"),
+                field(choice, "alternative"),
+            )
+            && let (Some(serde_json::Value::String(yes)), Some(serde_json::Value::String(no))) =
+                (literal(self.file, yes), literal(self.file, no))
+            && [yes.as_str(), no.as_str()]
+                .iter()
+                .all(|tag| !tag.is_empty() && tag.bytes().all(|b| b.is_ascii_lowercase()))
+        {
+            return m::Node::Branch(m::Branch {
+                on: self.expr(condition),
+                arms: vec![
+                    m::Arm {
+                        when: m::Match::Truthy(true),
+                        children: vec![self.named_element(n, format!("{id}.0.0"), &yes)],
+                    },
+                    m::Arm {
+                        when: m::Match::Otherwise,
+                        children: vec![self.named_element(n, format!("{id}.1.0"), &no)],
+                    },
+                ],
+                id,
+                location: self.file.loc(n),
+            });
+        }
+        self.named_element(n, id, name)
+    }
+    fn named_element(&mut self, n: Ast<'_>, id: String, name: &str) -> m::Node {
+        let open = tag(n);
         let resolved_name =
             if name.starts_with(char::is_uppercase) && self.component(name).is_none() {
                 self.constants
@@ -1238,6 +1761,15 @@ impl Context<'_> {
                 location: Some(location.clone()),
             });
         }
+        if binding.is_some_and(|(module, export)| {
+            module == "react" && matches!(export.as_str(), "Suspense" | "Fragment")
+        }) {
+            return m::Node::Fragment(m::Fragment {
+                children: self.child_nodes(n, &id),
+                id,
+                location,
+            });
+        }
         if name == "a" || matches!(router, Some("Link" | "NavLink")) {
             let key = if name == "a" { "href" } else { "to" };
             if let Some(v) = attr(self.file, open, key) {
@@ -1263,9 +1795,80 @@ impl Context<'_> {
                 });
             }
         }
-        if name.ends_with(".Provider") {
+        if let Some(table_name) = name.strip_suffix(".FlexRender")
+            && !table_name.is_empty()
+            && table_name
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+            && let Some(table_expr) = self.named_read(table_name)
+        {
+            let render_value = attr(self.file, open, "cell")
+                .map(|node| ("cell", node))
+                .or_else(|| attr(self.file, open, "header").map(|node| ("header", node)));
+            if let Some((kind, value_node)) = render_value {
+                let value = self.expr(value_node);
+                let template_key = if kind == "cell" {
+                    "cellNode"
+                } else {
+                    "headerNode"
+                };
+                let callee = Self::append_static_key(value.clone(), template_key.into());
+                let mut argument = BTreeMap::new();
+                argument.insert(kind.into(), value.clone());
+                if kind == "cell" {
+                    argument.insert("row".into(), Self::append_static_key(value, "row".into()));
+                }
+                argument.insert("table".into(), table_expr);
+                return m::Node::Invoke(m::Invoke {
+                    id,
+                    callee,
+                    arguments: vec![m::Expr::Object {
+                        properties: argument,
+                    }],
+                    location,
+                });
+            }
+            return self.placeholder(n, id, "Missing table render input");
+        }
+        let forwards_menu_children = name.split_once('.').is_some_and(|(namespace, member)| {
+            matches!(member, "Root" | "Trigger")
+                && self
+                    .file
+                    .bindings
+                    .get(namespace)
+                    .is_some_and(|(module, export)| {
+                        module == "@radix-ui/react-dropdown-menu" && export == "*"
+                    })
+        }) && open
+            .children_by_field_name("attribute", &mut open.walk())
+            .any(|attribute| {
+                first(attribute)
+                    .filter(|spread| spread.kind() == "spread_element")
+                    .and_then(first)
+                    .is_some_and(|value| {
+                        self.slots
+                            .iter()
+                            .any(|slot| slot.name == format!("...{}", self.file.text(value)))
+                    })
+            });
+        let forwards_slot = name.ends_with(".Provider") || forwards_menu_children;
+        if forwards_slot || self.is_react_context(name) {
+            let mut children = self.child_nodes(n, &id);
+            if forwards_slot
+                && children.is_empty()
+                && let Some(slot) = self
+                    .slots
+                    .iter()
+                    .find(|slot| slot.kind == m::SlotKind::Prop && slot.name == "children")
+            {
+                children.push(m::Node::Outlet(m::Outlet {
+                    id: format!("{id}.children"),
+                    slot: slot.id.clone(),
+                    location: location.clone(),
+                }));
+            }
             return m::Node::Fragment(m::Fragment {
-                children: self.child_nodes(n, &id),
+                children,
                 id,
                 location,
             });

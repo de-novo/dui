@@ -479,6 +479,28 @@
         {
           "additionalProperties": false,
           "required": [
+            "condition",
+            "consequent",
+            "alternate"
+          ],
+          "properties": {
+            "kind": {
+              "const": "conditional"
+            },
+            "condition": {
+              "$ref": "#/$defs/expr"
+            },
+            "consequent": {
+              "$ref": "#/$defs/expr"
+            },
+            "alternate": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "operator",
             "value"
           ],
@@ -508,6 +530,7 @@
             "operator": {
               "type": "string",
               "enum": [
+                "+",
                 "&&",
                 "||",
                 "??",

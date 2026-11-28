@@ -1,0 +1,204 @@
+{
+  "vm": "bx_3y7qswvw",
+  "route": "/dashboard/users",
+  "metric": "File write completion to CDP observation of the new marker in the mounted approximate table. 10 saves after 3.5 s settling per viewport, 6 s timeout. Median is the arithmetic median, p95 is nearest rank.",
+  "pixelMetric": "Exact equal RGB triples / total full-viewport pixels, including viewer chrome, without registration or tolerance.",
+  "builds": {
+    "base": {
+      "commit": "68b922c3c38e7aee5f341fd2092b947d73d8ef9d",
+      "binarySha256": "d37e2f44c3f2b1a2c66dd526362628c8f2afc2bc97ef397d99ad7e83f26a0f6b",
+      "sourceModelSha256": "cfd37de466795dfade51b1f81e5221e2bc500103ea5c6cb2bd30c947185da55f",
+      "components": 538,
+      "routeScreens": 37,
+      "routesWithComponent": 37,
+      "cells": 74,
+      "capturedCells": 0,
+      "hotSave": {
+        "desktop-1440x920": {
+          "samplesMs": [
+            1169.1,
+            1143.9,
+            1071.9,
+            1063.9,
+            1057.3,
+            1080.6,
+            1079.5,
+            1072.6,
+            1138.8,
+            1285.5
+          ],
+          "medianMs": 1080.05,
+          "p95Ms": 1285.5,
+          "misses": 0,
+          "videoFrames": 11,
+          "videoVisible": true
+        },
+        "mobile-390x844": {
+          "samplesMs": [
+            1137.4,
+            1193.4,
+            1092.4,
+            1099.5,
+            1122.7,
+            1125,
+            1107.6,
+            1077.7,
+            1130.8,
+            1086.3
+          ],
+          "medianMs": 1115.15,
+          "p95Ms": 1193.4,
+          "misses": 0,
+          "videoFrames": 12,
+          "videoVisible": true
+        }
+      },
+      "profiledEdits": [
+        {
+          "scanMs": 2.045821,
+          "extractionMs": 1073.6794650000002,
+          "diffMs": 2.8372520000000003,
+          "projectionMs": 6.724716000000001,
+          "publishMs": 0.054762000000000005,
+          "rootsExtracted": 44,
+          "componentRenderMs": 950.3
+        },
+        {
+          "scanMs": 4.291373999999999,
+          "extractionMs": 1122.592781,
+          "diffMs": 2.8748720000000003,
+          "projectionMs": 7.337645,
+          "publishMs": 0.092432,
+          "rootsExtracted": 44,
+          "componentRenderMs": 977.31
+        },
+        {
+          "scanMs": 1.432111,
+          "extractionMs": 1119.293306,
+          "diffMs": 3.216057,
+          "projectionMs": 6.706093,
+          "publishMs": 0.07245499999999999,
+          "rootsExtracted": 44,
+          "componentRenderMs": 983.11
+        }
+      ]
+    },
+    "final": {
+      "commit": "2956d1a7b6b17a7813e6dc5421172b15d3712284",
+      "binarySha256": "be3f052220bd3582298faee473821586039fd5b446c1898c9ac6c5df0239d9af",
+      "sourceModelSha256": "cfd37de466795dfade51b1f81e5221e2bc500103ea5c6cb2bd30c947185da55f",
+      "components": 538,
+      "routeScreens": 37,
+      "routesWithComponent": 37,
+      "cells": 74,
+      "capturedCells": 0,
+      "hotSave": {
+        "desktop-1440x920": {
+          "samplesMs": [
+            187.4,
+            174,
+            103.3,
+            125.1,
+            156.8,
+            129.8,
+            196.8,
+            126.2,
+            133.2,
+            148.7
+          ],
+          "medianMs": 140.95,
+          "p95Ms": 196.8,
+          "misses": 0,
+          "videoFrames": 11,
+          "videoVisible": true
+        },
+        "mobile-390x844": {
+          "samplesMs": [
+            181.8,
+            181.2,
+            165.2,
+            161.5,
+            145.9,
+            152.2,
+            138.7,
+            160.7,
+            133.4,
+            120.1
+          ],
+          "medianMs": 156.45,
+          "p95Ms": 181.8,
+          "misses": 0,
+          "videoFrames": 11,
+          "videoVisible": true
+        }
+      },
+      "profiledEdits": [
+        {
+          "scanMs": 2.142863,
+          "extractionMs": 53.531164,
+          "diffMs": 2.628637,
+          "projectionMs": 6.652184999999999,
+          "publishMs": 0.033553,
+          "rootsExtracted": 1,
+          "componentRenderMs": 18.53
+        },
+        {
+          "scanMs": 2.288654,
+          "extractionMs": 95.170344,
+          "diffMs": 3.3894699999999998,
+          "projectionMs": 14.747052,
+          "publishMs": 0.066103,
+          "rootsExtracted": 1,
+          "componentRenderMs": 35.22
+        },
+        {
+          "scanMs": 2.324351,
+          "extractionMs": 67.67981,
+          "diffMs": 2.883972,
+          "projectionMs": 8.175629,
+          "publishMs": 0.056585,
+          "rootsExtracted": 1,
+          "componentRenderMs": 19.93
+        }
+      ]
+    }
+  },
+  "visuals": {
+    "desktop-1440x920": {
+      "equalPixels": 625086,
+      "pixels": 1324800,
+      "exactMatchRatio": 0.47183423913043476,
+      "mountedCards": 1,
+      "reference": {
+        "rows": 10,
+        "tables": 1,
+        "headers": 7
+      },
+      "candidate": {
+        "rows": 10,
+        "tables": 1,
+        "headers": 7
+      },
+      "baselineEqualPixels": 625084,
+      "baselineExactMatchRatio": 0.47183272946859905
+    },
+    "mobile-390x844": {
+      "equalPixels": 166751,
+      "pixels": 329160,
+      "exactMatchRatio": 0.5065955766192733,
+      "mountedCards": 38,
+      "reference": {
+        "rows": 10,
+        "tables": 1,
+        "headers": 7
+      },
+      "candidate": {
+        "rows": 10,
+        "tables": 1,
+        "headers": 7
+      },
+      "baselineEqualPixels": 166751,
+      "baselineExactMatchRatio": 0.5065955766192733
+    }
+  }
+}
