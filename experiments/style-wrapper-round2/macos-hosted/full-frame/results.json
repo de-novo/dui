@@ -1,0 +1,3118 @@
+{
+  "alignment" : "unshifted",
+  "captureEnvironment" : "brand=Apple M1 Pro\narch=arm64\nProductName:\t\tmacOS\nProductVersion:\t\t26.5.2\nBuildVersion:\t\t25F84\nXcode 26.6\nBuild version 17F113\nsdkPath=\/Applications\/Xcode.app\/Contents\/Developer\/Platforms\/MacOSX.platform\/Developer\/SDKs\/MacOSX26.5.sdk\nsdkVersion=26.5\nApple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\n",
+  "cropAgreementFailures" : 0,
+  "cropPlates" : [
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-scroll.axis-390.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-scroll.axis-1440.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-control.edit-390.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-control.edit-1440.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-control.action-390.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-control.action-1440.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-list.items-390.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-list.items-1440.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-navigation.destination-390.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/evidence\/plate-navigation.destination-1440.png"
+  ],
+  "machine" : {
+    "arch" : "arm64",
+    "brand" : "Apple M1 Pro"
+  },
+  "method" : "Frozen PNGs in macos-hosted\/evidence. No window, simulator, or Boat capture. NSBitmapImageRep, anchor orientation only, straight alpha over white, same loader as macos-hosted\/score.swift. Unshifted: pixel (x, y) against pixel (x, y). Mismatch is max absolute RGB channel delta above 20. Nonblank ink is any channel below 250. Crop is the plan crop in points times the measured width scale. Residual is the mismatch count outside that rectangle. It dominates when that count exceeds the crop count. Reference is SwiftUI. Candidate is AppKit. Repeats are pass a against pass b. Each negative is that engine's positive against its own negative.",
+  "plates" : [
+    "experiments\/style-wrapper-round2\/macos-hosted\/full-frame\/plate-full-390.png",
+    "experiments\/style-wrapper-round2\/macos-hosted\/full-frame\/plate-full-1440.png"
+  ],
+  "rasters" : {
+    "390:780x1688:kCGColorSpaceSRGB:32" : 40,
+    "1440:2880x1840:kCGColorSpaceSRGB:32" : 40
+  },
+  "rows" : [
+    {
+      "crop" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 11520,
+        "nonblankReference" : 11520,
+        "pixels" : 41600
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 11520,
+          "recomputedCrop" : 11520
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 11520,
+          "recomputedCrop" : 11520
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "samplesPerPixel" : 4,
+          "sha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "samplesPerPixel" : 4,
+          "sha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-zero-offset-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "samplesPerPixel" : 4,
+          "sha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-zero-offset-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "samplesPerPixel" : 4,
+          "sha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-zero-offset-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "samplesPerPixel" : 4,
+          "sha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-zero-offset-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "samplesPerPixel" : 4,
+          "sha256" : "d5e22650c8e54a8c7bafc7c1dcea1273176bf37258fdcab0775dab01895f5320",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "samplesPerPixel" : 4,
+          "sha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "samplesPerPixel" : 4,
+          "sha256" : "7a5e90b0e73df4d76bf50a0209d3f685e0c1248e8e5c95f8d45217758965d6ee",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 11520,
+        "nonblankReference" : 11520,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "ink" : {
+        "candidateCropNonblank" : 11520,
+        "candidateFullNonblank" : 11520,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 11520,
+        "referenceFullNonblank" : 11520,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "scroll.axis",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 1316640
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "zero-offset",
+        "reference" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 1316640
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 1316640
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 1316640
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1688,
+        "width" : 780
+      },
+      "priorCropDecision" : "measured-match",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "match",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 1316640
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 1316640
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 1275040
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 36,
+              "width" : 80,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 390
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 11520,
+        "nonblankReference" : 11520,
+        "pixels" : 41600
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 11520,
+          "recomputedCrop" : 11520
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 11520,
+          "recomputedCrop" : 11520
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "samplesPerPixel" : 4,
+          "sha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "samplesPerPixel" : 4,
+          "sha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-zero-offset-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "samplesPerPixel" : 4,
+          "sha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-scroll.axis-zero-offset-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "samplesPerPixel" : 4,
+          "sha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-zero-offset-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "samplesPerPixel" : 4,
+          "sha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-zero-offset-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "samplesPerPixel" : 4,
+          "sha256" : "d081c323dcb5590df462f7f662e2052e321bd2f627fa025022bca6e6d42e7e1e",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "samplesPerPixel" : 4,
+          "sha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-scroll.axis-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "samplesPerPixel" : 4,
+          "sha256" : "ca49a123634f59eaf52fec7c24fe0d0b0a2dcc6d858ec7b0810cf603cbfc2601",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 11520,
+        "nonblankReference" : 11520,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "ink" : {
+        "candidateCropNonblank" : 11520,
+        "candidateFullNonblank" : 11520,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 11520,
+        "referenceFullNonblank" : 11520,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "scroll.axis",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 5299200
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "zero-offset",
+        "reference" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 5299200
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 5299200
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 5299200
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1840,
+        "width" : 2880
+      },
+      "priorCropDecision" : "measured-match",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "match",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 5299200
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 5299200
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 5257600
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 36,
+              "width" : 80,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 1440
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 3084,
+        "deltaOver20" : 2465,
+        "maxDelta" : 225,
+        "nonblankCandidate" : 14352,
+        "nonblankReference" : 14760,
+        "pixels" : 70400
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 764,
+          "recomputedCrop" : 764
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 543,
+          "recomputedCrop" : 543
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 2465,
+          "recomputedCrop" : 2465
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "7f6ac93b4ec94539184ddb46b3f85cb4100611cae26a3196b97131a12247ea01",
+          "samplesPerPixel" : 4,
+          "sha256" : "7f6ac93b4ec94539184ddb46b3f85cb4100611cae26a3196b97131a12247ea01",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "7f6ac93b4ec94539184ddb46b3f85cb4100611cae26a3196b97131a12247ea01",
+          "samplesPerPixel" : 4,
+          "sha256" : "7f6ac93b4ec94539184ddb46b3f85cb4100611cae26a3196b97131a12247ea01",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-disabled-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d5b5ff8e38c0fc453cfe6b74133cec2622ab482d65cf49269ed975998ac09198",
+          "samplesPerPixel" : 4,
+          "sha256" : "d5b5ff8e38c0fc453cfe6b74133cec2622ab482d65cf49269ed975998ac09198",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-disabled-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d5b5ff8e38c0fc453cfe6b74133cec2622ab482d65cf49269ed975998ac09198",
+          "samplesPerPixel" : 4,
+          "sha256" : "d5b5ff8e38c0fc453cfe6b74133cec2622ab482d65cf49269ed975998ac09198",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-disabled-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d11098df0e5dc65396225408e817a6b30ba47835da13a65a700b81443afcccd4",
+          "samplesPerPixel" : 4,
+          "sha256" : "d11098df0e5dc65396225408e817a6b30ba47835da13a65a700b81443afcccd4",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-disabled-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d11098df0e5dc65396225408e817a6b30ba47835da13a65a700b81443afcccd4",
+          "samplesPerPixel" : 4,
+          "sha256" : "d11098df0e5dc65396225408e817a6b30ba47835da13a65a700b81443afcccd4",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "428caa7a93e3bf0dcef7983b68922ed44cf19c46d33ae2c91f582fc08b5b5edf",
+          "samplesPerPixel" : 4,
+          "sha256" : "428caa7a93e3bf0dcef7983b68922ed44cf19c46d33ae2c91f582fc08b5b5edf",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "428caa7a93e3bf0dcef7983b68922ed44cf19c46d33ae2c91f582fc08b5b5edf",
+          "samplesPerPixel" : 4,
+          "sha256" : "428caa7a93e3bf0dcef7983b68922ed44cf19c46d33ae2c91f582fc08b5b5edf",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 3084,
+        "deltaOver20" : 2465,
+        "maxDelta" : 225,
+        "nonblankCandidate" : 14352,
+        "nonblankReference" : 14760,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "ink" : {
+        "candidateCropNonblank" : 14352,
+        "candidateFullNonblank" : 14352,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 14760,
+        "referenceFullNonblank" : 14760,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "control.edit",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 890,
+          "deltaOver20" : 764,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 1316640
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "disabled",
+        "reference" : {
+          "deltaOver0" : 638,
+          "deltaOver20" : 543,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 1316640
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 1316640
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 1316640
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1688,
+        "width" : 780
+      },
+      "priorCropDecision" : "measured-behavior",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "differ",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 1316640
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 1316640
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 1246240
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 28,
+              "width" : 160,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 390
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 3084,
+        "deltaOver20" : 2465,
+        "maxDelta" : 225,
+        "nonblankCandidate" : 14352,
+        "nonblankReference" : 14760,
+        "pixels" : 70400
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 764,
+          "recomputedCrop" : 764
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 543,
+          "recomputedCrop" : 543
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 2465,
+          "recomputedCrop" : 2465
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "6342d183ca39033384510c8b64ddad26160c8d4a589ff1ea90baa81051af9405",
+          "samplesPerPixel" : 4,
+          "sha256" : "6342d183ca39033384510c8b64ddad26160c8d4a589ff1ea90baa81051af9405",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "6342d183ca39033384510c8b64ddad26160c8d4a589ff1ea90baa81051af9405",
+          "samplesPerPixel" : 4,
+          "sha256" : "6342d183ca39033384510c8b64ddad26160c8d4a589ff1ea90baa81051af9405",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-disabled-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1bb49ba4b7126a9445569ea2dda49fbd8fb88efa95888d20cc52f5d9a14d9b30",
+          "samplesPerPixel" : 4,
+          "sha256" : "1bb49ba4b7126a9445569ea2dda49fbd8fb88efa95888d20cc52f5d9a14d9b30",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.edit-disabled-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1bb49ba4b7126a9445569ea2dda49fbd8fb88efa95888d20cc52f5d9a14d9b30",
+          "samplesPerPixel" : 4,
+          "sha256" : "1bb49ba4b7126a9445569ea2dda49fbd8fb88efa95888d20cc52f5d9a14d9b30",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-disabled-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "a15e99a932a81a61133b5f6f31ec910b99f76f6807f241ded47c377bde37bf0a",
+          "samplesPerPixel" : 4,
+          "sha256" : "a15e99a932a81a61133b5f6f31ec910b99f76f6807f241ded47c377bde37bf0a",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-disabled-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "a15e99a932a81a61133b5f6f31ec910b99f76f6807f241ded47c377bde37bf0a",
+          "samplesPerPixel" : 4,
+          "sha256" : "a15e99a932a81a61133b5f6f31ec910b99f76f6807f241ded47c377bde37bf0a",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "279f39a579b746a7ffa79dc5b0db5883f3b1de085a6c414ac90e774d1ea7a3ee",
+          "samplesPerPixel" : 4,
+          "sha256" : "279f39a579b746a7ffa79dc5b0db5883f3b1de085a6c414ac90e774d1ea7a3ee",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.edit-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "279f39a579b746a7ffa79dc5b0db5883f3b1de085a6c414ac90e774d1ea7a3ee",
+          "samplesPerPixel" : 4,
+          "sha256" : "279f39a579b746a7ffa79dc5b0db5883f3b1de085a6c414ac90e774d1ea7a3ee",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 3084,
+        "deltaOver20" : 2465,
+        "maxDelta" : 225,
+        "nonblankCandidate" : 14352,
+        "nonblankReference" : 14760,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "ink" : {
+        "candidateCropNonblank" : 14352,
+        "candidateFullNonblank" : 14352,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 14760,
+        "referenceFullNonblank" : 14760,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "control.edit",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 890,
+          "deltaOver20" : 764,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 5299200
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "disabled",
+        "reference" : {
+          "deltaOver0" : 638,
+          "deltaOver20" : 543,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 5299200
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 5299200
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 5299200
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1840,
+        "width" : 2880
+      },
+      "priorCropDecision" : "measured-behavior",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "differ",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 5299200
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 5299200
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 5228800
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 28,
+              "width" : 160,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 1440
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 4032,
+        "nonblankReference" : 4032,
+        "pixels" : 64000
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 4032,
+          "recomputedCrop" : 4032
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 4032,
+          "recomputedCrop" : 4032
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "samplesPerPixel" : 4,
+          "sha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "samplesPerPixel" : 4,
+          "sha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-disabled-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "samplesPerPixel" : 4,
+          "sha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-disabled-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "samplesPerPixel" : 4,
+          "sha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-disabled-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "samplesPerPixel" : 4,
+          "sha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-disabled-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "samplesPerPixel" : 4,
+          "sha256" : "9c56bb33a7fbad7ebaf23860caec284f8bb8eaa8b4e63d895965028c521bb526",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "samplesPerPixel" : 4,
+          "sha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "samplesPerPixel" : 4,
+          "sha256" : "02f009546b2e3af051211ed13d0ccf866bcd3cef499693dcdd67ac335df3866f",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 4032,
+        "nonblankReference" : 4032,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "ink" : {
+        "candidateCropNonblank" : 4032,
+        "candidateFullNonblank" : 4032,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 4032,
+        "referenceFullNonblank" : 4032,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : {
+        "buttonPixelPass" : "insufficient",
+        "candidateFrameNonblank" : 0,
+        "candidateFramePixels" : 9856,
+        "candidateSwatchNonblank" : 4032,
+        "reason" : "The source button frame has 9856 pixels and 0 nonblank. This capture has no label ink, so it is insufficient for a button pixel pass. Swatch nonblank is 4032 on the source and 4032 on the candidate.",
+        "referenceFrameNonblank" : 0,
+        "referenceFramePixels" : 9856,
+        "referenceSwatchNonblank" : 4032
+      },
+      "meaning" : "control.action",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 1316640
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "disabled",
+        "reference" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 1316640
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 1316640
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 1316640
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1688,
+        "width" : 780
+      },
+      "priorCropDecision" : "measured-match",
+      "reading" : {
+        "buttonPixelPass" : "insufficient",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "match",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 1316640
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 1316640
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 1252640
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 28,
+              "width" : 88,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          },
+          {
+            "logical" : {
+              "height" : 28,
+              "width" : 36,
+              "x" : 120,
+              "y" : 16
+            },
+            "name" : "swatch",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 390
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 4032,
+        "nonblankReference" : 4032,
+        "pixels" : 64000
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 4032,
+          "recomputedCrop" : 4032
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 4032,
+          "recomputedCrop" : 4032
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "samplesPerPixel" : 4,
+          "sha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "samplesPerPixel" : 4,
+          "sha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-disabled-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "samplesPerPixel" : 4,
+          "sha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-control.action-disabled-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "samplesPerPixel" : 4,
+          "sha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-disabled-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "samplesPerPixel" : 4,
+          "sha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-disabled-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "samplesPerPixel" : 4,
+          "sha256" : "29e94119190444a3c09e6d7ba5fc879f760fae4578ac88bac27d64f60fda8612",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "samplesPerPixel" : 4,
+          "sha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-control.action-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "samplesPerPixel" : 4,
+          "sha256" : "3820c3f772cf88fc83b25a181205950b935dee47e740ffc4f05879ce50e17f6c",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 4032,
+        "nonblankReference" : 4032,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "ink" : {
+        "candidateCropNonblank" : 4032,
+        "candidateFullNonblank" : 4032,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 4032,
+        "referenceFullNonblank" : 4032,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : {
+        "buttonPixelPass" : "insufficient",
+        "candidateFrameNonblank" : 0,
+        "candidateFramePixels" : 9856,
+        "candidateSwatchNonblank" : 4032,
+        "reason" : "The source button frame has 9856 pixels and 0 nonblank. This capture has no label ink, so it is insufficient for a button pixel pass. Swatch nonblank is 4032 on the source and 4032 on the candidate.",
+        "referenceFrameNonblank" : 0,
+        "referenceFramePixels" : 9856,
+        "referenceSwatchNonblank" : 4032
+      },
+      "meaning" : "control.action",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 5299200
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "disabled",
+        "reference" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 5299200
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 5299200
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 5299200
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1840,
+        "width" : 2880
+      },
+      "priorCropDecision" : "measured-match",
+      "reading" : {
+        "buttonPixelPass" : "insufficient",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "match",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 5299200
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 5299200
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 5235200
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 28,
+              "width" : 88,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          },
+          {
+            "logical" : {
+              "height" : 28,
+              "width" : 36,
+              "x" : 120,
+              "y" : 16
+            },
+            "name" : "swatch",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 1440
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 24440,
+        "deltaOver20" : 24440,
+        "maxDelta" : 211,
+        "nonblankCandidate" : 33792,
+        "nonblankReference" : 37752,
+        "pixels" : 120000
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 22528,
+          "recomputedCrop" : 22528
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 25168,
+          "recomputedCrop" : 25168
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 24440,
+          "recomputedCrop" : 24440
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1bea16ea4e4edfa3a608cebd090bc535015db57296378db85314eac0d35c313f",
+          "samplesPerPixel" : 4,
+          "sha256" : "1bea16ea4e4edfa3a608cebd090bc535015db57296378db85314eac0d35c313f",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1bea16ea4e4edfa3a608cebd090bc535015db57296378db85314eac0d35c313f",
+          "samplesPerPixel" : 4,
+          "sha256" : "1bea16ea4e4edfa3a608cebd090bc535015db57296378db85314eac0d35c313f",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-reversed-keys-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1517682040ee77e20a46e7a9d4b7baea82269c6096944ccb7737c6abc2d742c7",
+          "samplesPerPixel" : 4,
+          "sha256" : "1517682040ee77e20a46e7a9d4b7baea82269c6096944ccb7737c6abc2d742c7",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-reversed-keys-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1517682040ee77e20a46e7a9d4b7baea82269c6096944ccb7737c6abc2d742c7",
+          "samplesPerPixel" : 4,
+          "sha256" : "1517682040ee77e20a46e7a9d4b7baea82269c6096944ccb7737c6abc2d742c7",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-reversed-keys-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "be1c5f821f8249acafb330af0b3345155fb73e2bfb366eb2795151baca45dc8d",
+          "samplesPerPixel" : 4,
+          "sha256" : "be1c5f821f8249acafb330af0b3345155fb73e2bfb366eb2795151baca45dc8d",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-reversed-keys-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "be1c5f821f8249acafb330af0b3345155fb73e2bfb366eb2795151baca45dc8d",
+          "samplesPerPixel" : 4,
+          "sha256" : "be1c5f821f8249acafb330af0b3345155fb73e2bfb366eb2795151baca45dc8d",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-positive-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "47901c2a18a719cb12ffb9dc520b5778822a124cdb5a61c00269f054787a48cb",
+          "samplesPerPixel" : 4,
+          "sha256" : "47901c2a18a719cb12ffb9dc520b5778822a124cdb5a61c00269f054787a48cb",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-positive-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "47901c2a18a719cb12ffb9dc520b5778822a124cdb5a61c00269f054787a48cb",
+          "samplesPerPixel" : 4,
+          "sha256" : "47901c2a18a719cb12ffb9dc520b5778822a124cdb5a61c00269f054787a48cb",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 24440,
+        "deltaOver20" : 24440,
+        "maxDelta" : 211,
+        "nonblankCandidate" : 33792,
+        "nonblankReference" : 37752,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "ink" : {
+        "candidateCropNonblank" : 33792,
+        "candidateFullNonblank" : 33792,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 37752,
+        "referenceFullNonblank" : 37752,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "list.items",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 22528,
+          "deltaOver20" : 22528,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 1316640
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "reversed-keys",
+        "reference" : {
+          "deltaOver0" : 25168,
+          "deltaOver20" : 25168,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 1316640
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 1316640
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 1316640
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1688,
+        "width" : 780
+      },
+      "priorCropDecision" : "measured-behavior",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "differ",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 1316640
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 1316640
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 1196640
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 110,
+              "width" : 160,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 390
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 24440,
+        "deltaOver20" : 24440,
+        "maxDelta" : 211,
+        "nonblankCandidate" : 33792,
+        "nonblankReference" : 37752,
+        "pixels" : 120000
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 22528,
+          "recomputedCrop" : 22528
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 25168,
+          "recomputedCrop" : 25168
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 24440,
+          "recomputedCrop" : 24440
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "2868e5ddbe9e855f81f20cc63071be254324567e1023e50efa407ad39d816bc9",
+          "samplesPerPixel" : 4,
+          "sha256" : "2868e5ddbe9e855f81f20cc63071be254324567e1023e50efa407ad39d816bc9",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "2868e5ddbe9e855f81f20cc63071be254324567e1023e50efa407ad39d816bc9",
+          "samplesPerPixel" : 4,
+          "sha256" : "2868e5ddbe9e855f81f20cc63071be254324567e1023e50efa407ad39d816bc9",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-reversed-keys-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1a9483c034af575c14dd14183325e47f857bf1d7dc7b9a68fec16d8348636f0e",
+          "samplesPerPixel" : 4,
+          "sha256" : "1a9483c034af575c14dd14183325e47f857bf1d7dc7b9a68fec16d8348636f0e",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-list.items-reversed-keys-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "1a9483c034af575c14dd14183325e47f857bf1d7dc7b9a68fec16d8348636f0e",
+          "samplesPerPixel" : 4,
+          "sha256" : "1a9483c034af575c14dd14183325e47f857bf1d7dc7b9a68fec16d8348636f0e",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-reversed-keys-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "b880a3f50ff089038dc2e80bffa197712388a0c99a1eb5843a369b6d3919e02c",
+          "samplesPerPixel" : 4,
+          "sha256" : "b880a3f50ff089038dc2e80bffa197712388a0c99a1eb5843a369b6d3919e02c",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-reversed-keys-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "b880a3f50ff089038dc2e80bffa197712388a0c99a1eb5843a369b6d3919e02c",
+          "samplesPerPixel" : 4,
+          "sha256" : "b880a3f50ff089038dc2e80bffa197712388a0c99a1eb5843a369b6d3919e02c",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-positive-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "73f8a0e34df94744694991dc4e0912d2bfcbc9de7ae5642faf7ebdc3ff05699c",
+          "samplesPerPixel" : 4,
+          "sha256" : "73f8a0e34df94744694991dc4e0912d2bfcbc9de7ae5642faf7ebdc3ff05699c",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-list.items-positive-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "73f8a0e34df94744694991dc4e0912d2bfcbc9de7ae5642faf7ebdc3ff05699c",
+          "samplesPerPixel" : 4,
+          "sha256" : "73f8a0e34df94744694991dc4e0912d2bfcbc9de7ae5642faf7ebdc3ff05699c",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 24440,
+        "deltaOver20" : 24440,
+        "maxDelta" : 211,
+        "nonblankCandidate" : 33792,
+        "nonblankReference" : 37752,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "ink" : {
+        "candidateCropNonblank" : 33792,
+        "candidateFullNonblank" : 33792,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 37752,
+        "referenceFullNonblank" : 37752,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "list.items",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 22528,
+          "deltaOver20" : 22528,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 5299200
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "reversed-keys",
+        "reference" : {
+          "deltaOver0" : 25168,
+          "deltaOver20" : 25168,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 5299200
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 5299200
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 5299200
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1840,
+        "width" : 2880
+      },
+      "priorCropDecision" : "measured-behavior",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "differ",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 5299200
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 5299200
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 5179200
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 110,
+              "width" : 160,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "frame",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 1440
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 59955,
+        "deltaOver20" : 59052,
+        "maxDelta" : 255,
+        "nonblankCandidate" : 29073,
+        "nonblankReference" : 46461,
+        "pixels" : 272000
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 42088,
+          "recomputedCrop" : 42088
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 45613,
+          "recomputedCrop" : 45613
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 59052,
+          "recomputedCrop" : 59052
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-detail-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "2df71b9ec058e3e4f0f97f90993594f9febd3a24dec79a7366bb431e6277899c",
+          "samplesPerPixel" : 4,
+          "sha256" : "2df71b9ec058e3e4f0f97f90993594f9febd3a24dec79a7366bb431e6277899c",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-detail-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "2df71b9ec058e3e4f0f97f90993594f9febd3a24dec79a7366bb431e6277899c",
+          "samplesPerPixel" : 4,
+          "sha256" : "2df71b9ec058e3e4f0f97f90993594f9febd3a24dec79a7366bb431e6277899c",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-other-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "f75b9b416c104dc73cdc75591d1bcf488f1a9d55df6c6d38c7546d8158d3a29c",
+          "samplesPerPixel" : 4,
+          "sha256" : "f75b9b416c104dc73cdc75591d1bcf488f1a9d55df6c6d38c7546d8158d3a29c",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-other-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "f75b9b416c104dc73cdc75591d1bcf488f1a9d55df6c6d38c7546d8158d3a29c",
+          "samplesPerPixel" : 4,
+          "sha256" : "f75b9b416c104dc73cdc75591d1bcf488f1a9d55df6c6d38c7546d8158d3a29c",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-other-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ed509bce42a0da0f016e90950cf635bdde2cbfc2e962ae545a9726332db4d58b",
+          "samplesPerPixel" : 4,
+          "sha256" : "ed509bce42a0da0f016e90950cf635bdde2cbfc2e962ae545a9726332db4d58b",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-other-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ed509bce42a0da0f016e90950cf635bdde2cbfc2e962ae545a9726332db4d58b",
+          "samplesPerPixel" : 4,
+          "sha256" : "ed509bce42a0da0f016e90950cf635bdde2cbfc2e962ae545a9726332db4d58b",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-detail-390-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ffacd08131c9ac6ee0dee2e5e8461ac133078fbf3ecfbc32fe0cf635f9a47dbb",
+          "samplesPerPixel" : 4,
+          "sha256" : "ffacd08131c9ac6ee0dee2e5e8461ac133078fbf3ecfbc32fe0cf635f9a47dbb",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-detail-390-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1688,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 780,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "ffacd08131c9ac6ee0dee2e5e8461ac133078fbf3ecfbc32fe0cf635f9a47dbb",
+          "samplesPerPixel" : 4,
+          "sha256" : "ffacd08131c9ac6ee0dee2e5e8461ac133078fbf3ecfbc32fe0cf635f9a47dbb",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 59955,
+        "deltaOver20" : 59052,
+        "maxDelta" : 255,
+        "nonblankCandidate" : 29073,
+        "nonblankReference" : 46461,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "ink" : {
+        "candidateCropNonblank" : 29073,
+        "candidateFullNonblank" : 29073,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 46461,
+        "referenceFullNonblank" : 46461,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "navigation.destination",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 42880,
+          "deltaOver20" : 42088,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29073,
+          "pixels" : 1316640
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "other",
+        "reference" : {
+          "deltaOver0" : 45743,
+          "deltaOver20" : 45613,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46461,
+          "pixels" : 1316640
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29127,
+          "pixels" : 1316640
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46584,
+          "pixels" : 1316640
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1688,
+        "width" : 780
+      },
+      "priorCropDecision" : "measured-behavior",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "differ",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29073,
+          "nonblankReference" : 29073,
+          "pixels" : 1316640
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46461,
+          "nonblankReference" : 46461,
+          "pixels" : 1316640
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 1044640
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 150,
+              "width" : 120,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "sidebar",
+            "pixels" : 0,
+            "share" : 0
+          },
+          {
+            "logical" : {
+              "height" : 150,
+              "width" : 180,
+              "x" : 136,
+              "y" : 16
+            },
+            "name" : "detail",
+            "pixels" : 0,
+            "share" : 0
+          },
+          {
+            "logical" : {
+              "height" : 150,
+              "width" : 300,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "split",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 390
+    },
+    {
+      "crop" : {
+        "deltaOver0" : 59955,
+        "deltaOver20" : 59052,
+        "maxDelta" : 255,
+        "nonblankCandidate" : 29073,
+        "nonblankReference" : 46461,
+        "pixels" : 272000
+      },
+      "cropAgreement" : {
+        "negativeCandidate" : {
+          "agrees" : true,
+          "prior" : 42088,
+          "recomputedCrop" : 42088
+        },
+        "negativeReference" : {
+          "agrees" : true,
+          "prior" : 45613,
+          "recomputedCrop" : 45613
+        },
+        "positive" : {
+          "agrees" : true,
+          "prior" : 59052,
+          "recomputedCrop" : 59052
+        },
+        "repeatCandidate" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        },
+        "repeatReference" : {
+          "agrees" : true,
+          "prior" : 0,
+          "recomputedCrop" : 0
+        }
+      },
+      "cropAgreementAll" : true,
+      "declaredFramesInsideCrop" : true,
+      "files" : {
+        "candidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-detail-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "f85443b83f906d1fc9f426cf12485ac5d923612f99a8a9055adbfd83be4f3b17",
+          "samplesPerPixel" : 4,
+          "sha256" : "f85443b83f906d1fc9f426cf12485ac5d923612f99a8a9055adbfd83be4f3b17",
+          "sha256MatchesRender" : true
+        },
+        "candidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-detail-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "f85443b83f906d1fc9f426cf12485ac5d923612f99a8a9055adbfd83be4f3b17",
+          "samplesPerPixel" : 4,
+          "sha256" : "f85443b83f906d1fc9f426cf12485ac5d923612f99a8a9055adbfd83be4f3b17",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-other-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "f24d57b185ac0b7f962171f2df0ad5d09cc23579b76bc1962f9d9a88f16d9038",
+          "samplesPerPixel" : 4,
+          "sha256" : "f24d57b185ac0b7f962171f2df0ad5d09cc23579b76bc1962f9d9a88f16d9038",
+          "sha256MatchesRender" : true
+        },
+        "negativeCandidateB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "appkit-navigation.destination-other-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "f24d57b185ac0b7f962171f2df0ad5d09cc23579b76bc1962f9d9a88f16d9038",
+          "samplesPerPixel" : 4,
+          "sha256" : "f24d57b185ac0b7f962171f2df0ad5d09cc23579b76bc1962f9d9a88f16d9038",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-other-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d3c02bdb593228bf727f7c59223935106075bdf66d6f7de04ab6acdc18d9ada5",
+          "samplesPerPixel" : 4,
+          "sha256" : "d3c02bdb593228bf727f7c59223935106075bdf66d6f7de04ab6acdc18d9ada5",
+          "sha256MatchesRender" : true
+        },
+        "negativeReferenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-other-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "d3c02bdb593228bf727f7c59223935106075bdf66d6f7de04ab6acdc18d9ada5",
+          "samplesPerPixel" : 4,
+          "sha256" : "d3c02bdb593228bf727f7c59223935106075bdf66d6f7de04ab6acdc18d9ada5",
+          "sha256MatchesRender" : true
+        },
+        "referenceA" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-detail-1440-a.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "81df5e0d88c6be0be97e05cdb04691166472882caf634238c25fd4c7bc0c90c6",
+          "samplesPerPixel" : 4,
+          "sha256" : "81df5e0d88c6be0be97e05cdb04691166472882caf634238c25fd4c7bc0c90c6",
+          "sha256MatchesRender" : true
+        },
+        "referenceB" : {
+          "bitsPerPixel" : 32,
+          "colorSpace" : "kCGColorSpaceSRGB",
+          "name" : "swiftui-navigation.destination-detail-1440-b.png",
+          "orientation" : "png-row-0",
+          "pixelsHigh" : 1840,
+          "pixelsHighMatchesRender" : true,
+          "pixelsWide" : 2880,
+          "pixelsWideMatchesRender" : true,
+          "renderSha256" : "81df5e0d88c6be0be97e05cdb04691166472882caf634238c25fd4c7bc0c90c6",
+          "samplesPerPixel" : 4,
+          "sha256" : "81df5e0d88c6be0be97e05cdb04691166472882caf634238c25fd4c7bc0c90c6",
+          "sha256MatchesRender" : true
+        }
+      },
+      "full" : {
+        "deltaOver0" : 59955,
+        "deltaOver20" : 59052,
+        "maxDelta" : 255,
+        "nonblankCandidate" : 29073,
+        "nonblankReference" : 46461,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "ink" : {
+        "candidateCropNonblank" : 29073,
+        "candidateFullNonblank" : 29073,
+        "candidateOutsideNonblank" : 0,
+        "candidateSupported" : true,
+        "referenceCropNonblank" : 46461,
+        "referenceFullNonblank" : 46461,
+        "referenceOutsideNonblank" : 0,
+        "referenceSupported" : true
+      },
+      "labelInk" : null,
+      "meaning" : "navigation.destination",
+      "negative" : {
+        "candidate" : {
+          "deltaOver0" : 42880,
+          "deltaOver20" : 42088,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29073,
+          "pixels" : 5299200
+        },
+        "candidateResidualOver20" : 0,
+        "id" : "other",
+        "reference" : {
+          "deltaOver0" : 45743,
+          "deltaOver20" : 45613,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46461,
+          "pixels" : 5299200
+        },
+        "referenceResidualOver20" : 0,
+        "repeatCandidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29127,
+          "pixels" : 5299200
+        },
+        "repeatReference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46584,
+          "pixels" : 5299200
+        }
+      },
+      "orientations" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "physical" : {
+        "height" : 1840,
+        "width" : 2880
+      },
+      "priorCropDecision" : "measured-behavior",
+      "reading" : {
+        "buttonPixelPass" : "not-applicable",
+        "candidateInkSupported" : true,
+        "candidateRepeat" : "stable",
+        "fullFrame" : "differ",
+        "negativeCandidateSeparated" : true,
+        "negativeReferenceSeparated" : true,
+        "referenceInkSupported" : true,
+        "referenceRepeat" : "stable",
+        "residualDominates" : false
+      },
+      "repeat" : {
+        "candidate" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29073,
+          "nonblankReference" : 29073,
+          "pixels" : 5299200
+        },
+        "reference" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46461,
+          "nonblankReference" : 46461,
+          "pixels" : 5299200
+        }
+      },
+      "residual" : {
+        "bounds" : null,
+        "boundsCenter" : null,
+        "colorFloors" : [
+
+        ],
+        "count" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 0,
+          "pixels" : 5027200
+        },
+        "declaredFrameXRange" : [
+          {
+            "logical" : {
+              "height" : 150,
+              "width" : 120,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "sidebar",
+            "pixels" : 0,
+            "share" : 0
+          },
+          {
+            "logical" : {
+              "height" : 150,
+              "width" : 180,
+              "x" : 136,
+              "y" : 16
+            },
+            "name" : "detail",
+            "pixels" : 0,
+            "share" : 0
+          },
+          {
+            "logical" : {
+              "height" : 150,
+              "width" : 300,
+              "x" : 16,
+              "y" : 16
+            },
+            "name" : "split",
+            "pixels" : 0,
+            "share" : 0
+          }
+        ],
+        "dominates" : false,
+        "example" : null,
+        "observed" : "No pixel outside the crop has a channel delta above 20. Full-frame deltaOver20 equals the crop.",
+        "regions" : {
+          "beyondBoth" : 0,
+          "cropXRange" : 0,
+          "cropYRange" : 0
+        },
+        "shareOfFullOver20" : 0,
+        "status" : "none",
+        "unknown" : null
+      },
+      "scale" : 2,
+      "scaleY" : 2,
+      "sizesAgree" : true,
+      "uniformScale" : true,
+      "unshifted" : true,
+      "width" : 1440
+    }
+  ],
+  "scoreEnvironment" : "brand=Apple M1 Pro\narch=arm64\nProductName:\t\tmacOS\nProductVersion:\t\t26.5.2\nBuildVersion:\t\t25F84\nApple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nrole=score-frozen-png\nrecapture=false\nboat=false\nscreenCapture=false\n",
+  "threshold" : "max absolute RGB channel delta > 20"
+}

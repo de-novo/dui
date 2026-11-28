@@ -1,0 +1,2507 @@
+{
+  "definition" : {
+    "capture-failed" : "the crop was blank or the PNG did not match the probe anchor",
+    "measured-behavior" : "behavior checks passed and the negative separated; crop pixels differ and the loss says why",
+    "measured-match" : "behavior checks passed, repeat deltaOver20 is 0, the negative separated, and the crop deltaOver20 is 0",
+    "measured-mismatch" : "a behavior check failed",
+    "measured-unstable" : "behavior passed but a repeat deltaOver20 is not 0",
+    "mismatch" : "max absolute RGB channel difference",
+    "negative-control-failed" : "the changed field did not separate the captures",
+    "over20" : "max channel absolute difference > 20"
+  },
+  "host" : {
+    "activation" : "accessory; the process did not need to become the active application",
+    "appearance" : "NSAppearanceNameDarkAqua",
+    "arch" : "arm64",
+    "backingScaleFactor" : 2,
+    "bitmapRow0" : "top",
+    "candidateInput" : "plan.fields",
+    "capture" : "NSView.cacheDisplay(in:to:) of the owned content view, then a blank-region composite of that view's subviews, then premultiplied alpha flattened onto white",
+    "desktopCapture" : false,
+    "fixedInput" : "fixed",
+    "languages" : [
+      "ko-KR"
+    ],
+    "locale" : "ko_KR",
+    "orientationCheck" : {
+      "bottomOriginMatchesNavy" : false,
+      "rowZeroIsTop" : true,
+      "topPixelMatchesNavy" : true
+    },
+    "os" : "Version 26.5.2 (Build 25F84)",
+    "referenceInput" : "sourceDeclaration.values",
+    "screenCapture" : false,
+    "screenFrame" : {
+      "height" : 1117,
+      "width" : 1728,
+      "x" : 0,
+      "y" : 0
+    },
+    "windowsLeft" : 1,
+    "windowsLeftDetail" : [
+      {
+        "class" : "TUINSWindow",
+        "number" : 12196,
+        "visible" : false
+      }
+    ]
+  },
+  "independence" : [
+    {
+      "candidateDiffers" : true,
+      "candidateSha256" : "9fd8a184247432e1ce97ea1681c75b6846d440b2eb4aa3655294f476d2a59002",
+      "candidateValue" : "Zed!",
+      "positiveReferenceSha256" : "428caa7a93e3bf0dcef7983b68922ed44cf19c46d33ae2c91f582fc08b5b5edf",
+      "referenceMatchesPositive" : true,
+      "referenceSha256" : "428caa7a93e3bf0dcef7983b68922ed44cf19c46d33ae2c91f582fc08b5b5edf",
+      "referenceValue" : "Ada!",
+      "width" : 390
+    },
+    {
+      "candidateDiffers" : true,
+      "candidateSha256" : "1f7d92d665efc3ccee37d26e2ffbdd735ed37c539ffe0f9b69aa02ef7b39e3f0",
+      "candidateValue" : "Zed!",
+      "positiveReferenceSha256" : "279f39a579b746a7ffa79dc5b0db5883f3b1de085a6c414ac90e774d1ea7a3ee",
+      "referenceMatchesPositive" : true,
+      "referenceSha256" : "279f39a579b746a7ffa79dc5b0db5883f3b1de085a6c414ac90e774d1ea7a3ee",
+      "referenceValue" : "Ada!",
+      "width" : 1440
+    }
+  ],
+  "rows" : [
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "before" : "Ada",
+          "editorAccepted" : true,
+          "enabled" : true,
+          "fieldValue" : "Ada!",
+          "focused" : true,
+          "value" : "Ada!",
+          "windowKey" : false
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "before" : "Ada",
+          "editorAccepted" : true,
+          "enabled" : true,
+          "fieldValue" : "Ada!",
+          "focused" : true,
+          "value" : "Ada!",
+          "windowKey" : false
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI value Ada! focused true. AppKit value Ada! focused true. Failed checks swiftui [] appkit [] negative [] []. Crop deltaOver20 is 2465.",
+      "decision" : "measured-behavior",
+      "delta" : {
+        "deltaOver0" : 3084,
+        "deltaOver20" : 2465,
+        "maxDelta" : 225,
+        "nonblankCandidate" : 14352,
+        "nonblankReference" : 14760,
+        "pixels" : 70400
+      },
+      "height" : 844,
+      "loss" : {
+        "appkit" : "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+        "macos-swiftui" : "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet."
+      },
+      "meaning" : "control.edit",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 890,
+          "deltaOver20" : 764,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 70400
+        },
+        "behaviorSeparated" : true,
+        "id" : "disabled",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 70400
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 70400
+        },
+        "swiftui" : {
+          "deltaOver0" : 638,
+          "deltaOver20" : 543,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 70400
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 70400
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 70400
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              30,
+              30,
+              30
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 220,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12197,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 160,
+          "scale" : 2,
+          "width" : 440,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              30,
+              30,
+              30
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 220,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12195,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "before" : "Ada",
+          "editorAccepted" : true,
+          "enabled" : true,
+          "fieldValue" : "Ada!",
+          "focused" : true,
+          "value" : "Ada!",
+          "windowKey" : false
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "before" : "Ada",
+          "editorAccepted" : true,
+          "enabled" : true,
+          "fieldValue" : "Ada!",
+          "focused" : true,
+          "value" : "Ada!",
+          "windowKey" : false
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI value Ada! focused true. AppKit value Ada! focused true. Failed checks swiftui [] appkit [] negative [] []. Crop deltaOver20 is 2465.",
+      "decision" : "measured-behavior",
+      "delta" : {
+        "deltaOver0" : 3084,
+        "deltaOver20" : 2465,
+        "maxDelta" : 225,
+        "nonblankCandidate" : 14352,
+        "nonblankReference" : 14760,
+        "pixels" : 70400
+      },
+      "height" : 920,
+      "loss" : {
+        "appkit" : "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+        "macos-swiftui" : "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet."
+      },
+      "meaning" : "control.edit",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 890,
+          "deltaOver20" : 764,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 70400
+        },
+        "behaviorSeparated" : true,
+        "id" : "disabled",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 70400
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 70400
+        },
+        "swiftui" : {
+          "deltaOver0" : 638,
+          "deltaOver20" : 543,
+          "maxDelta" : 191,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 70400
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14352,
+          "nonblankReference" : 14352,
+          "pixels" : 70400
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 14760,
+          "nonblankReference" : 14760,
+          "pixels" : 70400
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              30,
+              30,
+              30
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 220,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12202,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 160,
+          "scale" : 2,
+          "width" : 440,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              30,
+              30,
+              30
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 220,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12201,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "label" : "Go",
+          "method" : "NSButton.performClick"
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent"
+        }
+      },
+      "buttonFrameInk" : {
+        "appkit" : 0,
+        "swiftui" : 0
+      },
+      "cause" : "SwiftUI clicks 1.0 via KeyViewProxy sendEvent. AppKit clicks 1.0 via NSButton.performClick. Opaque nonblank pixels inside the button frame: SwiftUI 0.0, AppKit 0.0. Crop deltaOver20 is 0.",
+      "decision" : "measured-match",
+      "delta" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 4032,
+        "nonblankReference" : 4032,
+        "pixels" : 64000
+      },
+      "height" : 844,
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "behaviorSeparated" : true,
+        "id" : "disabled",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 243,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+            "NSButton"
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12214,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 160,
+          "scale" : 2,
+          "width" : 400,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 243,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+            "KeyViewProxy"
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12213,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "label" : "Go",
+          "method" : "NSButton.performClick"
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent"
+        }
+      },
+      "buttonFrameInk" : {
+        "appkit" : 0,
+        "swiftui" : 0
+      },
+      "cause" : "SwiftUI clicks 1.0 via KeyViewProxy sendEvent. AppKit clicks 1.0 via NSButton.performClick. Opaque nonblank pixels inside the button frame: SwiftUI 0.0, AppKit 0.0. Crop deltaOver20 is 0.",
+      "decision" : "measured-match",
+      "delta" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 4032,
+        "nonblankReference" : 4032,
+        "pixels" : 64000
+      },
+      "height" : 920,
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "behaviorSeparated" : true,
+        "id" : "disabled",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 4032,
+          "deltaOver20" : 4032,
+          "maxDelta" : 161,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4032,
+          "nonblankReference" : 4032,
+          "pixels" : 64000
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 252,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+            "NSButton"
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12218,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 160,
+          "scale" : 2,
+          "width" : 400,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 252,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+            "KeyViewProxy"
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12217,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "after" : [
+            {
+              "key" : "k0",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 10
+              },
+              "rgb" : [
+                64,
+                110,
+                81
+              ]
+            },
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 32
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 54
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "before" : [
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 10
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 32
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "keys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "modelKeys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "reused" : 0
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "after" : [
+            {
+              "key" : "k0",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 0
+              },
+              "rgb" : [
+                64,
+                110,
+                81
+              ]
+            },
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 22
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 44
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "before" : [
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 0
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 22
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "keys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "modelKeys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "reused" : null
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI keys k0,k1,k2. AppKit keys k0,k1,k2. Reused views 0. Crop deltaOver20 is 24440.",
+      "decision" : "measured-behavior",
+      "delta" : {
+        "deltaOver0" : 24440,
+        "deltaOver20" : 24440,
+        "maxDelta" : 211,
+        "nonblankCandidate" : 33792,
+        "nonblankReference" : 37752,
+        "pixels" : 120000
+      },
+      "height" : 844,
+      "loss" : {
+        "appkit" : "Rows are reused through a data source. Row height and identifiers are not HTML list markers.",
+        "macos-swiftui" : "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers."
+      },
+      "meaning" : "list.items",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 22528,
+          "deltaOver20" : 22528,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 120000
+        },
+        "behaviorSeparated" : true,
+        "id" : "reversed-keys",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 120000
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 120000
+        },
+        "swiftui" : {
+          "deltaOver0" : 25168,
+          "deltaOver20" : 25168,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 120000
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 120000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 120000
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              64,
+              110,
+              81
+            ],
+            "x" : 72,
+            "y" : 63
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 150,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12230,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 300,
+          "scale" : 2,
+          "width" : 400,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              64,
+              110,
+              81
+            ],
+            "x" : 54,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 150,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12229,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "after" : [
+            {
+              "key" : "k0",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 10
+              },
+              "rgb" : [
+                64,
+                110,
+                81
+              ]
+            },
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 32
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 54
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "before" : [
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 10
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 32
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "keys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "modelKeys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "reused" : 0
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "after" : [
+            {
+              "key" : "k0",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 0
+              },
+              "rgb" : [
+                64,
+                110,
+                81
+              ]
+            },
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 22
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 44
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "before" : [
+            {
+              "key" : "k1",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 0
+              },
+              "rgb" : [
+                44,
+                77,
+                118
+              ]
+            },
+            {
+              "key" : "k2",
+              "rect" : {
+                "height" : 22,
+                "width" : 160,
+                "x" : 0,
+                "y" : 22
+              },
+              "rgb" : [
+                182,
+                81,
+                54
+              ]
+            }
+          ],
+          "keys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "modelKeys" : [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "reused" : null
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI keys k0,k1,k2. AppKit keys k0,k1,k2. Reused views 0. Crop deltaOver20 is 24440.",
+      "decision" : "measured-behavior",
+      "delta" : {
+        "deltaOver0" : 24440,
+        "deltaOver20" : 24440,
+        "maxDelta" : 211,
+        "nonblankCandidate" : 33792,
+        "nonblankReference" : 37752,
+        "pixels" : 120000
+      },
+      "height" : 920,
+      "loss" : {
+        "appkit" : "Rows are reused through a data source. Row height and identifiers are not HTML list markers.",
+        "macos-swiftui" : "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers."
+      },
+      "meaning" : "list.items",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 22528,
+          "deltaOver20" : 22528,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 120000
+        },
+        "behaviorSeparated" : true,
+        "id" : "reversed-keys",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 120000
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 120000
+        },
+        "swiftui" : {
+          "deltaOver0" : 25168,
+          "deltaOver20" : 25168,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 120000
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 33792,
+          "nonblankReference" : 33792,
+          "pixels" : 120000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 37752,
+          "nonblankReference" : 37752,
+          "pixels" : 120000
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              64,
+              110,
+              81
+            ],
+            "x" : 72,
+            "y" : 69
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 150,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12234,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 300,
+          "scale" : 2,
+          "width" : 400,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              64,
+              110,
+              81
+            ],
+            "x" : 72,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 150,
+            "unit" : "logical points, origin top-left",
+            "width" : 200,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12233,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "clipHeight" : 36,
+          "documentHeight" : 120,
+          "mechanism" : "NSScrollView contentView.scroll(to:)",
+          "moved" : true,
+          "offsetY" : 36,
+          "startedY" : 0,
+          "viewport" : [
+            182,
+            81,
+            54
+          ]
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "clipHeight" : 36,
+          "documentHeight" : 120,
+          "mechanism" : "swiftui-scrollPosition",
+          "moved" : true,
+          "offsetY" : 36,
+          "startedY" : 0,
+          "viewport" : [
+            182,
+            81,
+            54
+          ]
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI mechanism swiftui-scrollPosition. AppKit mechanism NSScrollView contentView.scroll(to:). Observed offsets 36.0 and 36.0. Viewport samples (\n    182,\n    81,\n    54\n) \/ (\n    182,\n    81,\n    54\n). Outside the frame is clear. Crop deltaOver20 is 0.",
+      "decision" : "measured-match",
+      "delta" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 11520,
+        "nonblankReference" : 11520,
+        "pixels" : 41600
+      },
+      "height" : 844,
+      "loss" : {
+        "appkit" : "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+        "macos-swiftui" : "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow."
+      },
+      "meaning" : "scroll.axis",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "behaviorSeparated" : true,
+        "id" : "zero-offset",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "swiftui" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        }
+      },
+      "outsideClip" : {
+        "outsideClear" : true,
+        "samples" : {
+          "appkitOutside" : [
+            255,
+            255,
+            255
+          ],
+          "appkitPositive" : [
+            182,
+            81,
+            54
+          ],
+          "appkitZero" : [
+            44,
+            77,
+            118
+          ],
+          "swiftuiOutside" : [
+            255,
+            255,
+            255
+          ],
+          "swiftuiPositive" : [
+            182,
+            81,
+            54
+          ],
+          "swiftuiZero" : [
+            44,
+            77,
+            118
+          ]
+        }
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 130,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12246,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 160,
+          "scale" : 2,
+          "width" : 260,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 130,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12245,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "clipHeight" : 36,
+          "documentHeight" : 120,
+          "mechanism" : "NSScrollView contentView.scroll(to:)",
+          "moved" : true,
+          "offsetY" : 36,
+          "startedY" : 0,
+          "viewport" : [
+            182,
+            81,
+            54
+          ]
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "clipHeight" : 36,
+          "documentHeight" : 120,
+          "mechanism" : "swiftui-scrollPosition",
+          "moved" : true,
+          "offsetY" : 36,
+          "startedY" : 0,
+          "viewport" : [
+            182,
+            81,
+            54
+          ]
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI mechanism swiftui-scrollPosition. AppKit mechanism NSScrollView contentView.scroll(to:). Observed offsets 36.0 and 36.0. Viewport samples (\n    182,\n    81,\n    54\n) \/ (\n    182,\n    81,\n    54\n). Outside the frame is clear. Crop deltaOver20 is 0.",
+      "decision" : "measured-match",
+      "delta" : {
+        "deltaOver0" : 0,
+        "deltaOver20" : 0,
+        "maxDelta" : 0,
+        "nonblankCandidate" : 11520,
+        "nonblankReference" : 11520,
+        "pixels" : 41600
+      },
+      "height" : 920,
+      "loss" : {
+        "appkit" : "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+        "macos-swiftui" : "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow."
+      },
+      "meaning" : "scroll.axis",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "behaviorSeparated" : true,
+        "id" : "zero-offset",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "swiftui" : {
+          "deltaOver0" : 11520,
+          "deltaOver20" : 11520,
+          "maxDelta" : 138,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        }
+      },
+      "outsideClip" : {
+        "outsideClear" : true,
+        "samples" : {
+          "appkitOutside" : [
+            255,
+            255,
+            255
+          ],
+          "appkitPositive" : [
+            182,
+            81,
+            54
+          ],
+          "appkitZero" : [
+            44,
+            77,
+            118
+          ],
+          "swiftuiOutside" : [
+            255,
+            255,
+            255
+          ],
+          "swiftuiPositive" : [
+            182,
+            81,
+            54
+          ],
+          "swiftuiZero" : [
+            44,
+            77,
+            118
+          ]
+        }
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 11520,
+          "nonblankReference" : 11520,
+          "pixels" : 41600
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 130,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12250,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 160,
+          "scale" : 2,
+          "width" : 260,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              182,
+              81,
+              54
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 80,
+            "unit" : "logical points, origin top-left",
+            "width" : 130,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12249,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "argument" : "",
+          "argumentDrawn" : false,
+          "argumentsApplied" : false,
+          "green" : 0,
+          "history" : {
+            "api" : "absent",
+            "canPop" : false,
+            "stackDepth" : null
+          },
+          "mark" : 0,
+          "midway" : "other",
+          "navy" : 16000,
+          "outlineDroveBinding" : true,
+          "selection" : "detail",
+          "strings" : [
+            "detail",
+            "other"
+          ]
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "argument" : "7",
+          "argumentDrawn" : true,
+          "argumentsApplied" : true,
+          "green" : 0,
+          "history" : {
+            "api" : "absent",
+            "canPop" : false,
+            "stackDepth" : null
+          },
+          "mark" : 1024,
+          "midway" : "other",
+          "navy" : 16000,
+          "outlineDroveBinding" : true,
+          "selection" : "detail",
+          "strings" : [
+
+          ]
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI selection detail via other then back, argument applied true, mark 1024.0. AppKit selection detail, arguments applied false, mark 0.0. History is absent on both. Crop deltaOver20 is 59052.",
+      "decision" : "measured-behavior",
+      "delta" : {
+        "deltaOver0" : 59955,
+        "deltaOver20" : 59052,
+        "maxDelta" : 255,
+        "nonblankCandidate" : 29073,
+        "nonblankReference" : 46461,
+        "pixels" : 272000
+      },
+      "height" : 844,
+      "loss" : {
+        "appkit" : "Split items show view controllers side by side. There is no bound path and no route-argument object.",
+        "macos-swiftui" : "A selection binding chooses the detail column. It does not store a URL path or route arguments."
+      },
+      "meaning" : "navigation.destination",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 42880,
+          "deltaOver20" : 42088,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29073,
+          "pixels" : 272000
+        },
+        "behaviorSeparated" : true,
+        "id" : "other",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29127,
+          "pixels" : 272000
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46584,
+          "pixels" : 272000
+        },
+        "swiftui" : {
+          "deltaOver0" : 45743,
+          "deltaOver20" : 45613,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46461,
+          "pixels" : 272000
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29073,
+          "nonblankReference" : 29073,
+          "pixels" : 272000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46461,
+          "nonblankReference" : 46461,
+          "pixels" : 272000
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              70,
+              70,
+              70
+            ],
+            "x" : 36,
+            "y" : 63
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 200,
+            "unit" : "logical points, origin top-left",
+            "width" : 340,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+            "NSTextField"
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12262,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 400,
+          "scale" : 2,
+          "width" : 680,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              0,
+              0,
+              0
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 200,
+            "unit" : "logical points, origin top-left",
+            "width" : 340,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "repaired" : [
+            "_NSSplitViewShadowView",
+            "NSContainerConcentricGlassEffectView",
+            "ContentHolderView",
+            "_NSSplitViewCollapsedInteractionsView"
+          ],
+          "repSize" : {
+            "height" : 1688,
+            "width" : 780
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12261,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "argument" : "",
+          "argumentDrawn" : false,
+          "argumentsApplied" : false,
+          "green" : 0,
+          "history" : {
+            "api" : "absent",
+            "canPop" : false,
+            "stackDepth" : null
+          },
+          "mark" : 0,
+          "midway" : "other",
+          "navy" : 16000,
+          "outlineDroveBinding" : true,
+          "selection" : "detail",
+          "strings" : [
+            "detail",
+            "other"
+          ]
+        },
+        "negativeAppkit" : [
+
+        ],
+        "negativeSwiftui" : [
+
+        ],
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "argument" : "7",
+          "argumentDrawn" : true,
+          "argumentsApplied" : true,
+          "green" : 0,
+          "history" : {
+            "api" : "absent",
+            "canPop" : false,
+            "stackDepth" : null
+          },
+          "mark" : 1024,
+          "midway" : "other",
+          "navy" : 16000,
+          "outlineDroveBinding" : true,
+          "selection" : "detail",
+          "strings" : [
+
+          ]
+        }
+      },
+      "buttonFrameInk" : {
+
+      },
+      "cause" : "SwiftUI selection detail via other then back, argument applied true, mark 1024.0. AppKit selection detail, arguments applied false, mark 0.0. History is absent on both. Crop deltaOver20 is 59052.",
+      "decision" : "measured-behavior",
+      "delta" : {
+        "deltaOver0" : 59955,
+        "deltaOver20" : 59052,
+        "maxDelta" : 255,
+        "nonblankCandidate" : 29073,
+        "nonblankReference" : 46461,
+        "pixels" : 272000
+      },
+      "height" : 920,
+      "loss" : {
+        "appkit" : "Split items show view controllers side by side. There is no bound path and no route-argument object.",
+        "macos-swiftui" : "A selection binding chooses the detail column. It does not store a URL path or route arguments."
+      },
+      "meaning" : "navigation.destination",
+      "negative" : {
+        "appkit" : {
+          "deltaOver0" : 42880,
+          "deltaOver20" : 42088,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29073,
+          "pixels" : 272000
+        },
+        "behaviorSeparated" : true,
+        "id" : "other",
+        "repeatAppkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29127,
+          "nonblankReference" : 29127,
+          "pixels" : 272000
+        },
+        "repeatSwiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46584,
+          "pixels" : 272000
+        },
+        "swiftui" : {
+          "deltaOver0" : 45743,
+          "deltaOver20" : 45613,
+          "maxDelta" : 185,
+          "nonblankCandidate" : 46584,
+          "nonblankReference" : 46461,
+          "pixels" : 272000
+        }
+      },
+      "outsideClip" : {
+
+      },
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 29073,
+          "nonblankReference" : 29073,
+          "pixels" : 272000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 46461,
+          "nonblankReference" : 46461,
+          "pixels" : 272000
+        }
+      },
+      "surface" : {
+        "appkit" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              70,
+              70,
+              70
+            ],
+            "x" : 36,
+            "y" : 69
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 200,
+            "unit" : "logical points, origin top-left",
+            "width" : 340,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+            "NSTextField"
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12266,
+          "windowVisible" : true
+        },
+        "crop" : {
+          "height" : 400,
+          "scale" : 2,
+          "width" : 680,
+          "x" : 0,
+          "y" : 0
+        },
+        "orientation" : [
+          "png-row-0",
+          "png-row-0",
+          "png-row-0",
+          "png-row-0"
+        ],
+        "swiftui" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              0,
+              0,
+              0
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "crop" : {
+            "height" : 200,
+            "unit" : "logical points, origin top-left",
+            "width" : 340,
+            "x" : 0,
+            "y" : 0
+          },
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "method" : "NSView.cacheDisplay(in:to:) plus blank-region subview composite, flattened onto white",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "repaired" : [
+            "_NSSplitViewShadowView",
+            "NSContainerConcentricGlassEffectView",
+            "ContentHolderView",
+            "_NSSplitViewCollapsedInteractionsView"
+          ],
+          "repSize" : {
+            "height" : 1840,
+            "width" : 2880
+          },
+          "screenCapture" : false,
+          "windowKey" : false,
+          "windowNumber" : 12265,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    }
+  ]
+}

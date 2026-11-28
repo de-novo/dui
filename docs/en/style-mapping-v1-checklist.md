@@ -23,11 +23,11 @@ P means a passing wrapper fixture, L a measured or source-verified wrapper loss,
 | layout.overlay | P 0/0 | P 0/0 | P 0/0 | P 0/0 |
 | text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
 | image.fit | P 0/0 | L 24/24 | C 0/0 | L 12/12 |
-| control.edit | P 0/0 | L 167/167 | C 249/249 | C |
-| control.action | L 836/836 | L 1710/1710 | C 321/321 | C |
-| list.items | P 0/0 | L 1397/1397 | P 0/0 | C |
-| scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | — |
-| navigation.destination | L 623/623 | L 46951/216151 | L 224/224 | C |
+| control.edit | P 0/0 | L 167/167 | C 249/249 | L 2465/2465 |
+| control.action | L 836/836 | L 1710/1710 | C 321/321 | C 0/0 |
+| list.items | P 0/0 | L 1397/1397 | P 0/0 | L 24440/24440 |
+| scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | P 0/0 |
+| navigation.destination | L 623/623 | L 46951/216151 | L 224/224 | L 59052/59052 |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
 | style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
 | length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
@@ -67,3 +67,7 @@ All 16 web rows now have registered-path evidence. Ten pass and six retain a dia
 In the independent AndroidX replay, Compose kept the authored inputs while the View list and Fragment read the neutral plan. The populated list matched in all five phases at both widths; changing only View keys moved 3,000 crop pixels. The pushed destination met the history checks and differed by 224 whole-frame pixels. Compose painted the 16px mark at the origin while View applied a 4px margin in each axis. The initial and popped screens differed by 512 pixels. This is a Robolectric software-Canvas comparison. [390px](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/plate-nav-390.png) · [1440px](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/plate-nav-1440.png) · [JSON](../../experiments/style-wrapper-round2/android-list-nav-independent/evidence/stats.json)
 
 The macOS image study isolated a capture error. Manual CGContext traversal put the red mark at y=34 instead of y=16. NSImageView.cacheDisplay placed it at y=16 for three image representations. Intrinsic size now matches across the whole frame. Stretching still differs by 12 pixels at each width; the ledger records that remaining loss. [390px](../../experiments/style-wrapper-round2/macos-image-orientation/evidence/plate-frame-390.png) · [1440px](../../experiments/style-wrapper-round2/macos-image-orientation/evidence/plate-frame-1440.png)
+
+Hosted macOS rows use actual 2× backing pixels at 780×1688 and 2880×1840. The whole-frame comparisons recovered the crop counts exactly; all repeats matched. Static and scrolled content agreed. Editing and list identity worked despite field chrome and row-inset differences. The destination argument marker was missing in AppKit. The action counter moved, but both button frames were blank, so that capture counts as a behavior control. [390px](../../experiments/style-wrapper-round2/macos-hosted/full-frame/plate-full-390.png) · [1440px](../../experiments/style-wrapper-round2/macos-hosted/full-frame/plate-full-1440.png)
+
+In an independent size fixture, width:2em used the child’s 10px font (20px), font-size:2em used the parent’s 16px font (32px), and width:50% used a 200px containing block (100px). The basis-aware candidate reduced full-frame differences from 7,428 to zero at both sizes. The earlier web row still records its own semantic loss. [390px](../../experiments/style-wrapper-round2/web-length-bases/native-reference/evidence/plate-390.png) · [1440px](../../experiments/style-wrapper-round2/web-length-bases/native-reference/evidence/plate-1440.png)

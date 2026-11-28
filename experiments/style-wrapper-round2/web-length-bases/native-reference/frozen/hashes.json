@@ -1,0 +1,25 @@
+{
+  "copiedAt": "2026-11-28T19:58:09.757Z",
+  "files": {
+    "context.json": {
+      "sha256": "0da366fdc03c88d322047887c98ca9c851ce2f69fed91b506e5b8559ed3fee5c",
+      "bytes": 127
+    },
+    "lengths.css": {
+      "sha256": "e9f8881c04cc7865cf54250304c39c83b5fccb19e2f983cdaa06d0cbff5e0044",
+      "bytes": 754
+    },
+    "mixed.html": {
+      "sha256": "dd63dffd7dd7f1ecbc08156c93ea6cb3c18c395b2473572b7100e56c79f6f5f5",
+      "bytes": 928
+    },
+    "oracle.html": {
+      "sha256": "b6bc7d4471a814f379a1071b1796ef893a7a82e794f1f9b39f7308bf96080858",
+      "bytes": 1065
+    },
+    "unknown.html": {
+      "sha256": "ba553e5698b20a9c635d54d2da4c8cc292606e545a1642f98cc13f68156993d4",
+      "bytes": 924
+    }
+  }
+}

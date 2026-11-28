@@ -1,0 +1,1132 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "columns": {
+    "macos-swiftui": {
+      "path": "experiments/platform-style-rules/platforms/macos-swiftui.json",
+      "sha256": "5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25",
+      "id": "macos-swiftui"
+    },
+    "appkit": {
+      "path": "experiments/platform-style-rules/platforms/appkit.json",
+      "sha256": "67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f",
+      "id": "appkit"
+    }
+  },
+  "sourcePlatform": "macos-swiftui",
+  "targetPlatform": "appkit",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "passes": [
+    "a",
+    "b"
+  ],
+  "background": "#ffffff",
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "crops": {
+    "control.edit": {
+      "x": 0,
+      "y": 0,
+      "width": 220,
+      "height": 80
+    },
+    "control.action": {
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 80
+    },
+    "list.items": {
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 150
+    },
+    "scroll.axis": {
+      "x": 0,
+      "y": 0,
+      "width": 130,
+      "height": 80
+    },
+    "navigation.destination": {
+      "x": 0,
+      "y": 0,
+      "width": 340,
+      "height": 200
+    }
+  },
+  "referenceInput": "sourceDeclaration.values",
+  "candidateInput": "plan.fields",
+  "fixedInput": "fixed",
+  "capture": "NSView.cacheDisplay of the owned window content view, plus a blank-region composite of that view's own subviews. No screen, desktop, or other application is read.",
+  "cases": [
+    {
+      "meaning": "control.edit",
+      "id": "positive",
+      "role": "positive",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "Ada",
+          "hint": "Name",
+          "enabled": true,
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 160,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "Ada",
+          "hint": "Name",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.edit/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.edit/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.edit/positive"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+        "appkit": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 160,
+          "height": 28
+        },
+        "fontSize": 13,
+        "typed": "!"
+      },
+      "expect": {
+        "pixels": "behavior",
+        "value": "Ada!",
+        "enabled": true,
+        "focused": true
+      }
+    },
+    {
+      "meaning": "control.edit",
+      "id": "disabled",
+      "role": "negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "Ada",
+          "hint": "Name",
+          "enabled": false,
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 160,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "Ada",
+          "hint": "Name",
+          "enabled": false
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.edit/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.edit/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.edit/disabled"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+        "appkit": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 160,
+          "height": 28
+        },
+        "fontSize": 13,
+        "typed": "!"
+      },
+      "expect": {
+        "pixels": "behavior",
+        "value": "Ada",
+        "enabled": false,
+        "focused": false,
+        "changedField": "enabled"
+      }
+    },
+    {
+      "meaning": "control.action",
+      "id": "positive",
+      "role": "positive",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit",
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 88,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.action/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.action/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.action/positive"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+        "appkit": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 88,
+          "height": 28
+        },
+        "swatch": {
+          "x": 120,
+          "y": 16,
+          "width": 36,
+          "height": 28
+        },
+        "fired": "#c4492c",
+        "idle": "#e7e1d6"
+      },
+      "expect": {
+        "pixels": "behavior",
+        "clicks": 1,
+        "enabled": true
+      }
+    },
+    {
+      "meaning": "control.action",
+      "id": "disabled",
+      "role": "negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit",
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 88,
+            "height": 28
+          }
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.action/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.action/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "control.action/disabled"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+        "appkit": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 88,
+          "height": 28
+        },
+        "swatch": {
+          "x": 120,
+          "y": 16,
+          "width": 36,
+          "height": 28
+        },
+        "fired": "#c4492c",
+        "idle": "#e7e1d6"
+      },
+      "expect": {
+        "pixels": "behavior",
+        "clicks": 0,
+        "enabled": false,
+        "changedField": "enabled"
+      }
+    },
+    {
+      "meaning": "list.items",
+      "id": "positive",
+      "role": "positive",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "List",
+        "values": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            },
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ],
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 160,
+            "height": 110
+          }
+        }
+      },
+      "consumed": [
+        "items",
+        "keys"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            },
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            }
+          ],
+          "keys": [
+            "k1",
+            "k2"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "list.items/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "list.items/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Rows are reused through a data source. Row height and identifiers are not HTML list markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "list.items/positive"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers.",
+        "appkit": "Rows are reused through a data source. Row height and identifiers are not HTML list markers."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 160,
+          "height": 110
+        },
+        "rowHeight": 22,
+        "insert": {
+          "key": "k0",
+          "title": "Zero",
+          "color": "#2f6f4e"
+        }
+      },
+      "expect": {
+        "pixels": "behavior",
+        "keysAfterInsert": [
+          "k0",
+          "k1",
+          "k2"
+        ]
+      }
+    },
+    {
+      "meaning": "list.items",
+      "id": "reversed-keys",
+      "role": "negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "List",
+        "values": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            },
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ],
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 160,
+            "height": 110
+          }
+        }
+      },
+      "consumed": [
+        "items",
+        "keys"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "table-rows",
+        "fields": {
+          "items": [
+            {
+              "key": "k2",
+              "title": "Two",
+              "color": "#c4492c"
+            },
+            {
+              "key": "k1",
+              "title": "One",
+              "color": "#1f4e79"
+            }
+          ],
+          "keys": [
+            "k2",
+            "k1"
+          ]
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "list.items/reversed-keys"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "list.items/reversed-keys"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Rows are reused through a data source. Row height and identifiers are not HTML list markers.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "list.items/reversed-keys"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers.",
+        "appkit": "Rows are reused through a data source. Row height and identifiers are not HTML list markers."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 160,
+          "height": 110
+        },
+        "rowHeight": 22,
+        "insert": {
+          "key": "k0",
+          "title": "Zero",
+          "color": "#2f6f4e"
+        }
+      },
+      "expect": {
+        "pixels": "behavior",
+        "keysAfterInsert": [
+          "k0",
+          "k2",
+          "k1"
+        ],
+        "changedField": "keys"
+      }
+    },
+    {
+      "meaning": "scroll.axis",
+      "id": "positive",
+      "role": "positive",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ScrollView",
+        "values": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          },
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 36
+          }
+        }
+      },
+      "consumed": [
+        "axis",
+        "offset",
+        "content"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 36
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "scroll.axis/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "scroll.axis/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "scroll.axis/positive"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+        "appkit": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 36
+        },
+        "bands": [
+          {
+            "y": 0,
+            "height": 36,
+            "color": "#1f4e79"
+          },
+          {
+            "y": 36,
+            "height": 36,
+            "color": "#c4492c"
+          },
+          {
+            "y": 72,
+            "height": 48,
+            "color": "#2f6f4e"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "offsetY": 36,
+        "viewport": "#c4492c",
+        "outside": "#ffffff"
+      }
+    },
+    {
+      "meaning": "scroll.axis",
+      "id": "zero-offset",
+      "role": "negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "ScrollView",
+        "values": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          },
+          "frame": {
+            "x": 16,
+            "y": 16,
+            "width": 80,
+            "height": 36
+          }
+        }
+      },
+      "consumed": [
+        "axis",
+        "offset",
+        "content"
+      ],
+      "dropped": [
+        "frame"
+      ],
+      "plan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "content": {
+            "width": 80,
+            "height": 120
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "frame",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "scroll.axis/zero-offset"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "scroll.axis/zero-offset"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "scroll.axis/zero-offset"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow.",
+        "appkit": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow."
+      },
+      "fixed": {
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 80,
+          "height": 36
+        },
+        "bands": [
+          {
+            "y": 0,
+            "height": 36,
+            "color": "#1f4e79"
+          },
+          {
+            "y": 36,
+            "height": 36,
+            "color": "#c4492c"
+          },
+          {
+            "y": 72,
+            "height": 48,
+            "color": "#2f6f4e"
+          }
+        ]
+      },
+      "expect": {
+        "pixels": "geometry",
+        "offsetY": 0,
+        "viewport": "#1f4e79",
+        "outside": "#ffffff",
+        "changedField": "offset"
+      }
+    },
+    {
+      "meaning": "navigation.destination",
+      "id": "detail",
+      "role": "positive",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "NavigationSplitView",
+        "values": {
+          "destination": "detail",
+          "arguments": {
+            "id": "7"
+          }
+        }
+      },
+      "consumed": [
+        "destination",
+        "arguments"
+      ],
+      "dropped": [],
+      "plan": {
+        "operation": "split-items",
+        "fields": {
+          "destination": "detail",
+          "arguments": {
+            "id": "7"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "A selection binding chooses the detail column. It does not store a URL path or route arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "navigation.destination/detail"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Split items show view controllers side by side. There is no bound path and no route-argument object.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "navigation.destination/detail"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "A selection binding chooses the detail column. It does not store a URL path or route arguments.",
+        "appkit": "Split items show view controllers side by side. There is no bound path and no route-argument object."
+      },
+      "fixed": {
+        "split": {
+          "x": 16,
+          "y": 16,
+          "sidebar": 120,
+          "detail": 180,
+          "height": 150
+        },
+        "destinations": {
+          "detail": {
+            "title": "Detail",
+            "color": "#1f4e79"
+          },
+          "other": {
+            "title": "Other",
+            "color": "#2f6f4e"
+          }
+        },
+        "swatch": {
+          "width": 100,
+          "height": 40
+        }
+      },
+      "expect": {
+        "pixels": "behavior",
+        "destination": "detail",
+        "argument": "7",
+        "color": "#1f4e79"
+      }
+    },
+    {
+      "meaning": "navigation.destination",
+      "id": "other",
+      "role": "negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "NavigationSplitView",
+        "values": {
+          "destination": "other",
+          "arguments": {
+            "id": "7"
+          }
+        }
+      },
+      "consumed": [
+        "destination",
+        "arguments"
+      ],
+      "dropped": [],
+      "plan": {
+        "operation": "split-items",
+        "fields": {
+          "destination": "other",
+          "arguments": {
+            "id": "7"
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "A selection binding chooses the detail column. It does not store a URL path or route arguments.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "navigation.destination/other"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Split items show view controllers side by side. There is no bound path and no route-argument object.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+              "fixture": "navigation.destination/other"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "A selection binding chooses the detail column. It does not store a URL path or route arguments.",
+        "appkit": "Split items show view controllers side by side. There is no bound path and no route-argument object."
+      },
+      "fixed": {
+        "split": {
+          "x": 16,
+          "y": 16,
+          "sidebar": 120,
+          "detail": 180,
+          "height": 150
+        },
+        "destinations": {
+          "detail": {
+            "title": "Detail",
+            "color": "#1f4e79"
+          },
+          "other": {
+            "title": "Other",
+            "color": "#2f6f4e"
+          }
+        },
+        "swatch": {
+          "width": 100,
+          "height": 40
+        }
+      },
+      "expect": {
+        "pixels": "behavior",
+        "destination": "other",
+        "argument": "7",
+        "color": "#2f6f4e",
+        "changedField": "destination"
+      }
+    }
+  ],
+  "independence": {
+    "meaning": "control.edit",
+    "id": "candidate-value",
+    "role": "candidate-only",
+    "sourceDeclaration": {
+      "platform": "macos-swiftui",
+      "operation": "TextField",
+      "values": {
+        "value": "Ada",
+        "hint": "Name",
+        "enabled": true,
+        "frame": {
+          "x": 16,
+          "y": 16,
+          "width": 160,
+          "height": 28
+        }
+      }
+    },
+    "consumed": [
+      "value",
+      "hint",
+      "enabled"
+    ],
+    "dropped": [
+      "frame"
+    ],
+    "plan": {
+      "operation": "text-field",
+      "fields": {
+        "value": "Zed",
+        "hint": "Name",
+        "enabled": true
+      },
+      "platformFields": {},
+      "diagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "frame",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+            "fixture": "control.edit/candidate-value"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "macos-swiftui",
+          "detail": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+            "fixture": "control.edit/candidate-value"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "appkit",
+          "detail": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet.",
+          "location": {
+            "file": "experiments/style-wrapper-round2/macos-hosted/plan.mjs",
+            "fixture": "control.edit/candidate-value"
+          }
+        }
+      ]
+    },
+    "loss": {
+      "macos-swiftui": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet.",
+      "appkit": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet."
+    },
+    "fixed": {
+      "frame": {
+        "x": 16,
+        "y": 16,
+        "width": 160,
+        "height": 28
+      },
+      "fontSize": 13,
+      "typed": "!"
+    },
+    "expect": {
+      "pixels": "independence",
+      "value": "Ada!"
+    }
+  }
+}

@@ -34,3 +34,5 @@ Not run. No Chrome rectangles and no PNG pairs.
 At 2026-11-28T19:48:49Z the shared start log had 0 create/fork/resume lines in the last minute, 40 in the last hour, and 152 in the last 24 hours. The guard is 8 / 45 / 150. The day count is already above 150, so `bx_b2433yv3` was not resumed. Included hours remaining were 299.67 of 555.56, above the 10% floor of 55.56. `nextStartDollars` was 0. The forms VM was stopped, small, inbound `boat-only`, with `url` and `desktopUrl` null. No second check and no retry.
 
 `node --test read.test.mjs` passed, 6 tests. That run does not open Chrome. [run.sh](run.sh) is the capture command for a later resume: `--no-env`, TTL 1800, no paid option, then stop. It refuses macOS.
+
+A later [paired Chrome run](native-reference/README.md) used an already-running Boat VM. Both sizes produced 7,428 whole-frame mismatches for the old used-length policy and zero for the basis-aware candidate. The reference was held fixed while the candidate swapped its percentage and em bases.

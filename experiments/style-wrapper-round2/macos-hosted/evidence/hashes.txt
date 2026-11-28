@@ -1,0 +1,4 @@
+d46696795749e8fffcd2798a172f2672c51034292efd05f30f6d6bae5c6e6f20  /Users/denovo/.t3/worktrees/dui/research-renderer-limit-cacc979bfcf4da41/experiments/style-wrapper-round2/macos-hosted/evidence/plan.json
+8d8c18f95f6e51e10801e70e49bd61d65e29ac8a273458b7823fd4bdb1e05471  /Users/denovo/.t3/worktrees/dui/research-renderer-limit-cacc979bfcf4da41/experiments/style-wrapper-round2/macos-hosted/evidence/results.json
+5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25  /Users/denovo/.t3/worktrees/dui/research-renderer-limit-cacc979bfcf4da41/experiments/style-wrapper-round2/macos-hosted/../../platform-style-rules/platforms/macos-swiftui.json
+67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f  /Users/denovo/.t3/worktrees/dui/research-renderer-limit-cacc979bfcf4da41/experiments/style-wrapper-round2/macos-hosted/../../platform-style-rules/platforms/appkit.json

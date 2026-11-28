@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 
 const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const widths = [390, 1440];
+const verdict = counts => `${counts.some(count => count > 0) ? 'L' : 'P'} ${counts.join('/')}`;
 
 // Select a named regular case for the published counts. Deliberate candidate-only
 // mutations have their own assertions and never enter the target error count.
@@ -45,6 +46,7 @@ export function verifyEvidence(ledger) {
   const inline = load('./ios-inline/evidence/results.json');
   const mac = load('./macos/evidence/results.json');
   const imageOrientation = load('./macos-image-orientation/evidence/results.json');
+  const hosted = load('./macos-hosted/full-frame/results.json');
   const context = load('./macos-context/evidence/results.json');
   const web = load('./web-ledger/diagnostics.json');
   const webContext = load('./web-context-replay/evidence/results.json');
@@ -216,6 +218,22 @@ export function verifyEvidence(ledger) {
         }
       }
       macResult = 'P 0/0';
+    }
+    const windows = hosted.rows.filter(row => row.meaning === meaning);
+    if (windows.length) {
+      const counts = widths.map(width => {
+        const row = windows.find(item => item.width === width);
+        assert.equal(row.physical.width, 2 * width);
+        assert.equal(row.physical.height, 2 * (width === 390 ? 844 : 920));
+        assert.equal(row.full.pixels, row.physical.width * row.physical.height);
+        assert.equal(row.repeat.reference.deltaOver20, 0);
+        assert.equal(row.repeat.candidate.deltaOver20, 0);
+        assert.ok(row.negative.reference.deltaOver20 > 30 && row.negative.candidate.deltaOver20 > 30);
+        assert.ok(row.full.nonblankReference > 20 && row.full.nonblankCandidate > 20);
+        if (meaning === 'control.action') assert.equal(row.labelInk.referenceFrameNonblank, 0);
+        return row.full.deltaOver20;
+      });
+      macResult = meaning === 'control.action' ? `C ${counts.join('/')}` : verdict(counts);
     }
     assert.deepEqual(displayed, [webResult, iosResult, androidResult, macResult],
       `evidence disagrees with the published ledger at ${meaning}`);

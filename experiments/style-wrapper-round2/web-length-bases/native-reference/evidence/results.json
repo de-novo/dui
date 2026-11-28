@@ -1,0 +1,2212 @@
+{
+  "vm": "bx_8n7e9nby",
+  "chrome": "Chrome/151.0.7922.108",
+  "uname": "Linux 6.8.0-117-generic x86_64",
+  "node": "v24.22.1",
+  "channelDelta": 20,
+  "nonblankMin": 20,
+  "scope": "Frozen CSS oracle, old-wrapper used width, basis-aware used widths, and a plan-only reference swap. Not a general CSS implementation.",
+  "imports": {
+    "fixture": [
+      "loadSource",
+      "readLengths",
+      "swapWidthBases",
+      "completedReplayLabels"
+    ],
+    "semantics": [
+      "usedLength"
+    ]
+  },
+  "frozen": {
+    "matchesLoadSource": true,
+    "hashes": {
+      "context.json": {
+        "sha256": "0da366fdc03c88d322047887c98ca9c851ce2f69fed91b506e5b8559ed3fee5c",
+        "bytes": 127
+      },
+      "lengths.css": {
+        "sha256": "e9f8881c04cc7865cf54250304c39c83b5fccb19e2f983cdaa06d0cbff5e0044",
+        "bytes": 754
+      },
+      "mixed.html": {
+        "sha256": "dd63dffd7dd7f1ecbc08156c93ea6cb3c18c395b2473572b7100e56c79f6f5f5",
+        "bytes": 928
+      },
+      "oracle.html": {
+        "sha256": "b6bc7d4471a814f379a1071b1796ef893a7a82e794f1f9b39f7308bf96080858",
+        "bytes": 1065
+      },
+      "unknown.html": {
+        "sha256": "ba553e5698b20a9c635d54d2da4c8cc292606e545a1642f98cc13f68156993d4",
+        "bytes": 924
+      }
+    },
+    "cssSha256": "e9f8881c04cc7865cf54250304c39c83b5fccb19e2f983cdaa06d0cbff5e0044",
+    "contextSha256": "f9418d004755c76b91193d11271507b96235b616966f677072aa551ed7df7d50",
+    "oracleHtmlSha256": "b6bc7d4471a814f379a1071b1796ef893a7a82e794f1f9b39f7308bf96080858",
+    "cssSha256AfterCandidates": "e9f8881c04cc7865cf54250304c39c83b5fccb19e2f983cdaa06d0cbff5e0044"
+  },
+  "modules": {
+    "read.mjs": "38efa051df8e11cfb6a06c4e99b3fd60c83bff197e87e12631679014f85164ff",
+    "fixture.mjs": "53a1dc09c95db19a52cb58c5fa984800eb5a2929b2b817998b90a90883bf6ccd",
+    "fixture-page.mjs": "927d8b1e667a4971fb5f9894a774ad2dd638df0f34186240aa4b7d1c5661672e",
+    "draw.mjs": "824d94d00a6e49f2ab82b1220ac9dc86f16276ba2e0354d473b1496f0f10b52d"
+  },
+  "references": {
+    "basis": {
+      "em-width": {
+        "value": 2,
+        "unit": "em",
+        "reference": "element-font"
+      },
+      "em-font": {
+        "value": 2,
+        "unit": "em",
+        "reference": "parent-font"
+      },
+      "pct": {
+        "value": 50,
+        "unit": "%",
+        "reference": "containing"
+      },
+      "rem": {
+        "value": 2,
+        "unit": "rem",
+        "reference": "root"
+      }
+    },
+    "old": {
+      "em-width": {
+        "value": 2,
+        "unit": "em",
+        "reference": "containing"
+      },
+      "em-font": {
+        "value": 2,
+        "unit": "em",
+        "reference": "containing"
+      }
+    },
+    "swapped": {
+      "em-width": {
+        "value": 2,
+        "unit": "em",
+        "reference": "containing"
+      },
+      "pct": {
+        "value": 50,
+        "unit": "%",
+        "reference": "element-font"
+      }
+    }
+  },
+  "neutralUsed": {
+    "390": {
+      "parent": {
+        "width": 200,
+        "height": 104,
+        "fontSize": "16px",
+        "computedWidth": "200px"
+      },
+      "em-width": {
+        "width": 20,
+        "height": 24,
+        "fontSize": "10px",
+        "computedWidth": "20px"
+      },
+      "em-font": {
+        "width": 80,
+        "height": 32,
+        "fontSize": "32px",
+        "computedWidth": "80px"
+      },
+      "pct": {
+        "width": 100,
+        "height": 24,
+        "fontSize": "16px",
+        "computedWidth": "100px"
+      },
+      "rem": {
+        "width": 40,
+        "height": 24,
+        "fontSize": "10px",
+        "computedWidth": "40px"
+      }
+    },
+    "1440": {
+      "parent": {
+        "width": 200,
+        "height": 104,
+        "fontSize": "16px",
+        "computedWidth": "200px"
+      },
+      "em-width": {
+        "width": 20,
+        "height": 24,
+        "fontSize": "10px",
+        "computedWidth": "20px"
+      },
+      "em-font": {
+        "width": 80,
+        "height": 32,
+        "fontSize": "32px",
+        "computedWidth": "80px"
+      },
+      "pct": {
+        "width": 100,
+        "height": 24,
+        "fontSize": "16px",
+        "computedWidth": "100px"
+      },
+      "rem": {
+        "width": 40,
+        "height": 24,
+        "fontSize": "10px",
+        "computedWidth": "40px"
+      }
+    }
+  },
+  "fontControls": {
+    "parentFont": {
+      "from": 16,
+      "to": 18,
+      "source": {
+        "390": {
+          "parent": {
+            "width": 200,
+            "height": 108,
+            "fontSize": "18px",
+            "computedWidth": "200px"
+          },
+          "em-width": {
+            "width": 20,
+            "height": 24,
+            "fontSize": "10px",
+            "computedWidth": "20px"
+          },
+          "em-font": {
+            "width": 80,
+            "height": 36,
+            "fontSize": "36px",
+            "computedWidth": "80px"
+          },
+          "pct": {
+            "width": 100,
+            "height": 24,
+            "fontSize": "18px",
+            "computedWidth": "100px"
+          },
+          "rem": {
+            "width": 40,
+            "height": 24,
+            "fontSize": "10px",
+            "computedWidth": "40px"
+          }
+        },
+        "1440": {
+          "parent": {
+            "width": 200,
+            "height": 108,
+            "fontSize": "18px",
+            "computedWidth": "200px"
+          },
+          "em-width": {
+            "width": 20,
+            "height": 24,
+            "fontSize": "10px",
+            "computedWidth": "20px"
+          },
+          "em-font": {
+            "width": 80,
+            "height": 36,
+            "fontSize": "36px",
+            "computedWidth": "80px"
+          },
+          "pct": {
+            "width": 100,
+            "height": 24,
+            "fontSize": "18px",
+            "computedWidth": "100px"
+          },
+          "rem": {
+            "width": 40,
+            "height": 24,
+            "fontSize": "10px",
+            "computedWidth": "40px"
+          }
+        }
+      }
+    },
+    "elementFont": {
+      "from": 10,
+      "to": 14,
+      "source": {
+        "390": {
+          "parent": {
+            "width": 200,
+            "height": 104,
+            "fontSize": "16px",
+            "computedWidth": "200px"
+          },
+          "em-width": {
+            "width": 28,
+            "height": 24,
+            "fontSize": "14px",
+            "computedWidth": "28px"
+          },
+          "em-font": {
+            "width": 80,
+            "height": 32,
+            "fontSize": "32px",
+            "computedWidth": "80px"
+          },
+          "pct": {
+            "width": 100,
+            "height": 24,
+            "fontSize": "16px",
+            "computedWidth": "100px"
+          },
+          "rem": {
+            "width": 40,
+            "height": 24,
+            "fontSize": "10px",
+            "computedWidth": "40px"
+          }
+        },
+        "1440": {
+          "parent": {
+            "width": 200,
+            "height": 104,
+            "fontSize": "16px",
+            "computedWidth": "200px"
+          },
+          "em-width": {
+            "width": 28,
+            "height": 24,
+            "fontSize": "14px",
+            "computedWidth": "28px"
+          },
+          "em-font": {
+            "width": 80,
+            "height": 32,
+            "fontSize": "32px",
+            "computedWidth": "80px"
+          },
+          "pct": {
+            "width": 100,
+            "height": 24,
+            "fontSize": "16px",
+            "computedWidth": "100px"
+          },
+          "rem": {
+            "width": 40,
+            "height": 24,
+            "fontSize": "10px",
+            "computedWidth": "40px"
+          }
+        }
+      },
+      "oldUsedWidth": {
+        "390": {
+          "width": 4,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "4px"
+        },
+        "1440": {
+          "width": 4,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "4px"
+        }
+      }
+    }
+  },
+  "lostContext": {
+    "empty": {
+      "em-width": null,
+      "em-font": null,
+      "pct": null,
+      "rem": null
+    },
+    "missingElementFont": {
+      "em-width": null,
+      "em-font": 32
+    },
+    "missingParentFont": {
+      "em-width": 20,
+      "em-font": null
+    }
+  },
+  "referenceHashStable": {
+    "390": true,
+    "1440": true,
+    "frozen": {
+      "390": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "1440": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e"
+    },
+    "reread": {
+      "390": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "1440": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e"
+    }
+  },
+  "candidateSwap": {
+    "390": {
+      "reference": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "basis": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "wrong": "4f55eeab46933189ffd44de96c18af829df55e689b975f0f6d0edddeae3c185a"
+    },
+    "1440": {
+      "reference": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+      "basis": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+      "wrong": "edbe14ae73452a400de0dc52036e3fe6ad3da14e37ffc008ce8dcc039c98d313"
+    }
+  },
+  "nonblank": {
+    "390-source.png": 20800,
+    "390-source-repeat.png": 20800,
+    "390-old-used.png": 18000,
+    "390-old-used-repeat.png": 18000,
+    "390-basis-used.png": 20800,
+    "390-basis-used-repeat.png": 20800,
+    "390-wrong-used.png": 25360,
+    "390-wrong-used-repeat.png": 25360,
+    "390-parent-font-source.png": 21600,
+    "390-parent-font-basis.png": 21600,
+    "390-element-font-source.png": 20800,
+    "390-element-font-basis.png": 20800,
+    "390-element-font-old.png": 18000,
+    "390-lost-element.png": 16000,
+    "390-lost-parent.png": 19000,
+    "1440-source.png": 20800,
+    "1440-source-repeat.png": 20800,
+    "1440-old-used.png": 18000,
+    "1440-old-used-repeat.png": 18000,
+    "1440-basis-used.png": 20800,
+    "1440-basis-used-repeat.png": 20800,
+    "1440-wrong-used.png": 28000,
+    "1440-wrong-used-repeat.png": 28000,
+    "1440-parent-font-source.png": 21600,
+    "1440-parent-font-basis.png": 21600,
+    "1440-element-font-source.png": 20800,
+    "1440-element-font-basis.png": 20800,
+    "1440-element-font-old.png": 18000,
+    "1440-lost-element.png": 16000,
+    "1440-lost-parent.png": 19000
+  },
+  "fullFrameDeltaGt20": {
+    "390:source-repeat:vs:source": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:old-used:vs:source": {
+      "mismatch": 7428,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:old-used-repeat:vs:old-used": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:basis-used:vs:source": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:basis-used-repeat:vs:basis-used": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:wrong-used:vs:source": {
+      "mismatch": 7344,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:wrong-used-repeat:vs:wrong-used": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:wrong-used:vs:basis-used": {
+      "mismatch": 7344,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:parent-font-source:vs:source": {
+      "mismatch": 1604,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:parent-font-basis:vs:parent-font-source": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:element-font-source:vs:source": {
+      "mismatch": 192,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:element-font-basis:vs:element-font-source": {
+      "mismatch": 0,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:element-font-old:vs:element-font-source": {
+      "mismatch": 7620,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:lost-element:vs:source": {
+      "mismatch": 11506,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "390:lost-parent:vs:source": {
+      "mismatch": 5452,
+      "width": 390,
+      "height": 844,
+      "sameSize": true
+    },
+    "1440:source-repeat:vs:source": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:old-used:vs:source": {
+      "mismatch": 7428,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:old-used-repeat:vs:old-used": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:basis-used:vs:source": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:basis-used-repeat:vs:basis-used": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:wrong-used:vs:source": {
+      "mismatch": 9984,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:wrong-used-repeat:vs:wrong-used": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:wrong-used:vs:basis-used": {
+      "mismatch": 9984,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:parent-font-source:vs:source": {
+      "mismatch": 1604,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:parent-font-basis:vs:parent-font-source": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:element-font-source:vs:source": {
+      "mismatch": 192,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:element-font-basis:vs:element-font-source": {
+      "mismatch": 0,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:element-font-old:vs:element-font-source": {
+      "mismatch": 7620,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:lost-element:vs:source": {
+      "mismatch": 11506,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    },
+    "1440:lost-parent:vs:source": {
+      "mismatch": 5452,
+      "width": 1440,
+      "height": 920,
+      "sameSize": true
+    }
+  },
+  "plates": {
+    "plate-390.png": {
+      "sha256": "162c9ae28706cbdbafe752707c2ec0d2fef73b61f79c3ac8bd1c7a6febf17779",
+      "size": {
+        "w": 1480,
+        "h": 256
+      },
+      "bytes": 14387
+    },
+    "plate-1440.png": {
+      "sha256": "162c9ae28706cbdbafe752707c2ec0d2fef73b61f79c3ac8bd1c7a6febf17779",
+      "size": {
+        "w": 1480,
+        "h": 256
+      },
+      "bytes": 14387
+    }
+  },
+  "hashes": {
+    "390-source.png": {
+      "sha256": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3011
+    },
+    "390-source-repeat.png": {
+      "sha256": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3011
+    },
+    "390-old-used.png": {
+      "sha256": "8ac356f26054e005d12ecb829c38e9366bf8fe56c274f51f00ead42547ba7984",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3595
+    },
+    "390-old-used-repeat.png": {
+      "sha256": "8ac356f26054e005d12ecb829c38e9366bf8fe56c274f51f00ead42547ba7984",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3595
+    },
+    "390-basis-used.png": {
+      "sha256": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3011
+    },
+    "390-basis-used-repeat.png": {
+      "sha256": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3011
+    },
+    "390-wrong-used.png": {
+      "sha256": "4f55eeab46933189ffd44de96c18af829df55e689b975f0f6d0edddeae3c185a",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3004
+    },
+    "390-wrong-used-repeat.png": {
+      "sha256": "4f55eeab46933189ffd44de96c18af829df55e689b975f0f6d0edddeae3c185a",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3004
+    },
+    "390-parent-font-source.png": {
+      "sha256": "287a60077ee9aca37388230ecb1aa789ef4300bd982519a8d2b0088033f61799",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3013
+    },
+    "390-parent-font-basis.png": {
+      "sha256": "287a60077ee9aca37388230ecb1aa789ef4300bd982519a8d2b0088033f61799",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3013
+    },
+    "390-element-font-source.png": {
+      "sha256": "7f2b016b117f4059c459a19e3c2373031a2fcea101e81815588340dddb44ea26",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3012
+    },
+    "390-element-font-basis.png": {
+      "sha256": "7f2b016b117f4059c459a19e3c2373031a2fcea101e81815588340dddb44ea26",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3012
+    },
+    "390-element-font-old.png": {
+      "sha256": "8ac356f26054e005d12ecb829c38e9366bf8fe56c274f51f00ead42547ba7984",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3595
+    },
+    "390-lost-element.png": {
+      "sha256": "8c114f3701a90488f19fe62f80f27739777e5c5600093a467fae5a8d0984c79e",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 2993
+    },
+    "390-lost-parent.png": {
+      "sha256": "422b4c41f24e990ce65ba315c7097dcd30cb9d3bb8b0ea3b47dcd7d0b77547aa",
+      "size": {
+        "w": 390,
+        "h": 844
+      },
+      "bytes": 3781
+    },
+    "1440-source.png": {
+      "sha256": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6257
+    },
+    "1440-source-repeat.png": {
+      "sha256": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6257
+    },
+    "1440-old-used.png": {
+      "sha256": "d36a24efb5b8ec1a145023f57e736b09c883c0d1a57d2b2a454c65fc1e4d2ad8",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6856
+    },
+    "1440-old-used-repeat.png": {
+      "sha256": "d36a24efb5b8ec1a145023f57e736b09c883c0d1a57d2b2a454c65fc1e4d2ad8",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6856
+    },
+    "1440-basis-used.png": {
+      "sha256": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6257
+    },
+    "1440-basis-used-repeat.png": {
+      "sha256": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6257
+    },
+    "1440-wrong-used.png": {
+      "sha256": "edbe14ae73452a400de0dc52036e3fe6ad3da14e37ffc008ce8dcc039c98d313",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6259
+    },
+    "1440-wrong-used-repeat.png": {
+      "sha256": "edbe14ae73452a400de0dc52036e3fe6ad3da14e37ffc008ce8dcc039c98d313",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6259
+    },
+    "1440-parent-font-source.png": {
+      "sha256": "05109e89cc592d57bb5ae7be26db75fc3b3db7c77533b82089978aa85959f513",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6260
+    },
+    "1440-parent-font-basis.png": {
+      "sha256": "05109e89cc592d57bb5ae7be26db75fc3b3db7c77533b82089978aa85959f513",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6260
+    },
+    "1440-element-font-source.png": {
+      "sha256": "707850384f065ebd05f10aad1d6fbc0fcaa9a0bdbd733563504ac2096b56eba0",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6257
+    },
+    "1440-element-font-basis.png": {
+      "sha256": "707850384f065ebd05f10aad1d6fbc0fcaa9a0bdbd733563504ac2096b56eba0",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6257
+    },
+    "1440-element-font-old.png": {
+      "sha256": "d36a24efb5b8ec1a145023f57e736b09c883c0d1a57d2b2a454c65fc1e4d2ad8",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6856
+    },
+    "1440-lost-element.png": {
+      "sha256": "c557789627d5dacd7fa5dee91149b7676e662281fcac1326e1c52b45b3914aa2",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 6239
+    },
+    "1440-lost-parent.png": {
+      "sha256": "295177356bc740253479d53cb6f5b7f121501ad2c635cd36f77595020a873dbb",
+      "size": {
+        "w": 1440,
+        "h": 920
+      },
+      "bytes": 7042
+    }
+  },
+  "gates": [
+    {
+      "name": "source 390 innerWidth",
+      "ok": true,
+      "detail": 390
+    },
+    {
+      "name": "source 390 css only",
+      "ok": true,
+      "detail": [
+        "http://127.0.0.1:35393/lengths.css"
+      ]
+    },
+    {
+      "name": "basis 390 inline",
+      "ok": true,
+      "detail": [
+        "inline"
+      ]
+    },
+    {
+      "name": "source 390 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "source 390 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "source 390 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "source 390 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "source-repeat 390 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "source-repeat 390 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "source-repeat 390 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "source-repeat 390 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used 390 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used 390 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "basis-used 390 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "basis-used 390 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 390 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 390 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 390 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 390 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "old used width 390",
+      "ok": true,
+      "detail": {
+        "width": "4px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "wrong em 390",
+      "ok": true,
+      "detail": {
+        "width": "4px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "wrong pct 390",
+      "ok": true,
+      "detail": {
+        "width": "500px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "parent font moves em-font 390",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 108,
+          "fontSize": "18px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 20,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "20px"
+        },
+        "em-font": {
+          "width": 80,
+          "height": 36,
+          "fontSize": "36px",
+          "computedWidth": "80px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "18px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "element font moves em-width 390",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 104,
+          "fontSize": "16px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 28,
+          "height": 24,
+          "fontSize": "14px",
+          "computedWidth": "28px"
+        },
+        "em-font": {
+          "width": 80,
+          "height": 32,
+          "fontSize": "32px",
+          "computedWidth": "80px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "16px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "old width ignores element font 390",
+      "ok": true,
+      "detail": {
+        "width": "4px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "lost element font 390",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 80,
+          "fontSize": "16px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 200,
+          "height": 0,
+          "fontSize": "16px",
+          "computedWidth": "200px"
+        },
+        "em-font": {
+          "width": 80,
+          "height": 32,
+          "fontSize": "32px",
+          "computedWidth": "80px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "16px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "lost parent font 390",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 95,
+          "fontSize": "20px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 20,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "20px"
+        },
+        "em-font": {
+          "width": 200,
+          "height": 23,
+          "fontSize": "20px",
+          "computedWidth": "200px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "20px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "reference hash fixed 390",
+      "ok": true,
+      "detail": {
+        "frozen": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede",
+        "reread": "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede"
+      }
+    },
+    {
+      "name": "candidate swap changes 390",
+      "ok": true,
+      "detail": [
+        "4f55eeab46933189ffd44de96c18af829df55e689b975f0f6d0edddeae3c185a",
+        "889fb525881c29b31b135ba75609defa914ecaf5420be479bbdb7d138265cede"
+      ]
+    },
+    {
+      "name": "full delta=0 390 source-repeat:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 390 basis-used:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 390 basis-used-repeat:vs:basis-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 390 old-used-repeat:vs:old-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 390 wrong-used-repeat:vs:wrong-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 390 parent-font-basis:vs:parent-font-source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 390 element-font-basis:vs:element-font-source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 old-used:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 7428,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 wrong-used:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 7344,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 wrong-used:vs:basis-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 7344,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 parent-font-source:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 1604,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 element-font-source:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 192,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 element-font-old:vs:element-font-source",
+      "ok": true,
+      "detail": {
+        "mismatch": 7620,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 lost-element:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 11506,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 390 lost-parent:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 5452,
+        "width": 390,
+        "height": 844,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "independent nonblank 390-source.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-source-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-old-used.png",
+      "ok": true,
+      "detail": {
+        "count": 18000,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-old-used-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 18000,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-basis-used.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-basis-used-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-wrong-used.png",
+      "ok": true,
+      "detail": {
+        "count": 25360,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-wrong-used-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 25360,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-parent-font-source.png",
+      "ok": true,
+      "detail": {
+        "count": 21600,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-parent-font-basis.png",
+      "ok": true,
+      "detail": {
+        "count": 21600,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-element-font-source.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-element-font-basis.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-element-font-old.png",
+      "ok": true,
+      "detail": {
+        "count": 18000,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-lost-element.png",
+      "ok": true,
+      "detail": {
+        "count": 16000,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 390-lost-parent.png",
+      "ok": true,
+      "detail": {
+        "count": 19000,
+        "size": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "source 1440 innerWidth",
+      "ok": true,
+      "detail": 1440
+    },
+    {
+      "name": "source 1440 css only",
+      "ok": true,
+      "detail": [
+        "http://127.0.0.1:35393/lengths.css"
+      ]
+    },
+    {
+      "name": "basis 1440 inline",
+      "ok": true,
+      "detail": [
+        "inline"
+      ]
+    },
+    {
+      "name": "source 1440 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "source 1440 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "source 1440 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "source 1440 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "source-repeat 1440 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "source-repeat 1440 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "source-repeat 1440 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "source-repeat 1440 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used 1440 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used 1440 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "basis-used 1440 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "basis-used 1440 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 1440 em-width",
+      "ok": true,
+      "detail": {
+        "width": "20px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 1440 em-font",
+      "ok": true,
+      "detail": {
+        "width": "80px",
+        "height": "32px",
+        "fontSize": "32px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 1440 pct",
+      "ok": true,
+      "detail": {
+        "width": "100px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "basis-used-repeat 1440 rem",
+      "ok": true,
+      "detail": {
+        "width": "40px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "old used width 1440",
+      "ok": true,
+      "detail": {
+        "width": "4px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "wrong em 1440",
+      "ok": true,
+      "detail": {
+        "width": "4px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "wrong pct 1440",
+      "ok": true,
+      "detail": {
+        "width": "500px",
+        "height": "24px",
+        "fontSize": "16px"
+      }
+    },
+    {
+      "name": "parent font moves em-font 1440",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 108,
+          "fontSize": "18px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 20,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "20px"
+        },
+        "em-font": {
+          "width": 80,
+          "height": 36,
+          "fontSize": "36px",
+          "computedWidth": "80px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "18px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "element font moves em-width 1440",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 104,
+          "fontSize": "16px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 28,
+          "height": 24,
+          "fontSize": "14px",
+          "computedWidth": "28px"
+        },
+        "em-font": {
+          "width": 80,
+          "height": 32,
+          "fontSize": "32px",
+          "computedWidth": "80px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "16px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "old width ignores element font 1440",
+      "ok": true,
+      "detail": {
+        "width": "4px",
+        "height": "24px",
+        "fontSize": "10px"
+      }
+    },
+    {
+      "name": "lost element font 1440",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 80,
+          "fontSize": "16px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 200,
+          "height": 0,
+          "fontSize": "16px",
+          "computedWidth": "200px"
+        },
+        "em-font": {
+          "width": 80,
+          "height": 32,
+          "fontSize": "32px",
+          "computedWidth": "80px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "16px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "lost parent font 1440",
+      "ok": true,
+      "detail": {
+        "parent": {
+          "width": 200,
+          "height": 95,
+          "fontSize": "20px",
+          "computedWidth": "200px"
+        },
+        "em-width": {
+          "width": 20,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "20px"
+        },
+        "em-font": {
+          "width": 200,
+          "height": 23,
+          "fontSize": "20px",
+          "computedWidth": "200px"
+        },
+        "pct": {
+          "width": 100,
+          "height": 24,
+          "fontSize": "20px",
+          "computedWidth": "100px"
+        },
+        "rem": {
+          "width": 40,
+          "height": 24,
+          "fontSize": "10px",
+          "computedWidth": "40px"
+        }
+      }
+    },
+    {
+      "name": "reference hash fixed 1440",
+      "ok": true,
+      "detail": {
+        "frozen": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e",
+        "reread": "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e"
+      }
+    },
+    {
+      "name": "candidate swap changes 1440",
+      "ok": true,
+      "detail": [
+        "edbe14ae73452a400de0dc52036e3fe6ad3da14e37ffc008ce8dcc039c98d313",
+        "2fc17cf506909bfe810c628b6409a0ab1b1e644faadedb33f754ab973cba9b0e"
+      ]
+    },
+    {
+      "name": "full delta=0 1440 source-repeat:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 1440 basis-used:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 1440 basis-used-repeat:vs:basis-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 1440 old-used-repeat:vs:old-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 1440 wrong-used-repeat:vs:wrong-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 1440 parent-font-basis:vs:parent-font-source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta=0 1440 element-font-basis:vs:element-font-source",
+      "ok": true,
+      "detail": {
+        "mismatch": 0,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 old-used:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 7428,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 wrong-used:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 9984,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 wrong-used:vs:basis-used",
+      "ok": true,
+      "detail": {
+        "mismatch": 9984,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 parent-font-source:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 1604,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 element-font-source:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 192,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 element-font-old:vs:element-font-source",
+      "ok": true,
+      "detail": {
+        "mismatch": 7620,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 lost-element:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 11506,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "full delta>20 1440 lost-parent:vs:source",
+      "ok": true,
+      "detail": {
+        "mismatch": 5452,
+        "width": 1440,
+        "height": 920,
+        "sameSize": true
+      }
+    },
+    {
+      "name": "independent nonblank 1440-source.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-source-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-old-used.png",
+      "ok": true,
+      "detail": {
+        "count": 18000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-old-used-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 18000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-basis-used.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-basis-used-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-wrong-used.png",
+      "ok": true,
+      "detail": {
+        "count": 28000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-wrong-used-repeat.png",
+      "ok": true,
+      "detail": {
+        "count": 28000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-parent-font-source.png",
+      "ok": true,
+      "detail": {
+        "count": 21600,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-parent-font-basis.png",
+      "ok": true,
+      "detail": {
+        "count": 21600,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-element-font-source.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-element-font-basis.png",
+      "ok": true,
+      "detail": {
+        "count": 20800,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-element-font-old.png",
+      "ok": true,
+      "detail": {
+        "count": 18000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-lost-element.png",
+      "ok": true,
+      "detail": {
+        "count": 16000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "independent nonblank 1440-lost-parent.png",
+      "ok": true,
+      "detail": {
+        "count": 19000,
+        "size": {
+          "w": 1440,
+          "h": 920
+        }
+      }
+    },
+    {
+      "name": "frozen css hash fixed",
+      "ok": true,
+      "detail": "e9f8881c04cc7865cf54250304c39c83b5fccb19e2f983cdaa06d0cbff5e0044"
+    },
+    {
+      "name": "frozen copy matches loadSource",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "oracle html is a different document",
+      "ok": true,
+      "detail": "b6bc7d4471a814f379a1071b1796ef893a7a82e794f1f9b39f7308bf96080858"
+    },
+    {
+      "name": "percent width ignores the viewport",
+      "ok": true,
+      "detail": [
+        100,
+        100
+      ]
+    }
+  ]
+}

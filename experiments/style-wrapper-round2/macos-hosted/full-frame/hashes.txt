@@ -1,0 +1,7 @@
+3211c799addeff9bf5d83da720b5f4d2c526b83a1b636ba17112bd0269a1b2b3  experiments/style-wrapper-round2/macos-hosted/full-frame/results.json
+4c5106e3ff6ae1f29b49bf260c1c47412d725170bc8306bacdde79e70f6436f0  experiments/style-wrapper-round2/macos-hosted/full-frame/plate-full-390.png
+52e6ed943552c776bcf8167b86200dbef0c1fec0f513fe8aecce8a01d462ce21  experiments/style-wrapper-round2/macos-hosted/full-frame/plate-full-1440.png
+ed4b5b1b876b50a8f6d2fc212d048e4e2f425f5c98f933b26f7c707f40772e0b  experiments/style-wrapper-round2/macos-hosted/full-frame/environment.txt
+a9a9f205b38fd6f26833f0b8bcb953a5d1ffe4619f0414e781b591af91dac57b  experiments/style-wrapper-round2/macos-hosted/full-frame/score.swift
+d17c6cf11f9604c6532274d737c5a7b882e05e5e22d84d84d7a216f09e223798  experiments/style-wrapper-round2/macos-hosted/full-frame/run.sh
+56add4a0d370cc3e748f46e8001f9ece4f849b9ba4bfe2c056b295575cba45d5  experiments/style-wrapper-round2/macos-hosted/full-frame/README.md
