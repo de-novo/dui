@@ -4,11 +4,23 @@
 // result, not the translucent computed color.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  closeSync,
+  cpSync,
+  fsyncSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
+import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { extname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { pathToFileURL } from "node:url";
 import { deflateSync, inflateSync } from "node:zlib";
 import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 
@@ -43,9 +55,71 @@ const home = join(stage, "home");
 cpSync(join(root, "fixtures/document-contrast"), project, { recursive: true });
 const tokensPath = join(project, "src/tokens.css");
 const originalTokens = readFileSync(tokensPath, "utf8");
-const nativeUrl = pathToFileURL(join(project, "native.html")).href;
+const inputFiles = ["native.html", "src/tokens.css", "src/bar.css", "src/app.css", "src/App.tsx"];
 const env = { ...process.env, HOME: home, DUI_CHROMIUM: "/absent" };
 let server: ChildProcess | undefined;
+let nativeServer: Server | undefined;
+
+function sha256(bytes: Buffer | string) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function fileFacts(path: string) {
+  const bytes = readFileSync(path);
+  return { path, bytes: bytes.length, sha256: sha256(bytes) };
+}
+
+function inputFacts() {
+  return inputFiles.map((path) => fileFacts(join(project, path)));
+}
+
+function saveText(path: string, text: string) {
+  const fd = openSync(path, "w");
+  try {
+    writeSync(fd, text);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function contentType(path: string) {
+  switch (extname(path)) {
+    case ".css":
+      return "text/css; charset=utf-8";
+    case ".html":
+      return "text/html; charset=utf-8";
+    default:
+      return "text/plain; charset=utf-8";
+  }
+}
+
+function listen(dir: string) {
+  const server = createServer((request, response) => {
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+    if (relative.includes("..")) {
+      response.writeHead(400);
+      response.end();
+      return;
+    }
+    try {
+      const bytes = readFileSync(join(dir, relative));
+      response.writeHead(200, { "content-type": contentType(relative) });
+      response.end(bytes);
+    } catch {
+      response.writeHead(404);
+      response.end();
+    }
+  });
+  return new Promise<{ server: Server; url: string }>((done) => {
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      done({ server, url: `http://127.0.0.1:${port}/native.html` });
+    });
+  });
+}
 
 function crc32(data: Buffer) {
   let crc = ~0;
@@ -343,7 +417,14 @@ async function waitComputed(page: ChromiumPage, mounted: boolean, timeout: numbe
   const start = performance.now();
   for (;;) {
     const computed = await evaluate<Computed | null>(page, readExpression(mounted));
-    if (computed && computed.label.trim() === "Paper" && computed.barBox && computed.fieldBox) {
+    if (
+      computed &&
+      computed.label.trim() === "Paper" &&
+      computed.barBox &&
+      computed.barBox.h >= 4 &&
+      computed.fieldBox &&
+      computed.fieldBox.h >= 4
+    ) {
       return computed;
     }
     if (performance.now() - start > timeout) {
@@ -417,21 +498,54 @@ try {
     });
   });
 
+  const hosted = await listen(project);
+  nativeServer = hosted.server;
+  const nativeUrl = hosted.url;
+  const inputs = inputFacts();
   const runs: {
     name: string;
     width: number;
     height: number;
+    inputs: ReturnType<typeof inputFacts>;
     native: Computed;
     mounted: Computed;
     nativePixels: Pixels;
     mountedPixels: Pixels;
     contrast: { native: number; mounted: number };
-    saves: ReturnType<typeof summarize> | null;
+    artifacts: Record<string, { bytes: number; sha256: string }>;
+    saves:
+      | (ReturnType<typeof summarize> & {
+          edits: { index: number; bytes: number; sha256: string }[];
+        })
+      | null;
   }[] = [];
+  const failures: string[] = [];
+  const check = (condition: boolean, message: string) => {
+    if (!condition) failures.push(message);
+  };
+  let chromeCascade: Awaited<ReturnType<typeof verifyChromeCascade>> | undefined;
 
   await withChromiumPage(async (page) => {
+    chromeCascade = await verifyChromeCascade(page);
+    check(
+      distance(chromeCascade.importantDark.color, hexColor("#dd0000")) <= 1,
+      `dark media lost to a weaker color: ${JSON.stringify(chromeCascade.importantDark)}`,
+    );
+    check(
+      distance(chromeCascade.importantDark.background, hexColor("#001122")) <= 1,
+      `dark-only background missing: ${JSON.stringify(chromeCascade.importantDark)}`,
+    );
+    check(
+      distance(chromeCascade.bodyVariable.color, hexColor("#abcdef")) <= 1,
+      `root theme overrode a body variable: ${JSON.stringify(chromeCascade.bodyVariable)}`,
+    );
     for (const [width, height, name] of widths) {
-      writeFileSync(tokensPath, originalTokens);
+      saveText(tokensPath, originalTokens);
+      const widthInputs = inputFacts();
+      check(
+        JSON.stringify(widthInputs) === JSON.stringify(inputs),
+        `${name} inputs differ from the shared fixture bytes`,
+      );
       await page.call("Emulation.setDeviceMetricsOverride", {
         width,
         height,
@@ -441,46 +555,54 @@ try {
       await page.call("Page.navigate", { url: nativeUrl });
       const native = await waitComputed(page, false, 10_000);
       const nativePixels = await painted(page, native);
-      if (evidence) {
-        mkdirSync(evidence, { recursive: true });
-        writeFileSync(join(evidence, `native-${name}.png`), await screenshot(page));
-        writeFileSync(
-          join(evidence, `native-bar-${name}.png`),
-          await screenshot(page, interior(native.barBox!)),
-        );
-        writeFileSync(
-          join(evidence, `native-field-${name}.png`),
-          await screenshot(page, interior(native.fieldBox!)),
-        );
-      }
+      const artifacts: Record<string, { bytes: number; sha256: string }> = {};
+      const keep = async (
+        fileName: string,
+        clip?: { x: number; y: number; width: number; height: number },
+      ) => {
+        const bytes = await screenshot(page, clip);
+        artifacts[fileName] = { bytes: bytes.length, sha256: sha256(bytes) };
+        if (evidence) {
+          mkdirSync(evidence, { recursive: true });
+          writeFileSync(join(evidence, fileName), bytes);
+        }
+        return bytes;
+      };
+      await keep(`native-${name}.png`);
+      await keep(`native-bar-${name}.png`, interior(native.barBox!));
+      await keep(`native-field-${name}.png`, interior(native.fieldBox!));
 
       await openViewer(page, url, screen, width, height);
       const mounted = await waitComputed(page, true, 20_000);
       const mountedPixels = await painted(page, mounted);
-      if (evidence) {
-        writeFileSync(join(evidence, `mounted-${name}.png`), await screenshot(page));
-        writeFileSync(
-          join(evidence, `mounted-bar-${name}.png`),
-          await screenshot(page, interior(mounted.barBox!)),
-        );
-        writeFileSync(
-          join(evidence, `mounted-field-${name}.png`),
-          await screenshot(page, interior(mounted.fieldBox!)),
-        );
-      }
+      await keep(`mounted-${name}.png`);
+      await keep(`mounted-bar-${name}.png`, interior(mounted.barBox!));
+      await keep(`mounted-field-${name}.png`, interior(mounted.fieldBox!));
 
-      let saves: ReturnType<typeof summarize> | null = null;
+      let saves:
+        | (ReturnType<typeof summarize> & {
+            edits: { index: number; bytes: number; sha256: string }[];
+          })
+        | null = null;
       if (expectFixed) {
         const samples: number[] = [];
+        const edits: { index: number; bytes: number; sha256: string }[] = [];
         let misses = 0;
         let tokens = originalTokens;
+        let previousHash = sha256(originalTokens);
         for (let index = 0; index < 10; index += 1) {
           tokens = swapSurface(tokens);
           const expected = hexColor(surfaceHex(tokens));
           const started = performance.now();
-          writeFileSync(tokensPath, tokens);
+          saveText(tokensPath, tokens);
           const saw = await waitForSurface(page, expected, 2_000);
           samples.push(performance.now() - started);
+          const saved = readFileSync(tokensPath);
+          const digest = sha256(saved);
+          edits.push({ index, bytes: saved.length, sha256: digest });
+          check(saved.toString() === tokens, `${name} edit ${index} was not the bytes written`);
+          check(digest !== previousHash, `${name} edit ${index} did not change the file`);
+          previousHash = digest;
           if (!saw) {
             misses += 1;
             const recovered = await waitForSurface(page, expected, 8_000);
@@ -491,10 +613,10 @@ try {
             }
           }
         }
-        saves = summarize(samples, misses);
-        assert.equal(saves.count, 10);
-        assert.equal(saves.misses, 0, `${name} missed ${saves.misses} imported CSS edits`);
-        assert.ok(
+        saves = { ...summarize(samples, misses), edits };
+        check(saves.count === 10, `${name} saved ${saves.count} edits`);
+        check(saves.misses === 0, `${name} missed ${saves.misses} imported CSS edits`);
+        check(
           saves.p95Ms <= paintBudgetMs,
           `${name} p95 ${saves.p95Ms} ms exceeds ${paintBudgetMs} ms`,
         );
@@ -503,33 +625,53 @@ try {
       const nativeContrast = contrast(parseColor(native.text), nativePixels.field);
       const mountedContrast = contrast(parseColor(mounted.text), mountedPixels.field);
       if (expectFixed) {
-        assert.ok(
+        check(
           distance(parseColor(mounted.bodyBackground), parseColor(native.bodyBackground)) <= 2,
+          `${name} body background ${mounted.bodyBackground} vs ${native.bodyBackground}`,
         );
-        assert.ok(distance(parseColor(mounted.text), parseColor(native.text)) <= 2);
-        assert.ok(distance(parseColor(mounted.bar), parseColor(native.bar), true) <= 2);
-        assert.ok(
+        check(
+          distance(parseColor(mounted.text), parseColor(native.text)) <= 2,
+          `${name} text ${mounted.text} vs ${native.text}`,
+        );
+        check(
+          distance(parseColor(mounted.bar), parseColor(native.bar), true) <= 2,
+          `${name} bar ${mounted.bar} vs ${native.bar}`,
+        );
+        check(
           distance(mountedPixels.field, nativePixels.field) <= 18,
-          JSON.stringify({ mountedPixels, nativePixels }),
+          `${name} field pixels ${JSON.stringify({ mountedPixels, nativePixels })}`,
         );
-        assert.ok(
+        check(
           distance(mountedPixels.bar, nativePixels.bar) <= 18,
-          JSON.stringify({ mountedPixels, nativePixels }),
+          `${name} bar pixels ${JSON.stringify({ mountedPixels, nativePixels })}`,
         );
-        assert.ok(distance(nativePixels.bar, nativePixels.field) > 8);
-        assert.ok(distance(mountedPixels.bar, mountedPixels.field) > 8);
-        assert.ok(Math.abs(nativeContrast - mountedContrast) <= 0.4);
+        check(
+          distance(nativePixels.bar, nativePixels.field) > 8,
+          `${name} native bar blends into the field`,
+        );
+        check(
+          distance(mountedPixels.bar, mountedPixels.field) > 8,
+          `${name} mounted bar blends into the field`,
+        );
+        check(
+          Math.abs(nativeContrast - mountedContrast) <= 0.4,
+          `${name} contrast ${nativeContrast} vs ${mountedContrast}`,
+        );
         const archivedBackground = archivedBody.background;
-        assert.equal(archivedBackground?.kind, "color");
-        assert.ok(archivedBackground.value);
-        assert.ok(
-          distance(hexColor(archivedBackground.value), parseColor(native.bodyBackground)) <= 2,
-        );
+        check(archivedBackground?.kind === "color", `${name} archived background is not a color`);
+        check(Boolean(archivedBackground?.value), `${name} archived background has no value`);
+        if (archivedBackground?.value) {
+          check(
+            distance(hexColor(archivedBackground.value), parseColor(native.bodyBackground)) <= 2,
+            `${name} archive ${archivedBackground.value} vs native ${native.bodyBackground}`,
+          );
+        }
       }
       runs.push({
         name,
         width,
         height,
+        inputs: widthInputs,
         native,
         mounted,
         nativePixels,
@@ -538,20 +680,30 @@ try {
           native: Number(nativeContrast.toFixed(2)),
           mounted: Number(mountedContrast.toFixed(2)),
         },
+        artifacts,
         saves,
       });
-      writeFileSync(tokensPath, originalTokens);
+      saveText(tokensPath, originalTokens);
     }
   });
 
+  const barHashes = runs.map((run) => run.artifacts[`mounted-bar-${run.name}.png`]?.sha256);
   const report = {
-    ok: true,
+    ok: failures.length === 0,
     mode: expectFixed ? "fixed" : "baseline",
     fixture: "fixtures/document-contrast",
+    inputs,
+    inputBytesMatchAcrossWidths: runs.every(
+      (run) => JSON.stringify(run.inputs) === JSON.stringify(inputs),
+    ),
+    mountedBarSha256: barHashes,
+    mountedBarBytesMatchAcrossWidths: barHashes.length === 2 && barHashes[0] === barHashes[1],
+    chromeCascade,
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
     archivedBody,
     budgetMs: paintBudgetMs,
+    failures,
     runs,
   };
   if (evidence) {
@@ -575,10 +727,88 @@ try {
       );
     }
     lines.push("");
+    lines.push("Input files are the same bytes at both widths.");
+    lines.push("");
+    for (const file of inputs) {
+      lines.push(`- \`${file.path}\` ${file.bytes} bytes ${file.sha256}`);
+    }
+    lines.push("");
+    if (failures.length) {
+      lines.push("Failures:");
+      lines.push("");
+      for (const failure of failures) lines.push(`- ${failure}`);
+      lines.push("");
+    }
     writeFileSync(join(evidence, "README.md"), lines.join("\n"));
+    mkdirSync(join(evidence, "inputs"), { recursive: true });
+    for (const file of inputFiles) {
+      const destination = join(evidence, "inputs", file);
+      mkdirSync(join(destination, ".."), { recursive: true });
+      writeFileSync(destination, readFileSync(join(project, file)));
+    }
   }
   console.log(JSON.stringify(report));
+  if (failures.length) {
+    throw new Error(failures.join("\n"));
+  }
 } finally {
   server?.kill("SIGTERM");
+  nativeServer?.close();
   rmSync(stage, { recursive: true, force: true });
+}
+
+async function verifyChromeCascade(page: ChromiumPage) {
+  await page.call("Emulation.setDeviceMetricsOverride", {
+    width: 800,
+    height: 600,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await page.call("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "dark" }],
+  });
+  const important = `<!doctype html><style>
+    body { margin: 0; color: #dd0000 !important; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #0000dd; background-color: #001122; }
+    }
+  </style><p>Paper</p>`;
+  const importantDark = await readBodyColors(
+    page,
+    `data:text/html,${encodeURIComponent(important)}`,
+  );
+  const inherited = `<!doctype html><html class="dark"><head><style>
+    :root { --ink: #111111; }
+    html.dark { --ink: #eeeeee; }
+    body { --ink: #abcdef; color: var(--ink); margin: 0; }
+  </style></head><body><p>Paper</p></body></html>`;
+  const bodyVariable = await readBodyColors(
+    page,
+    `data:text/html,${encodeURIComponent(inherited)}`,
+  );
+  await page.call("Emulation.setEmulatedMedia", { features: [] });
+  return { importantDark, bodyVariable };
+}
+
+async function readBodyColors(page: ChromiumPage, url: string) {
+  await page.call("Page.navigate", { url });
+  const start = performance.now();
+  for (;;) {
+    const value = await evaluate<{ color?: string; background?: string } | null>(
+      page,
+      `(() => {
+        const body = document.body;
+        if (!body || !(body.innerText || '').includes('Paper')) return null;
+        const style = getComputedStyle(body);
+        return { color: style.color, background: style.backgroundColor };
+      })()`,
+    );
+    if (value?.color && value.background) {
+      return { color: parseColor(value.color), background: parseColor(value.background) };
+    }
+    if (performance.now() - start > 5_000) {
+      throw new Error(`cascade page did not paint: ${JSON.stringify(value)}`);
+    }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 20));
+  }
 }

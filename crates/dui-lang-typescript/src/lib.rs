@@ -18,8 +18,10 @@ pub use fonts::cached_font_bytes;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::Write,
     path::{Path, PathBuf},
     sync::Arc,
     time::{Instant, SystemTime, UNIX_EPOCH},
@@ -1888,15 +1890,38 @@ fn timing_wall_ms() -> u128 {
         .map_or(0, |duration| duration.as_millis())
 }
 
+thread_local! {
+    static PHASE_LOG: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
+
+/// Append extract phase lines to `path` for one measurement. `None` stops recording.
+#[doc(hidden)]
+pub fn set_extract_phase_log(path: Option<PathBuf>) {
+    PHASE_LOG.with(|slot| *slot.borrow_mut() = path);
+}
+
 fn log_extract_phase(phase: &str, start: Instant) {
-    if timing_enabled() {
-        eprintln!(
-            "{{\"kind\":\"extract-phase\",\"phase\":\"{}\",\"ms\":{:.3},\"wallMs\":{}}}",
-            phase,
-            start.elapsed().as_secs_f64() * 1000.0,
-            timing_wall_ms()
-        );
+    record_phase(phase, start, true);
+}
+
+fn record_phase(phase: &str, start: Instant, emit: bool) {
+    let line = format!(
+        "{{\"kind\":\"extract-phase\",\"phase\":\"{}\",\"ms\":{:.3},\"wallMs\":{}}}",
+        phase,
+        start.elapsed().as_secs_f64() * 1000.0,
+        timing_wall_ms()
+    );
+    if emit && timing_enabled() {
+        eprintln!("{line}");
     }
+    PHASE_LOG.with(|slot| {
+        let Some(path) = slot.borrow().clone() else {
+            return;
+        };
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(file, "{line}");
+        }
+    });
 }
 
 fn log_render_file(path: &str, cached: bool, start: Instant) {
@@ -2065,6 +2090,34 @@ fn cached_font_inputs_current(project: &Path, intake: &fonts::FontIntake) -> boo
             _ => true,
         })
     })
+}
+
+fn document_supplement_key(
+    files: &Files,
+    order: &[String],
+    artifact: Option<&str>,
+    bundle: bool,
+    base: Option<&m::DocumentStyle>,
+) -> String {
+    let mut hasher = Sha256::new();
+    hash_part(&mut hasher, "document-supplement-v1");
+    hash_part(&mut hasher, if bundle { "bundle" } else { "source" });
+    hash_part(&mut hasher, artifact.unwrap_or(""));
+    for path in order {
+        if artifact == Some(path) || !path.ends_with(".css") || path.ends_with(".module.css") {
+            continue;
+        }
+        let Some(file) = files.get(path) else {
+            continue;
+        };
+        hash_part(&mut hasher, path);
+        hash_part(&mut hasher, &file.sha256);
+    }
+    hash_part(
+        &mut hasher,
+        &serde_json::to_string(&base).unwrap_or_default(),
+    );
+    format!("{:x}", hasher.finalize())
 }
 
 fn built_sheet_key(
@@ -2648,6 +2701,7 @@ fn extract_in_context_impl(
     model.tokens.sort_by(|a, b| a.id.cmp(&b.id));
     log_extract_phase("route_postprocess", route_postprocess_start);
     let document_style_start = Instant::now();
+    let base_start = Instant::now();
     if let Some(sheet) = &built {
         model.document_style = sheet.document_style(&root_classes);
     } else {
@@ -2656,13 +2710,35 @@ fn extract_in_context_impl(
             .rev()
             .find_map(|sheet| sheet.document_style(&root_classes));
     }
-    model.document_style = style::document::supplement(
-        model.document_style,
+    record_phase("document_style_base", base_start, false);
+    let supplement_start = Instant::now();
+    let supplement_key = document_supplement_key(
         &files,
         &sheet_order,
         artifact.as_deref(),
         built.is_some(),
+        model.document_style.as_ref(),
     );
+    if let Some(cached) = cache
+        .document_supplement
+        .as_ref()
+        .filter(|cached| cached.key == supplement_key)
+    {
+        model.document_style.clone_from(&cached.style);
+    } else {
+        model.document_style = style::document::supplement(
+            model.document_style,
+            &files,
+            &sheet_order,
+            artifact.as_deref(),
+            built.is_some(),
+        );
+        cache.document_supplement = Some(syntax::CachedDocumentSupplement {
+            key: supplement_key,
+            style: model.document_style.clone(),
+        });
+    }
+    record_phase("document_style_supplement", supplement_start, false);
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
     let resources = fonts::document_resources(project, artifact.as_deref().map(Path::new));

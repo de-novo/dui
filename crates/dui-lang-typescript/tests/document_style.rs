@@ -430,3 +430,293 @@ fn imported_css_edits_match_a_fresh_extraction() {
         "#102030",
     );
 }
+
+fn scheme_decl(
+    style: &m::DocumentElementStyle,
+    property: P,
+    scheme: m::ColorScheme,
+) -> Option<&m::StyleDeclaration> {
+    style.style.iter().find(|declaration| {
+        declaration.property == property
+            && declaration.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+    })
+}
+
+fn expect_scheme(style: &m::DocumentElementStyle, property: P, scheme: m::ColorScheme, hex: &str) {
+    assert_eq!(
+        scheme_decl(style, property, scheme).map(|declaration| &declaration.value),
+        Some(&V::Color { value: hex.into() }),
+        "{property:?} {scheme:?} {:#?}",
+        style.style
+    );
+}
+
+#[test]
+fn important_color_beats_weaker_dark_media_and_scheme_only_background_is_kept() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "src/app.css",
+        r#"body { color: #dd0000 !important; }
+@media (prefers-color-scheme: dark) {
+  body { color: #0000dd; background-color: #001122; }
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(dir.path());
+    expect_color(&body, P::Color, "#dd0000");
+    assert!(
+        scheme_decl(&body, P::Color, m::ColorScheme::Dark).is_none(),
+        "a normal dark color must not override the important source winner: {:#?}",
+        body.style
+    );
+    assert!(
+        body.style
+            .iter()
+            .all(|declaration| declaration.property != P::Background || declaration.when.is_some()),
+        "dark-only background is not an unconditional color: {:#?}",
+        body.style
+    );
+    expect_scheme(&body, P::Background, m::ColorScheme::Dark, "#001122");
+    let background = scheme_decl(&body, P::Background, m::ColorScheme::Dark).expect("background");
+    assert!(
+        background.from.text.contains("#001122"),
+        "scheme fact must cite the winning source: {}",
+        background.from.text
+    );
+}
+
+#[test]
+fn dark_media_color_wins_when_it_outranks_the_base_rule() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "src/app.css",
+        r#"body { color: #dd0000; }
+@media (prefers-color-scheme: dark) {
+  body { color: #0000dd; }
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(dir.path());
+    expect_color(&body, P::Color, "#dd0000");
+    expect_scheme(&body, P::Color, m::ColorScheme::Dark, "#0000dd");
+    let dark = scheme_decl(&body, P::Color, m::ColorScheme::Dark).expect("dark");
+    assert!(dark.from.text.contains("#0000dd"), "{}", dark.from.text);
+}
+
+#[test]
+fn themed_root_variables_do_not_override_body_specified_variables() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "src/app.css",
+        r#":root { --ink: #111111; }
+.dark { --ink: #eeeeee; }
+body { --ink: #abcdef !important; color: var(--ink); }
+@media (prefers-color-scheme: dark) {
+  body { --ink: #0000dd; }
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(dir.path());
+    expect_color(&body, P::Color, "#abcdef");
+    assert!(
+        scheme_decl(&body, P::Color, m::ColorScheme::Dark).is_none(),
+        "inherited and weaker dark values must not replace the body variable: {:#?}",
+        body.style
+    );
+
+    let inherited = tempfile::tempdir().expect("inherited");
+    write(
+        inherited.path(),
+        "src/app.css",
+        r#":root { --ink: #111111; }
+.dark { --ink: #eeeeee; }
+body { color: var(--ink); }
+"#,
+    );
+    write(
+        inherited.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(inherited.path());
+    expect_color(&body, P::Color, "#111111");
+    expect_scheme(&body, P::Color, m::ColorScheme::Dark, "#eeeeee");
+
+    let on_body = tempfile::tempdir().expect("on-body");
+    write(
+        on_body.path(),
+        "src/app.css",
+        r#"body { --ink: #abcdef; color: var(--ink); }
+body.dark { --ink: #222222; }
+"#,
+    );
+    write(
+        on_body.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(on_body.path());
+    expect_color(&body, P::Color, "#abcdef");
+    expect_scheme(&body, P::Color, m::ColorScheme::Dark, "#222222");
+}
+
+#[test]
+fn important_root_variable_beats_a_weaker_dark_theme() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "src/app.css",
+        r#":root { --ink: #dd0000 !important; }
+.dark { --ink: #0000dd; }
+body { color: var(--ink); }
+"#,
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(dir.path());
+    expect_color(&body, P::Color, "#dd0000");
+    assert!(
+        scheme_decl(&body, P::Color, m::ColorScheme::Dark).is_none(),
+        "{:#?}",
+        body.style
+    );
+}
+
+#[test]
+fn unchanged_sheets_reuse_document_style_and_css_edits_match_cold() {
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    let mut imports = String::new();
+    for index in 0..32 {
+        write(
+            root,
+            &format!("src/extra-{index}.css"),
+            &format!(
+                ".extra-{index} {{ color: #112233; background-color: #445566; }}\n:root {{ --extra-{index}: #010203; }}\n"
+            ),
+        );
+        imports.push_str(&format!("@import \"./extra-{index}.css\";\n"));
+    }
+    write(root, "src/tokens.css", TOKENS);
+    write(root, "src/app.css", &paper_theme(&imports));
+    write(
+        root,
+        "src/App.tsx",
+        &screen("./app.css", "<main>Paper</main>"),
+    );
+    let entry = root.join("src/App.tsx");
+    let log_path = root.join("phases.jsonl");
+    struct StopLog;
+    impl Drop for StopLog {
+        fn drop(&mut self) {
+            dui_lang_typescript::set_extract_phase_log(None);
+        }
+    }
+    let _stop = StopLog;
+    dui_lang_typescript::set_extract_phase_log(Some(log_path.clone()));
+
+    let mut cache = ParseCache::default();
+    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
+    write(
+        root,
+        "src/App.tsx",
+        &screen("./app.css", "<main>Paper edited</main>"),
+    );
+    let (edited, stats) = extract_incremental(root, &entry, &mut cache).expect("edited");
+    assert_eq!(edited.document_style, initial.document_style);
+    assert!(
+        stats.parsed.iter().any(|path| path == "src/App.tsx"),
+        "the text edit must be parsed: {:?}",
+        stats.parsed
+    );
+    assert!(
+        stats.reused.iter().any(|path| path == "src/tokens.css"),
+        "unchanged sheets stay parsed: {:?}",
+        stats.reused
+    );
+    let cold_text = extract(root, &entry).expect("cold text");
+    assert_eq!(cold_text.document_style, edited.document_style);
+
+    write(
+        root,
+        "src/tokens.css",
+        ":root {\n  --surface: #102030;\n  --ink: #f7f4ee;\n}\n",
+    );
+    let (css_warm, _) = extract_incremental(root, &entry, &mut cache).expect("css warm");
+    let css_cold = extract(root, &entry).expect("css cold");
+    assert_eq!(css_warm.document_style, css_cold.document_style);
+    expect_color(
+        css_warm
+            .document_style
+            .as_ref()
+            .and_then(|document| document.body.as_ref())
+            .expect("body"),
+        P::Background,
+        "#102030",
+    );
+
+    let log = fs::read_to_string(&log_path).expect("phase log");
+    let supplement = phase_ms(&log, "document_style_supplement");
+    let totals = phase_ms(&log, "document_style");
+    assert!(
+        supplement.len() >= 5,
+        "expected five document walks, got {supplement:?}\n{log}"
+    );
+    let cached_text = supplement[1];
+    let uncached_text = supplement[2];
+    eprintln!(
+        "document_style_ms initial={} cached_text={} uncached_text={} css_warm={} css_cold={}",
+        totals.first().copied().unwrap_or(0.0),
+        totals.get(1).copied().unwrap_or(0.0),
+        totals.get(2).copied().unwrap_or(0.0),
+        totals.get(3).copied().unwrap_or(0.0),
+        totals.get(4).copied().unwrap_or(0.0),
+    );
+    eprintln!(
+        "document_style_supplement_ms initial={} cached_text={cached_text} uncached_text={uncached_text} css_warm={} css_cold={}",
+        supplement.first().copied().unwrap_or(0.0),
+        supplement[3],
+        supplement[4]
+    );
+    assert!(
+        cached_text < uncached_text,
+        "unchanged sheets still solved the cascade: cached {cached_text} ms, cold {uncached_text} ms"
+    );
+}
+
+fn phase_ms(log: &str, phase: &str) -> Vec<f64> {
+    let needle = format!("\"phase\":\"{phase}\"");
+    log.lines()
+        .filter_map(|line| {
+            if !line.contains(&needle) {
+                return None;
+            }
+            let marker = "\"ms\":";
+            let start = line.find(marker)? + marker.len();
+            let rest = &line[start..];
+            let end = rest.find([',', '}']).unwrap_or(rest.len());
+            rest[..end].parse().ok()
+        })
+        .collect()
+}

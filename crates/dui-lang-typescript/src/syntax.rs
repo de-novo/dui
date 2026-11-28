@@ -1,5 +1,7 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
-use dui_core::source_model::{Component, Diagnostic, Edge, ItemSchema, Location, Slot, Token};
+use dui_core::source_model::{
+    Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot, Token,
+};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -874,6 +876,11 @@ pub(crate) struct CachedFontIntake {
     pub intake: crate::fonts::FontIntake,
 }
 
+pub(crate) struct CachedDocumentSupplement {
+    pub key: String,
+    pub style: Option<DocumentStyle>,
+}
+
 pub(crate) struct ComponentSignature {
     pub id: String,
     pub bindings: Vec<Slot>,
@@ -894,6 +901,7 @@ pub struct ParseCache {
     pub(crate) rendered: BTreeMap<String, RenderedFile>,
     pub(crate) fonts: Option<CachedFontIntake>,
     pub(crate) built_sheet: Option<CachedBuiltSheet>,
+    pub(crate) document_supplement: Option<CachedDocumentSupplement>,
     pub(crate) facts: BTreeMap<String, (String, Arc<FileFacts>)>,
 }
 

@@ -55,6 +55,9 @@ struct VarFact {
     specificity: u32,
     uncertain: bool,
     scope: Scope,
+    /// Element the custom property is specified on. A root theme value is inherited and must not
+    /// replace a custom property specified directly on the body.
+    element: Target,
 }
 
 struct DeclFact {
@@ -220,9 +223,7 @@ fn proven(value: &V) -> bool {
 fn prove(collected: &Collected) -> Vec<(Target, m::StyleDeclaration)> {
     let mut out = Vec::new();
     for target in [Target::Root, Target::Body] {
-        let vars = solve_vars(collected, target);
-        let dark_vars = overlay_scheme(collected, &vars, Scope::Dark);
-        let light_vars = overlay_scheme(collected, &vars, Scope::Light);
+        let base_vars = vars_for(collected, target, None);
         for property in [P::Background, P::Color] {
             let base: Vec<&DeclFact> = collected
                 .decls
@@ -231,67 +232,61 @@ fn prove(collected: &Collected) -> Vec<(Target, m::StyleDeclaration)> {
                     fact.target == target && fact.property == property && fact.scheme.is_none()
                 })
                 .collect();
-            let Some(solved) = solve_decls(&base) else {
-                continue;
-            };
-            if let Some(declaration) = declaration_from(&solved, &vars, None) {
+            let base_solved = solve_decls(&base);
+            if let Some(solved) = &base_solved
+                && let Some(declaration) = declaration_from(solved, &base_vars, None)
+            {
                 out.push((target, declaration));
             }
-            if solved.challenger {
-                continue;
-            }
-            let Some(certain) = solved.certain.as_ref() else {
-                continue;
-            };
-            for (scheme_scope, scheme_vars, scheme) in [
-                (Scope::Dark, &dark_vars, m::ColorScheme::Dark),
-                (Scope::Light, &light_vars, m::ColorScheme::Light),
-            ] {
-                let explicit: Vec<&DeclFact> = collected
-                    .decls
-                    .iter()
-                    .filter(|fact| {
-                        fact.target == target
-                            && fact.property == property
-                            && fact.scheme == Some(scheme)
-                    })
-                    .collect();
-                if !explicit.is_empty() {
-                    if let Some(explicit) = solve_decls(&explicit)
-                        && !explicit.challenger
-                        && let Some(declaration) =
-                            declaration_from(&explicit, scheme_vars, Some(scheme))
-                    {
-                        out.push((target, declaration));
-                    }
-                    continue;
-                }
-                if !collected.vars.iter().any(|fact| fact.scope == scheme_scope) {
-                    continue;
-                }
-                let Some(V::Color { value: themed }) = color_of(certain, scheme_vars, false) else {
+            for scheme in [m::ColorScheme::Dark, m::ColorScheme::Light] {
+                let mut candidates = base.clone();
+                candidates.extend(collected.decls.iter().filter(|fact| {
+                    fact.target == target
+                        && fact.property == property
+                        && fact.scheme == Some(scheme)
+                }));
+                let Some(solved) = solve_decls(&candidates) else {
                     continue;
                 };
-                let Some(V::Color { value: base_color }) = color_of(certain, &vars, false) else {
+                let scheme_vars = vars_for(collected, target, Some(scope_for(scheme)));
+                let Some(declaration) = declaration_from(&solved, &scheme_vars, Some(scheme))
+                else {
                     continue;
                 };
-                if themed == base_color {
+                if let Some(base_solved) = &base_solved
+                    && let Some(base_declaration) = declaration_from(base_solved, &base_vars, None)
+                    && same_outcome(&base_declaration, &declaration)
+                {
                     continue;
                 }
-                out.push((
-                    target,
-                    style_declaration(
-                        property,
-                        V::Color { value: themed },
-                        Some(scheme),
-                        &certain.text,
-                        certain.location.clone(),
-                    ),
-                ));
+                out.push((target, declaration));
             }
         }
     }
     out
+}
+
+fn same_outcome(base: &m::StyleDeclaration, scheme: &m::StyleDeclaration) -> bool {
+    match (&base.value, &scheme.value) {
+        (V::Color { value: left }, V::Color { value: right }) => left == right,
+        (
+            V::Unresolved {
+                text: left_text,
+                reason: left_reason,
+                refinement: left_refinement,
+            },
+            V::Unresolved {
+                text: right_text,
+                reason: right_reason,
+                refinement: right_refinement,
+            },
+        ) => {
+            left_text == right_text
+                && left_reason == right_reason
+                && left_refinement == right_refinement
+        }
+        _ => false,
+    }
 }
 
 struct SolvedDecl<'a> {
@@ -424,45 +419,50 @@ fn style_declaration(
     }
 }
 
-fn solve_vars(collected: &Collected, target: Target) -> BTreeMap<String, SolvedVar> {
-    let mut solved = solve_scope(collected, Scope::Root);
+fn vars_for(
+    collected: &Collected,
+    target: Target,
+    scheme: Option<Scope>,
+) -> BTreeMap<String, SolvedVar> {
+    let mut solved = solve_facts(&facts_on(collected, Target::Root, scheme));
     if target == Target::Body {
-        for (name, value) in solve_scope(collected, Scope::Body) {
+        // A custom property specified on body wins over an inherited root or theme value.
+        for (name, value) in solve_facts(&facts_on(collected, Target::Body, scheme)) {
             solved.insert(name, value);
         }
     }
     solved
 }
 
-fn overlay_scheme(
-    collected: &Collected,
-    base: &BTreeMap<String, SolvedVar>,
-    scope: Scope,
-) -> BTreeMap<String, SolvedVar> {
-    let mut solved = base.clone();
-    for (name, value) in solve_scope(collected, scope) {
-        solved.insert(name, value);
-    }
-    solved
+fn facts_on<'a>(
+    collected: &'a Collected,
+    element: Target,
+    scheme: Option<Scope>,
+) -> Vec<&'a VarFact> {
+    let base = match element {
+        Target::Root => Scope::Root,
+        Target::Body => Scope::Body,
+    };
+    collected
+        .vars
+        .iter()
+        .filter(|fact| {
+            fact.element == element
+                && (fact.scope == base || scheme.is_some_and(|scope| fact.scope == scope))
+        })
+        .collect()
 }
 
-fn solve_scope(collected: &Collected, scope: Scope) -> BTreeMap<String, SolvedVar> {
+fn solve_facts(facts: &[&VarFact]) -> BTreeMap<String, SolvedVar> {
     let mut names = BTreeSet::new();
-    for fact in &collected.vars {
-        if fact.scope == scope {
-            names.insert(fact.name.as_str());
-        }
+    for fact in facts {
+        names.insert(fact.name.as_str());
     }
     let mut solved = BTreeMap::new();
     for name in names {
-        let facts: Vec<&VarFact> = collected
-            .vars
-            .iter()
-            .filter(|fact| fact.scope == scope && fact.name == name)
-            .collect();
         let mut best_certain: Option<(Rank, &VarFact)> = None;
         let mut best_possible: Option<(Rank, &VarFact)> = None;
-        for fact in facts {
+        for fact in facts.iter().copied().filter(|fact| fact.name == name) {
             let rank = cascade_rank(fact.important, fact.layer, fact.specificity, fact.order);
             if fact.uncertain {
                 if best_possible.as_ref().is_none_or(|(old, _)| rank > *old) {
@@ -867,14 +867,16 @@ fn record_var(name: &str, value: &str, important: bool, frame: &Frame, out: &mut
             specificity: 1024,
             uncertain: frame.uncertain,
             scope: frame.scheme.map(scope_for).unwrap_or(Scope::Root),
+            element: Target::Root,
         });
         return;
     }
     for placement in var_placements(&frame.selector) {
         let uncertain = placement.uncertain || frame.uncertain;
-        let scope = match (placement.scope, frame.scheme) {
-            (Scope::Root, Some(scheme)) if !uncertain => scope_for(scheme),
-            (scope, _) => scope,
+        let scope = if uncertain {
+            placement.scope
+        } else {
+            frame.scheme.map(scope_for).unwrap_or(placement.scope)
         };
         out.order = out.order.saturating_add(1);
         out.vars.push(VarFact {
@@ -886,6 +888,7 @@ fn record_var(name: &str, value: &str, important: bool, frame: &Frame, out: &mut
             specificity: placement.specificity,
             uncertain,
             scope,
+            element: placement.target,
         });
     }
 }
@@ -1109,9 +1112,10 @@ fn style_placement(selector: &str) -> Option<Placement> {
 fn var_placement(selector: &str) -> Option<Placement> {
     let selector = selector.trim();
     if let Some(scheme) = theme_scheme(selector) {
+        let on_body = selector.starts_with("body");
         return Some(Placement {
-            target: Target::Root,
-            specificity: 1024,
+            target: if on_body { Target::Body } else { Target::Root },
+            specificity: if on_body { 1025 } else { 1024 },
             uncertain: false,
             scheme: Some(scheme),
             scope: scope_for(scheme),
