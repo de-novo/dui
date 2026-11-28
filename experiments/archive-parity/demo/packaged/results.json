@@ -1,0 +1,222 @@
+[
+  {
+    "width": 390,
+    "variant": "demo-baseline",
+    "changed": 47801,
+    "anyChanged": 153338,
+    "maxDelta": 254,
+    "pixels": 329160,
+    "observed": {
+      "width": 390,
+      "height": 844,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCards\n2D Map\n1280px\n375px\n/\n1280px\nUnverified after capture 2\napps\nchats\nhelp-center\ntasks\n401\n1280",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 39,
+      "text": "[staticDemo][FolderClosed][run.project??t.selectWorkspace][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component][t.themeSystem][t.themeLight][t.themeDark][ChevronDown][Unresolved component][t.collapseRail][isDiffView&&diffBefore&&diffAfter][Unresolved component]",
+      "unresolved": 28,
+      "changes": null
+    }
+  },
+  {
+    "width": 390,
+    "variant": "demo-styles",
+    "changed": 54489,
+    "anyChanged": 264540,
+    "maxDelta": 251,
+    "pixels": 329160,
+    "observed": {
+      "width": 390,
+      "height": 844,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCards\n2D Map\n1280px\n375px\n/\n1280px\nUnverified after capture 2\napps\nchats\nhelp-center\ntasks\n401\n1280",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 437,
+      "text": "\n          dui\n          \n            .\n          [FolderClosed]satnaing/shadcn-admin[[run.branch, run.version.split(\"-\").at(-1\u2026][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component]System themeLight themeDark theme[ChevronDown][Unresolved component]Collapse rail[Layers]Cards[MapI",
+      "unresolved": 442,
+      "changes": {
+        "classes": 135,
+        "styleNodes": 182
+      }
+    }
+  },
+  {
+    "width": 390,
+    "variant": "demo-pack",
+    "changed": 48901,
+    "anyChanged": 224485,
+    "maxDelta": 253,
+    "pixels": 329160,
+    "observed": {
+      "width": 390,
+      "height": 844,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCards\n2D Map\n1280px\n375px\n/\n1280px\nUnverified after capture 2\napps\nchats\nhelp-center\ntasks\n401\n1280",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 518,
+      "text": "\n          dui\n          \n            .\n          [FolderClosed]satnaing/shadcn-admin[[run.branch, run.version.split(\"-\").at(-1\u2026][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component]System themeLight themeDark theme[ChevronDown][Unresolved component]Collapse rail[Layers]Cards[MapI",
+      "unresolved": 510,
+      "changes": {
+        "classes": 243,
+        "styleNodes": 381
+      }
+    }
+  },
+  {
+    "width": 390,
+    "variant": "demo-fresh",
+    "changed": 48314,
+    "anyChanged": 226281,
+    "maxDelta": 253,
+    "pixels": 329160,
+    "observed": {
+      "width": 390,
+      "height": 844,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCards\n2D Map\n1280px\n375px\n/\n1280px\nUnverified after capture 2\napps\nchats\nhelp-center\ntasks\n401\n1280",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 524,
+      "text": "\n          dui\n          \n            .\n          [FolderClosed]satnaing/shadcn-admin[[run.branch, run.version.split(\"-\").at(-1\u2026][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component]System themeLight themeDark theme[ChevronDown][Unresolved component]Collapse rail[Layers]Cards[MapI",
+      "unresolved": 510,
+      "changes": {
+        "classes": 246,
+        "styleNodes": 387
+      },
+      "images": {
+        "declared": 22,
+        "visible": 2,
+        "decodedVisible": 2
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "variant": "demo-baseline",
+    "changed": 53528,
+    "anyChanged": 1166456,
+    "maxDelta": 255,
+    "pixels": 1324800,
+    "observed": {
+      "width": 1440,
+      "height": 920,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nMIT \u00b7 React 19 + Vite 8 \u00b7 \u2605 16.9k \u00b7 TanStack Router\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCollapse rail\n/\nUnverified after capture 2\nMODA",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 39,
+      "text": "[staticDemo][FolderClosed][run.project??t.selectWorkspace][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component][t.themeSystem][t.themeLight][t.themeDark][ChevronDown][Unresolved component][t.collapseRail][isDiffView&&diffBefore&&diffAfter][Unresolved component]",
+      "unresolved": 28,
+      "changes": null
+    }
+  },
+  {
+    "width": 1440,
+    "variant": "demo-styles",
+    "changed": 37124,
+    "anyChanged": 629436,
+    "maxDelta": 248,
+    "pixels": 1324800,
+    "observed": {
+      "width": 1440,
+      "height": 920,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nMIT \u00b7 React 19 + Vite 8 \u00b7 \u2605 16.9k \u00b7 TanStack Router\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCollapse rail\n/\nUnverified after capture 2\nMODA",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 70,
+      "text": "\n          dui\n          \n            .\n          [FolderClosed]satnaing/shadcn-admin[[run.branch, run.version.split(\"-\").at(-1\u2026][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component]System themeLight themeDark theme[ChevronDown][Unresolved component]Collapse rail[railInset !== und",
+      "unresolved": 243,
+      "changes": {
+        "classes": 20,
+        "styleNodes": 42
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "variant": "demo-pack",
+    "changed": 37124,
+    "anyChanged": 629436,
+    "maxDelta": 248,
+    "pixels": 1324800,
+    "observed": {
+      "width": 1440,
+      "height": 920,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nMIT \u00b7 React 19 + Vite 8 \u00b7 \u2605 16.9k \u00b7 TanStack Router\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCollapse rail\n/\nUnverified after capture 2\nMODA",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 70,
+      "text": "\n          dui\n          \n            .\n          [FolderClosed]satnaing/shadcn-admin[[run.branch, run.version.split(\"-\").at(-1\u2026][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component]System themeLight themeDark theme[ChevronDown][Unresolved component]Collapse rail[railInset !== und",
+      "unresolved": 243,
+      "changes": {
+        "classes": 20,
+        "styleNodes": 42
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "variant": "demo-fresh",
+    "changed": 37124,
+    "anyChanged": 629436,
+    "maxDelta": 248,
+    "pixels": 1324800,
+    "observed": {
+      "width": 1440,
+      "height": 920,
+      "referenceUrl": "https://dui.sh/demo/",
+      "referenceText": "dui\n.\nsatnaing/shadcn-admin\nMIT \u00b7 React 19 + Vite 8 \u00b7 \u2605 16.9k \u00b7 TanStack Router\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\nSystem theme\nLight theme\nDark theme\nCollapse rail\n/\nUnverified after capture 2\nMODA",
+      "chrome": "151.0.7922.108",
+      "component": "src/preview.tsx#Viewer",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 70,
+      "text": "\n          dui\n          \n            .\n          [FolderClosed]satnaing/shadcn-admin[[run.branch, run.version.split(\"-\").at(-1\u2026][ChevronsUpDown][Globe]English\u7b80\u4f53\u4e2d\u6587\ud55c\uad6d\uc5b4[ChevronDown][Unresolved component]System themeLight themeDark theme[ChevronDown][Unresolved component]Collapse rail[railInset !== und",
+      "unresolved": 243,
+      "changes": {
+        "classes": 20,
+        "styleNodes": 42
+      },
+      "images": {
+        "declared": 0,
+        "visible": 0,
+        "decodedVisible": 0
+      }
+    }
+  }
+]

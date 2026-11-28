@@ -1,0 +1,17 @@
+[
+  {
+    "file": "src/preview.tsx",
+    "line": 872,
+    "component": "src/preview.tsx#MapView",
+    "aliases": [
+      [
+        "archive",
+        "initialArchive"
+      ],
+      [
+        "sourceModel",
+        "initialSourceModel"
+      ]
+    ]
+  }
+]

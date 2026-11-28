@@ -1,0 +1,50 @@
+[
+  {
+    "width": 390,
+    "variant": "admin-baseline",
+    "changed": 0,
+    "anyChanged": 139,
+    "maxDelta": 18,
+    "pixels": 329160,
+    "observed": {
+      "width": 390,
+      "height": 844,
+      "referenceUrl": "https://shadcn-admin.netlify.app/403",
+      "referenceText": "403\nAccess Forbidden\n\nYou don't have necessary permission\nto view this resource.\n\nGo Back\nBack to Home",
+      "chrome": "151.0.7922.108",
+      "component": "src/features/errors/forbidden.tsx#ForbiddenError",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 11,
+      "text": "403Access Forbidden\n          You don't have necessary permission \n          to view this resource.\n        \n            Go Back\n          Back to Home",
+      "unresolved": 21,
+      "changes": null
+    }
+  },
+  {
+    "width": 1440,
+    "variant": "admin-baseline",
+    "changed": 0,
+    "anyChanged": 73,
+    "maxDelta": 4,
+    "pixels": 1324800,
+    "observed": {
+      "width": 1440,
+      "height": 920,
+      "referenceUrl": "https://shadcn-admin.netlify.app/403",
+      "referenceText": "403\nAccess Forbidden\n\nYou don't have necessary permission\nto view this resource.\n\nGo Back\nBack to Home",
+      "chrome": "151.0.7922.108",
+      "component": "src/features/errors/forbidden.tsx#ForbiddenError",
+      "modelExtractor": {
+        "name": "dui-lang-typescript",
+        "version": "0.2.0"
+      },
+      "nodeCount": 11,
+      "text": "403Access Forbidden\n          You don't have necessary permission \n          to view this resource.\n        \n            Go Back\n          Back to Home",
+      "unresolved": 23,
+      "changes": null
+    }
+  }
+]
