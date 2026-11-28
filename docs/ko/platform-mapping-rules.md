@@ -9,7 +9,7 @@
 | flow.block | div·display:block → 블록 배치 / 마진 상쇄 | VStack → 세로 스택 / 제안 크기·간격 | Column → 세로 측정 / 자식 제약 | 인접 세로 마진 |
 | flow.inline | span·텍스트 → 인라인 조각 / 양방향·익명 상자 | Text 조각 → 서식 텍스트 / 뷰 삽입 제한 | AnnotatedString → 단락 / 자리표시자 크기 필요 | 혼합 문자와 인라인 아이콘 |
 | layout.axis | flex-direction → 플렉스 / 축소·기준 크기·줄바꿈 | HStack·VStack → 스택 / 배치 우선순위 | Row·Column → 축 배치 / 부모 범위의 weight | 폭 부족과 고유 너비 |
-| layout.grid | grid-template-columns → 트랙 / 콘텐츠 기반 크기 | Grid·LazyVGrid → 격자 / 지연 생성·열 정책 | LazyVerticalGrid → 셀 / 뷰포트 안에서 생성 | 좁은 화면의 열 병합 |
+| layout.grid | grid-template-columns → 트랙 / 콘텐츠 기반 크기 | Grid·GridRow → 콘텐츠 기반 열과 병합, LazyVGrid·GridItem → 명시한 지연 트랙 / 크기 입력이 다름 | Grid·gridItem → 행과 열 병합, LazyVerticalGrid → 지연 셀 / 열 병합만 지원 | 좁은 화면의 열 병합(Grid)과 적응형 지연 트랙을 각각 검증 |
 | layout.overlay | position·기준 블록 → 위치 지정 / sticky 범위 | ZStack → 겹침 정렬 / 제안 크기 | Box → 자식 정렬 / 제약 | 부모 원점에서 벗어난 겹침 |
 | text.run | 문자열·서체·기능 → 글리프 / 대체 폰트 | Text·Font → 시스템 텍스트 / Dynamic Type·opsz | Text·TextStyle → 단락 / sp·대체 폰트·사용자 배율 | 줄바꿈·기준선·글자 외곽 |
 | image.fit | img·object-fit → 대체 요소 / 고유 종횡비 | Image·resizable·aspectRatio → 이미지 배치 / 에셋 배율 | Image·contentScale → 이미지 측정 / 고유 크기 | 자동 높이와 자르기 |
@@ -19,7 +19,7 @@
 | scroll.axis | overflow:auto → 스크롤 영역 / 넘침·축별 정책 | ScrollView → 스크롤 뷰 / 인셋·환경 | verticalScroll → 스크롤 컨테이너 / 제약·상태 | 지정 위치의 중첩 클립 |
 | navigation.destination | a[href] → 목적지 / 브라우저 히스토리 | NavigationLink → 스택 항목 / 경로 상태 | NavHost·composable → 목적지 / 백 스택 | 목적지 두 개와 뒤로가기 상태 |
 | style.winner | 선택자·선언 → cascade / 출처·중요도·레이어·명시도·순서 | 수식어 범위 → 순서 있는 래퍼 / 선택자 순위 없음 | Modifier 체인 → 순서 있는 노드 / 선택자 순위 없음 | 레이어 중요 선언·패딩 순서 반전 |
-| style.default | initial·inherit·unset → 속성별 값 / UA 규칙 | 환경 키 → 상위 또는 기본값 / 뷰 스타일 | CompositionLocal → 제공값 또는 기본값 / Material 토큰 | 중첩 재정의와 형제 |
+| style.default | initial → 속성 초깃값, inherit → 부모 계산값(루트는 초깃값), unset → 속성 상속 여부로 선택 / UA 선언은 cascade에 참여 | 환경 키 → 상위 또는 기본값 / 뷰 스타일 | CompositionLocal → 제공값 또는 기본값 / Material 토큰 | div의 display:initial·revert와 형제의 상속 색상 |
 | length.resolve | %·em·rem·뷰포트 → 사용 길이 / 기준 상자 | pt 단위 frame·padding → 제안 응답 / 부모와 협상 | dp·sp → 픽셀 / 밀도·텍스트 배율 | 루트 글자 크기와 부모 제약 |
 | paint.order | 쌓임 맥락·z-index → 그룹별 그리기 / 중첩 격리 | zIndex → 형제 표시 순서 / 겹침 범위 | zIndex·drawWithContent → 그리기 / 부모 범위 | 중첩 레이어 교차 |
 
@@ -35,11 +35,11 @@ CSS는 표준 엔진으로 후보 선언을 정렬하고 속성별 상속·기�
 
 ## 공식 출처
 
-[HTML rendering and controls](https://html.spec.whatwg.org/multipage/rendering.html) · [CSS cascade and value stages](https://www.w3.org/TR/css-cascade-5/) · [CSS Text](https://www.w3.org/TR/css-text-3/) · [Flexbox](https://www.w3.org/TR/css-flexbox-1/) · [Grid](https://www.w3.org/TR/css-grid-2/) · [painting order](https://www.w3.org/TR/CSS22/zindex.html)
+[HTML rendering and controls](https://html.spec.whatwg.org/multipage/rendering.html) · [defaulting keywords](https://www.w3.org/TR/css-cascade-5/#defaulting-keywords) · [CSS cascade and value stages](https://www.w3.org/TR/css-cascade-5/) · [CSS Text](https://www.w3.org/TR/css-text-3/) · [Flexbox](https://www.w3.org/TR/css-flexbox-1/) · [Grid](https://www.w3.org/TR/css-grid-2/) · [painting order](https://www.w3.org/TR/CSS22/zindex.html)
 
-[SwiftUI layout](https://developer.apple.com/documentation/swiftui/laying-out-a-simple-view) · [environment](https://developer.apple.com/documentation/swiftui/environmentvalues) · [text](https://developer.apple.com/documentation/swiftui/text) · [controls](https://developer.apple.com/documentation/swiftui/controls-and-indicators) · [lists](https://developer.apple.com/documentation/swiftui/lists) · [navigation](https://developer.apple.com/documentation/swiftui/navigation) · [zIndex](https://developer.apple.com/documentation/swiftui/view/zindex(_:))
+[Grid / GridRow](https://developer.apple.com/documentation/swiftui/grid) · [GridItem](https://developer.apple.com/documentation/swiftui/griditem) · [SwiftUI layout](https://developer.apple.com/documentation/swiftui/laying-out-a-simple-view) · [environment](https://developer.apple.com/documentation/swiftui/environmentvalues) · [text](https://developer.apple.com/documentation/swiftui/text) · [controls](https://developer.apple.com/documentation/swiftui/controls-and-indicators) · [lists](https://developer.apple.com/documentation/swiftui/lists) · [navigation](https://developer.apple.com/documentation/swiftui/navigation) · [zIndex](https://developer.apple.com/documentation/swiftui/view/zindex(_:))
 
-[Compose constraints and modifiers](https://developer.android.com/develop/ui/compose/layouts/constraints-modifiers) · [CompositionLocal](https://developer.android.com/develop/ui/compose/compositionlocal) · [fonts](https://developer.android.com/develop/ui/compose/text/fonts) · [Material controls](https://developer.android.com/develop/ui/compose/components) · [lists and grids](https://developer.android.com/develop/ui/compose/lists) · [navigation](https://developer.android.com/develop/ui/compose/navigation) · [drawing](https://developer.android.com/develop/ui/compose/graphics/draw/modifiers)
+[grid item spans](https://developer.android.com/develop/ui/compose/layouts/adaptive/grid/item-properties) · [Compose constraints and modifiers](https://developer.android.com/develop/ui/compose/layouts/constraints-modifiers) · [CompositionLocal](https://developer.android.com/develop/ui/compose/compositionlocal) · [fonts](https://developer.android.com/develop/ui/compose/text/fonts) · [Material controls](https://developer.android.com/develop/ui/compose/components) · [lists and grids](https://developer.android.com/develop/ui/compose/lists) · [navigation](https://developer.android.com/develop/ui/compose/navigation) · [drawing](https://developer.android.com/develop/ui/compose/graphics/draw/modifiers)
 
 ### 한 플랫폼에서 정보를 잃는 규칙의 예
 
