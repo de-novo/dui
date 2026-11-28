@@ -1665,7 +1665,8 @@ fn named_prop_aliases_preserve_public_calls_local_reads_and_defaults() {
     let dir = tempfile::tempdir().expect("project");
     fs::write(dir.path().join("App.tsx"), r#"
 function Notice({tone: shade = "soft", heading: title = shade, ...rest}: { tone?: string; heading?: string }) {
-  return <section {...rest}><strong>{title}</strong><i>{shade}</i></section>;
+  const tone = shade;
+  return <section {...rest}><strong>{title}</strong><i>{shade}</i><small>{tone}</small></section>;
 }
 export default function App(){ return <main><Notice tone="loud" heading="Ready" /><Notice /></main>; }
     "#).expect("fixture");
@@ -1695,6 +1696,7 @@ export default function App(){ return <main><Notice tone="loud" heading="Ready" 
             .iter()
             .all(|s| s.name != "shade" && s.name != "title")
     );
+    assert!(notice.slots.iter().any(|slot| slot.name == "local:tone"));
     let tree = serde_json::to_string(&notice.root).expect("tree");
     assert!(tree.contains(&shade.id) && tree.contains(&title.id));
     let app = model

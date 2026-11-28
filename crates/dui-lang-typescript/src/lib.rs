@@ -2458,12 +2458,24 @@ fn extract_in_context_impl(
             let mut public = signature.bindings.clone();
             if !signature.public_names.is_empty() {
                 binding_signatures.insert(signature.id.clone(), signature.bindings.clone());
+                let mut used = std::collections::BTreeSet::new();
                 for slot in public
                     .iter_mut()
                     .filter(|slot| slot.kind == m::SlotKind::Prop)
                 {
                     if let Some(key) = signature.public_names.get(&slot.name) {
                         slot.name.clone_from(key);
+                    }
+                    used.insert(slot.name.clone());
+                }
+                // A component may rename a prop to declare a local with the public name.
+                // Keep the lexical slot id intact and disambiguate only its display name.
+                for slot in public
+                    .iter_mut()
+                    .filter(|slot| slot.kind != m::SlotKind::Prop)
+                {
+                    while !used.insert(slot.name.clone()) {
+                        slot.name.insert_str(0, "local:");
                     }
                 }
             }
