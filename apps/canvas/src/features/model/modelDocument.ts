@@ -389,6 +389,30 @@ const isFunctionContent = (value: unknown): value is FunctionContent =>
   value !== null &&
   (value as FunctionContent).functionContent === true;
 
+function asFunctionContent(value: unknown, scope: Scope): FunctionContent | undefined {
+  if (isFunctionContent(value)) return value;
+  if (typeof value !== "object" || value === null) return undefined;
+  const candidate = value as {
+    kind?: unknown;
+    parameters?: unknown;
+    children?: unknown;
+  };
+  if (candidate.kind !== "renderFunction" || !Array.isArray(candidate.children)) return undefined;
+  const nodes = candidate.children.filter(
+    (node): node is Node =>
+      typeof node === "object" && node !== null && typeof (node as Node).kind === "string",
+  );
+  if (nodes.length !== candidate.children.length) return undefined;
+  return {
+    functionContent: true,
+    parameters: Array.isArray(candidate.parameters)
+      ? (candidate.parameters as FunctionContent["parameters"])
+      : [],
+    nodes,
+    scope: copyScope(scope),
+  };
+}
+
 
 type TableColumn = {
   id?: string;
@@ -474,8 +498,9 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
       visibleCells: visibleColumns.map((column) => ({
         id: `${id}_${column.id}`,
         columnId: column.id,
-        row: original,
+        row: { id, index, original },
         rowId: id,
+        cellNode: column.cellNode,
       })),
     };
   });
@@ -488,6 +513,7 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
           id: column.id,
           columnId: column.id,
           isPlaceholder: false,
+          headerNode: column.headerNode,
         })),
       },
     ],
@@ -1178,11 +1204,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (n.kind === "renderFunction") return placeholder("render function value");
       if (n.kind === "invoke") {
         const value = n.callee ? resolveExpr(n.callee, scope) : { known: false };
-        if (!value.known || !isFunctionContent(value.value))
-          return placeholder(exprLabel(n.callee!));
+        const callable = value.known ? asFunctionContent(value.value, scope) : undefined;
+        if (!callable) return placeholder(exprLabel(n.callee!));
         const args = (n.arguments ?? []).map((argument) => resolveExpr(argument, scope));
-        const nested = copyScope(value.value.scope);
-        (value.value.parameters ?? []).forEach((parameter, index) => {
+        const nested = copyScope(callable.scope);
+        (callable.parameters ?? []).forEach((parameter, index) => {
           const argument = args[index];
           if (parameter.kind === "identifier") {
             if (argument?.known) nested.bindings.set(parameter.name, argument.value);
@@ -1195,7 +1221,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           }
         });
         const group = doc.createDocumentFragment();
-        drawChildren(value.value.nodes, nested, stack, group);
+        drawChildren(callable.nodes, nested, stack, group);
         return group;
       }
       if (n.kind === "createElement") {
@@ -1216,64 +1242,6 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (n.tag === "html") {
         const group = doc.createDocumentFragment();
         drawChildren(n.children, scope, stack, group);
-        return group;
-      }
-      if (n.tag?.endsWith(".FlexRender")) {
-        const tableValue = [...scope.slots.values()].find((value) => tableRuntime(value));
-        const table = tableRuntime(tableValue);
-        const cellValue = n.props?.cell ? resolveExpr(n.props.cell, scope) : { known: false };
-        const headerValue = n.props?.header ? resolveExpr(n.props.header, scope) : { known: false };
-        const rendered = cellValue.known ? cellValue.value : headerValue.known ? headerValue.value : undefined;
-        const columnId =
-          typeof rendered === "object" && rendered !== null
-            ? (rendered as Record<string, unknown>).columnId
-            : undefined;
-        const column = (table?.columns as TableColumn[] | undefined)?.find(
-          (candidate) => candidate.id === columnId,
-        );
-        const group = doc.createDocumentFragment();
-        if (!table || !column) return group;
-        const isCell = cellValue.known;
-        const template = (isCell ? column.cellNode : column.headerNode) as Node | undefined;
-        if (!isCell && typeof column.header === "string") {
-          group.append(column.header);
-          return group;
-        }
-        if (template && typeof template === "object" && typeof template.kind === "string") {
-          const nested = copyScope(scope);
-          const row =
-            typeof rendered === "object" && rendered !== null
-              ? (rendered as Record<string, unknown>).row
-              : undefined;
-          nested.bindings.set("table", tableValue);
-          nested.bindings.set("column", column);
-          if (isCell) {
-            nested.bindings.set("cell", rendered);
-            nested.bindings.set("row", {
-              id:
-                typeof rendered === "object" && rendered !== null
-                  ? (rendered as Record<string, unknown>).rowId
-                  : undefined,
-              original: row,
-            });
-          } else {
-            nested.bindings.set("header", rendered);
-          }
-          group.append(draw(template, nested, stack));
-          return group;
-        }
-        if (isCell) {
-          const row =
-            typeof rendered === "object" && rendered !== null
-              ? (rendered as Record<string, unknown>).row
-              : undefined;
-          const key = column.accessorKey ?? column.id;
-          const value =
-            key && typeof row === "object" && row !== null
-              ? (row as Record<string, unknown>)[key]
-              : undefined;
-          if (typeof value === "string" || typeof value === "number") group.append(String(value));
-        }
         return group;
       }
       if (n.module) {

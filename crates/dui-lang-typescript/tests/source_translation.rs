@@ -1056,3 +1056,143 @@ export default function App() {
         list.source
     );
 }
+
+#[test]
+fn table_render_inputs_lower_to_model_invocations() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import { useTable } from '@tanstack/react-table'
+const columns = [
+  {
+    accessorKey: 'name',
+    header: 'User',
+    cell: ({ row }: any) => <span>{row.original.name}</span>,
+  },
+]
+function TableView({ table }: { table: any }) {
+  return <table>
+    <thead>{table.getHeaderGroups().map((headerGroup: any) => <tr key={headerGroup.id}>{headerGroup.headers.map((header: any) => <th key={header.id}>{header.isPlaceholder ? null : <table.FlexRender header={header} />}</th>)}</tr>)}</thead>
+    <tbody>{table.getRowModel().rows.map((row: any) => <tr key={row.id}>{row.getVisibleCells().map((cell: any) => <td key={cell.id}><table.FlexRender cell={cell} /></td>)}</tr>)}</tbody>
+  </table>
+}
+export default function App({ rows }: { rows: any[] }) {
+  const table = useTable({
+    data: rows,
+    columns,
+    state: { pagination: { pageIndex: 0, pageSize: 10 } },
+    getRowId: (row: any) => row.id,
+  })
+  return <TableView table={table} />
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("model validates");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let table = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "table")
+        .expect("table slot");
+    let Some(m::Expr::Object { properties }) = &table.initial else {
+        panic!(
+            "table initial must be a modeled object: {:#?}; slot: {:#?}; diagnostics: {:#?}",
+            table.initial, table, model.diagnostics
+        )
+    };
+    let Some(m::Expr::Literal { value: columns }) = properties.get("columns") else {
+        panic!("table columns must be literal column metadata")
+    };
+    assert_eq!(columns[0]["header"], "User");
+    assert_eq!(columns[0]["headerNode"]["kind"], "renderFunction");
+    assert_eq!(columns[0]["cellNode"]["kind"], "renderFunction");
+
+    let view = model
+        .components
+        .iter()
+        .find(|component| component.name == "TableView")
+        .expect("TableView");
+    let mut stack = vec![&view.root];
+    let mut invocations = Vec::new();
+    let mut flex_render_tags = 0;
+    while let Some(node) = stack.pop() {
+        match node {
+            m::Node::Invoke(invoke) => invocations.push(invoke),
+            m::Node::Element(element) if element.tag == "table.FlexRender" => {
+                flex_render_tags += 1;
+            }
+            _ => {}
+        }
+        stack.extend(node.children());
+    }
+    assert_eq!(
+        flex_render_tags, 0,
+        "library render tags must not reach the model"
+    );
+    assert_eq!(
+        invocations.len(),
+        2,
+        "header and cell inputs must invoke templates"
+    );
+    assert!(
+        invocations.iter().any(|invoke| matches!(
+            &invoke.callee,
+            m::Expr::Item { path, .. } if path.last().is_some_and(|part| part == "headerNode")
+        )),
+        "missing header template invocation: {:#?}",
+        invocations
+    );
+    assert!(
+        invocations.iter().any(|invoke| matches!(
+            &invoke.callee,
+            m::Expr::Item { path, .. } if path.last().is_some_and(|part| part == "cellNode")
+        )),
+        "missing cell template invocation: {:#?}",
+        invocations
+    );
+}
+
+#[test]
+fn react_suspense_is_transparent_to_its_children() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import { Suspense } from 'react'
+function UsersPage() { return <main>Users</main> }
+export default function Page() {
+  return <Suspense><UsersPage /></Suspense>
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let page = model
+        .components
+        .iter()
+        .find(|component| component.name == "Page")
+        .expect("Page");
+    let mut stack = vec![&page.root];
+    let mut instances = 0;
+    let mut suspense_elements = 0;
+    while let Some(node) = stack.pop() {
+        match node {
+            m::Node::Instance(instance) if instance.component.ends_with("#UsersPage") => {
+                instances += 1
+            }
+            m::Node::Element(element) if element.tag == "Suspense" => suspense_elements += 1,
+            _ => {}
+        }
+        stack.extend(node.children());
+    }
+    assert_eq!(instances, 1, "Suspense must preserve the child instance");
+    assert_eq!(
+        suspense_elements, 0,
+        "Suspense must not become a host element"
+    );
+}

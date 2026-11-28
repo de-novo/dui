@@ -56,3 +56,31 @@ test("numeric keys use object key semantics and missing numeric keys stay unreso
     false,
   );
 });
+
+test("modeled table rows expose neutral cell and header templates", () => {
+  const tableSlot = "src/App.tsx#App.table";
+  const template = {
+    kind: "renderFunction",
+    id: "template",
+    children: [{ kind: "text", id: "template.0", parts: [{ kind: "literal", value: "User" }] }],
+  };
+  const table = {
+    $duiTable: 1,
+    data: [{ id: "a", name: "Ada" }],
+    columns: [
+      { id: "name", accessorKey: "name", header: "User", cellNode: template, headerNode: template },
+    ],
+    state: {},
+  };
+  for (const [path, expected] of [
+    [["rowModel", "rows", "0", "visibleCells", "0", "cellNode", "kind"], "renderFunction"],
+    [["headerGroups", "0", "headers", "0", "headerNode", "kind"], "renderFunction"],
+  ] as const) {
+    const resolved = resolveModelExpression(
+      { kind: "slot", slot: tableSlot, path: [...path] },
+      { slots: { [tableSlot]: table } },
+    );
+    assert.equal(resolved.known, true);
+    assert.equal(resolved.value, expected);
+  }
+});

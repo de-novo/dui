@@ -1305,7 +1305,7 @@ impl Context<'_> {
         }
         (!properties.is_empty()).then_some(m::BindingPattern::Object { properties })
     }
-    fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
+    pub(crate) fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
         let parameters = self.parameter_nodes(n);
         let mut patterns = Vec::new();
         for parameter in parameters {
@@ -1474,6 +1474,15 @@ impl Context<'_> {
                 location: Some(location.clone()),
             });
         }
+        if binding.is_some_and(|(module, export)| {
+            module == "react" && matches!(export.as_str(), "Suspense" | "Fragment")
+        }) {
+            return m::Node::Fragment(m::Fragment {
+                children: self.child_nodes(n, &id),
+                id,
+                location,
+            });
+        }
         if name == "a" || matches!(router, Some("Link" | "NavLink")) {
             let key = if name == "a" { "href" } else { "to" };
             if let Some(v) = attr(self.file, open, key) {
@@ -1498,6 +1507,41 @@ impl Context<'_> {
                     location: location.clone(),
                 });
             }
+        }
+        if let Some(table_name) = name.strip_suffix(".FlexRender")
+            && !table_name.is_empty()
+            && table_name
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+            && let Some(table_expr) = self.named_read(table_name)
+        {
+            let render_value = attr(self.file, open, "cell")
+                .map(|node| ("cell", node))
+                .or_else(|| attr(self.file, open, "header").map(|node| ("header", node)));
+            if let Some((kind, value_node)) = render_value {
+                let value = self.expr(value_node);
+                let template_key = if kind == "cell" {
+                    "cellNode"
+                } else {
+                    "headerNode"
+                };
+                let callee = Self::append_static_key(value.clone(), template_key.into());
+                let mut argument = BTreeMap::new();
+                argument.insert(kind.into(), value.clone());
+                if kind == "cell" {
+                    argument.insert("row".into(), Self::append_static_key(value, "row".into()));
+                }
+                argument.insert("table".into(), table_expr);
+                return m::Node::Invoke(m::Invoke {
+                    id,
+                    callee,
+                    arguments: vec![m::Expr::Object {
+                        properties: argument,
+                    }],
+                    location,
+                });
+            }
+            return self.placeholder(n, id, "Missing table render input");
         }
         if name.ends_with(".Provider") {
             let mut children = self.child_nodes(n, &id);

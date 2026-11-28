@@ -1182,6 +1182,9 @@ fn object_property_nodes<'a>(file: &File, object: Ast<'a>) -> Vec<(String, Ast<'
     children(unwrap_expr(object))
         .into_iter()
         .filter_map(|child| {
+            if child.kind() == "shorthand_property_identifier" {
+                return Some((file.text(child).into(), child));
+            }
             if child.kind() != "pair" {
                 return None;
             }
@@ -1214,7 +1217,7 @@ fn static_value_node<'a>(
         return None;
     }
     let node = unwrap_expr(node);
-    if node.kind() != "identifier" {
+    if !matches!(node.kind(), "identifier" | "shorthand_property_identifier") {
         return Some((file, node));
     }
     let name = file.text(node);
@@ -1276,8 +1279,18 @@ fn lower_table_template(
         constants: BTreeMap::new(),
         model,
     };
-    let body = returned(function)?;
-    Some(serde_json::to_value(cx.node(body, id)).ok()?)
+    Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
+}
+
+fn table_diagnostic(model: &mut m::SourceModel, code: &str, message: &str, location: m::Location) {
+    let diagnostic = m::Diagnostic {
+        code: code.into(),
+        message: message.into(),
+        location: Some(location),
+    };
+    if !model.diagnostics.contains(&diagnostic) {
+        model.diagnostics.push(diagnostic);
+    }
 }
 
 fn materialize_tanstack_tables(
@@ -1305,27 +1318,69 @@ fn materialize_tanstack_tables(
             };
             let Some(declarator) = find_value_declarator(file, file.tree.root_node(), &slot.name)
             else {
+                table_diagnostic(
+                    model,
+                    "unsupported-table-factory",
+                    "table factory binding could not be reread; table data remains unknown",
+                    slot.location.clone(),
+                );
                 continue;
             };
             let Some(call) = field(declarator, "value").map(unwrap_expr) else {
+                table_diagnostic(
+                    model,
+                    "unsupported-table-factory",
+                    "table factory binding has no readable call; table data remains unknown",
+                    slot.location.clone(),
+                );
                 continue;
             };
             if call.kind() != "call_expression" {
+                table_diagnostic(
+                    model,
+                    "unsupported-table-factory",
+                    "table factory binding is not a call; table data remains unknown",
+                    slot.location.clone(),
+                );
                 continue;
             }
             let Some(options) = field(call, "arguments").and_then(first).map(unwrap_expr) else {
+                table_diagnostic(
+                    model,
+                    "missing-table-input",
+                    "table factory call is missing its options object; table data remains unknown",
+                    slot.location.clone(),
+                );
                 continue;
             };
             if options.kind() != "object" {
+                table_diagnostic(
+                    model,
+                    "missing-table-input",
+                    "table factory options are not a static object; table data remains unknown",
+                    slot.location.clone(),
+                );
                 continue;
             }
             let properties = object_property_nodes(file, options)
                 .into_iter()
                 .collect::<BTreeMap<_, _>>();
             let Some(data_node) = properties.get("data").copied() else {
+                table_diagnostic(
+                    model,
+                    "missing-table-input",
+                    "table factory options are missing data; rows stay unknown",
+                    slot.location.clone(),
+                );
                 continue;
             };
             let Some(columns_node) = properties.get("columns").copied() else {
+                table_diagnostic(
+                    model,
+                    "missing-table-input",
+                    "table factory options are missing columns; headers and cells stay unknown",
+                    slot.location.clone(),
+                );
                 continue;
             };
             let component_function = file
@@ -1353,6 +1408,7 @@ fn materialize_tanstack_tables(
                 model,
             };
             let data = owner.expr(data_node);
+            let unknown_data = matches!(data, m::Expr::Opaque { .. });
             let mut state = BTreeMap::new();
             for key in [
                 "sorting",
@@ -1400,9 +1456,21 @@ fn materialize_tanstack_tables(
             let Some((columns_file, columns_array)) =
                 static_value_node(files, file, columns_node, 0)
             else {
+                table_diagnostic(
+                    model,
+                    "unknown-table-columns",
+                    "table columns are not statically readable; headers and cells stay unknown",
+                    slot.location.clone(),
+                );
                 continue;
             };
             if unwrap_expr(columns_array).kind() != "array" {
+                table_diagnostic(
+                    model,
+                    "unknown-table-columns",
+                    "table columns are not an array; headers and cells stay unknown",
+                    slot.location.clone(),
+                );
                 continue;
             }
             let mut columns = Vec::new();
@@ -1426,7 +1494,7 @@ fn materialize_tanstack_tables(
                     .unwrap_or_else(|| column_index.to_string());
                 let mut column = serde_json::Map::new();
                 column.insert("id".into(), id.clone().into());
-                if let Some(accessor) = accessor_key {
+                if let Some(accessor) = accessor_key.clone() {
                     column.insert("accessorKey".into(), accessor.into());
                 }
                 for (property, target) in [("header", "headerNode"), ("cell", "cellNode")] {
@@ -1437,7 +1505,23 @@ fn materialize_tanstack_tables(
                     if let Some(value) = literal(columns_file, node)
                         .and_then(|value| value.as_str().map(str::to_owned))
                     {
-                        column.insert(property.into(), value.into());
+                        column.insert(property.into(), value.clone().into());
+                        let location = columns_file.loc(node);
+                        let template = m::Node::RenderFunction(m::RenderFunction {
+                            id: format!("{}.{}.{}", slot.id, id, property),
+                            parameters: vec![],
+                            children: vec![m::Node::Text(m::Text {
+                                id: format!("{}.{}.{}.0", slot.id, id, property),
+                                parts: vec![m::Expr::Literal {
+                                    value: value.into(),
+                                }],
+                                location: location.clone(),
+                            })],
+                            location,
+                        });
+                        if let Ok(template) = serde_json::to_value(template) {
+                            column.insert(target.into(), template);
+                        }
                     } else if matches!(node.kind(), "arrow_function" | "function_expression")
                         && let Some(template) = lower_table_template(
                             files,
@@ -1455,9 +1539,40 @@ fn materialize_tanstack_tables(
                         column.insert(target.into(), template);
                     }
                 }
+                if !column.contains_key("cellNode")
+                    && let Some(accessor) = accessor_key
+                {
+                    let location = columns_file.loc(unwrap_expr(column_node));
+                    let mut row_path = vec!["original".into()];
+                    row_path.extend(accessor.split('.').map(str::to_owned));
+                    let template = m::Node::RenderFunction(m::RenderFunction {
+                        id: format!("{}.{}.cell", slot.id, id),
+                        parameters: vec![m::BindingPattern::Object {
+                            properties: BTreeMap::from([("row".into(), "row".into())]),
+                        }],
+                        children: vec![m::Node::Text(m::Text {
+                            id: format!("{}.{}.cell.0", slot.id, id),
+                            parts: vec![m::Expr::Binding {
+                                name: "row".into(),
+                                path: row_path,
+                            }],
+                            location: location.clone(),
+                        })],
+                        location,
+                    });
+                    if let Ok(template) = serde_json::to_value(template) {
+                        column.insert("cellNode".into(), template);
+                    }
+                }
                 columns.push(Value::Object(column));
             }
             if columns.is_empty() {
+                table_diagnostic(
+                    model,
+                    "missing-table-columns",
+                    "table columns are empty; headers and cells stay unknown",
+                    slot.location.clone(),
+                );
                 continue;
             }
             let mut table = BTreeMap::new();
@@ -1472,6 +1587,14 @@ fn materialize_tanstack_tables(
             table.insert("state".into(), m::Expr::Object { properties: state });
             if let Some(path) = row_id_path {
                 table.insert("rowIdPath".into(), m::Expr::Literal { value: path.into() });
+            }
+            if unknown_data {
+                table_diagnostic(
+                    model,
+                    "unknown-table-data",
+                    "table rows use an opaque data expression; rows stay unknown unless explicit source input supplies them",
+                    slot.location.clone(),
+                );
             }
             model.components[component_index].slots[slot_index].initial =
                 Some(m::Expr::Object { properties: table });

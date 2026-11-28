@@ -748,9 +748,6 @@ impl<'a> Check<'a> {
             }
             Node::Invoke(invoke) => {
                 self.expr(&format!("{pointer}/callee"), &invoke.callee, scope);
-                if !matches!(invoke.callee, Expr::Slot { .. }) {
-                    self.error(format!("{pointer}/callee"), "must be a slot read");
-                }
                 for (index, argument) in invoke.arguments.iter().enumerate() {
                     self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
                 }
