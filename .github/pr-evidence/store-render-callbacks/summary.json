@@ -1,0 +1,242 @@
+[
+  {
+    "lane": "before",
+    "mode": "bare",
+    "viewport": [
+      1440,
+      920
+    ],
+    "headingUsers": false,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 601911,
+    "totalPixels": 1324800,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "before",
+    "mode": "bare",
+    "viewport": [
+      390,
+      844
+    ],
+    "headingUsers": false,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 113677,
+    "totalPixels": 329160,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "before",
+    "mode": "layout + query state",
+    "viewport": [
+      1440,
+      920
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 588003,
+    "totalPixels": 1324800,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "before",
+    "mode": "layout + query state",
+    "viewport": [
+      390,
+      844
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 77759,
+    "totalPixels": 329160,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "own",
+    "mode": "bare",
+    "viewport": [
+      1440,
+      920
+    ],
+    "headingUsers": false,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 601911,
+    "totalPixels": 1324800,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "own",
+    "mode": "bare",
+    "viewport": [
+      390,
+      844
+    ],
+    "headingUsers": false,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 113677,
+    "totalPixels": 329160,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "own",
+    "mode": "layout + query state",
+    "viewport": [
+      1440,
+      920
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 20,
+    "orderedOutsideTableIdentities": 20,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 338770,
+    "totalPixels": 1324800,
+    "strictImageGeometry": true,
+    "visibleEdits": 10,
+    "attempts": 10,
+    "medianSuccessfulMs": 1150.55,
+    "p95SuccessfulMs": 1330.2
+  },
+  {
+    "lane": "own",
+    "mode": "layout + query state",
+    "viewport": [
+      390,
+      844
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 20,
+    "orderedOutsideTableIdentities": 20,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 1,
+    "pixelsWithin2": 36476,
+    "totalPixels": 329160,
+    "strictImageGeometry": true,
+    "visibleEdits": 10,
+    "attempts": 10,
+    "medianSuccessfulMs": 887.0,
+    "p95SuccessfulMs": 1150.9
+  },
+  {
+    "lane": "combined",
+    "mode": "bare",
+    "viewport": [
+      1440,
+      920
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 593248,
+    "totalPixels": 1324800,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "combined",
+    "mode": "bare",
+    "viewport": [
+      390,
+      844
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 0,
+    "orderedOutsideTableIdentities": 0,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 95117,
+    "totalPixels": 329160,
+    "strictImageGeometry": true,
+    "visibleEdits": 0,
+    "attempts": 10,
+    "medianSuccessfulMs": null,
+    "p95SuccessfulMs": null
+  },
+  {
+    "lane": "combined",
+    "mode": "query state",
+    "viewport": [
+      1440,
+      920
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 20,
+    "orderedOutsideTableIdentities": 20,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 0,
+    "pixelsWithin2": 329365,
+    "totalPixels": 1324800,
+    "strictImageGeometry": true,
+    "visibleEdits": 10,
+    "attempts": 10,
+    "medianSuccessfulMs": 1346.8,
+    "p95SuccessfulMs": 2011.7
+  },
+  {
+    "lane": "combined",
+    "mode": "query state",
+    "viewport": [
+      390,
+      844
+    ],
+    "headingUsers": true,
+    "orderedTableIdentities": 20,
+    "orderedOutsideTableIdentities": 20,
+    "referenceCriticalContentPass": false,
+    "exactPixels": 1,
+    "pixelsWithin2": 38313,
+    "totalPixels": 329160,
+    "strictImageGeometry": true,
+    "visibleEdits": 10,
+    "attempts": 10,
+    "medianSuccessfulMs": 1065.2,
+    "p95SuccessfulMs": 1831.9
+  }
+]
