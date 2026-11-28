@@ -1,0 +1,267 @@
+{
+  "product": "f04f2dacd31b923c0100381314ceeb8a1edd954a",
+  "upstream": "satnaing/astro-paper@217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+  "workspaceBase": "78a5b5e",
+  "environment": "Boat bx_fa33quej Linux x86_64",
+  "build": "cargo build --locked -p dui (debug)",
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "binarySHA256": "6ebd9e82ca7be01259f0b367adb8d1e5f6afdd1d3f532b470082aa86a8cff34d",
+  "sourceModelSHA256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+  "mapBrowser": null,
+  "widths": {
+    "1440": {
+      "routes": 45,
+      "critical": 43,
+      "heading": 45,
+      "tableRoutes": 6,
+      "pixelExact": 0.009996863258185723,
+      "pixelWithin2": 0.8631496578099839,
+      "remaining": [
+        {
+          "route": "/posts/how-to-add-latex-equations-in-blog-posts",
+          "listItems": [
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            }
+          ]
+        },
+        {
+          "route": "/posts/how-to-configure-astropaper-theme",
+          "listItems": [
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            }
+          ]
+        }
+      ]
+    },
+    "390": {
+      "routes": 45,
+      "critical": 43,
+      "heading": 45,
+      "tableRoutes": 6,
+      "pixelExact": 0.0059115458878492054,
+      "pixelWithin2": 0.786849961518208,
+      "remaining": [
+        {
+          "route": "/posts/how-to-add-latex-equations-in-blog-posts",
+          "listItems": [
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            }
+          ]
+        },
+        {
+          "route": "/posts/how-to-configure-astropaper-theme",
+          "listItems": [
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            },
+            {
+              "candidateMatchesNoScriptText": true,
+              "runtimeControlExplainsText": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "saves": [
+    {
+      "w": 1440,
+      "h": 920,
+      "samples": [
+        2064.8,
+        2186.6,
+        1393.2,
+        2208.4,
+        1365.9,
+        1589.9,
+        1583.2,
+        2150.6,
+        1314.8,
+        1468.5
+      ],
+      "deadlineMs": 6000,
+      "reflected": 10,
+      "medianMs": 1586.5500000000002,
+      "p95Ms": 2208.4
+    },
+    {
+      "w": 390,
+      "h": 844,
+      "samples": [
+        1346.9,
+        1356.5,
+        1160.1,
+        1417.5,
+        1182,
+        1375,
+        1368.9,
+        1386.9,
+        1133.1,
+        1268.4
+      ],
+      "deadlineMs": 6000,
+      "reflected": 10,
+      "medianMs": 1351.7,
+      "p95Ms": 1417.5
+    }
+  ],
+  "disclosures": [
+    {
+      "route": "/posts/adding-new-posts-in-astropaper-theme",
+      "width": 1440,
+      "reference": [
+        {
+          "open": false,
+          "summary": "Read before proceeding",
+          "visibleParagraphs": []
+        },
+        {
+          "open": true,
+          "summary": "Pro tip (expanded by default)",
+          "visibleParagraphs": [
+            "This starts open but can be collapsed. Great for optional detail you still want visible on first load."
+          ]
+        }
+      ],
+      "mounted": [
+        {
+          "open": false,
+          "summary": "Read before proceeding",
+          "visibleParagraphs": []
+        },
+        {
+          "open": true,
+          "summary": "Pro tip (expanded by default)",
+          "visibleParagraphs": [
+            "This starts open but can be collapsed. Great for optional detail you still want visible on first load."
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/posts/adding-new-posts-in-astropaper-theme",
+      "width": 390,
+      "reference": [
+        {
+          "open": false,
+          "summary": "Read before proceeding",
+          "visibleParagraphs": []
+        },
+        {
+          "open": true,
+          "summary": "Pro tip (expanded by default)",
+          "visibleParagraphs": [
+            "This starts open but can be collapsed. Great for optional detail you still want visible on first load."
+          ]
+        }
+      ],
+      "mounted": [
+        {
+          "open": false,
+          "summary": "Read before proceeding",
+          "visibleParagraphs": []
+        },
+        {
+          "open": true,
+          "summary": "Pro tip (expanded by default)",
+          "visibleParagraphs": [
+            "This starts open but can be collapsed. Great for optional detail you still want visible on first load."
+          ]
+        }
+      ]
+    }
+  ],
+  "focus": [
+    {
+      "side": "reference",
+      "x": 352,
+      "y": 396.421875,
+      "height": 126.390625,
+      "text": "Pro tip (expanded by default)\n\nThis starts open but can be collapsed. Great for optional detail you still want visible on first load.",
+      "visible": true,
+      "boxWidth": 736,
+      "viewportWidth": 1440
+    },
+    {
+      "side": "mounted",
+      "x": 0,
+      "y": 416.796875,
+      "height": 85.5625,
+      "text": "Pro tip (expanded by default)\n\nThis starts open but can be collapsed. Great for optional detail you still want visible on first load.",
+      "visible": true,
+      "boxWidth": 1440,
+      "viewportWidth": 1440
+    },
+    {
+      "side": "reference",
+      "x": 16,
+      "y": 327.953125,
+      "height": 188.78125,
+      "text": "Pro tip (expanded by default)\n\nThis starts open but can be collapsed. Great for optional detail you still want visible on first load.",
+      "visible": true,
+      "boxWidth": 358,
+      "viewportWidth": 390
+    },
+    {
+      "side": "mounted",
+      "x": 0,
+      "y": 368.078125,
+      "height": 108.75,
+      "text": "Pro tip (expanded by default)\n\nThis starts open but can be collapsed. Great for optional detail you still want visible on first load.",
+      "visible": true,
+      "boxWidth": 390,
+      "viewportWidth": 390
+    }
+  ]
+}

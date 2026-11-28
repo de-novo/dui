@@ -520,6 +520,7 @@ function staticTextPatch(
 }
 
 const visualProps = new Set([
+  "open",
   "type",
   "checked",
   "disabled",
