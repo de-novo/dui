@@ -1,0 +1,5 @@
+host bx_uvqn28uh
+head e96246b63827bc9a20ba26b9cbb1c2369f4227b1
+command python3 scripts/check-release-builds.py
+exit 0
+Verified development revisions, exact releases, updates, tag mismatch, installer and Pages
