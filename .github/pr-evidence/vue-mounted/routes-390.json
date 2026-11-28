@@ -1,0 +1,222 @@
+[
+  {
+    "route": "/",
+    "final": "/dashboard",
+    "headings": [
+      "workspace",
+      "Total Revenue",
+      "Subscriptions",
+      "Sales",
+      "Active Now",
+      "Area Chart - Interactive",
+      "Recent Sales"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/apps",
+    "final": "/auth/sign-in",
+    "headings": [
+      "Shadcn Vue Admin",
+      "Login"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/auth",
+    "final": "/errors/404",
+    "headings": [
+      "404",
+      "Page Not Found"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/auth/forgot-password",
+    "final": "/auth/forgot-password",
+    "headings": [
+      "Shadcn Vue Admin",
+      "Forgot Password"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/auth/otp",
+    "final": "/auth/otp",
+    "headings": [
+      "Shadcn Vue Admin",
+      "Two-Factor Authentication"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/auth/sign-in",
+    "final": "/auth/sign-in",
+    "headings": [
+      "Shadcn Vue Admin",
+      "Login"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/auth/sign-in-2",
+    "final": "/auth/sign-in-2",
+    "headings": [],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/auth/sign-up",
+    "final": "/auth/sign-up",
+    "headings": [
+      "Shadcn Vue Admin",
+      "Sign Up"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/billing",
+    "final": "/billing",
+    "headings": [
+      "Plans & Billing",
+      "Free",
+      "Free",
+      "Small Business",
+      "Small Business",
+      "Enterprise",
+      "Enterprise",
+      "Billing History"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/dashboard",
+    "final": "/dashboard",
+    "headings": [
+      "workspace",
+      "Total Revenue",
+      "Subscriptions",
+      "Sales",
+      "Active Now",
+      "Area Chart - Interactive",
+      "Recent Sales"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/errors",
+    "final": "/errors/404",
+    "headings": [
+      "404",
+      "Page Not Found"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/help-center",
+    "final": "/help-center",
+    "headings": [
+      "Help Center",
+      "GitHub",
+      "Discord",
+      "Bilibili"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/marketing",
+    "final": "/marketing",
+    "headings": [
+      "Features",
+      "Use modern technology",
+      "More modern component library, free to customize each component",
+      "Easy to deploy",
+      "One-click deployment to your server, no complicated configuration required",
+      "Open source code",
+      "Every line of code is open source, you can modify and extend it freely",
+      "Community support",
+      "You can find help in the community and share your experience",
+      "Evaluation",
+      "Pricing Plans",
+      "Hobby",
+      "Starter",
+      "Business"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/marketing/hello",
+    "final": "/marketing/hello",
+    "headings": [],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/prop-components",
+    "final": "/prop-components",
+    "headings": [
+      "Prop Components"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/settings",
+    "final": "/settings",
+    "headings": [
+      "Settings",
+      "Profile"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/settings/account",
+    "final": "/settings/account",
+    "headings": [
+      "Settings",
+      "Account"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/settings/appearance",
+    "final": "/settings/appearance",
+    "headings": [
+      "Settings",
+      "Appearance"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/settings/display",
+    "final": "/settings/display",
+    "headings": [
+      "Settings",
+      "Display"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/settings/notifications",
+    "final": "/settings/notifications",
+    "headings": [
+      "Settings",
+      "Notifications",
+      "Email Notifications"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/tasks",
+    "final": "/tasks",
+    "headings": [
+      "Tasks"
+    ],
+    "title": "shadcn-vue-admin"
+  },
+  {
+    "route": "/users",
+    "final": "/users",
+    "headings": [
+      "Users"
+    ],
+    "title": "shadcn-vue-admin"
+  }
+]

@@ -1,0 +1,302 @@
+{
+  "native": [
+    [
+      "",
+      "username",
+      "Email",
+      "PhoneNumber",
+      "Status",
+      "Role",
+      ""
+    ],
+    [
+      "",
+      "maya.chen",
+      "maya.chen@example.com",
+      "+1 415 555 0142",
+      "Active",
+      "Superadmin",
+      "Open menu"
+    ],
+    [
+      "",
+      "noah.patel",
+      "noah.patel@example.com",
+      "+1 206 555 0198",
+      "Active",
+      "Admin",
+      "Open menu"
+    ],
+    [
+      "",
+      "olivia.morgan",
+      "olivia.morgan@example.com",
+      "+1 312 555 0171",
+      "Invited",
+      "Manager",
+      "Open menu"
+    ],
+    [
+      "",
+      "liam.rivera",
+      "liam.rivera@example.com",
+      "+1 718 555 0107",
+      "Inactive",
+      "Cashier",
+      "Open menu"
+    ],
+    [
+      "",
+      "emma.wilson",
+      "emma.wilson@example.com",
+      "+1 503 555 0125",
+      "Active",
+      "Manager",
+      "Open menu"
+    ],
+    [
+      "",
+      "ethan.brooks",
+      "ethan.brooks@example.com",
+      "+1 617 555 0186",
+      "Suspended",
+      "Cashier",
+      "Open menu"
+    ],
+    [
+      "",
+      "ava.johnson",
+      "ava.johnson@example.com",
+      "+1 646 555 0134",
+      "Active",
+      "Admin",
+      "Open menu"
+    ],
+    [
+      "",
+      "lucas.kim",
+      "lucas.kim@example.com",
+      "+1 213 555 0164",
+      "Invited",
+      "Cashier",
+      "Open menu"
+    ],
+    [
+      "",
+      "sophia.garcia",
+      "sophia.garcia@example.com",
+      "+1 305 555 0159",
+      "Active",
+      "Cashier",
+      "Open menu"
+    ],
+    [
+      "",
+      "mason.taylor",
+      "mason.taylor@example.com",
+      "+1 404 555 0116",
+      "Inactive",
+      "Manager",
+      "Open menu"
+    ]
+  ],
+  "mounted": [
+    [
+      "",
+      "username",
+      "Email",
+      "PhoneNumber",
+      "Status",
+      "Role",
+      ""
+    ],
+    [
+      "",
+      "maya.chen",
+      "maya.chen@example.com",
+      "+1 415 555 0142",
+      "active",
+      "superadmin",
+      ""
+    ],
+    [
+      "",
+      "noah.patel",
+      "noah.patel@example.com",
+      "+1 206 555 0198",
+      "active",
+      "admin",
+      ""
+    ],
+    [
+      "",
+      "olivia.morgan",
+      "olivia.morgan@example.com",
+      "+1 312 555 0171",
+      "invited",
+      "manager",
+      ""
+    ],
+    [
+      "",
+      "liam.rivera",
+      "liam.rivera@example.com",
+      "+1 718 555 0107",
+      "inactive",
+      "cashier",
+      ""
+    ],
+    [
+      "",
+      "emma.wilson",
+      "emma.wilson@example.com",
+      "+1 503 555 0125",
+      "active",
+      "manager",
+      ""
+    ],
+    [
+      "",
+      "ethan.brooks",
+      "ethan.brooks@example.com",
+      "+1 617 555 0186",
+      "suspended",
+      "cashier",
+      ""
+    ],
+    [
+      "",
+      "ava.johnson",
+      "ava.johnson@example.com",
+      "+1 646 555 0134",
+      "active",
+      "admin",
+      ""
+    ],
+    [
+      "",
+      "lucas.kim",
+      "lucas.kim@example.com",
+      "+1 213 555 0164",
+      "invited",
+      "cashier",
+      ""
+    ],
+    [
+      "",
+      "sophia.garcia",
+      "sophia.garcia@example.com",
+      "+1 305 555 0159",
+      "active",
+      "cashier",
+      ""
+    ],
+    [
+      "",
+      "mason.taylor",
+      "mason.taylor@example.com",
+      "+1 404 555 0116",
+      "inactive",
+      "manager",
+      ""
+    ]
+  ],
+  "routeFacts": [
+    {
+      "route": "route:/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style"
+    },
+    {
+      "route": "route:/apps/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Apps Apps description all all all connected c"
+    },
+    {
+      "route": "route:/auth",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style"
+    },
+    {
+      "route": "route:/auth/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style"
+    },
+    {
+      "route": "route:/auth/forgot-password",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Shadcn Vue Admin Forgot Password Enter your r"
+    },
+    {
+      "route": "route:/auth/otp",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Shadcn Vue Admin Two-Factor Authentication Pl"
+    },
+    {
+      "route": "route:/auth/sign-in",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Shadcn Vue Admin Login Enter your email and p"
+    },
+    {
+      "route": "route:/auth/sign-in-2",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Login Enter your email and password below to "
+    },
+    {
+      "route": "route:/auth/sign-up",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Shadcn Vue Admin Sign Up Enter your email and"
+    },
+    {
+      "route": "route:/billing/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Plans & Billing Manage your plan and billing "
+    },
+    {
+      "route": "route:/dashboard/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style workspace workspace description Overview Anal"
+    },
+    {
+      "route": "route:/errors",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style"
+    },
+    {
+      "route": "route:/errors/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style"
+    },
+    {
+      "route": "route:/help-center",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Help Center Help Center description Heads up!"
+    },
+    {
+      "route": "route:/marketing/",
+      "text": "Shadcn Vue Admin Change language English English 中文 中文 Toggle theme Light Dark System © 2025 Whbbit1999"
+    },
+    {
+      "route": "route:/marketing/hello",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style hello"
+    },
+    {
+      "route": "route:/prop-components/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Prop Components A collection of extended comp"
+    },
+    {
+      "route": "route:/settings/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Settings Manage your store settings. Profile "
+    },
+    {
+      "route": "route:/settings/account",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Settings Manage your store settings. Account "
+    },
+    {
+      "route": "route:/settings/appearance",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Settings Manage your store settings. Appearan"
+    },
+    {
+      "route": "route:/settings/display",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Settings Manage your store settings. Display "
+    },
+    {
+      "route": "route:/settings/notifications",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Settings Manage your store settings. Notifica"
+    },
+    {
+      "route": "route:/tasks/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Tasks Tasks description Task Title Status Pri"
+    },
+    {
+      "route": "route:/users/",
+      "text": "Toggle Sidebar Pages Theme Change language English English 中文 中文 Toggle theme Light Dark System Customize Pick a style and color for your components. Color Radius 0 0.25 0.5 0.75 1 Color Mode Content Layout Aside Variant Sidebar Inset Floating Menu Style Users Users description username Email PhoneN"
+    }
+  ]
+}
