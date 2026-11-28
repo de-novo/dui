@@ -60,6 +60,41 @@ For example, a drag-to-dismiss panel needs both a gesture binding and a presence
 - Use an optional motion section with node/state references, typed ordered transform operations, timelines and bindings. A binding selects a state change, presence, gesture or scroll driver. Record source location, interruption/retarget behavior, reduced-motion alternative and unsupported reason. A fixture can supply state values or a timestamped input trace. Live API responses, gesture velocity and the current animation clock belong to the playback environment.
 - Keep proposals in a research sidecar until an additive schema change, Rust validation and reader capability negotiation are reviewed together. Old documents must still validate; existing strict readers can reject unknown fields. Test per-target fallback with the motion section omitted, stable IDs, ordered offsets including ties, and unsupported units. The existing schema and mainline card contract stay authoritative.
 
+## Model efficiency and the 66 ms save-to-visible budget
+
+**Keep schema-v1 JSON as the canonical exchange and review format. Keep the typed Rust model and browser graph resident, and send revisioned changes.** The measured product already uses this architecture. A first or stale client gets a snapshot. A current client receives an entity patch and any graph delta. The server converts changed entities to JSON values while computing the diff and encodes the outgoing envelope once. The client parses the response and applies entity updates. HTML and Astro still extract a full source model on a save; the TSX paths use parse caches and dependency invalidation. A fresh CLI map, a full snapshot read, and a warm wire patch have different costs. [Rust](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/crates/dui/src/viewer/hot_reload.rs) · [TS](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/apps/canvas/src/features/model/useSourceModelHotReload.ts)
+
+**Mounted edits on Boat Linux x86-64.** The clock starts after a real file write completes and stops at the second animation-frame callback after the changed marker is visible on the selected card. This is a display proxy. Times below are medians unless marked p95. Percentages are medians of per-edit stage time divided by the same edit’s total. JSON covers the server’s final UTF-8 encoding and client JSON.parse, excluding diff-time JSON-value construction, transport and DOM paint. Extraction includes building the new model; it is a full reread only for the indicated adapters. The sources are pinned to the production snapshot examined in the crosswalk (0234313).
+
+| App / viewport | Paired / attempts | Visible median / p95 ms | Encode / parse ms | JSON % | Extraction ms / % |
+|---|---:|---:|---:|---:|---:|
+| shadcn-admin 1440 | 10/10 | 173.3 / 722.5 | 0.03 / 0.20 | 0.12% | 26.2 / 15.2% |
+| shadcn-admin 390 | 10/10 | 58.0 / 272.7 | 0.02 / 0.20 | 0.28% | 22.1 / 34.6% |
+| shadcn-store 1440 | 5/5 | 485.6 / 600.7 | 0.39 / 1.10 | 0.29% | 240.6 / 49.8% |
+| shadcn-store 390 | 5/5 | 325.2 / 635.4 | 0.35 / 1.00 | 0.42% | 257.2 / 78.6% |
+| AstroPaper 1440 | 5/5 | 1379.6 / 3133.3 | 0.07 / 0.30 | 0.03% | 501.8 / 35.4% |
+| AstroPaper 390 | 5/5 | 568.2 / 604.0 | 0.10 / 0.50 | 0.10% | 483.2 / 85.0% |
+| dui.sh 1440 | 10/10 | 182.2 / 888.1 | 2.28 / 1.70 | 1.96% | 24.3 / 13.8% |
+| dui.sh 390 | 10/10 | 95.6 / 115.2 | 1.54 / 1.50 | 3.43% | 27.5 / 30.1% |
+
+**66 ms gate.** All 60 final edits reflected, with seven at or below 66 ms. Subtracting the measured encode and parse durations from each edit still gives 7/60. This arithmetic holds other stages constant; an alternate end-to-end transport was not deployed. AstroPaper and HTML are full re-extractions. TSX/Next extraction shares represent incremental paths. An initial AstroPaper run missed one desktop deadline and is retained separately. At five or ten samples per cell, nearest-rank p95 is the maximum. [AstroPaper / Store](../../experiments/model-efficiency/trace/mounted-sites.md)
+
+**Full snapshot alternatives.** Archive bytes below are the real on-disk model before the edit. JavaScript full-payload medians use Node 24, fresh codec workers, 25 timed iterations after warm-up, equivalent named-field data and verified round trips. The last column is a separate generic RFC 6902 prototype for a one-literal edit; its diff scans the whole document. Neither its compact patch size nor its application time describes the production entity-patch envelope.
+
+| App | Archive B | JSON / MessagePack B | gzip JSON / MP B | Decode JSON / MP ms | Patch B / diff ms / apply ms |
+|---|---:|---:|---:|---:|---:|
+| shadcn-admin | 3,771,971 | 1,556,814 / 1,299,151 | 163,855 / 168,715 | 10.53 / 17.72 | 241 / 5.54 / 0.040 |
+| shadcn-store | 7,581,348 | 2,964,818 / 2,440,037 | 346,155 / 351,859 | 20.22 / 32.35 | 203 / 14.31 / 0.037 |
+| AstroPaper | 15,642,613 | 4,860,153 / 4,018,784 | 418,375 / 422,994 | 21.44 / 39.56 | 359 / 21.42 / 0.050 |
+| dui.sh | 4,246,536 | 1,153,690 / 893,748 | 76,730 / 75,494 | 8.59 / 11.02 | 296 / 5.62 / 0.052 |
+
+The named-field MessagePack payload was smaller before compression but decoded more slowly in every V8 test. Gzip JSON was smaller on three of four apps. Gzip is an offline size control. Improve full regeneration, patch scope or rendering wherever a paired trace shows the largest time. Budget any cache against retained heap, old-reader support and snapshot recovery; a binary encoding cannot remove source extraction or guarantee a 66 ms frame. This recommendation adds zero product dependencies.
+
+- [Seven formats across TS, Rust, Swift and Kotlin](../../experiments/model-efficiency/formats.md)
+- [Full snapshots, memory and patch microbenchmarks](../../experiments/model-efficiency/codec/README.md)
+- [Rust typed snapshot measurements](../../experiments/model-efficiency/rust/README.md)
+- [Paired mounted traces](../../experiments/model-efficiency/trace/README.md)
+
 ## Feasibility of one schema for three platforms
 
 A shared declaration model is feasible for component identity, tree shape, conditional state, basic layout and bounded time-based tracks. Current v1 covers the static subset unevenly across writers. A general cross-platform framework remains unproven. It would need conforming target adapters for text, controls, layout negotiation and motion lifecycle, plus explicit fallbacks. Before claiming portability, replay the same model and input trace on Web, SwiftUI and Compose at matched logical viewports, and compare event order, lifecycle, box geometry and sampled frames. Treat unsupported behavior as an observable result.

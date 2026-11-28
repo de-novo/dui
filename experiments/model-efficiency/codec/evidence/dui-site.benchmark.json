@@ -1,0 +1,62 @@
+{
+  "app": "dui-site",
+  "node": "v24.22.1",
+  "arch": "x64",
+  "platform": "linux",
+  "json": {
+    "bytes": 1153690,
+    "gzipBytes": 76730,
+    "encode": {
+      "samples": 25,
+      "medianMs": 11.287437,
+      "p95Ms": 16.308379
+    },
+    "decode": {
+      "samples": 25,
+      "medianMs": 8.590973,
+      "p95Ms": 22.599039
+    },
+    "processMaxRssKiB": 141592
+  },
+  "messagePack": {
+    "bytes": 893748,
+    "gzipBytes": 75494,
+    "encode": {
+      "samples": 25,
+      "medianMs": 7.496075,
+      "p95Ms": 9.160797
+    },
+    "decode": {
+      "samples": 25,
+      "medianMs": 11.021543,
+      "p95Ms": 17.977055
+    },
+    "processMaxRssKiB": 154188
+  },
+  "patch": {
+    "operations": 2,
+    "bytes": 296,
+    "gzipBytes": 214,
+    "make": {
+      "samples": 25,
+      "medianMs": 5.61887,
+      "p95Ms": 6.155045
+    },
+    "apply": {
+      "samples": 25,
+      "medianMs": 0.052101,
+      "p95Ms": 0.113973
+    },
+    "processMaxRssKiB": 160644
+  },
+  "retained": {
+    "readAllComponentIds": {
+      "samples": 25,
+      "medianMs": 0.00046,
+      "p95Ms": 0.00202
+    },
+    "retainedHeapBytes": 10693680,
+    "residentDeltaBytes": 11522048,
+    "processMaxRssKiB": 66376
+  }
+}

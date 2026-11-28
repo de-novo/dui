@@ -1,0 +1,32 @@
+{
+  "app": "astro-paper",
+  "source": "src/pages/index.astro",
+  "before": "Mingalaba",
+  "after": "MingalabA",
+  "initialMap": {
+    "wallMs": 2927.359,
+    "maxRssKiB": 134720,
+    "archive": "/home/user/.dui/projects/fbf3a0b2a6e3979f533675e8b2dd6cf933d5f12b29e3152823f0c5f2f067e519/runs/0001795881030936-M25N7q",
+    "bytes": 15642613,
+    "sha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+    "screens": 45,
+    "components": 45
+  },
+  "upstreamRebuild": {
+    "wallMs": 7250.982,
+    "maxRssKiB": 959552
+  },
+  "editedMap": {
+    "wallMs": 1817.743,
+    "maxRssKiB": 134720,
+    "archive": "/home/user/.dui/projects/fbf3a0b2a6e3979f533675e8b2dd6cf933d5f12b29e3152823f0c5f2f067e519/runs/0001795881041087-TerYuH",
+    "bytes": 15642613,
+    "sha256": "4672a22f6baf3a25737d28c95116e5223df37405310a47f79fab6c94d46dad6f",
+    "screens": 45,
+    "components": 45
+  },
+  "upstreamRestore": {
+    "wallMs": 6800.693,
+    "maxRssKiB": 1004772
+  }
+}

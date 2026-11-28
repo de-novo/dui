@@ -1,0 +1,17 @@
+{
+  "label": "astro",
+  "project": "/tmp/trace-sites/astro",
+  "binary": "/tmp/trace-sites/checkout/target/release/dui",
+  "file": "src/pages/index.astro",
+  "needle": "Mingalaba",
+  "display": "Mingalaba",
+  "screen": "route:/",
+  "out": "/tmp/trace-sites/artifacts/astro",
+  "home": "/tmp/trace-sites/trace-home",
+  "widths": [
+    1440,
+    390
+  ],
+  "edits": 5,
+  "deadline": 6000
+}

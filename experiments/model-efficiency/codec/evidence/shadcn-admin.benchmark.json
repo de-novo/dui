@@ -1,0 +1,62 @@
+{
+  "app": "shadcn-admin",
+  "node": "v24.22.1",
+  "arch": "x64",
+  "platform": "linux",
+  "json": {
+    "bytes": 1556814,
+    "gzipBytes": 163855,
+    "encode": {
+      "samples": 25,
+      "medianMs": 15.80187,
+      "p95Ms": 17.35824
+    },
+    "decode": {
+      "samples": 25,
+      "medianMs": 10.530206,
+      "p95Ms": 26.774528
+    },
+    "processMaxRssKiB": 126628
+  },
+  "messagePack": {
+    "bytes": 1299151,
+    "gzipBytes": 168715,
+    "encode": {
+      "samples": 25,
+      "medianMs": 10.108899,
+      "p95Ms": 13.060494
+    },
+    "decode": {
+      "samples": 25,
+      "medianMs": 17.718673,
+      "p95Ms": 37.53053
+    },
+    "processMaxRssKiB": 157488
+  },
+  "patch": {
+    "operations": 2,
+    "bytes": 241,
+    "gzipBytes": 179,
+    "make": {
+      "samples": 25,
+      "medianMs": 5.535493,
+      "p95Ms": 8.999043
+    },
+    "apply": {
+      "samples": 25,
+      "medianMs": 0.040281,
+      "p95Ms": 0.057501
+    },
+    "processMaxRssKiB": 156952
+  },
+  "retained": {
+    "readAllComponentIds": {
+      "samples": 25,
+      "medianMs": 0.00596,
+      "p95Ms": 0.00778
+    },
+    "retainedHeapBytes": 10306344,
+    "residentDeltaBytes": 10977280,
+    "processMaxRssKiB": 65024
+  }
+}

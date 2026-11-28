@@ -1,0 +1,142 @@
+[
+  {
+    "site": "astro",
+    "width": 1440,
+    "attempted": 5,
+    "visible": 5,
+    "paired": 5,
+    "totalMs": {
+      "median": 1379.6001,
+      "p95": 3133.334
+    },
+    "extractMs": {
+      "median": 501.7576,
+      "p95": 516.3148
+    },
+    "encodeMs": {
+      "median": 0.0671,
+      "p95": 0.7014
+    },
+    "parseMs": {
+      "median": 0.3,
+      "p95": 1.5
+    },
+    "wireBytes": {
+      "median": 34294,
+      "p95": 176906
+    },
+    "extractPct": {
+      "median": 35.3553,
+      "p95": 39.7355
+    },
+    "encodeAndParsePct": {
+      "median": 0.0263,
+      "p95": 0.0703
+    }
+  },
+  {
+    "site": "astro",
+    "width": 390,
+    "attempted": 5,
+    "visible": 5,
+    "paired": 5,
+    "totalMs": {
+      "median": 568.166,
+      "p95": 603.9575
+    },
+    "extractMs": {
+      "median": 483.2229,
+      "p95": 515.6759
+    },
+    "encodeMs": {
+      "median": 0.1039,
+      "p95": 0.1257
+    },
+    "parseMs": {
+      "median": 0.5,
+      "p95": 0.8
+    },
+    "wireBytes": {
+      "median": 34295,
+      "p95": 38561
+    },
+    "extractPct": {
+      "median": 85.0154,
+      "p95": 85.3828
+    },
+    "encodeAndParsePct": {
+      "median": 0.1032,
+      "p95": 0.1595
+    }
+  },
+  {
+    "site": "store",
+    "width": 1440,
+    "attempted": 5,
+    "visible": 5,
+    "paired": 5,
+    "totalMs": {
+      "median": 485.5964,
+      "p95": 600.6768
+    },
+    "extractMs": {
+      "median": 240.5505,
+      "p95": 276.0764
+    },
+    "encodeMs": {
+      "median": 0.388,
+      "p95": 0.7542
+    },
+    "parseMs": {
+      "median": 1.1,
+      "p95": 1.2
+    },
+    "wireBytes": {
+      "median": 95258,
+      "p95": 99193
+    },
+    "extractPct": {
+      "median": 49.8364,
+      "p95": 52.4408
+    },
+    "encodeAndParsePct": {
+      "median": 0.2858,
+      "p95": 0.3252
+    }
+  },
+  {
+    "site": "store",
+    "width": 390,
+    "attempted": 5,
+    "visible": 5,
+    "paired": 5,
+    "totalMs": {
+      "median": 325.2083,
+      "p95": 635.3987
+    },
+    "extractMs": {
+      "median": 257.2188,
+      "p95": 259.2318
+    },
+    "encodeMs": {
+      "median": 0.3517,
+      "p95": 0.3821
+    },
+    "parseMs": {
+      "median": 1,
+      "p95": 1
+    },
+    "wireBytes": {
+      "median": 95258,
+      "p95": 95260
+    },
+    "extractPct": {
+      "median": 78.6374,
+      "p95": 81.8539
+    },
+    "encodeAndParsePct": {
+      "median": 0.4156,
+      "p95": 0.46
+    }
+  }
+]

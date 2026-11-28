@@ -1,0 +1,62 @@
+{
+  "app": "astro-paper",
+  "node": "v24.22.1",
+  "arch": "x64",
+  "platform": "linux",
+  "json": {
+    "bytes": 4860153,
+    "gzipBytes": 418375,
+    "encode": {
+      "samples": 25,
+      "medianMs": 35.550684,
+      "p95Ms": 42.212784
+    },
+    "decode": {
+      "samples": 25,
+      "medianMs": 21.435356,
+      "p95Ms": 51.062972
+    },
+    "processMaxRssKiB": 233636
+  },
+  "messagePack": {
+    "bytes": 4018784,
+    "gzipBytes": 422994,
+    "encode": {
+      "samples": 25,
+      "medianMs": 29.882575,
+      "p95Ms": 36.089
+    },
+    "decode": {
+      "samples": 25,
+      "medianMs": 39.563426,
+      "p95Ms": 59.675588
+    },
+    "processMaxRssKiB": 276488
+  },
+  "patch": {
+    "operations": 3,
+    "bytes": 359,
+    "gzipBytes": 218,
+    "make": {
+      "samples": 25,
+      "medianMs": 21.419215,
+      "p95Ms": 22.131775
+    },
+    "apply": {
+      "samples": 25,
+      "medianMs": 0.049502,
+      "p95Ms": 0.064012
+    },
+    "processMaxRssKiB": 299272
+  },
+  "retained": {
+    "readAllComponentIds": {
+      "samples": 25,
+      "medianMs": 0.00238,
+      "p95Ms": 0.00664
+    },
+    "retainedHeapBytes": 39528736,
+    "residentDeltaBytes": 39550976,
+    "processMaxRssKiB": 99780
+  }
+}

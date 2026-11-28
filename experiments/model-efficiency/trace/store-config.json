@@ -1,0 +1,17 @@
+{
+  "label": "store",
+  "project": "/tmp/trace-sites/store",
+  "binary": "/tmp/trace-sites/checkout/target/release/dui",
+  "file": "features/users/users-page.tsx",
+  "needle": "title=\"Users\"",
+  "display": "Users",
+  "screen": "route:/users",
+  "out": "/tmp/trace-sites/artifacts/store",
+  "home": "/tmp/trace-sites/trace-home",
+  "widths": [
+    1440,
+    390
+  ],
+  "edits": 5,
+  "deadline": 6000
+}

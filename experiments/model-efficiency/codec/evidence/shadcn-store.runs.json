@@ -1,0 +1,24 @@
+{
+  "app": "shadcn-store",
+  "source": "app/errors/forbidden/page.tsx",
+  "before": "title=\"No access\"",
+  "after": "title=\"No Access\"",
+  "initialMap": {
+    "wallMs": 5970.423,
+    "maxRssKiB": 62940,
+    "archive": "/home/user/.dui/projects/9ccc4344c404a4fe5ed171f8531f082e80b357be64144dffb6549878b2246fe8/runs/0001795881011034-k6JGee",
+    "bytes": 7581348,
+    "sha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+    "screens": 32,
+    "components": 499
+  },
+  "editedMap": {
+    "wallMs": 9993.745,
+    "maxRssKiB": 62840,
+    "archive": "/home/user/.dui/projects/9ccc4344c404a4fe5ed171f8531f082e80b357be64144dffb6549878b2246fe8/runs/0001795881017223-yugYoe",
+    "bytes": 7581348,
+    "sha256": "3f06d03b07ed7898f201d099b8d35beec3ec3187a34a5150fd62c28c1247850c",
+    "screens": 32,
+    "components": 499
+  }
+}

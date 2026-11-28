@@ -1,0 +1,24 @@
+{
+  "app": "shadcn-admin",
+  "source": "src/features/errors/forbidden.tsx",
+  "before": "Access Forbidden",
+  "after": "Access forbidden",
+  "initialMap": {
+    "wallMs": 1212.62,
+    "maxRssKiB": 38396,
+    "archive": "/home/user/.dui/projects/b4464325d418dabc40b51f454dc24413f5b45b7e38cffaf8f228305fc4ff325a/runs/0001795881028435-N9jdU6",
+    "bytes": 3771971,
+    "sha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+    "screens": 29,
+    "components": 290
+  },
+  "editedMap": {
+    "wallMs": 1088.298,
+    "maxRssKiB": 38200,
+    "archive": "/home/user/.dui/projects/b4464325d418dabc40b51f454dc24413f5b45b7e38cffaf8f228305fc4ff325a/runs/0001795881029460-CoATVb",
+    "bytes": 3771971,
+    "sha256": "ebca5cdab47593882f3158c0c781f7d4cb64369faf5bbed4ab68c2a8c5e77842",
+    "screens": 29,
+    "components": 290
+  }
+}

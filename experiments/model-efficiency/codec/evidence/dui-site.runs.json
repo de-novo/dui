@@ -1,0 +1,24 @@
+{
+  "app": "dui-site",
+  "source": "index.html",
+  "before": "Make the code the single",
+  "after": "Make the code the Single",
+  "initialMap": {
+    "wallMs": 137.28,
+    "maxRssKiB": 18028,
+    "archive": "/home/user/.dui/projects/8e220db3e3dfb887b99166f6633d5740b99b238e14e4aaac4a77a5899b589602/runs/0001795881010685-sJwnBq",
+    "bytes": 4246536,
+    "sha256": "a34ba41038ff459f0c8ddbe68e48b938c9f456898bb43ec9daf626bb416e5b16",
+    "screens": 5,
+    "components": 5
+  },
+  "editedMap": {
+    "wallMs": 112.581,
+    "maxRssKiB": 17900,
+    "archive": "/home/user/.dui/projects/8e220db3e3dfb887b99166f6633d5740b99b238e14e4aaac4a77a5899b589602/runs/0001795881010855-EhU8MX",
+    "bytes": 4246536,
+    "sha256": "cbbe151fb898fa7d7bc30f078a175b0b4cb193e65d4d0093c5136688978dbed9",
+    "screens": 5,
+    "components": 5
+  }
+}
