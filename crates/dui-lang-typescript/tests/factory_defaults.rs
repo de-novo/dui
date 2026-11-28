@@ -25,7 +25,7 @@ fn slot<'a>(component: &'a m::Component, name: &str) -> &'a m::Slot {
         .unwrap_or_else(|| panic!("missing slot {name}"))
 }
 
-fn object<'a>(expr: &'a m::Expr) -> &'a std::collections::BTreeMap<String, m::Expr> {
+fn object_fields<'a>(expr: &'a m::Expr) -> &'a std::collections::BTreeMap<String, m::Expr> {
     match expr {
         m::Expr::Object { properties } => properties,
         other => panic!("expected object, got {other:?}"),
@@ -150,7 +150,7 @@ fn instances<'a>(node: &'a m::Node, out: &mut Vec<&'a m::Instance>) {
     }
 }
 
-fn prop_string(instance: &m::Instance, name: &str) -> Option<&str> {
+fn prop_string<'a>(instance: &'a m::Instance, name: &str) -> Option<&'a str> {
     instance.props.get(name).and_then(literal_string)
 }
 
@@ -218,19 +218,19 @@ export default function Page() {
         panic!("base initial must be an index: {:?}", base.initial);
     };
     assert!(matches!(key.as_ref(), m::Expr::Slot { path, .. } if path.is_empty()));
-    let dictionary = object(object);
-    let failed = object(dictionary.get("failed").expect("failed status"));
+    let dictionary = object_fields(object);
+    let failed = object_fields(dictionary.get("failed").expect("failed status"));
     assert_eq!(
         literal_string(failed.get("title").expect("failed title")),
         Some("Could not load the list")
     );
     assert_retry_template(failed.get("action").expect("failed action"), "Retry");
-    let empty = object(dictionary.get("empty").expect("empty status"));
+    let empty = object_fields(dictionary.get("empty").expect("empty status"));
     assert!(
         !empty.contains_key("action"),
         "an omitted action stays absent rather than null"
     );
-    let partial = object(dictionary.get("partial").expect("partial status"));
+    let partial = object_fields(dictionary.get("partial").expect("partial status"));
     assert_eq!(
         literal_string(partial.get("title").expect("partial title")),
         Some("Partial")
@@ -307,14 +307,14 @@ fn public_fixture_records_fallback_and_explicit_action() {
     let m::Expr::Index { object, .. } = base.initial.as_ref().expect("base") else {
         panic!("public fixture base must be an index");
     };
-    let dictionary = object(object);
-    let failed = object(dictionary.get("failed").expect("failed"));
+    let dictionary = object_fields(object);
+    let failed = object_fields(dictionary.get("failed").expect("failed"));
     assert_eq!(
         literal_string(failed.get("title").expect("title")),
         Some("Could not load the list")
     );
     assert_retry_template(failed.get("action").expect("action"), "Retry");
-    assert!(!object(dictionary.get("empty").expect("empty")).contains_key("action"));
+    assert!(!object_fields(dictionary.get("empty").expect("empty")).contains_key("action"));
     let shown = slot(status, "shownAction");
     assert!(matches!(
         shown.initial,
