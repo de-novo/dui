@@ -1,0 +1,203 @@
+{
+  "commit": "44cdc3507fb7ad8a8c930d5687fe2989f5cccd42",
+  "route": "/users",
+  "build": "Linux cargo build -p dui (dev profile)",
+  "mock": "Explicit sourceInputs with 500 seeded rows and first-page pagination. App code was not executed by the mapper.",
+  "bare": {
+    "declaredScreens": 29,
+    "plannedCells": 0,
+    "capturedCells": 0,
+    "mountedRows": {
+      "desktop": 0,
+      "mobile": 0
+    }
+  },
+  "pixelMetric": "Equal RGB triples divided by total same-size full-viewport pixels, including viewer chrome, without registration or tolerance.",
+  "saveMetric": "File write completion through two animation frames after the marker, Username header and seeded first username appeared in the selected card. Timeouts use a 5000 ms deadline and are excluded from percentiles.",
+  "viewports": {
+    "desktop": {
+      "dimensions": [
+        1440,
+        920
+      ],
+      "equalPixels": 458938,
+      "pixels": 1324800,
+      "exactMatchRatio": 0.3464205917874396,
+      "rows": 10,
+      "headerCells": 8,
+      "labels": [
+        "Username",
+        "Name",
+        "Email",
+        "Phone Number",
+        "Status",
+        "Role"
+      ],
+      "firstPage": {
+        "expectedRows": 10,
+        "usernamesPresent": 10,
+        "namesPresent": 10,
+        "emailsPresent": 10
+      },
+      "pagination": "Page 1 of 50",
+      "placeholders": 60,
+      "missingFacts": [
+        "manager",
+        "cashier",
+        "admin"
+      ],
+      "saves": {
+        "attempted": 10,
+        "reflectedCount": 10,
+        "missed": 0,
+        "samples": [
+          {
+            "iteration": 0,
+            "status": "reflected",
+            "ms": 4020.5
+          },
+          {
+            "iteration": 1,
+            "status": "reflected",
+            "ms": 369.7
+          },
+          {
+            "iteration": 2,
+            "status": "reflected",
+            "ms": 301.4
+          },
+          {
+            "iteration": 3,
+            "status": "reflected",
+            "ms": 290.5
+          },
+          {
+            "iteration": 4,
+            "status": "reflected",
+            "ms": 470.9
+          },
+          {
+            "iteration": 5,
+            "status": "reflected",
+            "ms": 280.1
+          },
+          {
+            "iteration": 6,
+            "status": "reflected",
+            "ms": 265.9
+          },
+          {
+            "iteration": 7,
+            "status": "reflected",
+            "ms": 328.8
+          },
+          {
+            "iteration": 8,
+            "status": "reflected",
+            "ms": 334.3
+          },
+          {
+            "iteration": 9,
+            "status": "reflected",
+            "ms": 332.5
+          }
+        ],
+        "medianMs": 328.8,
+        "p95Ms": 4020.5,
+        "maxMs": 4020.5
+      }
+    },
+    "mobile": {
+      "dimensions": [
+        390,
+        844
+      ],
+      "equalPixels": 173193,
+      "pixels": 329160,
+      "exactMatchRatio": 0.5261666059059424,
+      "rows": 10,
+      "headerCells": 8,
+      "labels": [
+        "Username",
+        "Name",
+        "Email",
+        "Phone Number",
+        "Status",
+        "Role"
+      ],
+      "firstPage": {
+        "expectedRows": 10,
+        "usernamesPresent": 10,
+        "namesPresent": 10,
+        "emailsPresent": 10
+      },
+      "pagination": "Page 1 of 50",
+      "placeholders": 60,
+      "missingFacts": [
+        "manager",
+        "cashier",
+        "admin"
+      ],
+      "saves": {
+        "attempted": 10,
+        "reflectedCount": 10,
+        "missed": 0,
+        "samples": [
+          {
+            "iteration": 0,
+            "status": "reflected",
+            "ms": 4137.1
+          },
+          {
+            "iteration": 1,
+            "status": "reflected",
+            "ms": 449.2
+          },
+          {
+            "iteration": 2,
+            "status": "reflected",
+            "ms": 466.4
+          },
+          {
+            "iteration": 3,
+            "status": "reflected",
+            "ms": 399.9
+          },
+          {
+            "iteration": 4,
+            "status": "reflected",
+            "ms": 432.9
+          },
+          {
+            "iteration": 5,
+            "status": "reflected",
+            "ms": 412.2
+          },
+          {
+            "iteration": 6,
+            "status": "reflected",
+            "ms": 438.1
+          },
+          {
+            "iteration": 7,
+            "status": "reflected",
+            "ms": 428.3
+          },
+          {
+            "iteration": 8,
+            "status": "reflected",
+            "ms": 433.1
+          },
+          {
+            "iteration": 9,
+            "status": "reflected",
+            "ms": 415.5
+          }
+        ],
+        "medianMs": 432.9,
+        "p95Ms": 4137.1,
+        "maxMs": 4137.1
+      }
+    }
+  }
+}
