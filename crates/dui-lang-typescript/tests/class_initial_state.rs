@@ -393,3 +393,413 @@ fn edited_initial_matches_a_cold_extract_and_drops_the_old_record() {
     assert!(matches!(&state.initial, Some(Expr::Literal { value }) if value["fault"] == "warm"));
     assert_ne!(state.initial, initial_state);
 }
+
+fn rejects_state(name: &str, body: &str) {
+    let temp = tempfile::tempdir().expect("tempdir");
+    write(temp.path(), "src/Case.tsx", &format!("{REACT}{body}"));
+    let model = extract(temp.path(), &temp.path().join("src/Case.tsx")).expect("extract");
+    assert!(
+        component(&model, name)
+            .slots
+            .iter()
+            .all(|slot| slot.kind != SlotKind::Local || slot.name != "state"),
+        "{name} invented a state slot"
+    );
+}
+
+fn in_literals(root: &Value) -> Vec<String> {
+    let mut keys = Vec::new();
+    walk(root, &mut |node| {
+        if node.get("kind").and_then(Value::as_str) == Some("binary")
+            && node.get("operator").and_then(Value::as_str) == Some("in")
+            && let Some(value) = node.pointer("/left/value").and_then(Value::as_str)
+        {
+            keys.push(value.to_owned());
+        }
+    });
+    keys
+}
+
+#[test]
+fn constructor_writes_through_state_reject_the_record() {
+    for (name, body) in [
+        (
+            "FieldAssign",
+            r#"export class FieldAssign extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this.state = { fault: null };
+    this.state.fault = 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "BracketAssign",
+            r#"export class BracketAssign extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this.state = { fault: null };
+    this.state["fault"] = 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "DynamicIndex",
+            r#"export class DynamicIndex extends React.Component {
+  constructor(props: object) {
+    super(props);
+    const key = "fault";
+    this.state = { fault: null };
+    this.state[key] = 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "NestedAssign",
+            r#"export class NestedAssign extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this.state = { fault: null };
+    this.state.fault.detail = 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "Increment",
+            r#"export class Increment extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this.state = { fault: null };
+    this.state.fault++;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "DeleteField",
+            r#"export class DeleteField extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this.state = { fault: null };
+    delete this.state.fault;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "Augmented",
+            r#"export class Augmented extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this.state = { fault: null };
+    this.state.fault += 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "BracketOnly",
+            r#"export class BracketOnly extends React.Component {
+  constructor(props: object) {
+    super(props);
+    this["state"] = { fault: null };
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "DynamicThis",
+            r#"export class DynamicThis extends React.Component {
+  constructor(props: object) {
+    super(props);
+    const key = "state";
+    this.state = { fault: null };
+    this[key] = { fault: 1 };
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "FieldThenMutate",
+            r#"export class FieldThenMutate extends React.Component {
+  state = { fault: null };
+  constructor(props: object) {
+    super(props);
+    this.state.fault = 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+    ] {
+        rejects_state(name, body);
+    }
+}
+
+#[test]
+fn mutated_or_escaped_aliases_reject_the_record() {
+    for (name, body) in [
+        (
+            "ModuleField",
+            r#"const record = { fault: null };
+record.fault = 1;
+export class ModuleField extends React.Component {
+  state = record;
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "ModuleBracket",
+            r#"const record = { fault: null };
+record["fault"] = 1;
+export class ModuleBracket extends React.Component {
+  state = record;
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "CtorField",
+            r#"export class CtorField extends React.Component {
+  constructor(props: object) {
+    super(props);
+    const record = { fault: null };
+    record.fault = 1;
+    this.state = record;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "CtorBracket",
+            r#"export class CtorBracket extends React.Component {
+  constructor(props: object) {
+    super(props);
+    const record = { fault: null };
+    record["fault"] = null;
+    this.state = record;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "AfterSnapshot",
+            r#"export class AfterSnapshot extends React.Component {
+  constructor(props: object) {
+    super(props);
+    const record = { fault: null };
+    this.state = record;
+    record.fault = 1;
+  }
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "Publish",
+            r#"const record = { fault: null };
+function publish(value: object) { return value; }
+publish(record);
+export class Publish extends React.Component {
+  state = record;
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "SecondBinding",
+            r#"const record = { fault: null };
+const copy = record;
+export class SecondBinding extends React.Component {
+  state = record;
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "MethodCall",
+            r#"const record = { fault: null };
+record.toString();
+export class MethodCall extends React.Component {
+  state = record;
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "MutatedShorthand",
+            r#"const fault = { code: null };
+fault.code = 1;
+export class MutatedShorthand extends React.Component {
+  state = { fault };
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "ArrayWrite",
+            r#"const items = [null];
+items[0] = 1;
+export class ArrayWrite extends React.Component {
+  state = { fault: items };
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+        (
+            "PushEscape",
+            r#"const items = [null];
+items.push(1);
+export class PushEscape extends React.Component {
+  state = { fault: items };
+  render() { return <i>{this.state.fault}</i>; }
+}
+"#,
+        ),
+    ] {
+        rejects_state(name, body);
+    }
+}
+
+#[test]
+fn stable_alias_single_quotes_and_later_writes_keep_the_record() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    write(
+        temp.path(),
+        "src/Kept.tsx",
+        &format!(
+            r#"{REACT}const record = {{ fault: null }};
+const items = [null];
+const fault = null;
+export class StableField extends React.Component {{
+  state = record;
+  render() {{ return <i>{{this.state.fault ? "a" : "b"}}</i>; }}
+}}
+export class StableArray extends React.Component {{
+  state = {{ fault: items }};
+  render() {{ return <i>{{this.state.fault}}</i>; }}
+}}
+export class ShortNull extends React.Component {{
+  state = {{ fault }};
+  render() {{ return <i>{{this.state.fault ? "a" : "b"}}</i>; }}
+}}
+export class StableCtor extends React.Component {{
+  constructor(props: object) {{
+    super(props);
+    const local = {{ fault: null }};
+    this.state = local;
+  }}
+  render() {{ return <i>{{this.state.fault ? "a" : "b"}}</i>; }}
+}}
+export class Quoted extends React.Component {{
+  state = {{ 'fault': null, 'detail': null }};
+  render() {{
+    if (this.state.fault !== null && 'code' in this.state.fault && this.state.fault.code === 'SKIP') {{
+      return <b>skip</b>;
+    }}
+    if (this.state.detail) {{
+      return <p>{{this.state.fault && this.state.fault.toString()}}</p>;
+    }}
+    return <i>off</i>;
+  }}
+}}
+export class LaterWrite extends React.Component {{
+  state = {{ fault: null }};
+  componentDidCatch() {{
+    this.state.fault = 1;
+    this.setState({{ fault: "runtime" }});
+  }}
+  render() {{ return <i>{{this.state.fault ? "a" : "b"}}</i>; }}
+}}
+export class UnrelatedWrite extends React.Component {{
+  constructor(props: object) {{
+    super(props);
+    this.state = {{ fault: null }};
+    this.child = 1;
+    this["label"] = "x";
+  }}
+  render() {{ return <i>{{this.state.fault ? "a" : "b"}}</i>; }}
+}}
+"#
+        ),
+    );
+    let model = extract(temp.path(), &temp.path().join("src/Kept.tsx")).expect("extract");
+    for name in [
+        "StableField",
+        "StableCtor",
+        "ShortNull",
+        "LaterWrite",
+        "UnrelatedWrite",
+    ] {
+        let state = component(&model, name)
+            .slots
+            .iter()
+            .find(|slot| slot.name == "state")
+            .unwrap_or_else(|| panic!("{name} lost its state slot"));
+        assert!(
+            matches!(&state.initial, Some(Expr::Literal { value }) if value["fault"].is_null()),
+            "{name} initial changed"
+        );
+    }
+    let array = component(&model, "StableArray")
+        .slots
+        .iter()
+        .find(|slot| slot.name == "state")
+        .expect("array slot");
+    assert!(
+        matches!(&array.initial, Some(Expr::Literal { value }) if value["fault"] == serde_json::json!([null]))
+    );
+    let quoted = component(&model, "Quoted");
+    let quoted_state = quoted
+        .slots
+        .iter()
+        .find(|slot| slot.name == "state")
+        .expect("quoted");
+    assert!(matches!(
+        &quoted_state.initial,
+        Some(Expr::Literal { value }) if value["fault"].is_null() && value["detail"].is_null()
+    ));
+    let root = json(&quoted.root);
+    assert_eq!(in_literals(&root), vec!["code".to_owned()]);
+    assert!(has_operator(&root, "!=="));
+    assert!(has_slot_path(&root, &["fault"]));
+    assert!(has_slot_path(&root, &["fault", "code"]));
+    assert!(has_slot_path(&root, &["detail"]));
+    assert!(!branch_forced_false(&root));
+    let mut invoked = false;
+    walk(&root, &mut |node| {
+        if node.get("kind").and_then(Value::as_str) == Some("invoke")
+            && node
+                .pointer("/callee/path")
+                .and_then(Value::as_array)
+                .is_some_and(|path| {
+                    path.iter()
+                        .filter_map(Value::as_str)
+                        .eq(["fault", "toString"])
+                })
+        {
+            invoked = true;
+        }
+    });
+    assert!(invoked, "toString stayed a callable fact");
+    assert!(has_slot_path(
+        &json(&component(&model, "LaterWrite").root),
+        &["fault"]
+    ));
+}

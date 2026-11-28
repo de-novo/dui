@@ -287,10 +287,43 @@ test("in stays unresolved for null and resolves only a known object", () => {
     slots: { [stateSlot]: { fault: { code: "SKIP" }, detail: null } },
   });
   assert.deepEqual(present, { known: true, value: true });
-  const missing = resolveModelExpression(probe, {
+  const partial = resolveModelExpression(probe, {
     slots: { [stateSlot]: { fault: { other: true }, detail: null } },
   });
-  assert.deepEqual(missing, { known: true, value: false });
+  assert.equal(partial.known, false);
+  assert.equal(partial.value, undefined);
+  const inherited: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "toString" },
+    right: { kind: "slot", slot: stateSlot, path: ["fault"] },
+  };
+  const inheritedOnPartial = resolveModelExpression(inherited, {
+    slots: { [stateSlot]: { fault: {} } },
+  });
+  assert.equal(inheritedOnPartial.known, false);
+  assert.equal(inheritedOnPartial.value, undefined);
+  const closedAbsent: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "missing" },
+    right: { kind: "object", properties: { other: { kind: "literal", value: true } } },
+  };
+  assert.deepEqual(resolveModelExpression(closedAbsent), { known: true, value: false });
+  const closedInherited: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "toString" },
+    right: { kind: "object", properties: {} },
+  };
+  assert.deepEqual(resolveModelExpression(closedInherited), { known: true, value: false });
+  const nullRecord: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "code" },
+    right: { kind: "literal", value: null },
+  };
+  assert.equal(resolveModelExpression(nullRecord).known, false);
 });
 
 test("a closed null record short-circuits membership and an override selects another arm", () => {
