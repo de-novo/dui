@@ -300,11 +300,11 @@ impl Context<'_> {
     }
 
     /// Lower `const base = defaults[kind]()` when `defaults` is a same-file module
-    /// const of zero-argument factories. Each returned field is independent: a
-    /// literal or closed intrinsic element is proven, a missing field is omitted,
-    /// and any other present field stays opaque. A spread or computed key rejects
-    /// that dictionary. A call with arguments, a `let` dictionary, or a key that
-    /// is not a slot or a string literal stays external.
+    /// const of zero-argument factories. A present field is kept even when its
+    /// value stays unresolved. A missing field is omitted. A spread or computed
+    /// key rejects that dictionary. A call with arguments, an async factory, a
+    /// `let` dictionary, or a key that is not a slot or a string literal stays
+    /// external.
     pub(crate) fn factory_initials(&mut self, root: Ast<'_>) -> BTreeMap<String, m::Expr> {
         let mut result = BTreeMap::new();
         let Some(body) = field(root, "body") else {
@@ -380,13 +380,8 @@ impl Context<'_> {
         if matches!(rendered, m::Node::Placeholder(_)) {
             return None;
         }
-        Some(m::Expr::Template {
-            node: Box::new(m::Node::RenderFunction(m::RenderFunction {
-                id,
-                parameters: vec![],
-                children: vec![rendered],
-                location: self.file.loc(value),
-            })),
+        Some(m::Expr::NodeValue {
+            node: Box::new(rendered),
         })
     }
 
@@ -411,7 +406,6 @@ impl Context<'_> {
 
     fn indexed_factories(&mut self, object: Ast<'_>, prefix: &str) -> Option<m::Expr> {
         let mut properties = BTreeMap::new();
-        let mut proven = false;
         for child in children(object) {
             if child.kind() != "pair" {
                 return None;
@@ -421,32 +415,29 @@ impl Context<'_> {
             let Some(returned) = factory_return(value) else {
                 continue;
             };
-            let Some((fields, status_proven)) =
-                self.factory_fields(returned, &format!("{prefix}.{key}"))
-            else {
+            let Some(fields) = self.factory_fields(returned, &format!("{prefix}.{key}")) else {
                 continue;
             };
-            proven |= status_proven;
             properties.insert(key, m::Expr::Object { properties: fields });
         }
-        proven.then_some(m::Expr::Object { properties })
+        (!properties.is_empty()).then_some(m::Expr::Object { properties })
     }
 
     fn factory_fields(
         &mut self,
         object: Ast<'_>,
         prefix: &str,
-    ) -> Option<(BTreeMap<String, m::Expr>, bool)> {
+    ) -> Option<BTreeMap<String, m::Expr>> {
         let mut properties = BTreeMap::new();
-        let mut proven = false;
         for child in children(object) {
             match child.kind() {
                 "pair" => {
                     let key = object_key(self.file, field(child, "key")?)?;
                     let value = field(child, "value")?;
-                    let expr = self.factory_field(value, format!("{prefix}.{key}"));
-                    proven |= matches!(expr, m::Expr::Literal { .. } | m::Expr::Template { .. });
-                    properties.insert(key, expr);
+                    properties.insert(
+                        key.clone(),
+                        self.factory_field(value, format!("{prefix}.{key}")),
+                    );
                 }
                 "shorthand_property_identifier" => {
                     let key = self.file.text(child);
@@ -461,7 +452,7 @@ impl Context<'_> {
                 _ => return None,
             }
         }
-        Some((properties, proven))
+        Some(properties)
     }
 
     fn factory_field(&mut self, value: Ast<'_>, id: String) -> m::Expr {
@@ -476,15 +467,15 @@ impl Context<'_> {
         {
             let rendered = self.node(value, format!("{id}.0"));
             if !matches!(rendered, m::Node::Placeholder(_)) {
-                return m::Expr::Template {
-                    node: Box::new(m::Node::RenderFunction(m::RenderFunction {
-                        id,
-                        parameters: vec![],
-                        children: vec![rendered],
-                        location: self.file.loc(value),
-                    })),
+                return m::Expr::NodeValue {
+                    node: Box::new(rendered),
                 };
             }
+        }
+        // #513 may return an exact literal for a declared catalog accessor.
+        // None keeps this present key unresolved instead of guessing copy.
+        if let Some(lowered) = lower_literal_message(self.file, value) {
+            return lowered;
         }
         m::Expr::Opaque {
             text: self.file.text(value).into(),
@@ -562,7 +553,22 @@ fn zero_arg_function(node: Ast<'_>) -> bool {
     {
         return false;
     }
+    let mut walk = node.walk();
+    if node
+        .children(&mut walk)
+        .any(|child| child.kind() == "async")
+    {
+        return false;
+    }
     field(node, "parameters").is_some_and(|parameters| children(parameters).is_empty())
+}
+
+/// Exact lowering for a parameterless literal message accessor.
+/// Issue #513 owns the declared catalog binding. Until that binding is proven,
+/// this returns None and the caller records the source text as an opaque field.
+pub(crate) fn lower_literal_message(file: &File, value: Ast<'_>) -> Option<m::Expr> {
+    let _ = (file, value);
+    None
 }
 
 fn body_declares(file: &File, function: Ast<'_>, name: &str) -> bool {

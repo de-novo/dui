@@ -601,7 +601,7 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
                 push_direct_reads(item, reads);
             }
         }
-        m::Expr::Template { .. } => {}
+        m::Expr::Template { .. } | m::Expr::NodeValue { .. } => {}
         m::Expr::Object { properties } => {
             for value in properties.values() {
                 push_direct_reads(value, reads);

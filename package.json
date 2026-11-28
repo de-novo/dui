@@ -40,6 +40,7 @@
     "check:tsx-model": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-tsx-model.mts",
     "check:state-attributes": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-state-attributes.mts",
     "check:factory-defaults": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-factory-defaults.mts",
+    "check:field-shape": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-field-shape.mts",
     "check:source-model": "tsc --project scripts && node scripts/check-source-model.mts",
     "check:html-model": "tsc --project scripts && node scripts/check-html-model.mts",
     "check:source-inputs": "tsc --project scripts && cargo build --locked && node scripts/check-source-inputs.mts",

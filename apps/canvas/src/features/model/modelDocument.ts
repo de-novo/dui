@@ -16,6 +16,7 @@ export type Expr =
   | { kind: "entries"; source: Expr }
   | { kind: "array"; items: Expr[] }
   | { kind: "template"; node: Node }
+  | { kind: "nodeValue"; node: Node }
   | { kind: "object"; properties: Record<string, Expr> }
   | { kind: "index"; object: Expr; key: Expr }
   | { kind: "optionalIndex"; object: Expr; key: Expr }
@@ -456,6 +457,7 @@ type Scope = {
   items: Map<string, unknown>;
   bindings: Map<string, unknown>;
   expressions: Map<string, unknown>;
+  stack: string[];
 };
 type NodeContent = {
   nodeContent: true;
@@ -737,6 +739,17 @@ function resolveExpr(
     const callback = asFunctionContent(e.node, scope);
     return callback ? { known: true, value: callback } : { known: false };
   }
+  if (e.kind === "nodeValue") {
+    return {
+      known: true,
+      value: {
+        nodeContent: true,
+        nodes: [e.node],
+        scope: copyScope(scope),
+        declarationStack: scope.stack,
+      } satisfies NodeContent,
+    };
+  }
   if (e.kind === "array") {
     const items = [];
     for (const item of e.items) {
@@ -777,6 +790,9 @@ function resolveExpr(
   }
   if (e.kind === "opaque" && scope.expressions.has(e.text)) {
     return { known: true, value: scope.expressions.get(e.text) };
+  }
+  if (e.kind === "opaque" && e.text === "undefined" && (e.reads?.length ?? 0) === 0) {
+    return { known: true, value: undefined };
   }
   if (e.kind === "index" || e.kind === "optionalIndex") {
     const object = read(e.object);
@@ -881,6 +897,7 @@ export function resolveModelExpression(
     items: new Map(Object.entries(values.items ?? {})),
     bindings: new Map(Object.entries(values.bindings ?? {})),
     expressions: new Map(Object.entries(values.expressions ?? {})),
+    stack: [],
   });
 }
 
@@ -931,6 +948,7 @@ function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
   if (e.kind === "viewportMatches") return "viewport width";
   if (e.kind === "template") return "render function";
+  if (e.kind === "nodeValue") return "element";
   if (e.kind === "entries") return exprLabel(e.source);
   if (e.kind === "project") return exprLabel(e.source) + ".map";
   if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";
@@ -970,6 +988,7 @@ function copyScope(scope: Scope): Scope {
     items: new Map(scope.items),
     bindings: new Map(scope.bindings),
     expressions: scope.expressions,
+    stack: scope.stack,
   };
 }
 function lengthPx(
@@ -1401,6 +1420,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         items: new Map(),
         bindings: new Map(),
         expressions: new Map(Object.entries(context.expressionValues ?? {})),
+        stack,
       };
       const ordinary = new Set(
         (c.slots ?? []).filter((s) => !s.name.startsWith("...")).map((s) => s.name),
@@ -1507,19 +1527,6 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
               value.value.nodes,
               { ...value.value.scope, contexts: scope.contexts },
               value.value.declarationStack,
-              text,
-            );
-          // A zero-argument render template is UI. An object would otherwise draw as a placeholder.
-          // A template that still has parameters stays unresolved.
-          else if (
-            value.known &&
-            isFunctionContent(value.value) &&
-            (value.value.parameters?.length ?? 0) === 0
-          )
-            drawChildren(
-              value.value.nodes,
-              { ...value.value.scope, contexts: scope.contexts },
-              stack,
               text,
             );
           else if (

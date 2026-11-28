@@ -885,6 +885,15 @@ impl<'a> Check<'a> {
                 }
                 self.node(&format!("{pointer}/node"), node, scope);
             }
+            Expr::NodeValue { node } => {
+                if matches!(node.as_ref(), Node::RenderFunction(_)) {
+                    self.error(
+                        format!("{pointer}/node"),
+                        "a render function is a template, not a node value",
+                    );
+                }
+                self.node(&format!("{pointer}/node"), node, scope);
+            }
             Expr::Object { properties } => {
                 for (key, value) in properties {
                     self.non_empty(format!("{pointer}/properties"), key);
@@ -938,6 +947,7 @@ impl<'a> Check<'a> {
                         | Expr::Entries { .. }
                         | Expr::Array { .. }
                         | Expr::Template { .. }
+                        | Expr::NodeValue { .. }
                         | Expr::Object { .. }
                         | Expr::Index { .. }
                         | Expr::OptionalIndex { .. }

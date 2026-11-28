@@ -84,15 +84,12 @@ fn button_type(node: &m::Node) -> Option<&m::Expr> {
 }
 
 fn assert_retry_template(expr: &m::Expr, label: &str) {
-    let m::Expr::Template { node } = expr else {
-        panic!("expected template, got {expr:?}");
-    };
-    let m::Node::RenderFunction(function) = node.as_ref() else {
-        panic!("template must be a render function, got {node:?}");
+    let m::Expr::NodeValue { node } = expr else {
+        panic!("expected an element value, got {expr:?}");
     };
     assert!(
-        function.parameters.is_empty(),
-        "retry template takes no parameters"
+        !matches!(node.as_ref(), m::Node::RenderFunction(_)),
+        "an element value is not a callable template"
     );
     assert_eq!(button_label(node).trim(), label);
     assert_eq!(
@@ -334,4 +331,163 @@ fn public_fixture_records_fallback_and_explicit_action() {
         .expect("explicit case");
     assert_retry_template(explicit.props.get("action").expect("action"), "Open");
     assert_eq!(prop_string(explicit, "title"), Some("Custom title"));
+}
+
+fn opaque_text(expr: &m::Expr) -> Option<&str> {
+    match expr {
+        m::Expr::Opaque { text, reads } if reads.is_empty() => Some(text),
+        _ => None,
+    }
+}
+
+fn assert_opaque(expr: &m::Expr, text: &str) {
+    assert_eq!(opaque_text(expr), Some(text), "opaque field: {expr:?}");
+}
+
+fn index_fields<'a>(slot_value: &'a m::Slot) -> &'a std::collections::BTreeMap<String, m::Expr> {
+    assert_eq!(slot_value.kind, m::SlotKind::Local, "{}", slot_value.name);
+    let m::Expr::Index { object, .. } = slot_value.initial.as_ref().unwrap_or_else(|| {
+        panic!("{} has no initial", slot_value.name);
+    }) else {
+        panic!(
+            "{} initial is not an index: {:?}",
+            slot_value.name, slot_value.initial
+        );
+    };
+    object_fields(object)
+}
+
+fn assert_unresolved_pair(fields: &std::collections::BTreeMap<String, m::Expr>) {
+    assert_opaque(
+        fields.get("title").expect("title"),
+        "words[\"error.title\"]()",
+    );
+    assert_opaque(
+        fields.get("action").expect("action"),
+        "words[\"error.retry\"]()",
+    );
+    assert!(
+        !fields.contains_key("detail"),
+        "an omitted detail stays absent"
+    );
+    let rendered = format!("{fields:?}");
+    assert!(
+        !rendered.contains("Could not load the list"),
+        "the accessor return is not copied"
+    );
+    assert!(
+        !rendered.contains("\"Retry\""),
+        "the retry label is not copied"
+    );
+}
+
+#[test]
+fn opaque_factory_fields_keep_present_keys() {
+    let source = include_str!("../../../fixtures/field-shape/src/App.tsx");
+    assert!(source.contains("Could not load the list"));
+    assert!(source.contains("() => \"Retry\""));
+    let model = extract_source(source);
+
+    let plain = component(&model, "PlainStatus");
+    let dictionary = index_fields(slot(plain, "base"));
+    let failed = object_fields(dictionary.get("failed").expect("failed"));
+    assert_unresolved_pair(failed);
+    let noted = object_fields(dictionary.get("noted").expect("noted"));
+    assert_opaque(
+        noted.get("detail").expect("detail"),
+        "words[\"noted.detail\"]()",
+    );
+    assert!(noted.contains_key("title") && noted.contains_key("action"));
+    let empty = object_fields(dictionary.get("empty").expect("empty"));
+    assert_opaque(
+        empty.get("title").expect("empty title"),
+        "words[\"empty.title\"]()",
+    );
+    assert!(!empty.contains_key("action"));
+    assert!(!empty.contains_key("detail"));
+
+    for name in ["TypedStatus", "AssertedStatus", "AnnotatedStatus"] {
+        let status = component(&model, name);
+        let fields = object_fields(
+            index_fields(slot(status, "base"))
+                .get("failed")
+                .unwrap_or_else(|| panic!("{name} failed")),
+        );
+        assert_unresolved_pair(fields);
+    }
+
+    let restored = object_fields(
+        index_fields(slot(component(&model, "RestoredStatus"), "base"))
+            .get("failed")
+            .expect("restored failed"),
+    );
+    assert_eq!(
+        literal_string(restored.get("title").expect("kept")),
+        Some("Kept")
+    );
+    assert_opaque(
+        restored.get("action").expect("restored action"),
+        "words[\"error.retry\"]()",
+    );
+
+    let boundaries = component(&model, "Boundaries");
+    for name in ["fromAsync", "fromBranch"] {
+        let external = slot(boundaries, name);
+        assert_eq!(external.kind, m::SlotKind::External, "{name}");
+        assert!(external.initial.is_none(), "{name}");
+    }
+    let mixed = index_fields(slot(boundaries, "fromMixed"));
+    assert!(!mixed.contains_key("failed"), "async status stays omitted");
+    assert!(mixed.contains_key("empty"));
+
+    let shown = slot(component(&model, "Override"), "shown");
+    let m::Expr::Conditional {
+        condition,
+        consequent,
+        alternate,
+    } = shown.initial.as_ref().expect("shown")
+    else {
+        panic!("shown must be a conditional: {:?}", shown.initial);
+    };
+    let m::Expr::Binary {
+        operator,
+        left,
+        right,
+    } = condition.as_ref()
+    else {
+        panic!("condition must compare the caller: {condition:?}");
+    };
+    assert_eq!(operator, "===");
+    assert!(matches!(left.as_ref(), m::Expr::Slot { path, .. } if path.is_empty()));
+    assert_eq!(opaque_text(right), Some("undefined"));
+    assert!(matches!(
+        consequent.as_ref(),
+        m::Expr::Slot { path, .. } if *path == ["action"]
+    ));
+    assert!(matches!(alternate.as_ref(), m::Expr::Slot { path, .. } if path.is_empty()));
+
+    let mut page_instances = Vec::new();
+    instances(&component(&model, "Page").root, &mut page_instances);
+    let element = page_instances
+        .iter()
+        .find(|instance| prop_string(instance, "caseId") == Some("element"))
+        .expect("element case");
+    let element_action = element.props.get("action").expect("element action");
+    let m::Expr::NodeValue { node } = element_action else {
+        panic!("an element prop is a node value, got {element_action:?}");
+    };
+    assert!(!matches!(node.as_ref(), m::Node::RenderFunction(_)));
+    assert_eq!(button_label(node).trim(), "element");
+    let callable = page_instances
+        .iter()
+        .find(|instance| prop_string(instance, "caseId") == Some("callable"))
+        .expect("callable case");
+    let m::Expr::Template { node } = callable.props.get("action").expect("callable action") else {
+        panic!(
+            "a zero-arg arrow stays a template: {:?}",
+            callable.props.get("action")
+        );
+    };
+    assert!(matches!(node.as_ref(), m::Node::RenderFunction(_)));
+    assert_eq!(button_label(node).trim(), "never invoked");
 }

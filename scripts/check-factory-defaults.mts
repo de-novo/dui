@@ -226,7 +226,10 @@ try {
   const archive = mapped.output;
   const model = JSON.parse(readFileSync(join(archive, "source-model.json"), "utf8")) as {
     screens?: { id: string }[];
-    components?: { name?: string; slots?: { name?: string; kind?: string; initial?: { kind?: string } }[] }[];
+    components?: {
+      name?: string;
+      slots?: { name?: string; kind?: string; initial?: { kind?: string } }[];
+    }[];
   };
   const status = model.components?.find((component) => component.name === "Status");
   const base = status?.slots?.find((item) => item.name === "base");
@@ -298,10 +301,7 @@ try {
       let hot = mounted;
       for (let index = 0; index < 10; index += 1) {
         const marker = `${fallbackTitle} ${String(index).padStart(2, "0")}`;
-        const next = original.replace(
-          `title: "${fallbackTitle}"`,
-          `title: "${marker}"`,
-        );
+        const next = original.replace(`title: "${fallbackTitle}"`, `title: "${marker}"`);
         const started = performance.now();
         writeFileSync(sourcePath, next);
         hot = await waitMounted(page, marker, 6_000);
