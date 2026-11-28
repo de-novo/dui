@@ -20,6 +20,8 @@ pub struct File {
     pub ordered_imports: Vec<String>,
     // Local alias -> (module or relative file, exported name).
     pub bindings: BTreeMap<String, (String, String)>,
+    /// Source spelling to the canonical target chosen while scanning re-exports.
+    pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
     pub sha256: String,
 }
@@ -565,6 +567,7 @@ struct ImportScan {
     ordered_imports: Vec<String>,
     bindings: BTreeMap<String, (String, String)>,
     diagnostics: Vec<Diagnostic>,
+    reexports: BTreeMap<String, String>,
     dynamic_imports: BTreeMap<String, String>,
 }
 
@@ -625,6 +628,7 @@ fn scan_imports(
     let mut ordered_imports = Vec::new();
     let mut bindings = BTreeMap::new();
     let mut diagnostics = Vec::new();
+    let mut reexports = BTreeMap::new();
     let mut dynamic_imports = BTreeMap::new();
     for stmt in children(file.tree.root_node())
         .into_iter()
@@ -698,6 +702,7 @@ fn scan_imports(
         };
         if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             if resolved != file.path {
+                reexports.insert(request.to_owned(), resolved.clone());
                 imports.insert(resolved.clone());
                 ordered_imports.push(resolved);
             }
@@ -743,6 +748,7 @@ fn scan_imports(
         ordered_imports,
         bindings,
         diagnostics,
+        reexports,
         dynamic_imports,
     }
 }
@@ -768,6 +774,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         imports: BTreeSet::new(),
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
+        reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         sha256: String::new(),
     })
@@ -952,12 +959,14 @@ fn load_inner(
             if file.imports != scan.imports
                 || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings
+                || file.reexports != scan.reexports
                 || file.dynamic_imports != scan.dynamic_imports
             {
                 let mut updated = (*file).clone();
                 updated.imports = scan.imports;
                 updated.ordered_imports = scan.ordered_imports;
                 updated.bindings = scan.bindings;
+                updated.reexports = scan.reexports;
                 updated.dynamic_imports = scan.dynamic_imports;
                 file = Arc::new(updated);
             }

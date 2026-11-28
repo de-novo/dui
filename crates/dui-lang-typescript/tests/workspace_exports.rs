@@ -257,3 +257,91 @@ fn relative_emitted_imports_choose_only_bounded_source_implementations() {
     assert!(changed.files.iter().any(|f| f.path == "frame.part.ts"));
     assert!(!changed.files.iter().any(|f| f.path == "frame.part.tsx"));
 }
+
+#[test]
+fn emitted_named_and_star_reexports_refresh_the_linked_component() {
+    use dui_core::source_model::{Node, SourceModel};
+    let temp = tempfile::tempdir().expect("fixture");
+    let root = temp.path();
+    write(
+        root,
+        "entry.tsx",
+        "import {Named} from './named.js'; import {Icon} from './star.js'; export function NamedPage(){return <Named/>} export function StarPage(){return <Icon/>}",
+    );
+    write(root, "named.ts", "export {Icon as Named} from './color.js'");
+    write(root, "star.ts", "export * from './color.js'");
+    write(
+        root,
+        "color.tsx",
+        "export function Icon(){return <span>Blue</span>}",
+    );
+    let entry = Path::new("entry.tsx");
+    let mut cache = ParseCache::default();
+    let check = |model: &SourceModel, expected: &str| {
+        for name in ["NamedPage", "StarPage"] {
+            let page = model
+                .components
+                .iter()
+                .find(|c| c.name == name)
+                .expect("page");
+            let Node::Instance(link) = &page.root else {
+                panic!("missing component link for {name}")
+            };
+            assert_eq!(link.component, expected);
+        }
+    };
+    let mut measure = |expected: &str| {
+        let (warm, _) = extract_incremental_watched(root, entry, &mut cache, true).expect("warm");
+        assert_eq!(warm, extract(root, entry).expect("cold"));
+        check(&warm, expected);
+    };
+    measure("color.tsx#Icon");
+    write(
+        root,
+        "preferred.tsx",
+        "export function Icon(){return <b>Gold</b>}",
+    );
+    write(root, "color.ts", "export {Icon} from './preferred.js'");
+    measure("preferred.tsx#Icon");
+    fs::rename(root.join("color.ts"), root.join("prior.txt")).expect("remove preferred target");
+    measure("color.tsx#Icon");
+}
+
+#[test]
+fn warm_alias_reexport_updates_even_when_both_targets_remain_reachable() {
+    use dui_core::source_model::Node;
+    let temp = tempfile::tempdir().expect("fixture");
+    let root = temp.path();
+    write(
+        root,
+        "entry.tsx",
+        "import {Tile} from './barrel.js'; import './east'; import './west'; export function Page(){return <Tile/>}",
+    );
+    write(root, "barrel.ts", "export * from '@choice'");
+    for dir in ["east", "west"] {
+        write(
+            root,
+            &format!("{dir}.tsx"),
+            "export function Tile(){return <b>Tile</b>}",
+        );
+    }
+    let mut cache = ParseCache::default();
+    for dir in ["east", "west"] {
+        write(
+            root,
+            "tsconfig.json",
+            &format!(r#"{{"compilerOptions":{{"paths":{{"@choice":["./{dir}.tsx"]}}}}}}"#),
+        );
+        let entry = Path::new("entry.tsx");
+        let (warm, _) = extract_incremental_watched(root, entry, &mut cache, true).expect("map");
+        assert_eq!(warm, extract(root, entry).expect("cold"));
+        let page = warm
+            .components
+            .iter()
+            .find(|c| c.name == "Page")
+            .expect("page");
+        assert!(
+            matches!(&page.root, Node::Instance(instance) if instance.component == format!("{dir}.tsx#Tile"))
+        );
+    }
+}
