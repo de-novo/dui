@@ -80,38 +80,42 @@ impl ElementFacts for Dom {
 }
 
 fn decode_entities(raw: &str) -> String {
-    raw.replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
+    html_escape::decode_html_entities(raw).into_owned()
 }
 
-fn collapse_text(raw: &str) -> String {
-    let decoded = decode_entities(raw);
-    let leading = decoded.chars().next().is_some_and(char::is_whitespace);
-    let trailing = decoded.chars().last().is_some_and(char::is_whitespace);
-    let mut out = String::new();
-    let mut space = false;
-    for c in decoded.chars() {
-        if c.is_whitespace() {
-            space = true;
-        } else {
-            if space && !out.is_empty() {
-                out.push(' ');
-            }
-            space = false;
-            out.push(c);
-        }
+// Tree-sitter omits whitespace between inline nodes. Read character data
+// directly from each gap between markup children, retaining its source span.
+fn add_character_data(dom: &mut Dom, parent: usize, start: usize, end: usize) {
+    if start >= end {
+        return;
     }
-    if leading && !out.is_empty() {
-        out.insert(0, ' ');
-    }
-    if trailing && !out.is_empty() {
-        out.push(' ');
-    }
-    out
+    let text = decode_entities(&dom.src[start..end]);
+    let before = &dom.src[..start];
+    let location = m::Location {
+        file: dom.path.clone(),
+        line: before.bytes().filter(|byte| *byte == b'\n').count() as u32 + 1,
+        column: before
+            .rsplit('\n')
+            .next()
+            .unwrap_or_default()
+            .chars()
+            .count() as u32
+            + 1,
+        start: start as u32,
+        end: end as u32,
+    };
+    add_node(
+        dom,
+        Some(parent),
+        DomNode {
+            parent: Some(parent),
+            children: vec![],
+            tag: None,
+            attrs: BTreeMap::new(),
+            text: Some(text),
+            location,
+        },
+    );
 }
 
 fn parse_tag(tag: &str) -> (String, BTreeMap<String, Value>) {
@@ -236,29 +240,20 @@ fn import_cst(dom: &mut Dom, node: Ast<'_>, parent: Option<usize>) {
                     location: location(&dom.path, &dom.src, node),
                 },
             );
+            let mut offset = start.end_byte();
             for child in children {
-                if matches!(child.kind(), "start_tag" | "end_tag" | "self_closing_tag") {
+                if child.start_byte() < offset
+                    || matches!(child.kind(), "text" | "entity" | "raw_text")
+                {
                     continue;
                 }
-                import_cst(dom, child, Some(index));
+                add_character_data(dom, index, offset, child.start_byte());
+                offset = child.end_byte();
+                if child.kind() != "end_tag" {
+                    import_cst(dom, child, Some(index));
+                }
             }
-        }
-        "text" | "raw_text" => {
-            let text = collapse_text(&dom.src[node.byte_range()]);
-            if !text.trim().is_empty() {
-                add_node(
-                    dom,
-                    parent,
-                    DomNode {
-                        parent,
-                        children: vec![],
-                        tag: None,
-                        attrs: BTreeMap::new(),
-                        text: Some(text),
-                        location: location(&dom.path, &dom.src, node),
-                    },
-                );
-            }
+            add_character_data(dom, index, offset, node.end_byte());
         }
         _ => {
             let mut cursor = node.walk();
@@ -989,6 +984,21 @@ pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preserves_entities_and_inline_boundaries() {
+        let dom = parse_html(
+            "index.html",
+            "<td>CLI &amp; <b>MCP</b> <i>Reference</i>&copy;&#x21; &amp;lt;</td>".into(),
+        )
+        .expect("parse");
+        let text: String = dom
+            .nodes
+            .iter()
+            .filter_map(|node| node.text.as_deref())
+            .collect();
+        assert_eq!(text, "CLI & MCP Reference©! &lt;");
+    }
 
     #[test]
     fn extracts_links_tables_images_and_dialogs() {
