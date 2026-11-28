@@ -1,0 +1,396 @@
+{
+  "environment": "Boat Linux, same retained VM, Chrome observer, debug CLI; all pixels in native-resolution card-only crops",
+  "tested": "d0cebba567ce3334f26369cac61e5f89512edb20",
+  "baseline": "06b4b0eb92ff08558deade2acde0795d84a76872",
+  "modes": {
+    "before": {
+      "desktop": {
+        "strict": true,
+        "bars": [
+          {
+            "width": 1440,
+            "height": 16,
+            "computed": "rgba(0, 0, 0, 0)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": null,
+            "contrastPixels": null
+          },
+          {
+            "width": 1440,
+            "height": 16,
+            "computed": "rgba(0, 0, 0, 0)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": null,
+            "contrastPixels": null
+          },
+          {
+            "width": 1440,
+            "height": 16,
+            "computed": "rgba(0, 0, 0, 0)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": null,
+            "contrastPixels": null
+          }
+        ],
+        "stateWithin2": {
+          "populated": 4.7554347826086956e-05,
+          "loading": 4.6044685990338164e-05,
+          "empty": 4.679951690821256e-05,
+          "error": 4.679951690821256e-05
+        },
+        "samplesMs": [
+          null,
+          null,
+          2375.2,
+          1213.1,
+          1190.2,
+          956.5,
+          1391.2,
+          1023.3,
+          1186.1,
+          1029.7
+        ]
+      },
+      "mobile": {
+        "strict": true,
+        "bars": [
+          {
+            "width": 390,
+            "height": 16,
+            "computed": "rgba(0, 0, 0, 0)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": null,
+            "contrastPixels": null
+          },
+          {
+            "width": 390,
+            "height": 16,
+            "computed": "rgba(0, 0, 0, 0)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": null,
+            "contrastPixels": null
+          },
+          {
+            "width": 390,
+            "height": 16,
+            "computed": "rgba(0, 0, 0, 0)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": null,
+            "contrastPixels": null
+          }
+        ],
+        "stateWithin2": {
+          "populated": 6.987483290800826e-05,
+          "loading": 6.68367966946166e-05,
+          "empty": 6.987483290800826e-05,
+          "error": 6.68367966946166e-05
+        },
+        "samplesMs": [
+          null,
+          null,
+          1959.7,
+          982.4,
+          970.8,
+          1024.3,
+          1202.3,
+          953.3,
+          1073.1,
+          956.5
+        ]
+      }
+    },
+    "after": {
+      "desktop": {
+        "strict": true,
+        "bars": [
+          {
+            "width": 160,
+            "height": 16,
+            "computed": "rgba(255, 255, 255, 0.08)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": [
+              255,
+              255,
+              255
+            ],
+            "contrastPixels": 0
+          },
+          {
+            "width": 256,
+            "height": 16,
+            "computed": "rgba(255, 255, 255, 0.08)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": [
+              255,
+              255,
+              255
+            ],
+            "contrastPixels": 0
+          },
+          {
+            "width": 96,
+            "height": 16,
+            "computed": "rgba(255, 255, 255, 0.08)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": [
+              255,
+              255,
+              255
+            ],
+            "contrastPixels": 0
+          }
+        ],
+        "stateWithin2": {
+          "populated": 2.6419082125603866e-05,
+          "loading": 4.6044685990338164e-05,
+          "empty": 2.6419082125603866e-05,
+          "error": 4.6044685990338164e-05
+        },
+        "samplesMs": [
+          null,
+          null,
+          1615,
+          1080.6,
+          1012,
+          989,
+          1002.3,
+          973.5,
+          987.1,
+          921.3
+        ],
+        "loadingPixelDeltaFromBefore": {
+          "exact": 387,
+          "beyond2": 0,
+          "total": 1324800
+        }
+      },
+      "mobile": {
+        "strict": true,
+        "bars": [
+          {
+            "width": 160,
+            "height": 16,
+            "computed": "rgba(255, 255, 255, 0.08)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": [
+              255,
+              255,
+              255
+            ],
+            "contrastPixels": 0
+          },
+          {
+            "width": 256,
+            "height": 16,
+            "computed": "rgba(255, 255, 255, 0.08)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": [
+              255,
+              255,
+              255
+            ],
+            "contrastPixels": 0
+          },
+          {
+            "width": 96,
+            "height": 16,
+            "computed": "rgba(255, 255, 255, 0.08)",
+            "center": [
+              255,
+              255,
+              255
+            ],
+            "adjacent": [
+              255,
+              255,
+              255
+            ],
+            "contrastPixels": 0
+          }
+        ],
+        "stateWithin2": {
+          "populated": 4.253250698748329e-05,
+          "loading": 6.68367966946166e-05,
+          "empty": 4.253250698748329e-05,
+          "error": 6.68367966946166e-05
+        },
+        "samplesMs": [
+          null,
+          null,
+          1551.8,
+          917.8,
+          901.5,
+          889.6,
+          934.6,
+          912.6,
+          912.2,
+          955.4
+        ],
+        "loadingPixelDeltaFromBefore": {
+          "exact": 0,
+          "beyond2": 0,
+          "total": 329160
+        }
+      }
+    }
+  },
+  "native": {
+    "desktop": [
+      {
+        "size": [
+          160,
+          16
+        ],
+        "center": [
+          97,
+          116,
+          123
+        ],
+        "adjacent": [
+          97,
+          118,
+          124
+        ],
+        "contrastPixels": 1447,
+        "sampled": 1872
+      },
+      {
+        "size": [
+          256,
+          16
+        ],
+        "center": [
+          106,
+          125,
+          132
+        ],
+        "adjacent": [
+          97,
+          116,
+          123
+        ],
+        "contrastPixels": 2561,
+        "sampled": 3024
+      },
+      {
+        "size": [
+          96,
+          16
+        ],
+        "center": [
+          101,
+          121,
+          128
+        ],
+        "adjacent": [
+          97,
+          118,
+          124
+        ],
+        "contrastPixels": 918,
+        "sampled": 1104
+      }
+    ],
+    "mobile": [
+      {
+        "size": [
+          160,
+          16
+        ],
+        "center": [
+          38,
+          43,
+          45
+        ],
+        "adjacent": [
+          27,
+          32,
+          34
+        ],
+        "contrastPixels": 1872,
+        "sampled": 1872
+      },
+      {
+        "size": [
+          256,
+          16
+        ],
+        "center": [
+          38,
+          43,
+          45
+        ],
+        "adjacent": [
+          27,
+          32,
+          34
+        ],
+        "contrastPixels": 3024,
+        "sampled": 3024
+      },
+      {
+        "size": [
+          96,
+          16
+        ],
+        "center": [
+          38,
+          43,
+          45
+        ],
+        "adjacent": [
+          27,
+          32,
+          34
+        ],
+        "contrastPixels": 1104,
+        "sampled": 1104
+      }
+    ]
+  },
+  "binarySha256": "32587e56011fdcaf80769d0b212f1d451497ab21b564d47090efaea832a7b98f"
+}
