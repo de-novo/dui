@@ -1,0 +1,9 @@
+{
+  "name": "run39-rule-fixtures",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2"
+  }
+}

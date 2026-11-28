@@ -1,0 +1,448 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/layout-axis.css",
+      "language": "css",
+      "sha256": "3f161234fc8d99676d5410c632fd16bc0660f1c6553886bf0993d07be2d62ab3"
+    },
+    {
+      "path": "src/layout-axis.tsx",
+      "language": "typescript",
+      "sha256": "7c1da202bf7f0e37ce869848999353f44eb4efef2d5c4d9a0991add8f2e9ee59"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/layout-axis.tsx#Axis",
+      "name": "Axis",
+      "component": "src/layout-axis.tsx#Axis",
+      "origin": "syntax",
+      "location": {
+        "file": "src/layout-axis.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 221
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/layout-axis.tsx#Axis",
+      "name": "Axis",
+      "location": {
+        "file": "src/layout-axis.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 221
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/layout-axis.tsx#Axis@0",
+        "tag": "section",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "display: flex;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 8,
+                "start": 7,
+                "end": 21
+              }
+            }
+          },
+          {
+            "property": "gap",
+            "value": {
+              "kind": "length",
+              "value": 8,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "gap: 8px;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 78,
+                "start": 77,
+                "end": 86
+              }
+            }
+          },
+          {
+            "property": "rowGap",
+            "value": {
+              "kind": "length",
+              "value": 8,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "gap: 8px;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 78,
+                "start": 77,
+                "end": 86
+              }
+            }
+          },
+          {
+            "property": "columnGap",
+            "value": {
+              "kind": "length",
+              "value": 8,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "gap: 8px;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 78,
+                "start": 77,
+                "end": 86
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 100%;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 65,
+                "start": 64,
+                "end": 76
+              }
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "row"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "flex-direction: row;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 23,
+                "start": 22,
+                "end": 42
+              }
+            }
+          },
+          {
+            "property": "alignItems",
+            "value": {
+              "kind": "keyword",
+              "value": "center"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "align-items: center;",
+              "location": {
+                "file": "src/layout-axis.css",
+                "line": 1,
+                "column": 44,
+                "start": 43,
+                "end": 63
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "row",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/layout-axis.tsx",
+              "line": 3,
+              "column": 25,
+              "start": 68,
+              "end": 71
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/layout-axis.tsx#Axis@0.0",
+            "tag": "span",
+            "style": [
+              {
+                "property": "shrink",
+                "value": {
+                  "kind": "number",
+                  "value": 1
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "flex-shrink: 1;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 24,
+                    "start": 112,
+                    "end": 127
+                  }
+                }
+              },
+              {
+                "property": "flexBasis",
+                "value": {
+                  "kind": "length",
+                  "value": 0,
+                  "unit": "percent"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "flex-basis: 0%;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 40,
+                    "start": 128,
+                    "end": 143
+                  }
+                }
+              },
+              {
+                "property": "grow",
+                "value": {
+                  "kind": "number",
+                  "value": 1
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "flex-grow: 1;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 10,
+                    "start": 98,
+                    "end": 111
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "label",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/layout-axis.tsx",
+                  "line": 4,
+                  "column": 24,
+                  "start": 97,
+                  "end": 102
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/layout-axis.tsx#Axis@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Flexible label under pressure wraps on a narrow row only"
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-axis.tsx",
+                  "line": 4,
+                  "column": 31,
+                  "start": 104,
+                  "end": 160
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout-axis.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 80,
+              "end": 167
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/layout-axis.tsx#Axis@0.1",
+            "tag": "span",
+            "style": [
+              {
+                "property": "shrink",
+                "value": {
+                  "kind": "number",
+                  "value": 0
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "flex-shrink: 0;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 77,
+                    "start": 222,
+                    "end": 237
+                  }
+                }
+              },
+              {
+                "property": "flexBasis",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "flex-basis: 24px;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 93,
+                    "start": 238,
+                    "end": 255
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 36,
+                    "start": 181,
+                    "end": 207
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 24px;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 9,
+                    "start": 154,
+                    "end": 166
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 24px;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 22,
+                    "start": 167,
+                    "end": 180
+                  }
+                }
+              },
+              {
+                "property": "grow",
+                "value": {
+                  "kind": "number",
+                  "value": 0
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "flex-grow: 0;",
+                  "location": {
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 63,
+                    "start": 208,
+                    "end": 221
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "icon",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/layout-axis.tsx",
+                  "line": 5,
+                  "column": 24,
+                  "start": 191,
+                  "end": 195
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout-axis.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 174,
+              "end": 199
+            }
+          }
+        ],
+        "location": {
+          "file": "src/layout-axis.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 48,
+          "end": 214
+        }
+      }
+    }
+  ]
+}

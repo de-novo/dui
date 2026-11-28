@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/scroll-axis.css",
+      "language": "css",
+      "sha256": "23d2839b3078689a8ad2a9c698c43b4962934f6579c77acef3d34bfb4b547fdb"
+    },
+    {
+      "path": "src/scroll-axis.tsx",
+      "language": "typescript",
+      "sha256": "75bc8b2ea268ea38e504ea1256b41d594f09aea9d9c27ce92c0723390bd819e7"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/scroll-axis.tsx#Scroll",
+      "name": "Scroll",
+      "component": "src/scroll-axis.tsx#Scroll",
+      "origin": "syntax",
+      "location": {
+        "file": "src/scroll-axis.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 201
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/scroll-axis.tsx#Scroll",
+      "name": "Scroll",
+      "location": {
+        "file": "src/scroll-axis.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 201
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/scroll-axis.tsx#Scroll@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/scroll-axis.tsx#Scroll@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "overflowX",
+                "value": {
+                  "kind": "keyword",
+                  "value": "hidden"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "overflow-x: hidden;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 1,
+                    "column": 37,
+                    "start": 36,
+                    "end": 55
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#e7e1d6"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #e7e1d6;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 1,
+                    "column": 57,
+                    "start": 56,
+                    "end": 82
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 80px;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 1,
+                    "column": 10,
+                    "start": 9,
+                    "end": 21
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 30,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 30px;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 1,
+                    "column": 23,
+                    "start": 22,
+                    "end": 35
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "xport",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/scroll-axis.tsx",
+                  "line": 4,
+                  "column": 23,
+                  "start": 82,
+                  "end": 87
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/scroll-axis.tsx#Scroll@0.0.0",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#921c36"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #921c36;",
+                      "location": {
+                        "file": "src/scroll-axis.css",
+                        "line": 2,
+                        "column": 37,
+                        "start": 121,
+                        "end": 147
+                      }
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 160,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "width: 160px;",
+                      "location": {
+                        "file": "src/scroll-axis.css",
+                        "line": 2,
+                        "column": 9,
+                        "start": 93,
+                        "end": 106
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 30,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 30px;",
+                      "location": {
+                        "file": "src/scroll-axis.css",
+                        "line": 2,
+                        "column": 23,
+                        "start": 107,
+                        "end": 120
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "wide",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/scroll-axis.tsx",
+                      "line": 4,
+                      "column": 46,
+                      "start": 105,
+                      "end": 109
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/scroll-axis.tsx",
+                  "line": 4,
+                  "column": 30,
+                  "start": 89,
+                  "end": 113
+                }
+              }
+            ],
+            "location": {
+              "file": "src/scroll-axis.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 66,
+              "end": 119
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/scroll-axis.tsx#Scroll@0.1",
+            "tag": "div",
+            "style": [
+              {
+                "property": "overflowX",
+                "value": {
+                  "kind": "keyword",
+                  "value": "auto"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "overflow: auto;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 37,
+                    "start": 186,
+                    "end": 201
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#e7e1d6"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #e7e1d6;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 70,
+                    "start": 219,
+                    "end": 245
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 80px;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 10,
+                    "start": 159,
+                    "end": 171
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 36,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 36px;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 23,
+                    "start": 172,
+                    "end": 185
+                  }
+                }
+              },
+              {
+                "property": "marginTop",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-top: 8px;",
+                  "location": {
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 53,
+                    "start": 202,
+                    "end": 218
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "yport",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/scroll-axis.tsx",
+                  "line": 5,
+                  "column": 23,
+                  "start": 142,
+                  "end": 147
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/scroll-axis.tsx#Scroll@0.1.0",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/scroll-axis.css",
+                        "line": 4,
+                        "column": 36,
+                        "start": 283,
+                        "end": 309
+                      }
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 80,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "width: 80px;",
+                      "location": {
+                        "file": "src/scroll-axis.css",
+                        "line": 4,
+                        "column": 9,
+                        "start": 256,
+                        "end": 268
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 90,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 90px;",
+                      "location": {
+                        "file": "src/scroll-axis.css",
+                        "line": 4,
+                        "column": 22,
+                        "start": 269,
+                        "end": 282
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "tall",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/scroll-axis.tsx",
+                      "line": 5,
+                      "column": 46,
+                      "start": 165,
+                      "end": 169
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/scroll-axis.tsx",
+                  "line": 5,
+                  "column": 30,
+                  "start": 149,
+                  "end": 173
+                }
+              }
+            ],
+            "location": {
+              "file": "src/scroll-axis.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 126,
+              "end": 179
+            }
+          }
+        ],
+        "location": {
+          "file": "src/scroll-axis.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 50,
+          "end": 194
+        }
+      }
+    }
+  ]
+}

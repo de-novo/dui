@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/layout-overlay.css",
+      "language": "css",
+      "sha256": "47144ec5d46c1bb8b97f0b24f2fcd986c6e629c149271baed6592a60dd54a3f7"
+    },
+    {
+      "path": "src/layout-overlay.tsx",
+      "language": "typescript",
+      "sha256": "ea084b499808854839b7920dc1d792780d5999b66c22de38b7532911498d85a5"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/layout-overlay.tsx#Overlay",
+      "name": "Overlay",
+      "component": "src/layout-overlay.tsx#Overlay",
+      "origin": "syntax",
+      "location": {
+        "file": "src/layout-overlay.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 120
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/layout-overlay.tsx#Overlay",
+      "name": "Overlay",
+      "location": {
+        "file": "src/layout-overlay.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 120
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/layout-overlay.tsx#Overlay@0",
+        "tag": "section",
+        "style": [
+          {
+            "property": "position",
+            "value": {
+              "kind": "keyword",
+              "value": "relative"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "position: relative;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 10,
+                "start": 9,
+                "end": 28
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#e7e1d6"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "background-color: #e7e1d6;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 95,
+                "start": 94,
+                "end": 120
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 160,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 160px;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 30,
+                "start": 29,
+                "end": 42
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 90,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "height: 90px;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 44,
+                "start": 43,
+                "end": 56
+              }
+            }
+          },
+          {
+            "property": "marginTop",
+            "value": {
+              "kind": "length",
+              "value": 18,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "margin-top: 18px;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 58,
+                "start": 57,
+                "end": 74
+              }
+            }
+          },
+          {
+            "property": "marginStart",
+            "value": {
+              "kind": "unresolved",
+              "text": "margin-left: 28px;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "margin-left: 28px;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 76,
+                "start": 75,
+                "end": 93
+              }
+            }
+          },
+          {
+            "property": "marginEnd",
+            "value": {
+              "kind": "unresolved",
+              "text": "margin-left: 28px;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "margin-left: 28px;",
+              "location": {
+                "file": "src/layout-overlay.css",
+                "line": 1,
+                "column": 76,
+                "start": 75,
+                "end": 93
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "stage",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/layout-overlay.tsx",
+              "line": 3,
+              "column": 25,
+              "start": 71,
+              "end": 76
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/layout-overlay.tsx#Overlay@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "position",
+                "value": {
+                  "kind": "keyword",
+                  "value": "absolute"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "position: absolute;",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 2,
+                    "column": 10,
+                    "start": 132,
+                    "end": 151
+                  }
+                }
+              },
+              {
+                "property": "top",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "top: 16px;",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 2,
+                    "column": 42,
+                    "start": 164,
+                    "end": 174
+                  }
+                }
+              },
+              {
+                "property": "left",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "left: 24px;",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 2,
+                    "column": 30,
+                    "start": 152,
+                    "end": 163
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 2,
+                    "column": 80,
+                    "start": 202,
+                    "end": 228
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 36,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 36px;",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 2,
+                    "column": 53,
+                    "start": 175,
+                    "end": 187
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 20,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 20px;",
+                  "location": {
+                    "file": "src/layout-overlay.css",
+                    "line": 2,
+                    "column": 66,
+                    "start": 188,
+                    "end": 201
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "badge",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/layout-overlay.tsx",
+                  "line": 3,
+                  "column": 48,
+                  "start": 94,
+                  "end": 99
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout-overlay.tsx",
+              "line": 3,
+              "column": 32,
+              "start": 78,
+              "end": 103
+            }
+          }
+        ],
+        "location": {
+          "file": "src/layout-overlay.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 51,
+          "end": 113
+        }
+      }
+    }
+  ]
+}

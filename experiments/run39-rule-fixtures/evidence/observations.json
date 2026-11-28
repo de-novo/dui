@@ -1,0 +1,3419 @@
+{
+  "chrome": "Chrome/151.0.7922.108",
+  "crop": {
+    "w": 360,
+    "h": 300
+  },
+  "rows": {
+    "flow.block": {
+      "390": {
+        "files": {
+          "chrome": "flow-block-390-chrome.png",
+          "negative": "flow-block-390-negative.png",
+          "card": "flow-block-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "a",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "24px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 80,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "marginTop": "16px",
+              "height": "20px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/flow-block.tsx#Block@0.0 · a",
+            "src/flow-block.tsx#Block@0.1 · b"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "a",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "marginBottom": "24px",
+                "height": "20px"
+              }
+            },
+            {
+              "name": "b",
+              "rect": {
+                "x": 0,
+                "y": 44,
+                "width": 80,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(22, 116, 92)",
+                "marginTop": "16px",
+                "height": "20px"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "flow-block-1440-chrome.png",
+          "negative": "flow-block-1440-negative.png",
+          "card": "flow-block-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "a",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "marginBottom": "24px",
+              "height": "20px"
+            }
+          },
+          {
+            "name": "b",
+            "rect": {
+              "x": 0,
+              "y": 44,
+              "width": 80,
+              "height": 20
+            },
+            "style": {
+              "backgroundColor": "rgb(22, 116, 92)",
+              "marginTop": "16px",
+              "height": "20px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/flow-block.tsx#Block@0.0 · a",
+            "src/flow-block.tsx#Block@0.1 · b"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "a",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)",
+                "marginBottom": "24px",
+                "height": "20px"
+              }
+            },
+            {
+              "name": "b",
+              "rect": {
+                "x": 0,
+                "y": 44,
+                "width": 80,
+                "height": 20
+              },
+              "style": {
+                "backgroundColor": "rgb(22, 116, 92)",
+                "marginTop": "16px",
+                "height": "20px"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "flow.inline": {
+      "390": {
+        "files": {
+          "chrome": "flow-inline-390-chrome.png",
+          "negative": "flow-inline-390-negative.png",
+          "card": "flow-inline-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "line",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z"
+          },
+          {
+            "name": "icon",
+            "rect": {
+              "x": 37.125,
+              "y": 5,
+              "width": 12,
+              "height": 12
+            },
+            "style": {
+              "display": "inline-block",
+              "backgroundColor": "rgb(146, 28, 54)",
+              "width": "12px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/flow-inline.tsx#Inline@0 · line",
+            "src/flow-inline.tsx#Inline@0.1 · icon"
+          ],
+          "text": "가 A  z",
+          "probes": [
+            {
+              "name": "line",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 21
+              },
+              "text": "가 A z"
+            },
+            {
+              "name": "icon",
+              "rect": {
+                "x": 37.125,
+                "y": 5,
+                "width": 12,
+                "height": 12
+              },
+              "style": {
+                "display": "inline-block",
+                "backgroundColor": "rgb(146, 28, 54)",
+                "width": "12px"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "flow-inline-1440-chrome.png",
+          "negative": "flow-inline-1440-negative.png",
+          "card": "flow-inline-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "line",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 21
+            },
+            "text": "가 A z"
+          },
+          {
+            "name": "icon",
+            "rect": {
+              "x": 37.125,
+              "y": 5,
+              "width": 12,
+              "height": 12
+            },
+            "style": {
+              "display": "inline-block",
+              "backgroundColor": "rgb(146, 28, 54)",
+              "width": "12px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/flow-inline.tsx#Inline@0 · line",
+            "src/flow-inline.tsx#Inline@0.1 · icon"
+          ],
+          "text": "가 A  z",
+          "probes": [
+            {
+              "name": "line",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 21
+              },
+              "text": "가 A z"
+            },
+            {
+              "name": "icon",
+              "rect": {
+                "x": 37.125,
+                "y": 5,
+                "width": 12,
+                "height": 12
+              },
+              "style": {
+                "display": "inline-block",
+                "backgroundColor": "rgb(146, 28, 54)",
+                "width": "12px"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "layout.axis": {
+      "390": {
+        "files": {
+          "chrome": "layout-axis-390-chrome.png",
+          "negative": "layout-axis-390-negative.png",
+          "card": "layout-axis-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "row",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 38
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "row"
+            }
+          },
+          {
+            "name": "label",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 358,
+              "height": 38
+            }
+          },
+          {
+            "name": "icon",
+            "rect": {
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/layout-axis.tsx#Axis@0 · row",
+            "src/layout-axis.tsx#Axis@0.0 · label",
+            "src/layout-axis.tsx#Axis@0.1 · icon"
+          ],
+          "text": "Flexible label under pressure wraps on a narrow row only",
+          "probes": [
+            {
+              "name": "row",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 38
+              },
+              "style": {
+                "display": "flex",
+                "flexDirection": "row"
+              }
+            },
+            {
+              "name": "label",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 358,
+                "height": 38
+              }
+            },
+            {
+              "name": "icon",
+              "rect": {
+                "x": 366,
+                "y": 7,
+                "width": 24,
+                "height": 24
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "layout-axis-1440-chrome.png",
+          "negative": "layout-axis-1440-negative.png",
+          "card": "layout-axis-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "row",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 24
+            },
+            "style": {
+              "display": "flex",
+              "flexDirection": "row"
+            }
+          },
+          {
+            "name": "label",
+            "rect": {
+              "x": 0,
+              "y": 2.5,
+              "width": 1408,
+              "height": 19
+            }
+          },
+          {
+            "name": "icon",
+            "rect": {
+              "x": 1416,
+              "y": 0,
+              "width": 24,
+              "height": 24
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/layout-axis.tsx#Axis@0 · row",
+            "src/layout-axis.tsx#Axis@0.0 · label",
+            "src/layout-axis.tsx#Axis@0.1 · icon"
+          ],
+          "text": "Flexible label under pressure wraps on a narrow row only",
+          "probes": [
+            {
+              "name": "row",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 24
+              },
+              "style": {
+                "display": "flex",
+                "flexDirection": "row"
+              }
+            },
+            {
+              "name": "label",
+              "rect": {
+                "x": 0,
+                "y": 2.5,
+                "width": 1408,
+                "height": 19
+              }
+            },
+            {
+              "name": "icon",
+              "rect": {
+                "x": 1416,
+                "y": 0,
+                "width": 24,
+                "height": 24
+              }
+            }
+          ]
+        }
+      }
+    },
+    "layout.grid": {
+      "390": {
+        "files": {
+          "chrome": "layout-grid-390-chrome.png",
+          "negative": "layout-grid-390-negative.png",
+          "card": "layout-grid-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "fixed",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "40px 60px"
+            }
+          },
+          {
+            "name": "span",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 108,
+              "height": 18
+            }
+          },
+          {
+            "name": "fit",
+            "rect": {
+              "x": 0,
+              "y": 52,
+              "width": 390,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "91.5px 91.5px 91.5px 91.5px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/layout-grid.tsx#Grid@0.0 · grid-template-columns: 40px 60px;",
+            "src/layout-grid.tsx#Grid@0.0 · fixed",
+            "src/layout-grid.tsx#Grid@0.0.0 · span",
+            "src/layout-grid.tsx#Grid@0.0.1 · cell",
+            "src/layout-grid.tsx#Grid@0.0.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1 · fit",
+            "src/layout-grid.tsx#Grid@0.1.0 · cell",
+            "src/layout-grid.tsx#Grid@0.1.1 · cell",
+            "src/layout-grid.tsx#Grid@0.1.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1.3 · cell",
+            "src/layout-grid.tsx#Grid@0.1.4 · cell",
+            "src/layout-grid.tsx#Grid@0.1.5 · cell"
+          ],
+          "text": "Span\nB\nC\n1\n2\n3\n4\n5\n6",
+          "probes": [
+            {
+              "name": "fixed",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 70
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "160px"
+              }
+            },
+            {
+              "name": "span",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 18
+              }
+            },
+            {
+              "name": "fit",
+              "rect": {
+                "x": 0,
+                "y": 78,
+                "width": 390,
+                "height": 44
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "91.5px 91.5px 91.5px 91.5px"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "layout-grid-1440-chrome.png",
+          "negative": "layout-grid-1440-negative.png",
+          "card": "layout-grid-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "fixed",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 160,
+              "height": 44
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "40px 60px"
+            }
+          },
+          {
+            "name": "span",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 108,
+              "height": 18
+            }
+          },
+          {
+            "name": "fit",
+            "rect": {
+              "x": 0,
+              "y": 52,
+              "width": 1440,
+              "height": 18
+            },
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": "233.328px 233.328px 233.328px 233.344px 233.328px 233.328px 0px 0px 0px 0px 0px 0px 0px 0px 0px 0px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/layout-grid.tsx#Grid@0.0 · grid-template-columns: 40px 60px;",
+            "src/layout-grid.tsx#Grid@0.0 · fixed",
+            "src/layout-grid.tsx#Grid@0.0.0 · span",
+            "src/layout-grid.tsx#Grid@0.0.1 · cell",
+            "src/layout-grid.tsx#Grid@0.0.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1 · fit",
+            "src/layout-grid.tsx#Grid@0.1.0 · cell",
+            "src/layout-grid.tsx#Grid@0.1.1 · cell",
+            "src/layout-grid.tsx#Grid@0.1.2 · cell",
+            "src/layout-grid.tsx#Grid@0.1.3 · cell",
+            "src/layout-grid.tsx#Grid@0.1.4 · cell",
+            "src/layout-grid.tsx#Grid@0.1.5 · cell"
+          ],
+          "text": "Span\nB\nC\n1\n2\n3\n4\n5\n6",
+          "probes": [
+            {
+              "name": "fixed",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 70
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "160px"
+              }
+            },
+            {
+              "name": "span",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 18
+              }
+            },
+            {
+              "name": "fit",
+              "rect": {
+                "x": 0,
+                "y": 78,
+                "width": 1440,
+                "height": 18
+              },
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "233.328px 233.328px 233.328px 233.344px 233.328px 233.328px 0px 0px 0px 0px 0px 0px 0px 0px 0px 0px"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "layout.overlay": {
+      "390": {
+        "files": {
+          "chrome": "layout-overlay-390-chrome.png",
+          "negative": "layout-overlay-390-negative.png",
+          "card": "layout-overlay-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "stage",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            }
+          },
+          {
+            "name": "badge",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "absolute",
+              "left": "24px",
+              "top": "16px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+            "src/layout-overlay.tsx#Overlay@0 · stage",
+            "src/layout-overlay.tsx#Overlay@0.0 · badge"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "stage",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              }
+            },
+            {
+              "name": "badge",
+              "rect": {
+                "x": 24,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "style": {
+                "position": "absolute",
+                "left": "24px",
+                "top": "16px"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "layout-overlay-1440-chrome.png",
+          "negative": "layout-overlay-1440-negative.png",
+          "card": "layout-overlay-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "stage",
+            "rect": {
+              "x": 28,
+              "y": 18,
+              "width": 160,
+              "height": 90
+            }
+          },
+          {
+            "name": "badge",
+            "rect": {
+              "x": 52,
+              "y": 34,
+              "width": 36,
+              "height": 20
+            },
+            "style": {
+              "position": "absolute",
+              "left": "24px",
+              "top": "16px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/layout-overlay.tsx#Overlay@0 · margin-left: 28px;",
+            "src/layout-overlay.tsx#Overlay@0 · stage",
+            "src/layout-overlay.tsx#Overlay@0.0 · badge"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "stage",
+              "rect": {
+                "x": 0,
+                "y": 18,
+                "width": 160,
+                "height": 90
+              }
+            },
+            {
+              "name": "badge",
+              "rect": {
+                "x": 24,
+                "y": 34,
+                "width": 36,
+                "height": 20
+              },
+              "style": {
+                "position": "absolute",
+                "left": "24px",
+                "top": "16px"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "text.run": {
+      "390": {
+        "files": {
+          "chrome": "text-run-390-chrome.png",
+          "negative": "text-run-390-negative.png",
+          "card": "text-run-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "run",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 90,
+              "height": 96
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "90px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/text-run.tsx#Run@0 · run"
+          ],
+          "text": "Wrap boundary for glyph ink.",
+          "probes": [
+            {
+              "name": "run",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 90,
+                "height": 96
+              },
+              "text": "Wrap boundary for glyph ink.",
+              "lines": 1,
+              "style": {
+                "width": "90px",
+                "fontSize": "16px",
+                "lineHeight": "24px"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "text-run-1440-chrome.png",
+          "negative": "text-run-1440-negative.png",
+          "card": "text-run-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "run",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 90,
+              "height": 96
+            },
+            "text": "Wrap boundary for glyph ink.",
+            "lines": 1,
+            "style": {
+              "width": "90px",
+              "fontSize": "16px",
+              "lineHeight": "24px"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/text-run.tsx#Run@0 · run"
+          ],
+          "text": "Wrap boundary for glyph ink.",
+          "probes": [
+            {
+              "name": "run",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 90,
+                "height": 96
+              },
+              "text": "Wrap boundary for glyph ink.",
+              "lines": 1,
+              "style": {
+                "width": "90px",
+                "fontSize": "16px",
+                "lineHeight": "24px"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "image.fit": {
+      "390": {
+        "files": {
+          "chrome": "image-fit-390-chrome.png",
+          "negative": "image-fit-390-negative.png",
+          "card": "image-fit-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "img",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24
+            },
+            "attr": {
+              "alt": "Mark"
+            }
+          },
+          {
+            "name": "fallback",
+            "text": ""
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "img"
+          ],
+          "text": "[img]",
+          "probes": [
+            {
+              "name": "img",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "fallback",
+              "text": "[img]"
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "image-fit-1440-chrome.png",
+          "negative": "image-fit-1440-negative.png",
+          "card": "image-fit-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "img",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 48,
+              "height": 32
+            },
+            "box": {
+              "naturalWidth": 32,
+              "naturalHeight": 24
+            },
+            "attr": {
+              "alt": "Mark"
+            }
+          },
+          {
+            "name": "fallback",
+            "text": ""
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "img"
+          ],
+          "text": "[img]",
+          "probes": [
+            {
+              "name": "img",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "fallback",
+              "text": "[img]"
+            }
+          ]
+        }
+      }
+    },
+    "control.edit": {
+      "390": {
+        "files": {
+          "chrome": "control-edit-390-chrome.png",
+          "focused": "control-edit-390-focused.png",
+          "negative": "control-edit-390-negative.png",
+          "card": "control-edit-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "empty",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "attr": {
+              "value": "Ada"
+            }
+          },
+          {
+            "name": "section",
+            "text": ""
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "input"
+          ],
+          "text": "[input][input]",
+          "probes": [
+            {
+              "name": "empty",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "filled",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "section",
+              "text": "[input][input]"
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "control-edit-1440-chrome.png",
+          "focused": "control-edit-1440-focused.png",
+          "negative": "control-edit-1440-negative.png",
+          "card": "control-edit-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "empty",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 28
+            },
+            "attr": {
+              "value": "",
+              "aria-label": "Name"
+            }
+          },
+          {
+            "name": "filled",
+            "rect": {
+              "x": 0,
+              "y": 36,
+              "width": 120,
+              "height": 28
+            },
+            "attr": {
+              "value": "Ada"
+            }
+          },
+          {
+            "name": "section",
+            "text": ""
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "input"
+          ],
+          "text": "[input][input]",
+          "probes": [
+            {
+              "name": "empty",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "filled",
+              "missing": true,
+              "count": 0
+            },
+            {
+              "name": "section",
+              "text": "[input][input]"
+            }
+          ]
+        }
+      }
+    },
+    "control.action": {
+      "390": {
+        "files": {
+          "chrome": "control-action-390-chrome.png",
+          "negative": "control-action-390-negative.png",
+          "card": "control-action-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "button",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": ""
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ],
+          "text": "Save",
+          "probes": [
+            {
+              "name": "button",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.28125,
+                "height": 25
+              },
+              "text": "Save",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)"
+              },
+              "attr": {
+                "disabled": null
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "control-action-1440-chrome.png",
+          "negative": "control-action-1440-negative.png",
+          "card": "control-action-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "button",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 46.390625,
+              "height": 21
+            },
+            "text": "Save",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)"
+            },
+            "attr": {
+              "disabled": ""
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ],
+          "text": "Save",
+          "probes": [
+            {
+              "name": "button",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 55.28125,
+                "height": 25
+              },
+              "text": "Save",
+              "style": {
+                "backgroundColor": "rgb(146, 28, 54)"
+              },
+              "attr": {
+                "disabled": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    "list.items": {
+      "390": {
+        "files": {
+          "chrome": "list-items-390-chrome.png",
+          "negative": "list-items-390-negative.png",
+          "card": "list-items-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "list",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 390,
+              "height": 42
+            },
+            "text": "Alpha Gamma",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "text": "Alpha"
+          },
+          {
+            "name": "second",
+            "text": "Gamma"
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [],
+          "text": "Alpha\nGamma",
+          "probes": [
+            {
+              "name": "list",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 42
+              },
+              "text": "Alpha Gamma",
+              "style": {
+                "marginTop": "0px",
+                "paddingLeft": "40px"
+              }
+            },
+            {
+              "name": "first",
+              "text": "Alpha"
+            },
+            {
+              "name": "second",
+              "text": "Gamma"
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "list-items-1440-chrome.png",
+          "negative": "list-items-1440-negative.png",
+          "card": "list-items-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "list",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 1440,
+              "height": 42
+            },
+            "text": "Alpha Gamma",
+            "style": {
+              "marginTop": "16px",
+              "paddingLeft": "40px"
+            }
+          },
+          {
+            "name": "first",
+            "text": "Alpha"
+          },
+          {
+            "name": "second",
+            "text": "Gamma"
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [],
+          "text": "Alpha\nGamma",
+          "probes": [
+            {
+              "name": "list",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 42
+              },
+              "text": "Alpha Gamma",
+              "style": {
+                "marginTop": "0px",
+                "paddingLeft": "40px"
+              }
+            },
+            {
+              "name": "first",
+              "text": "Alpha"
+            },
+            {
+              "name": "second",
+              "text": "Gamma"
+            }
+          ]
+        }
+      }
+    },
+    "scroll.axis": {
+      "390": {
+        "files": {
+          "chrome": "scroll-axis-390-chrome.png",
+          "negative": "scroll-axis-390-negative.png",
+          "card": "scroll-axis-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "x",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "hidden"
+            }
+          },
+          {
+            "name": "y",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "auto",
+              "overflowY": "auto"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/scroll-axis.tsx#Scroll@0.0 · xport",
+            "src/scroll-axis.tsx#Scroll@0.0.0 · wide",
+            "src/scroll-axis.tsx#Scroll@0.1 · yport",
+            "src/scroll-axis.tsx#Scroll@0.1.0 · tall"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "x",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 30
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 30,
+                "scrollWidth": 160,
+                "scrollHeight": 30
+              },
+              "style": {
+                "overflowX": "hidden"
+              }
+            },
+            {
+              "name": "y",
+              "rect": {
+                "x": 0,
+                "y": 38,
+                "width": 80,
+                "height": 36
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 36,
+                "scrollWidth": 80,
+                "scrollHeight": 90
+              },
+              "style": {
+                "overflowX": "auto",
+                "overflowY": "auto"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "scroll-axis-1440-chrome.png",
+          "negative": "scroll-axis-1440-negative.png",
+          "card": "scroll-axis-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "x",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 30
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 30,
+              "scrollWidth": 160,
+              "scrollHeight": 30
+            },
+            "style": {
+              "overflowX": "hidden"
+            }
+          },
+          {
+            "name": "y",
+            "rect": {
+              "x": 0,
+              "y": 38,
+              "width": 80,
+              "height": 36
+            },
+            "scroll": {
+              "clientWidth": 80,
+              "clientHeight": 36,
+              "scrollWidth": 80,
+              "scrollHeight": 90
+            },
+            "style": {
+              "overflowX": "auto",
+              "overflowY": "auto"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/scroll-axis.tsx#Scroll@0.0 · xport",
+            "src/scroll-axis.tsx#Scroll@0.0.0 · wide",
+            "src/scroll-axis.tsx#Scroll@0.1 · yport",
+            "src/scroll-axis.tsx#Scroll@0.1.0 · tall"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "x",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 30
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 30,
+                "scrollWidth": 160,
+                "scrollHeight": 30
+              },
+              "style": {
+                "overflowX": "hidden"
+              }
+            },
+            {
+              "name": "y",
+              "rect": {
+                "x": 0,
+                "y": 38,
+                "width": 80,
+                "height": 36
+              },
+              "scroll": {
+                "clientWidth": 80,
+                "clientHeight": 36,
+                "scrollWidth": 80,
+                "scrollHeight": 90
+              },
+              "style": {
+                "overflowX": "auto",
+                "overflowY": "auto"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "navigation.destination": {
+      "390": {
+        "files": {
+          "chrome": "navigation-destination-390-chrome.png",
+          "negative": "navigation-destination-390-negative.png",
+          "card": "navigation-destination-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "inbox",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            },
+            "text": "Inbox",
+            "style": {
+              "color": "rgb(29, 78, 137)"
+            },
+            "attr": {
+              "href": "/inbox"
+            }
+          },
+          {
+            "name": "archive",
+            "text": "Archive",
+            "attr": {
+              "href": "/archive"
+            }
+          },
+          {
+            "name": "nav",
+            "text": "InboxArchive"
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ],
+          "text": "InboxArchive",
+          "probes": [
+            {
+              "name": "inbox",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 43.78125,
+                "height": 19
+              },
+              "text": "Inbox",
+              "style": {
+                "color": "rgb(29, 78, 137)"
+              },
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "archive",
+              "text": "Archive",
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "nav",
+              "text": "InboxArchive"
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "navigation-destination-1440-chrome.png",
+          "negative": "navigation-destination-1440-negative.png",
+          "card": "navigation-destination-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "inbox",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            },
+            "text": "Inbox",
+            "style": {
+              "color": "rgb(29, 78, 137)"
+            },
+            "attr": {
+              "href": "/inbox"
+            }
+          },
+          {
+            "name": "archive",
+            "text": "Archive",
+            "attr": {
+              "href": "/archive"
+            }
+          },
+          {
+            "name": "nav",
+            "text": "InboxArchive"
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ],
+          "text": "InboxArchive",
+          "probes": [
+            {
+              "name": "inbox",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 43.78125,
+                "height": 19
+              },
+              "text": "Inbox",
+              "style": {
+                "color": "rgb(29, 78, 137)"
+              },
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "archive",
+              "text": "Archive",
+              "attr": {
+                "href": null
+              }
+            },
+            {
+              "name": "nav",
+              "text": "InboxArchive"
+            }
+          ]
+        }
+      }
+    },
+    "style.winner": {
+      "390": {
+        "files": {
+          "chrome": "style-winner-390-chrome.png",
+          "negative": "style-winner-390-negative.png",
+          "card": "style-winner-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "card",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 55
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "paddingTop": "18px",
+              "color": "rgb(255, 255, 255)"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/style-winner.tsx#Winner@0 · background-color: #921c36 !important;",
+            "src/style-winner.tsx#Winner@0 · padding-top: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-bottom: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-start: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-end: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · card"
+          ],
+          "text": "Layer",
+          "probes": [
+            {
+              "name": "card",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 19
+              },
+              "text": "Layer",
+              "style": {
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "paddingTop": "0px",
+                "color": "rgb(255, 255, 255)"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "style-winner-1440-chrome.png",
+          "negative": "style-winner-1440-negative.png",
+          "card": "style-winner-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "card",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 55
+            },
+            "text": "Layer",
+            "style": {
+              "backgroundColor": "rgb(146, 28, 54)",
+              "paddingTop": "18px",
+              "color": "rgb(255, 255, 255)"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/style-winner.tsx#Winner@0 · background-color: #921c36 !important;",
+            "src/style-winner.tsx#Winner@0 · padding-top: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-bottom: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-start: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · padding-inline-end: 18px !important;",
+            "src/style-winner.tsx#Winner@0 · card"
+          ],
+          "text": "Layer",
+          "probes": [
+            {
+              "name": "card",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 19
+              },
+              "text": "Layer",
+              "style": {
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "paddingTop": "0px",
+                "color": "rgb(255, 255, 255)"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "style.default": {
+      "390": {
+        "files": {
+          "chrome": "style-default-390-chrome.png",
+          "negative": "style-default-390-negative.png",
+          "card": "style-default-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "init",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 25.578125,
+              "height": 19
+            },
+            "style": {
+              "display": "inline",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "kid",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "sib",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/style-default.tsx#Defaults@0.0 · display: initial;",
+            "src/style-default.tsx#Defaults@0.0 · init",
+            "src/style-default.tsx#Defaults@0.1 · display: revert;",
+            "src/style-default.tsx#Defaults@0.1 · revert",
+            "src/style-default.tsx#Defaults@0.2 · wrap",
+            "src/style-default.tsx#Defaults@0.2.0 · plain",
+            "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+            "src/style-default.tsx#Defaults@0.2.1 · kid",
+            "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+            "src/style-default.tsx#Defaults@0.2.2 · sib"
+          ],
+          "text": "Init\nRevert\nPlainKidSib",
+          "probes": [
+            {
+              "name": "init",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 16
+              },
+              "style": {
+                "display": "block",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "revert",
+              "style": {
+                "display": "block"
+              }
+            },
+            {
+              "name": "plain",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "kid",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "sib",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "style-default-1440-chrome.png",
+          "negative": "style-default-1440-negative.png",
+          "card": "style-default-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "init",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 25.578125,
+              "height": 19
+            },
+            "style": {
+              "display": "inline",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "revert",
+            "style": {
+              "display": "block"
+            }
+          },
+          {
+            "name": "plain",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "kid",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          },
+          {
+            "name": "sib",
+            "style": {
+              "color": "rgb(146, 28, 54)"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/style-default.tsx#Defaults@0.0 · display: initial;",
+            "src/style-default.tsx#Defaults@0.0 · init",
+            "src/style-default.tsx#Defaults@0.1 · display: revert;",
+            "src/style-default.tsx#Defaults@0.1 · revert",
+            "src/style-default.tsx#Defaults@0.2 · wrap",
+            "src/style-default.tsx#Defaults@0.2.0 · plain",
+            "src/style-default.tsx#Defaults@0.2.1 · color: inherit;",
+            "src/style-default.tsx#Defaults@0.2.1 · kid",
+            "src/style-default.tsx#Defaults@0.2.2 · color: unset;",
+            "src/style-default.tsx#Defaults@0.2.2 · sib"
+          ],
+          "text": "Init\nRevert\nPlainKidSib",
+          "probes": [
+            {
+              "name": "init",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 16
+              },
+              "style": {
+                "display": "block",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "revert",
+              "style": {
+                "display": "block"
+              }
+            },
+            {
+              "name": "plain",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "kid",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            },
+            {
+              "name": "sib",
+              "style": {
+                "color": "rgb(146, 28, 54)"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "length.resolve": {
+      "390": {
+        "files": {
+          "chrome": "length-resolve-390-chrome.png",
+          "negative": "length-resolve-390-negative.png",
+          "card": "length-resolve-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "pct",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 16
+            }
+          },
+          {
+            "name": "em",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 80,
+              "height": 16
+            }
+          },
+          {
+            "name": "rem",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 80,
+              "height": 16
+            }
+          },
+          {
+            "name": "vw",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 39,
+              "height": 16
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/length-resolve.tsx#Lengths@0 · bound",
+            "src/length-resolve.tsx#Lengths@0.0 · pct",
+            "src/length-resolve.tsx#Lengths@0.1 · em",
+            "src/length-resolve.tsx#Lengths@0.2 · rem",
+            "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+            "src/length-resolve.tsx#Lengths@0.3 · vw"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "pct",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              }
+            },
+            {
+              "name": "em",
+              "rect": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              }
+            },
+            {
+              "name": "rem",
+              "rect": {
+                "x": 0,
+                "y": 32,
+                "width": 64,
+                "height": 16
+              }
+            },
+            {
+              "name": "vw",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "width": 200,
+                "height": 16
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "length-resolve-1440-chrome.png",
+          "negative": "length-resolve-1440-negative.png",
+          "card": "length-resolve-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "pct",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 16
+            }
+          },
+          {
+            "name": "em",
+            "rect": {
+              "x": 0,
+              "y": 16,
+              "width": 80,
+              "height": 16
+            }
+          },
+          {
+            "name": "rem",
+            "rect": {
+              "x": 0,
+              "y": 32,
+              "width": 80,
+              "height": 16
+            }
+          },
+          {
+            "name": "vw",
+            "rect": {
+              "x": 0,
+              "y": 48,
+              "width": 144,
+              "height": 16
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/length-resolve.tsx#Lengths@0 · bound",
+            "src/length-resolve.tsx#Lengths@0.0 · pct",
+            "src/length-resolve.tsx#Lengths@0.1 · em",
+            "src/length-resolve.tsx#Lengths@0.2 · rem",
+            "src/length-resolve.tsx#Lengths@0.3 · width: 10vw;",
+            "src/length-resolve.tsx#Lengths@0.3 · vw"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "pct",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 16
+              }
+            },
+            {
+              "name": "em",
+              "rect": {
+                "x": 0,
+                "y": 16,
+                "width": 80,
+                "height": 16
+              }
+            },
+            {
+              "name": "rem",
+              "rect": {
+                "x": 0,
+                "y": 32,
+                "width": 64,
+                "height": 16
+              }
+            },
+            {
+              "name": "vw",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "width": 200,
+                "height": 16
+              }
+            }
+          ]
+        }
+      }
+    },
+    "paint.order": {
+      "390": {
+        "files": {
+          "chrome": "paint-order-390-chrome.png",
+          "negative": "paint-order-390-negative.png",
+          "card": "paint-order-390-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "group",
+            "style": {
+              "zIndex": "2"
+            }
+          },
+          {
+            "name": "inner",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/paint-order.tsx#Paint@0 · stage",
+            "src/paint-order.tsx#Paint@0.0 · group",
+            "src/paint-order.tsx#Paint@0.0.0 · inner",
+            "src/paint-order.tsx#Paint@0.1 · outer"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "group",
+              "style": {
+                "zIndex": "2"
+              }
+            },
+            {
+              "name": "inner",
+              "rect": {
+                "x": 8,
+                "y": 8,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "outer",
+              "rect": {
+                "x": 36,
+                "y": 28,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1"
+              }
+            }
+          ]
+        }
+      },
+      "1440": {
+        "files": {
+          "chrome": "paint-order-1440-chrome.png",
+          "negative": "paint-order-1440-negative.png",
+          "card": "paint-order-1440-card.png"
+        },
+        "chromeProbe": [
+          {
+            "name": "group",
+            "style": {
+              "zIndex": "2"
+            }
+          },
+          {
+            "name": "inner",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1",
+              "backgroundColor": "rgb(22, 116, 92)"
+            }
+          },
+          {
+            "name": "outer",
+            "rect": {
+              "x": 36,
+              "y": 28,
+              "width": 50,
+              "height": 40
+            },
+            "style": {
+              "zIndex": "1"
+            }
+          }
+        ],
+        "cardProbe": {
+          "unresolved": [
+            "src/paint-order.tsx#Paint@0 · stage",
+            "src/paint-order.tsx#Paint@0.0 · group",
+            "src/paint-order.tsx#Paint@0.0.0 · inner",
+            "src/paint-order.tsx#Paint@0.1 · outer"
+          ],
+          "text": "",
+          "probes": [
+            {
+              "name": "group",
+              "style": {
+                "zIndex": "2"
+              }
+            },
+            {
+              "name": "inner",
+              "rect": {
+                "x": 8,
+                "y": 8,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1",
+                "backgroundColor": "rgb(22, 116, 92)"
+              }
+            },
+            {
+              "name": "outer",
+              "rect": {
+                "x": 36,
+                "y": 28,
+                "width": 50,
+                "height": 40
+              },
+              "style": {
+                "zIndex": "1"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "metrics": {
+    "flow.block:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 4000,
+        "card": 4000,
+        "negative": 4800
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 4000,
+        "cropPixels": 108000,
+        "ratio": 0.037037037037037035
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "flow.block:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 4000,
+        "card": 4000,
+        "negative": 4800
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 4000,
+        "cropPixels": 108000,
+        "ratio": 0.037037037037037035
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "flow.inline:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 395,
+        "card": 395,
+        "negative": 251
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 196,
+        "cropPixels": 108000,
+        "ratio": 0.001814814814814815
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "flow.inline:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 395,
+        "card": 395,
+        "negative": 251
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 196,
+        "cropPixels": 108000,
+        "ratio": 0.001814814814814815
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "layout.axis:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 3618,
+        "card": 3618,
+        "negative": 3626
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 1642,
+        "cropPixels": 108000,
+        "ratio": 0.015203703703703704
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "layout.axis:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 3626,
+        "card": 3626,
+        "negative": 3626
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 3205,
+        "cropPixels": 108000,
+        "ratio": 0.029675925925925925
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "layout.grid:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 13629,
+        "card": 18525,
+        "negative": 25920
+      },
+      "card": {
+        "mismatch": 11853,
+        "cropPixels": 108000,
+        "ratio": 0.10975
+      },
+      "negative": {
+        "mismatch": 22874,
+        "cropPixels": 108000,
+        "ratio": 0.2117962962962963
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "layout.grid:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 28944,
+        "card": 33840,
+        "negative": 25920
+      },
+      "card": {
+        "mismatch": 11945,
+        "cropPixels": 108000,
+        "ratio": 0.11060185185185185
+      },
+      "negative": {
+        "mismatch": 24845,
+        "cropPixels": 108000,
+        "ratio": 0.2300462962962963
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "layout.overlay:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 14400,
+        "card": 14400,
+        "negative": 14400
+      },
+      "card": {
+        "mismatch": 6080,
+        "cropPixels": 108000,
+        "ratio": 0.056296296296296296
+      },
+      "negative": {
+        "mismatch": 1344,
+        "cropPixels": 108000,
+        "ratio": 0.012444444444444444
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "layout.overlay:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 14400,
+        "card": 14400,
+        "negative": 14400
+      },
+      "card": {
+        "mismatch": 6080,
+        "cropPixels": 108000,
+        "ratio": 0.056296296296296296
+      },
+      "negative": {
+        "mismatch": 1344,
+        "cropPixels": 108000,
+        "ratio": 0.012444444444444444
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "text.run:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 1625,
+        "card": 1625,
+        "negative": 1630
+      },
+      "card": {
+        "mismatch": 2808,
+        "cropPixels": 108000,
+        "ratio": 0.026
+      },
+      "negative": {
+        "mismatch": 2316,
+        "cropPixels": 108000,
+        "ratio": 0.021444444444444443
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "text.run:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 1625,
+        "card": 1625,
+        "negative": 1630
+      },
+      "card": {
+        "mismatch": 2808,
+        "cropPixels": 108000,
+        "ratio": 0.026
+      },
+      "negative": {
+        "mismatch": 2316,
+        "cropPixels": 108000,
+        "ratio": 0.021444444444444443
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "image.fit:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 1536,
+        "card": 282,
+        "negative": 1536
+      },
+      "card": {
+        "mismatch": 1536,
+        "cropPixels": 108000,
+        "ratio": 0.014222222222222223
+      },
+      "negative": {
+        "mismatch": 1536,
+        "cropPixels": 108000,
+        "ratio": 0.014222222222222223
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "image.fit:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 1536,
+        "card": 282,
+        "negative": 1536
+      },
+      "card": {
+        "mismatch": 1536,
+        "cropPixels": 108000,
+        "ratio": 0.014222222222222223
+      },
+      "negative": {
+        "mismatch": 1536,
+        "cropPixels": 108000,
+        "ratio": 0.014222222222222223
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "control.edit:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 735,
+        "card": 727,
+        "negative": 576
+      },
+      "card": {
+        "mismatch": 1332,
+        "cropPixels": 108000,
+        "ratio": 0.012333333333333333
+      },
+      "negative": {
+        "mismatch": 141,
+        "cropPixels": 108000,
+        "ratio": 0.0013055555555555555
+      },
+      "focus": {
+        "mismatch": 590,
+        "cropPixels": 108000,
+        "ratio": 0.005462962962962963
+      },
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "control.edit:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 735,
+        "card": 727,
+        "negative": 576
+      },
+      "card": {
+        "mismatch": 1332,
+        "cropPixels": 108000,
+        "ratio": 0.012333333333333333
+      },
+      "negative": {
+        "mismatch": 141,
+        "cropPixels": 108000,
+        "ratio": 0.0013055555555555555
+      },
+      "focus": {
+        "mismatch": 590,
+        "cropPixels": 108000,
+        "ratio": 0.005462962962962963
+      },
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "control.action:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 955,
+        "card": 1349,
+        "negative": 955
+      },
+      "card": {
+        "mismatch": 960,
+        "cropPixels": 108000,
+        "ratio": 0.008888888888888889
+      },
+      "negative": {
+        "mismatch": 252,
+        "cropPixels": 108000,
+        "ratio": 0.0023333333333333335
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "control.action:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 955,
+        "card": 1349,
+        "negative": 955
+      },
+      "card": {
+        "mismatch": 960,
+        "cropPixels": 108000,
+        "ratio": 0.008888888888888889
+      },
+      "negative": {
+        "mismatch": 252,
+        "cropPixels": 108000,
+        "ratio": 0.0023333333333333335
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "list.items:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 3851,
+        "card": 3851,
+        "negative": 0
+      },
+      "card": {
+        "mismatch": 4583,
+        "cropPixels": 108000,
+        "ratio": 0.04243518518518519
+      },
+      "negative": {
+        "mismatch": 3851,
+        "cropPixels": 108000,
+        "ratio": 0.03565740740740741
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "list.items:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 3851,
+        "card": 3851,
+        "negative": 0
+      },
+      "card": {
+        "mismatch": 4583,
+        "cropPixels": 108000,
+        "ratio": 0.04243518518518519
+      },
+      "negative": {
+        "mismatch": 3851,
+        "cropPixels": 108000,
+        "ratio": 0.03565740740740741
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "scroll.axis:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 5280,
+        "card": 5280,
+        "negative": 12000
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 6720,
+        "cropPixels": 108000,
+        "ratio": 0.06222222222222222
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "scroll.axis:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 5280,
+        "card": 5280,
+        "negative": 12000
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 6720,
+        "cropPixels": 108000,
+        "ratio": 0.06222222222222222
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "navigation.destination:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 855,
+        "card": 853,
+        "negative": 782
+      },
+      "card": {
+        "mismatch": 623,
+        "cropPixels": 108000,
+        "ratio": 0.005768518518518518
+      },
+      "negative": {
+        "mismatch": 950,
+        "cropPixels": 108000,
+        "ratio": 0.008796296296296297
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "navigation.destination:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 855,
+        "card": 853,
+        "negative": 782
+      },
+      "card": {
+        "mismatch": 623,
+        "cropPixels": 108000,
+        "ratio": 0.005768518518518518
+      },
+      "negative": {
+        "mismatch": 950,
+        "cropPixels": 108000,
+        "ratio": 0.008796296296296297
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "style.winner:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 21428,
+        "card": 0,
+        "negative": 10510
+      },
+      "card": {
+        "mismatch": 19757,
+        "cropPixels": 108000,
+        "ratio": 0.18293518518518517
+      },
+      "negative": {
+        "mismatch": 19767,
+        "cropPixels": 108000,
+        "ratio": 0.1830277777777778
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "style.winner:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 79178,
+        "card": 0,
+        "negative": 38860
+      },
+      "card": {
+        "mismatch": 19757,
+        "cropPixels": 108000,
+        "ratio": 0.18293518518518517
+      },
+      "negative": {
+        "mismatch": 19767,
+        "cropPixels": 108000,
+        "ratio": 0.1830277777777778
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "style.default:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 2490,
+        "card": 3276,
+        "negative": 3287
+      },
+      "card": {
+        "mismatch": 2352,
+        "cropPixels": 108000,
+        "ratio": 0.021777777777777778
+      },
+      "negative": {
+        "mismatch": 2528,
+        "cropPixels": 108000,
+        "ratio": 0.023407407407407408
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "style.default:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 2490,
+        "card": 3276,
+        "negative": 3287
+      },
+      "card": {
+        "mismatch": 2352,
+        "cropPixels": 108000,
+        "ratio": 0.021777777777777778
+      },
+      "negative": {
+        "mismatch": 2528,
+        "cropPixels": 108000,
+        "ratio": 0.023407407407407408
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "length.resolve:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 4784,
+        "card": 7104,
+        "negative": 640
+      },
+      "card": {
+        "mismatch": 2832,
+        "cropPixels": 108000,
+        "ratio": 0.026222222222222223
+      },
+      "negative": {
+        "mismatch": 4784,
+        "cropPixels": 108000,
+        "ratio": 0.0442962962962963
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "length.resolve:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 6464,
+        "card": 7104,
+        "negative": 640
+      },
+      "card": {
+        "mismatch": 1152,
+        "cropPixels": 108000,
+        "ratio": 0.010666666666666666
+      },
+      "negative": {
+        "mismatch": 6464,
+        "cropPixels": 108000,
+        "ratio": 0.05985185185185185
+      },
+      "focus": null,
+      "sample": {
+        "chrome": null,
+        "card": null,
+        "negative": null
+      }
+    },
+    "paint.order:390": {
+      "size": {
+        "chrome": [
+          390,
+          844
+        ],
+        "card": [
+          390,
+          844
+        ]
+      },
+      "nonblank": {
+        "chrome": 3560,
+        "card": 3560,
+        "negative": 3560
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 440,
+        "cropPixels": 108000,
+        "ratio": 0.004074074074074074
+      },
+      "focus": null,
+      "sample": {
+        "chrome": [
+          22,
+          116,
+          92
+        ],
+        "card": [
+          22,
+          116,
+          92
+        ],
+        "negative": [
+          146,
+          28,
+          54
+        ]
+      }
+    },
+    "paint.order:1440": {
+      "size": {
+        "chrome": [
+          1440,
+          920
+        ],
+        "card": [
+          1440,
+          920
+        ]
+      },
+      "nonblank": {
+        "chrome": 3560,
+        "card": 3560,
+        "negative": 3560
+      },
+      "card": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negative": {
+        "mismatch": 440,
+        "cropPixels": 108000,
+        "ratio": 0.004074074074074074
+      },
+      "focus": null,
+      "sample": {
+        "chrome": [
+          22,
+          116,
+          92
+        ],
+        "card": [
+          22,
+          116,
+          92
+        ],
+        "negative": [
+          146,
+          28,
+          54
+        ]
+      }
+    }
+  },
+  "plates": {
+    "390": "plate-390.png",
+    "1440": "plate-1440.png"
+  }
+}

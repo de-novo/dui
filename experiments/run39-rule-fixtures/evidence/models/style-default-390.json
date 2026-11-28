@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/style-default.css",
+      "language": "css",
+      "sha256": "f1cc1ab2d38b0960f785397161eda509076230c6ad84e2e049322e5b1f03cbd2"
+    },
+    {
+      "path": "src/style-default.tsx",
+      "language": "typescript",
+      "sha256": "dbab1feb13e864b08ca21dc2c62c61455d7927024586cc7660ee069b82ed4d2e"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/style-default.tsx#Defaults",
+      "name": "Defaults",
+      "component": "src/style-default.tsx#Defaults",
+      "origin": "syntax",
+      "location": {
+        "file": "src/style-default.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 334
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/style-default.tsx#Defaults",
+      "name": "Defaults",
+      "location": {
+        "file": "src/style-default.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 334
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/style-default.tsx#Defaults@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/style-default.tsx#Defaults@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "display: initial;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: initial;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 1,
+                    "column": 9,
+                    "start": 8,
+                    "end": 25
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#16745c"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #16745c;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 1,
+                    "column": 54,
+                    "start": 53,
+                    "end": 79
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 80px;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 1,
+                    "column": 27,
+                    "start": 26,
+                    "end": 38
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 16px;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 1,
+                    "column": 40,
+                    "start": 39,
+                    "end": 52
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "init",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 4,
+                  "column": 23,
+                  "start": 84,
+                  "end": 88
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/style-default.tsx#Defaults@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Init"
+                  }
+                ],
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 4,
+                  "column": 29,
+                  "start": 90,
+                  "end": 94
+                }
+              }
+            ],
+            "location": {
+              "file": "src/style-default.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 68,
+              "end": 100
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/style-default.tsx#Defaults@0.1",
+            "tag": "div",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "display: revert;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: revert;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 2,
+                    "column": 11,
+                    "start": 92,
+                    "end": 108
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#1d4e89"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #1d4e89;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 2,
+                    "column": 55,
+                    "start": 136,
+                    "end": 162
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 80px;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 2,
+                    "column": 28,
+                    "start": 109,
+                    "end": 121
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 16px;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 2,
+                    "column": 41,
+                    "start": 122,
+                    "end": 135
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "revert",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 5,
+                  "column": 23,
+                  "start": 123,
+                  "end": 129
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/style-default.tsx#Defaults@0.1.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Revert"
+                  }
+                ],
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 5,
+                  "column": 31,
+                  "start": 131,
+                  "end": 137
+                }
+              }
+            ],
+            "location": {
+              "file": "src/style-default.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 107,
+              "end": 143
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/style-default.tsx#Defaults@0.2",
+            "tag": "div",
+            "style": [
+              {
+                "property": "color",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "color: #921c36;",
+                  "location": {
+                    "file": "src/style-default.css",
+                    "line": 3,
+                    "column": 9,
+                    "start": 173,
+                    "end": 188
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "wrap",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 6,
+                  "column": 23,
+                  "start": 166,
+                  "end": 170
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/style-default.tsx#Defaults@0.2.0",
+                "tag": "span",
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "plain",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/style-default.tsx",
+                      "line": 7,
+                      "column": 26,
+                      "start": 198,
+                      "end": 203
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/style-default.tsx#Defaults@0.2.0.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Plain"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/style-default.tsx",
+                      "line": 7,
+                      "column": 33,
+                      "start": 205,
+                      "end": 210
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 7,
+                  "column": 9,
+                  "start": 181,
+                  "end": 217
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/style-default.tsx#Defaults@0.2.1",
+                "tag": "span",
+                "style": [
+                  {
+                    "property": "color",
+                    "value": {
+                      "kind": "unresolved",
+                      "text": "inherit",
+                      "reason": "Unsupported CSS value"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "color: inherit;",
+                      "location": {
+                        "file": "src/style-default.css",
+                        "line": 4,
+                        "column": 8,
+                        "start": 198,
+                        "end": 213
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "kid",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/style-default.tsx",
+                      "line": 8,
+                      "column": 26,
+                      "start": 243,
+                      "end": 246
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/style-default.tsx#Defaults@0.2.1.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Kid"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/style-default.tsx",
+                      "line": 8,
+                      "column": 31,
+                      "start": 248,
+                      "end": 251
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 8,
+                  "column": 9,
+                  "start": 226,
+                  "end": 258
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/style-default.tsx#Defaults@0.2.2",
+                "tag": "span",
+                "style": [
+                  {
+                    "property": "color",
+                    "value": {
+                      "kind": "unresolved",
+                      "text": "unset",
+                      "reason": "Unsupported CSS value"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "color: unset;",
+                      "location": {
+                        "file": "src/style-default.css",
+                        "line": 5,
+                        "column": 8,
+                        "start": 223,
+                        "end": 236
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "sib",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/style-default.tsx",
+                      "line": 9,
+                      "column": 26,
+                      "start": 284,
+                      "end": 287
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/style-default.tsx#Defaults@0.2.2.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Sib"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/style-default.tsx",
+                      "line": 9,
+                      "column": 31,
+                      "start": 289,
+                      "end": 292
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/style-default.tsx",
+                  "line": 9,
+                  "column": 9,
+                  "start": 267,
+                  "end": 299
+                }
+              }
+            ],
+            "location": {
+              "file": "src/style-default.tsx",
+              "line": 6,
+              "column": 7,
+              "start": 150,
+              "end": 312
+            }
+          }
+        ],
+        "location": {
+          "file": "src/style-default.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 52,
+          "end": 327
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/paint-order.css",
+      "language": "css",
+      "sha256": "635deb6f992eb042c127913c79b46a9dab3e8e5db509c4fc9950469adb1d7da6"
+    },
+    {
+      "path": "src/paint-order.tsx",
+      "language": "typescript",
+      "sha256": "34215694695d87107f58260526ed1831999d8947c092a341ae32d4ca09b3595c"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/paint-order.tsx#Paint",
+      "name": "Paint",
+      "component": "src/paint-order.tsx#Paint",
+      "origin": "syntax",
+      "location": {
+        "file": "src/paint-order.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 191
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/paint-order.tsx#Paint",
+      "name": "Paint",
+      "location": {
+        "file": "src/paint-order.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 191
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/paint-order.tsx#Paint@0",
+        "tag": "section",
+        "style": [
+          {
+            "property": "position",
+            "value": {
+              "kind": "keyword",
+              "value": "relative"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "position: relative;",
+              "location": {
+                "file": "src/paint-order.css",
+                "line": 1,
+                "column": 10,
+                "start": 9,
+                "end": 28
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 140,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 140px;",
+              "location": {
+                "file": "src/paint-order.css",
+                "line": 1,
+                "column": 30,
+                "start": 29,
+                "end": 42
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 90,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "height: 90px;",
+              "location": {
+                "file": "src/paint-order.css",
+                "line": 1,
+                "column": 44,
+                "start": 43,
+                "end": 56
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "stage",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/paint-order.tsx",
+              "line": 3,
+              "column": 25,
+              "start": 69,
+              "end": 74
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/paint-order.tsx#Paint@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "position",
+                "value": {
+                  "kind": "keyword",
+                  "value": "absolute"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "position: absolute;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 10,
+                    "start": 68,
+                    "end": 87
+                  }
+                }
+              },
+              {
+                "property": "top",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "top: 8px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 53,
+                    "start": 111,
+                    "end": 120
+                  }
+                }
+              },
+              {
+                "property": "left",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "left: 8px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 42,
+                    "start": 100,
+                    "end": 110
+                  }
+                }
+              },
+              {
+                "property": "zIndex",
+                "value": {
+                  "kind": "number",
+                  "value": 2
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "z-index: 2;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 30,
+                    "start": 88,
+                    "end": 99
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 70,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 70px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 63,
+                    "start": 121,
+                    "end": 133
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 60,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 60px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 76,
+                    "start": 134,
+                    "end": 147
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "group",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/paint-order.tsx",
+                  "line": 4,
+                  "column": 23,
+                  "start": 99,
+                  "end": 104
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/paint-order.tsx#Paint@0.0.0",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "position",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "absolute"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "position: absolute;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 10,
+                        "start": 159,
+                        "end": 178
+                      }
+                    }
+                  },
+                  {
+                    "property": "top",
+                    "value": {
+                      "kind": "length",
+                      "value": 0,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "top: 0px;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 53,
+                        "start": 202,
+                        "end": 211
+                      }
+                    }
+                  },
+                  {
+                    "property": "left",
+                    "value": {
+                      "kind": "length",
+                      "value": 0,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "left: 0px;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 42,
+                        "start": 191,
+                        "end": 201
+                      }
+                    }
+                  },
+                  {
+                    "property": "zIndex",
+                    "value": {
+                      "kind": "number",
+                      "value": 1
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "z-index: 1;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 30,
+                        "start": 179,
+                        "end": 190
+                      }
+                    }
+                  },
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 90,
+                        "start": 239,
+                        "end": 265
+                      }
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 50,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "width: 50px;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 63,
+                        "start": 212,
+                        "end": 224
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 40,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 40px;",
+                      "location": {
+                        "file": "src/paint-order.css",
+                        "line": 3,
+                        "column": 76,
+                        "start": 225,
+                        "end": 238
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "inner",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/paint-order.tsx",
+                      "line": 4,
+                      "column": 46,
+                      "start": 122,
+                      "end": 127
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/paint-order.tsx",
+                  "line": 4,
+                  "column": 30,
+                  "start": 106,
+                  "end": 131
+                }
+              }
+            ],
+            "location": {
+              "file": "src/paint-order.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 83,
+              "end": 137
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/paint-order.tsx#Paint@0.1",
+            "tag": "div",
+            "style": [
+              {
+                "property": "position",
+                "value": {
+                  "kind": "keyword",
+                  "value": "absolute"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "position: absolute;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 10,
+                    "start": 277,
+                    "end": 296
+                  }
+                }
+              },
+              {
+                "property": "top",
+                "value": {
+                  "kind": "length",
+                  "value": 28,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "top: 28px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 54,
+                    "start": 321,
+                    "end": 331
+                  }
+                }
+              },
+              {
+                "property": "left",
+                "value": {
+                  "kind": "length",
+                  "value": 36,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "left: 36px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 42,
+                    "start": 309,
+                    "end": 320
+                  }
+                }
+              },
+              {
+                "property": "zIndex",
+                "value": {
+                  "kind": "number",
+                  "value": 1
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "z-index: 1;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 30,
+                    "start": 297,
+                    "end": 308
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 92,
+                    "start": 359,
+                    "end": 385
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 50,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 50px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 65,
+                    "start": 332,
+                    "end": 344
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 40,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 40px;",
+                  "location": {
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 78,
+                    "start": 345,
+                    "end": 358
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "outer",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/paint-order.tsx",
+                  "line": 5,
+                  "column": 23,
+                  "start": 160,
+                  "end": 165
+                }
+              }
+            ],
+            "location": {
+              "file": "src/paint-order.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 144,
+              "end": 169
+            }
+          }
+        ],
+        "location": {
+          "file": "src/paint-order.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 49,
+          "end": 184
+        }
+      }
+    }
+  ]
+}

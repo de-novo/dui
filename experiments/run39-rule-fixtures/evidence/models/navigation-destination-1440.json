@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/navigation-destination.css",
+      "language": "css",
+      "sha256": "d28e057afff35d4ac9acb21523ce9caa9656f466568d902821fa503438d7b3f7"
+    },
+    {
+      "path": "src/navigation-destination.tsx",
+      "language": "typescript",
+      "sha256": "5ede9fc9e481db53cac59f0e95b2e35ecab5d0623fbe0eb7287f8a11864864b9"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/navigation-destination.tsx#Destination",
+      "name": "Destination",
+      "component": "src/navigation-destination.tsx#Destination",
+      "origin": "syntax",
+      "location": {
+        "file": "src/navigation-destination.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 148
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/navigation-destination.tsx#Destination",
+      "name": "Destination",
+      "location": {
+        "file": "src/navigation-destination.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 148
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/navigation-destination.tsx#Destination@0",
+        "tag": "nav",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/navigation-destination.tsx#Destination@0.0",
+            "tag": "a",
+            "props": {
+              "href": {
+                "kind": "literal",
+                "value": "/inbox"
+              }
+            },
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "inline-block"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: inline-block;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 5,
+                    "start": 4,
+                    "end": 26
+                  }
+                }
+              },
+              {
+                "property": "color",
+                "value": {
+                  "kind": "color",
+                  "value": "#1d4e89"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "color: #1d4e89;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 48,
+                    "start": 47,
+                    "end": 62
+                  }
+                }
+              },
+              {
+                "property": "marginStart",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "margin-right: 12px;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-right: 12px;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 28,
+                    "start": 27,
+                    "end": 46
+                  }
+                }
+              },
+              {
+                "property": "marginEnd",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "margin-right: 12px;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-right: 12px;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 28,
+                    "start": 27,
+                    "end": 46
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/navigation-destination.tsx#Destination@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Inbox"
+                  }
+                ],
+                "location": {
+                  "file": "src/navigation-destination.tsx",
+                  "line": 4,
+                  "column": 24,
+                  "start": 84,
+                  "end": 89
+                }
+              }
+            ],
+            "location": {
+              "file": "src/navigation-destination.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 67,
+              "end": 93
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/navigation-destination.tsx#Destination@0.1",
+            "tag": "a",
+            "props": {
+              "href": {
+                "kind": "literal",
+                "value": "/archive"
+              }
+            },
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "inline-block"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: inline-block;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 5,
+                    "start": 4,
+                    "end": 26
+                  }
+                }
+              },
+              {
+                "property": "color",
+                "value": {
+                  "kind": "color",
+                  "value": "#1d4e89"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "color: #1d4e89;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 48,
+                    "start": 47,
+                    "end": 62
+                  }
+                }
+              },
+              {
+                "property": "marginStart",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "margin-right: 12px;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-right: 12px;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 28,
+                    "start": 27,
+                    "end": 46
+                  }
+                }
+              },
+              {
+                "property": "marginEnd",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "margin-right: 12px;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-right: 12px;",
+                  "location": {
+                    "file": "src/navigation-destination.css",
+                    "line": 1,
+                    "column": 28,
+                    "start": 27,
+                    "end": 46
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/navigation-destination.tsx#Destination@0.1.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Archive"
+                  }
+                ],
+                "location": {
+                  "file": "src/navigation-destination.tsx",
+                  "line": 5,
+                  "column": 26,
+                  "start": 119,
+                  "end": 126
+                }
+              }
+            ],
+            "location": {
+              "file": "src/navigation-destination.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 100,
+              "end": 130
+            }
+          }
+        ],
+        "location": {
+          "file": "src/navigation-destination.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 55,
+          "end": 141
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "src/navigation-destination.tsx#Destination@0.0:link",
+      "from": "src/navigation-destination.tsx#Destination@0.0",
+      "kind": "link",
+      "to": {
+        "kind": "route",
+        "route": "/inbox"
+      },
+      "origin": "syntax",
+      "location": {
+        "file": "src/navigation-destination.tsx",
+        "line": 4,
+        "column": 7,
+        "start": 67,
+        "end": 93
+      }
+    },
+    {
+      "id": "src/navigation-destination.tsx#Destination@0.1:link",
+      "from": "src/navigation-destination.tsx#Destination@0.1",
+      "kind": "link",
+      "to": {
+        "kind": "route",
+        "route": "/archive"
+      },
+      "origin": "syntax",
+      "location": {
+        "file": "src/navigation-destination.tsx",
+        "line": 5,
+        "column": 7,
+        "start": 100,
+        "end": 130
+      }
+    }
+  ]
+}

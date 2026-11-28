@@ -1,0 +1,1122 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/layout-grid.css",
+      "language": "css",
+      "sha256": "3bf166c756ac1ee4693c3fa837f725679260b6fe62c4223d72ca6ecf18d48550"
+    },
+    {
+      "path": "src/layout-grid.tsx",
+      "language": "typescript",
+      "sha256": "1cc257634d728d785c3d10d21364d753be03420ac103151afd75a0709cf45732"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/layout-grid.tsx#Grid",
+      "name": "Grid",
+      "component": "src/layout-grid.tsx#Grid",
+      "origin": "syntax",
+      "location": {
+        "file": "src/layout-grid.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 508
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/layout-grid.tsx#Grid",
+      "name": "Grid",
+      "location": {
+        "file": "src/layout-grid.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 508
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/layout-grid.tsx#Grid@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/layout-grid.tsx#Grid@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "grid"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: grid;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 10,
+                    "start": 9,
+                    "end": 23
+                  }
+                }
+              },
+              {
+                "property": "gridColumnMinimum",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "grid-template-columns: 40px 60px;",
+                  "reason": "Cannot determine style value from built CSS"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "grid-template-columns: 40px 60px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 25,
+                    "start": 24,
+                    "end": 57
+                  }
+                }
+              },
+              {
+                "property": "gap",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "gap: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 59,
+                    "start": 58,
+                    "end": 67
+                  }
+                }
+              },
+              {
+                "property": "rowGap",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "gap: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 59,
+                    "start": 58,
+                    "end": 67
+                  }
+                }
+              },
+              {
+                "property": "columnGap",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "gap: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 59,
+                    "start": 58,
+                    "end": 67
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 160,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 160px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 1,
+                    "column": 69,
+                    "start": 68,
+                    "end": 81
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "fixed",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 4,
+                  "column": 23,
+                  "start": 80,
+                  "end": 85
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.0.0",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#921c36"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #921c36;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 2,
+                        "column": 44,
+                        "start": 127,
+                        "end": 153
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 2,
+                        "column": 30,
+                        "start": 113,
+                        "end": 126
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "span",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 5,
+                      "column": 25,
+                      "start": 112,
+                      "end": 116
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.0.0.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Span"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 5,
+                      "column": 31,
+                      "start": 118,
+                      "end": 122
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 5,
+                  "column": 9,
+                  "start": 96,
+                  "end": 128
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.0.1",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 6,
+                      "column": 25,
+                      "start": 153,
+                      "end": 157
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.0.1.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "B"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 6,
+                      "column": 31,
+                      "start": 159,
+                      "end": 160
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 6,
+                  "column": 9,
+                  "start": 137,
+                  "end": 166
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.0.2",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 7,
+                      "column": 25,
+                      "start": 191,
+                      "end": 195
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.0.2.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "C"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 7,
+                      "column": 31,
+                      "start": 197,
+                      "end": 198
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 7,
+                  "column": 9,
+                  "start": 175,
+                  "end": 204
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout-grid.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 64,
+              "end": 217
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/layout-grid.tsx#Grid@0.1",
+            "tag": "div",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "grid"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: grid;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 8,
+                    "start": 214,
+                    "end": 228
+                  }
+                }
+              },
+              {
+                "property": "gridColumnMinimum",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 23,
+                    "start": 229,
+                    "end": 288
+                  }
+                }
+              },
+              {
+                "property": "gap",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "gap: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 83,
+                    "start": 289,
+                    "end": 298
+                  }
+                }
+              },
+              {
+                "property": "rowGap",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "gap: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 83,
+                    "start": 289,
+                    "end": 298
+                  }
+                }
+              },
+              {
+                "property": "columnGap",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "gap: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 83,
+                    "start": 289,
+                    "end": 298
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 100,
+                  "unit": "percent"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 100%;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 93,
+                    "start": 299,
+                    "end": 311
+                  }
+                }
+              },
+              {
+                "property": "marginTop",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-top: 8px;",
+                  "location": {
+                    "file": "src/layout-grid.css",
+                    "line": 4,
+                    "column": 106,
+                    "start": 312,
+                    "end": 328
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "fit",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 9,
+                  "column": 23,
+                  "start": 240,
+                  "end": 243
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.1.0",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 10,
+                      "column": 25,
+                      "start": 270,
+                      "end": 274
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.1.0.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "1"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 10,
+                      "column": 31,
+                      "start": 276,
+                      "end": 277
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 10,
+                  "column": 9,
+                  "start": 254,
+                  "end": 283
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.1.1",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 11,
+                      "column": 25,
+                      "start": 308,
+                      "end": 312
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.1.1.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "2"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 11,
+                      "column": 31,
+                      "start": 314,
+                      "end": 315
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 11,
+                  "column": 9,
+                  "start": 292,
+                  "end": 321
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.1.2",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 12,
+                      "column": 25,
+                      "start": 346,
+                      "end": 350
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.1.2.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "3"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 12,
+                      "column": 31,
+                      "start": 352,
+                      "end": 353
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 12,
+                  "column": 9,
+                  "start": 330,
+                  "end": 359
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.1.3",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 13,
+                      "column": 25,
+                      "start": 384,
+                      "end": 388
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.1.3.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "4"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 13,
+                      "column": 31,
+                      "start": 390,
+                      "end": 391
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 13,
+                  "column": 9,
+                  "start": 368,
+                  "end": 397
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.1.4",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 14,
+                      "column": 25,
+                      "start": 422,
+                      "end": 426
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.1.4.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "5"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 14,
+                      "column": 31,
+                      "start": 428,
+                      "end": 429
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 14,
+                  "column": 9,
+                  "start": 406,
+                  "end": 435
+                }
+              },
+              {
+                "kind": "element",
+                "id": "src/layout-grid.tsx#Grid@0.1.5",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#16745c"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #16745c;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 23,
+                        "start": 178,
+                        "end": 204
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "height: 18px;",
+                      "location": {
+                        "file": "src/layout-grid.css",
+                        "line": 3,
+                        "column": 9,
+                        "start": 164,
+                        "end": 177
+                      }
+                    }
+                  }
+                ],
+                "unresolvedStyle": [
+                  {
+                    "syntax": "class",
+                    "text": "cell",
+                    "reason": "Unsupported style syntax",
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 15,
+                      "column": 25,
+                      "start": 460,
+                      "end": 464
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/layout-grid.tsx#Grid@0.1.5.0",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "6"
+                      }
+                    ],
+                    "location": {
+                      "file": "src/layout-grid.tsx",
+                      "line": 15,
+                      "column": 31,
+                      "start": 466,
+                      "end": 467
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/layout-grid.tsx",
+                  "line": 15,
+                  "column": 9,
+                  "start": 444,
+                  "end": 473
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout-grid.tsx",
+              "line": 9,
+              "column": 7,
+              "start": 224,
+              "end": 486
+            }
+          }
+        ],
+        "location": {
+          "file": "src/layout-grid.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 48,
+          "end": 501
+        }
+      }
+    }
+  ]
+}

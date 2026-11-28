@@ -1,0 +1,571 @@
+{
+  "dui": "/Users/denovo/.t3/worktrees/dui/research-renderer-limit-cacc979bfcf4da41/target/debug/dui",
+  "version": "{\"name\":\"dui\",\"tag\":null,\"version\":\"0.2.0-dev+6ab55b39ea1b\"}",
+  "versionStatus": 0,
+  "rows": {
+    "flow.block": {
+      "component": "src/flow-block.tsx#Block",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "flow-block-390.json",
+          "bytes": 7456,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/flow-block.tsx#Block"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "flow-block-1440.json",
+          "bytes": 7456,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/flow-block.tsx#Block"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "flow.inline": {
+      "component": "src/flow-inline.tsx#Inline",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "flow-inline-390.json",
+          "bytes": 7013,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/flow-inline.tsx#Inline"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "flow-inline-1440.json",
+          "bytes": 7013,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/flow-inline.tsx#Inline"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "layout.axis": {
+      "component": "src/layout-axis.tsx#Axis",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "layout-axis-390.json",
+          "bytes": 12361,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/layout-axis.tsx#Axis"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "layout-axis-1440.json",
+          "bytes": 12361,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/layout-axis.tsx#Axis"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "layout.grid": {
+      "component": "src/layout-grid.tsx#Grid",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "layout-grid-390.json",
+          "bytes": 35769,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/layout-grid.tsx#Grid"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "layout-grid-1440.json",
+          "bytes": 35769,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/layout-grid.tsx#Grid"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "layout.overlay": {
+      "component": "src/layout-overlay.tsx#Overlay",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "layout-overlay-390.json",
+          "bytes": 9645,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/layout-overlay.tsx#Overlay"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "layout-overlay-1440.json",
+          "bytes": 9645,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/layout-overlay.tsx#Overlay"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "text.run": {
+      "component": "src/text-run.tsx#Run",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "text-run-390.json",
+          "bytes": 4086,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/text-run.tsx#Run"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "text-run-1440.json",
+          "bytes": 4086,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/text-run.tsx#Run"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "image.fit": {
+      "component": "src/image-fit.tsx#Fit",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "image-fit-390.json",
+          "bytes": 4029,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/image-fit.tsx#Fit"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "image-fit-1440.json",
+          "bytes": 4029,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/image-fit.tsx#Fit"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "control.edit": {
+      "component": "src/control-edit.tsx#Edit",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "control-edit-390.json",
+          "bytes": 7163,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/control-edit.tsx#Edit"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "control-edit-1440.json",
+          "bytes": 7163,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/control-edit.tsx#Edit"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "control.action": {
+      "component": "src/control-action.tsx#Action",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "control-action-390.json",
+          "bytes": 4436,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/control-action.tsx#Action"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "control-action-1440.json",
+          "bytes": 4436,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/control-action.tsx#Action"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "list.items": {
+      "component": "src/list-items.tsx#Items",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "list-items-390.json",
+          "bytes": 16094,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/list-items.tsx#Inserted",
+            "src/list-items.tsx#Items",
+            "src/list-items.tsx#Keyed"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "list-items-1440.json",
+          "bytes": 16094,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/list-items.tsx#Inserted",
+            "src/list-items.tsx#Items",
+            "src/list-items.tsx#Keyed"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "scroll.axis": {
+      "component": "src/scroll-axis.tsx#Scroll",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "scroll-axis-390.json",
+          "bytes": 13780,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/scroll-axis.tsx#Scroll"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "scroll-axis-1440.json",
+          "bytes": 13780,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/scroll-axis.tsx#Scroll"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "navigation.destination": {
+      "component": "src/navigation-destination.tsx#Destination",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "navigation-destination-390.json",
+          "bytes": 9448,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/navigation-destination.tsx#Destination"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "navigation-destination-1440.json",
+          "bytes": 9448,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/navigation-destination.tsx#Destination"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "style.winner": {
+      "component": "src/style-winner.tsx#Winner",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "style-winner-390.json",
+          "bytes": 5677,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/style-winner.tsx#Winner"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "style-winner-1440.json",
+          "bytes": 5677,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/style-winner.tsx#Winner"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "style.default": {
+      "component": "src/style-default.tsx#Defaults",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "style-default-390.json",
+          "bytes": 16066,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/style-default.tsx#Defaults"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "style-default-1440.json",
+          "bytes": 16066,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/style-default.tsx#Defaults"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "length.resolve": {
+      "component": "src/length-resolve.tsx#Lengths",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "length-resolve-390.json",
+          "bytes": 12865,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/length-resolve.tsx#Lengths"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "length-resolve-1440.json",
+          "bytes": 12865,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/length-resolve.tsx#Lengths"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    },
+    "paint.order": {
+      "component": "src/paint-order.tsx#Paint",
+      "extracts": [
+        {
+          "width": 390,
+          "status": 0,
+          "stderr": "",
+          "file": "paint-order-390.json",
+          "bytes": 17543,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/paint-order.tsx#Paint"
+          ],
+          "diagnostics": 0
+        },
+        {
+          "width": 1440,
+          "status": 0,
+          "stderr": "",
+          "file": "paint-order-1440.json",
+          "bytes": 17543,
+          "extractor": {
+            "name": "dui-lang-typescript",
+            "version": "0.2.0"
+          },
+          "components": [
+            "src/paint-order.tsx#Paint"
+          ],
+          "diagnostics": 0
+        }
+      ]
+    }
+  }
+}

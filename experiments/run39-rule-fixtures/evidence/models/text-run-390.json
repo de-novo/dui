@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/text-run.css",
+      "language": "css",
+      "sha256": "dadb72a9e30208d3f335c437bf0ecb12672be82d824f7d47c9f66eb7859d35de"
+    },
+    {
+      "path": "src/text-run.tsx",
+      "language": "typescript",
+      "sha256": "cdb2510d8a77ed0c9407dd78069cb950c1c5cd5cce9b25ba74b8eee4506c4448"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/text-run.tsx#Run",
+      "name": "Run",
+      "component": "src/text-run.tsx#Run",
+      "origin": "syntax",
+      "location": {
+        "file": "src/text-run.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 105
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/text-run.tsx#Run",
+      "name": "Run",
+      "location": {
+        "file": "src/text-run.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 105
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/text-run.tsx#Run@0",
+        "tag": "p",
+        "style": [
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#1a1a1a"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "color: #1a1a1a;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 57,
+                "start": 56,
+                "end": 71
+              }
+            }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "font-size: 16px;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 21,
+                "start": 20,
+                "end": 36
+              }
+            }
+          },
+          {
+            "property": "lineHeight",
+            "value": {
+              "kind": "length",
+              "value": 24,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "line-height: 24px;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 38,
+                "start": 37,
+                "end": 55
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 90,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 90px;",
+              "location": {
+                "file": "src/text-run.css",
+                "line": 1,
+                "column": 8,
+                "start": 7,
+                "end": 19
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "run",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/text-run.tsx",
+              "line": 3,
+              "column": 19,
+              "start": 61,
+              "end": 64
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "text",
+            "id": "src/text-run.tsx#Run@0.0",
+            "parts": [
+              {
+                "kind": "literal",
+                "value": "Wrap boundary for glyph ink."
+              }
+            ],
+            "location": {
+              "file": "src/text-run.tsx",
+              "line": 3,
+              "column": 24,
+              "start": 66,
+              "end": 94
+            }
+          }
+        ],
+        "location": {
+          "file": "src/text-run.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 47,
+          "end": 98
+        }
+      }
+    }
+  ]
+}

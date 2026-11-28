@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/control-action.css",
+      "language": "css",
+      "sha256": "124bd1f33171e79575fd11efc7fbf654936f7411932e05c44353a64de659e4a6"
+    },
+    {
+      "path": "src/control-action.tsx",
+      "language": "typescript",
+      "sha256": "474b374a804388b96eee2db869503ee49033ae11b166f0bcfec1964b2d44309d"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/control-action.tsx#Action",
+      "name": "Action",
+      "component": "src/control-action.tsx#Action",
+      "origin": "syntax",
+      "location": {
+        "file": "src/control-action.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 123
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/control-action.tsx#Action",
+      "name": "Action",
+      "location": {
+        "file": "src/control-action.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 123
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/control-action.tsx#Action@0",
+        "tag": "div",
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 72,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 72px;",
+              "location": {
+                "file": "src/control-action.css",
+                "line": 1,
+                "column": 10,
+                "start": 9,
+                "end": 21
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "tight",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/control-action.tsx",
+              "line": 3,
+              "column": 21,
+              "start": 66,
+              "end": 71
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/control-action.tsx#Action@0.0",
+            "tag": "button",
+            "props": {
+              "disabled": {
+                "kind": "literal",
+                "value": true
+              }
+            },
+            "style": [
+              {
+                "property": "color",
+                "value": {
+                  "kind": "color",
+                  "value": "#ffffff"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "color: #ffffff;",
+                  "location": {
+                    "file": "src/control-action.css",
+                    "line": 2,
+                    "column": 37,
+                    "start": 60,
+                    "end": 75
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/control-action.css",
+                    "line": 2,
+                    "column": 10,
+                    "start": 33,
+                    "end": 59
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/control-action.tsx#Action@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Save"
+                  }
+                ],
+                "location": {
+                  "file": "src/control-action.tsx",
+                  "line": 3,
+                  "column": 52,
+                  "start": 97,
+                  "end": 101
+                }
+              }
+            ],
+            "location": {
+              "file": "src/control-action.tsx",
+              "line": 3,
+              "column": 28,
+              "start": 73,
+              "end": 110
+            }
+          }
+        ],
+        "location": {
+          "file": "src/control-action.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 50,
+          "end": 116
+        }
+      }
+    }
+  ]
+}

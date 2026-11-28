@@ -1,0 +1,2378 @@
+{
+  "chrome": "Chrome/151.0.7922.108",
+  "chromeMeasured": true,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "rows": [
+    {
+      "id": "flow.block",
+      "align": true,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "flow-block-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "flow-block-390.json vs flow-block-1440.json"
+        },
+        {
+          "name": "margin-bottom-24",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "background:color:#921c36",
+            "width:length:120",
+            "height:length:20",
+            "marginBottom:length:24",
+            "background:color:#16745c",
+            "width:length:80",
+            "marginTop:length:16"
+          ]
+        },
+        {
+          "name": "margin-top-16",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "chrome-collapsed-gap-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 24
+        },
+        {
+          "name": "chrome-collapsed-gap-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 24
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4000
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4000
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 4000,
+            "cropPixels": 108000,
+            "ratio": 0.037037037037037035
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4000
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4000
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 4000,
+            "cropPixels": 108000,
+            "ratio": 0.037037037037037035
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div"
+        ],
+        "properties": [
+          "background:color:#921c36",
+          "width:length:120",
+          "height:length:20",
+          "marginBottom:length:24",
+          "background:color:#16745c",
+          "width:length:80",
+          "marginTop:length:16"
+        ],
+        "unresolved": [
+          "a",
+          "b"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "flow.inline",
+      "align": true,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "flow-inline-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "flow-inline-390.json vs flow-inline-1440.json"
+        },
+        {
+          "name": "mixed-text",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "가 A ",
+            " z"
+          ]
+        },
+        {
+          "name": "icon-inline-block",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "width:length:160",
+            "display:keyword:inline-block",
+            "background:color:#921c36",
+            "width:length:12",
+            "height:length:12"
+          ]
+        },
+        {
+          "name": "icon-color",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 395
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 395
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 196,
+            "cropPixels": 108000,
+            "ratio": 0.001814814814814815
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 395
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 395
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 196,
+            "cropPixels": 108000,
+            "ratio": 0.001814814814814815
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "span"
+        ],
+        "properties": [
+          "width:length:160",
+          "display:keyword:inline-block",
+          "background:color:#921c36",
+          "width:length:12",
+          "height:length:12"
+        ],
+        "unresolved": [
+          "line",
+          "icon"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "layout.axis",
+      "align": true,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "layout-axis-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "layout-axis-390.json vs layout-axis-1440.json"
+        },
+        {
+          "name": "direction-row",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "display:keyword:flex",
+            "gap:length:8",
+            "rowGap:length:8",
+            "columnGap:length:8",
+            "width:length:100",
+            "direction:keyword:row",
+            "alignItems:keyword:center",
+            "shrink:number:1",
+            "flexBasis:length:0",
+            "grow:number:1",
+            "shrink:number:0",
+            "flexBasis:length:24",
+            "background:color:#921c36",
+            "width:length:24",
+            "height:length:24",
+            "grow:number:0"
+          ]
+        },
+        {
+          "name": "icon-width",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "chrome-wraps-only-when-narrow",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "narrow": 38,
+            "wide": 19
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3618
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3618
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1642,
+            "cropPixels": 108000,
+            "ratio": 0.015203703703703704
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3626
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3626
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 3205,
+            "cropPixels": 108000,
+            "ratio": 0.029675925925925925
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "span"
+        ],
+        "properties": [
+          "display:keyword:flex",
+          "gap:length:8",
+          "rowGap:length:8",
+          "columnGap:length:8",
+          "width:length:100",
+          "direction:keyword:row",
+          "alignItems:keyword:center",
+          "shrink:number:1",
+          "flexBasis:length:0",
+          "grow:number:1",
+          "shrink:number:0",
+          "flexBasis:length:24",
+          "background:color:#921c36",
+          "width:length:24",
+          "height:length:24",
+          "grow:number:0"
+        ],
+        "unresolved": [
+          "row",
+          "label",
+          "icon"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "layout.grid",
+      "align": false,
+      "pass": false,
+      "modelPass": false,
+      "failed": [
+        "span-not-encoded"
+      ],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "layout-grid-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "layout-grid-390.json vs layout-grid-1440.json"
+        },
+        {
+          "name": "display-grid",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "display:keyword:grid",
+            "gridColumnMinimum:unresolved:grid-template-columns: 40px 60px;",
+            "gap:length:8",
+            "rowGap:length:8",
+            "columnGap:length:8",
+            "width:length:160",
+            "background:color:#921c36",
+            "height:length:18",
+            "background:color:#16745c",
+            "gridColumnMinimum:length:80",
+            "width:length:100",
+            "marginTop:length:8"
+          ]
+        },
+        {
+          "name": "adaptive-track",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "display:keyword:grid",
+            "gridColumnMinimum:unresolved:grid-template-columns: 40px 60px;",
+            "gap:length:8",
+            "rowGap:length:8",
+            "columnGap:length:8",
+            "width:length:160",
+            "background:color:#921c36",
+            "height:length:18",
+            "background:color:#16745c",
+            "gridColumnMinimum:length:80",
+            "width:length:100",
+            "marginTop:length:8"
+          ]
+        },
+        {
+          "name": "span-not-encoded",
+          "stage": "model",
+          "pass": false,
+          "detail": [
+            "fixed",
+            "span",
+            "cell",
+            "cell",
+            "fit",
+            "cell",
+            "cell",
+            "cell",
+            "cell",
+            "cell",
+            "cell",
+            "grid-template-columns: 40px 60px;"
+          ]
+        },
+        {
+          "name": "chrome-adaptive-changes-with-width",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "narrow": 44,
+            "wide": 18
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 13629
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 18525
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 22874,
+            "cropPixels": 108000,
+            "ratio": 0.2117962962962963
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 11853,
+            "cropPixels": 108000,
+            "ratio": 0.10975
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 28944
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 33840
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 24845,
+            "cropPixels": 108000,
+            "ratio": 0.2300462962962963
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 11945,
+            "cropPixels": 108000,
+            "ratio": 0.11060185185185185
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div"
+        ],
+        "properties": [
+          "display:keyword:grid",
+          "gridColumnMinimum:unresolved:grid-template-columns: 40px 60px;",
+          "gap:length:8",
+          "rowGap:length:8",
+          "columnGap:length:8",
+          "width:length:160",
+          "background:color:#921c36",
+          "height:length:18",
+          "background:color:#16745c",
+          "gridColumnMinimum:length:80",
+          "width:length:100",
+          "marginTop:length:8"
+        ],
+        "unresolved": [
+          "fixed",
+          "span",
+          "cell",
+          "cell",
+          "fit",
+          "cell",
+          "cell",
+          "cell",
+          "cell",
+          "cell",
+          "cell",
+          "grid-template-columns: 40px 60px;"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "layout.overlay",
+      "align": true,
+      "pass": false,
+      "modelPass": true,
+      "failed": [
+        "pixel-align-390",
+        "pixel-align-1440"
+      ],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "layout-overlay-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "layout-overlay-390.json vs layout-overlay-1440.json"
+        },
+        {
+          "name": "absolute",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "position:keyword:relative",
+            "background:color:#e7e1d6",
+            "width:length:160",
+            "height:length:90",
+            "marginTop:length:18",
+            "marginStart:unresolved:margin-left: 28px;",
+            "marginEnd:unresolved:margin-left: 28px;",
+            "position:keyword:absolute",
+            "top:length:16",
+            "left:length:24",
+            "background:color:#921c36",
+            "width:length:36",
+            "height:length:20"
+          ]
+        },
+        {
+          "name": "offset",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "chrome-badge-in-parent-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 24
+        },
+        {
+          "name": "chrome-badge-in-parent-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 24
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 14400
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 14400
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1344,
+            "cropPixels": 108000,
+            "ratio": 0.012444444444444444
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": false,
+          "detail": {
+            "mismatch": 6080,
+            "cropPixels": 108000,
+            "ratio": 0.056296296296296296
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 14400
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 14400
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1344,
+            "cropPixels": 108000,
+            "ratio": 0.012444444444444444
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": false,
+          "detail": {
+            "mismatch": 6080,
+            "cropPixels": 108000,
+            "ratio": 0.056296296296296296
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div"
+        ],
+        "properties": [
+          "position:keyword:relative",
+          "background:color:#e7e1d6",
+          "width:length:160",
+          "height:length:90",
+          "marginTop:length:18",
+          "marginStart:unresolved:margin-left: 28px;",
+          "marginEnd:unresolved:margin-left: 28px;",
+          "position:keyword:absolute",
+          "top:length:16",
+          "left:length:24",
+          "background:color:#921c36",
+          "width:length:36",
+          "height:length:20"
+        ],
+        "unresolved": [
+          "stage",
+          "badge",
+          "margin-left: 28px;",
+          "margin-left: 28px;"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "text.run",
+      "align": true,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "text-run-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "text-run-390.json vs text-run-1440.json"
+        },
+        {
+          "name": "width-90",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "color:color:#1a1a1a",
+            "fontSize:length:16",
+            "lineHeight:length:24",
+            "width:length:90"
+          ]
+        },
+        {
+          "name": "line-height",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "words",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "Wrap boundary for glyph ink."
+          ]
+        },
+        {
+          "name": "chrome-wraps-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4
+        },
+        {
+          "name": "chrome-wraps-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1625
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1625
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2316,
+            "cropPixels": 108000,
+            "ratio": 0.021444444444444443
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2808,
+            "cropPixels": 108000,
+            "ratio": 0.026
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1625
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1625
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2316,
+            "cropPixels": 108000,
+            "ratio": 0.021444444444444443
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2808,
+            "cropPixels": 108000,
+            "ratio": 0.026
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "p"
+        ],
+        "properties": [
+          "color:color:#1a1a1a",
+          "fontSize:length:16",
+          "lineHeight:length:24",
+          "width:length:90"
+        ],
+        "unresolved": [
+          "run"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "image.fit",
+      "align": false,
+      "pass": false,
+      "modelPass": false,
+      "failed": [
+        "object-fit-unresolved"
+      ],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "image-fit-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "image-fit-390.json vs image-fit-1440.json"
+        },
+        {
+          "name": "img-element",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "section",
+            "img"
+          ]
+        },
+        {
+          "name": "object-fit-unresolved",
+          "stage": "model",
+          "pass": false,
+          "detail": [
+            "crop"
+          ]
+        },
+        {
+          "name": "chrome-decodes-mark",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "naturalWidth": 32,
+            "naturalHeight": 24
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1536
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 282
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1536,
+            "cropPixels": 108000,
+            "ratio": 0.014222222222222223
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1536,
+            "cropPixels": 108000,
+            "ratio": 0.014222222222222223
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1536
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 282
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1536,
+            "cropPixels": 108000,
+            "ratio": 0.014222222222222223
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1536,
+            "cropPixels": 108000,
+            "ratio": 0.014222222222222223
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "img"
+        ],
+        "properties": [
+          "background:color:#e7e1d6",
+          "width:length:48",
+          "height:length:32"
+        ],
+        "unresolved": [
+          "crop"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "control.edit",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "control-edit-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "control-edit-390.json vs control-edit-1440.json"
+        },
+        {
+          "name": "empty-and-filled",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "",
+            "Ada"
+          ]
+        },
+        {
+          "name": "no-focus-condition",
+          "stage": "model",
+          "pass": true,
+          "detail": "static model"
+        },
+        {
+          "name": "chrome-value",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "value": "Ada"
+          }
+        },
+        {
+          "name": "focus-pixels-differ-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 590,
+            "cropPixels": 108000,
+            "ratio": 0.005462962962962963
+          }
+        },
+        {
+          "name": "focus-pixels-differ-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 590,
+            "cropPixels": 108000,
+            "ratio": 0.005462962962962963
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 735
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 727
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 141,
+            "cropPixels": 108000,
+            "ratio": 0.0013055555555555555
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1332,
+            "cropPixels": 108000,
+            "ratio": 0.012333333333333333
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 735
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 727
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 141,
+            "cropPixels": 108000,
+            "ratio": 0.0013055555555555555
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1332,
+            "cropPixels": 108000,
+            "ratio": 0.012333333333333333
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "input"
+        ],
+        "properties": [
+          "display:keyword:block",
+          "width:length:120",
+          "height:length:28",
+          "marginBottom:length:8"
+        ],
+        "unresolved": [],
+        "edges": []
+      }
+    },
+    {
+      "id": "control.action",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "control-action-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "control-action-390.json vs control-action-1440.json"
+        },
+        {
+          "name": "disabled-true",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            true
+          ]
+        },
+        {
+          "name": "chrome-disabled",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "disabled": ""
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 955
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1349
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 252,
+            "cropPixels": 108000,
+            "ratio": 0.0023333333333333335
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 960,
+            "cropPixels": 108000,
+            "ratio": 0.008888888888888889
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 955
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 1349
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 252,
+            "cropPixels": 108000,
+            "ratio": 0.0023333333333333335
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 960,
+            "cropPixels": 108000,
+            "ratio": 0.008888888888888889
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "div",
+          "button"
+        ],
+        "properties": [
+          "width:length:72",
+          "color:color:#ffffff",
+          "background:color:#921c36"
+        ],
+        "unresolved": [
+          "tight"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "list.items",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "list-items-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "list-items-390.json vs list-items-1440.json"
+        },
+        {
+          "name": "static-keys",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "a",
+            "c"
+          ]
+        },
+        {
+          "name": "Keyed-key-path",
+          "stage": "model",
+          "pass": true,
+          "detail": {
+            "kind": "item",
+            "list": "src/list-items.tsx#Keyed@0.0",
+            "path": [
+              "id"
+            ]
+          }
+        },
+        {
+          "name": "Inserted-key-path",
+          "stage": "model",
+          "pass": true,
+          "detail": {
+            "kind": "item",
+            "list": "src/list-items.tsx#Inserted@0.0",
+            "path": [
+              "id"
+            ]
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3851
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3851
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 3851,
+            "cropPixels": 108000,
+            "ratio": 0.03565740740740741
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 4583,
+            "cropPixels": 108000,
+            "ratio": 0.04243518518518519
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3851
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3851
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 3851,
+            "cropPixels": 108000,
+            "ratio": 0.03565740740740741
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 4583,
+            "cropPixels": 108000,
+            "ratio": 0.04243518518518519
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "ul",
+          "li"
+        ],
+        "properties": [
+          "background:color:#e7e1d6",
+          "width:length:100",
+          "marginBottom:length:4"
+        ],
+        "unresolved": [],
+        "edges": []
+      }
+    },
+    {
+      "id": "scroll.axis",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "scroll-axis-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "scroll-axis-390.json vs scroll-axis-1440.json"
+        },
+        {
+          "name": "overflow-x-hidden",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "overflowX:keyword:hidden",
+            "background:color:#e7e1d6",
+            "width:length:80",
+            "height:length:30",
+            "background:color:#921c36",
+            "width:length:160",
+            "overflowX:keyword:auto",
+            "height:length:36",
+            "marginTop:length:8",
+            "background:color:#16745c",
+            "height:length:90"
+          ]
+        },
+        {
+          "name": "overflow-auto-as-x",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "chrome-vertical-clip",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "clientWidth": 80,
+            "clientHeight": 36,
+            "scrollWidth": 80,
+            "scrollHeight": 90
+          }
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 5280
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 5280
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 6720,
+            "cropPixels": 108000,
+            "ratio": 0.06222222222222222
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 5280
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 5280
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 6720,
+            "cropPixels": 108000,
+            "ratio": 0.06222222222222222
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div"
+        ],
+        "properties": [
+          "overflowX:keyword:hidden",
+          "background:color:#e7e1d6",
+          "width:length:80",
+          "height:length:30",
+          "background:color:#921c36",
+          "width:length:160",
+          "overflowX:keyword:auto",
+          "height:length:36",
+          "marginTop:length:8",
+          "background:color:#16745c",
+          "height:length:90"
+        ],
+        "unresolved": [
+          "xport",
+          "wide",
+          "yport",
+          "tall"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "navigation.destination",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "navigation-destination-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "navigation-destination-390.json vs navigation-destination-1440.json"
+        },
+        {
+          "name": "two-routes",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "/archive",
+            "/inbox"
+          ]
+        },
+        {
+          "name": "no-back-stack",
+          "stage": "model",
+          "pass": true,
+          "detail": "v1 has route edges only"
+        },
+        {
+          "name": "chrome-hrefs",
+          "stage": "capture",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 855
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 853
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 950,
+            "cropPixels": 108000,
+            "ratio": 0.008796296296296297
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 623,
+            "cropPixels": 108000,
+            "ratio": 0.005768518518518518
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 855
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 853
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 950,
+            "cropPixels": 108000,
+            "ratio": 0.008796296296296297
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 623,
+            "cropPixels": 108000,
+            "ratio": 0.005768518518518518
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "nav",
+          "a"
+        ],
+        "properties": [
+          "display:keyword:inline-block",
+          "color:color:#1d4e89",
+          "marginStart:unresolved:margin-right: 12px;",
+          "marginEnd:unresolved:margin-right: 12px;"
+        ],
+        "unresolved": [
+          "margin-right: 12px;",
+          "margin-right: 12px;",
+          "margin-right: 12px;",
+          "margin-right: 12px;"
+        ],
+        "edges": [
+          {
+            "kind": "route",
+            "route": "/inbox"
+          },
+          {
+            "kind": "route",
+            "route": "/archive"
+          }
+        ]
+      }
+    },
+    {
+      "id": "style.winner",
+      "align": true,
+      "pass": false,
+      "modelPass": false,
+      "failed": [
+        "important-color-wins",
+        "important-padding-wins",
+        "nonblank-card-390",
+        "pixel-align-390",
+        "nonblank-card-1440",
+        "pixel-align-1440"
+      ],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "style-winner-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "style-winner-390.json vs style-winner-1440.json"
+        },
+        {
+          "name": "important-color-wins",
+          "stage": "model",
+          "pass": false,
+          "detail": [
+            "color:color:#ffffff",
+            "background:unresolved:background-color: #921c36 !important;",
+            "paddingTop:unresolved:padding-top: 18px !important;",
+            "paddingBottom:unresolved:padding-bottom: 18px !important;",
+            "paddingStart:unresolved:padding-inline-start: 18px !important;",
+            "paddingEnd:unresolved:padding-inline-end: 18px !important;"
+          ]
+        },
+        {
+          "name": "important-padding-wins",
+          "stage": "model",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "chrome-important-red",
+          "stage": "capture",
+          "pass": true,
+          "detail": "rgb(146, 28, 54)"
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 21428
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": false,
+          "detail": 0
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 19767,
+            "cropPixels": 108000,
+            "ratio": 0.1830277777777778
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": false,
+          "detail": {
+            "mismatch": 19757,
+            "cropPixels": 108000,
+            "ratio": 0.18293518518518517
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 79178
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": false,
+          "detail": 0
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 19767,
+            "cropPixels": 108000,
+            "ratio": 0.1830277777777778
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": false,
+          "detail": {
+            "mismatch": 19757,
+            "cropPixels": 108000,
+            "ratio": 0.18293518518518517
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "div"
+        ],
+        "properties": [
+          "color:color:#ffffff",
+          "background:unresolved:background-color: #921c36 !important;",
+          "paddingTop:unresolved:padding-top: 18px !important;",
+          "paddingBottom:unresolved:padding-bottom: 18px !important;",
+          "paddingStart:unresolved:padding-inline-start: 18px !important;",
+          "paddingEnd:unresolved:padding-inline-end: 18px !important;"
+        ],
+        "unresolved": [
+          "card",
+          "background-color: #921c36 !important;",
+          "padding-top: 18px !important;",
+          "padding-bottom: 18px !important;",
+          "padding-inline-start: 18px !important;",
+          "padding-inline-end: 18px !important;"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "style.default",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "style-default-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "style-default-390.json vs style-default-1440.json"
+        },
+        {
+          "name": "parent-color",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "display:unresolved:display: initial;",
+            "background:color:#16745c",
+            "width:length:80",
+            "height:length:16",
+            "display:unresolved:display: revert;",
+            "background:color:#1d4e89",
+            "color:color:#921c36",
+            "color:unresolved:inherit",
+            "color:unresolved:unset"
+          ]
+        },
+        {
+          "name": "initial-unresolved",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "init",
+            "revert",
+            "wrap",
+            "plain",
+            "kid",
+            "sib",
+            "display: initial;",
+            "display: revert;",
+            "inherit",
+            "unset"
+          ]
+        },
+        {
+          "name": "revert-unresolved",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "init",
+            "revert",
+            "wrap",
+            "plain",
+            "kid",
+            "sib",
+            "display: initial;",
+            "display: revert;",
+            "inherit",
+            "unset"
+          ]
+        },
+        {
+          "name": "chrome-initial-inline",
+          "stage": "capture",
+          "pass": true,
+          "detail": "inline"
+        },
+        {
+          "name": "chrome-revert-block",
+          "stage": "capture",
+          "pass": true,
+          "detail": "block"
+        },
+        {
+          "name": "chrome-inherited",
+          "stage": "capture",
+          "pass": true,
+          "detail": "rgb(146, 28, 54)"
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 2490
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3276
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2528,
+            "cropPixels": 108000,
+            "ratio": 0.023407407407407408
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2352,
+            "cropPixels": 108000,
+            "ratio": 0.021777777777777778
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 2490
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3276
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2528,
+            "cropPixels": 108000,
+            "ratio": 0.023407407407407408
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2352,
+            "cropPixels": 108000,
+            "ratio": 0.021777777777777778
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div",
+          "span"
+        ],
+        "properties": [
+          "display:unresolved:display: initial;",
+          "background:color:#16745c",
+          "width:length:80",
+          "height:length:16",
+          "display:unresolved:display: revert;",
+          "background:color:#1d4e89",
+          "color:color:#921c36",
+          "color:unresolved:inherit",
+          "color:unresolved:unset"
+        ],
+        "unresolved": [
+          "init",
+          "revert",
+          "wrap",
+          "plain",
+          "kid",
+          "sib",
+          "display: initial;",
+          "display: revert;",
+          "inherit",
+          "unset"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "length.resolve",
+      "align": false,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "length-resolve-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "length-resolve-390.json vs length-resolve-1440.json"
+        },
+        {
+          "name": "percent-50",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "fontSize:length:10",
+            "width:length:200",
+            "background:color:#921c36",
+            "width:length:50",
+            "height:length:16",
+            "background:color:#16745c",
+            "width:length:8",
+            "background:color:#1d4e89",
+            "width:length:4",
+            "background:color:#c4a35a",
+            "width:unresolved:10vw"
+          ]
+        },
+        {
+          "name": "em-8",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "rem-4",
+          "stage": "model",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "vw-unresolved",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "bound",
+            "pct",
+            "em",
+            "rem",
+            "vw",
+            "10vw"
+          ]
+        },
+        {
+          "name": "chrome-vw-tracks-viewport",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "narrow": 39,
+            "wide": 144
+          }
+        },
+        {
+          "name": "chrome-percent",
+          "stage": "capture",
+          "pass": true,
+          "detail": 100
+        },
+        {
+          "name": "chrome-em",
+          "stage": "capture",
+          "pass": true,
+          "detail": 80
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 4784
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 7104
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 4784,
+            "cropPixels": 108000,
+            "ratio": 0.0442962962962963
+          }
+        },
+        {
+          "name": "pixel-recorded-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 2832,
+            "cropPixels": 108000,
+            "ratio": 0.026222222222222223
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 6464
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 7104
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 6464,
+            "cropPixels": 108000,
+            "ratio": 0.05985185185185185
+          }
+        },
+        {
+          "name": "pixel-recorded-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 1152,
+            "cropPixels": 108000,
+            "ratio": 0.010666666666666666
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div"
+        ],
+        "properties": [
+          "fontSize:length:10",
+          "width:length:200",
+          "background:color:#921c36",
+          "width:length:50",
+          "height:length:16",
+          "background:color:#16745c",
+          "width:length:8",
+          "background:color:#1d4e89",
+          "width:length:4",
+          "background:color:#c4a35a",
+          "width:unresolved:10vw"
+        ],
+        "unresolved": [
+          "bound",
+          "pct",
+          "em",
+          "rem",
+          "vw",
+          "10vw"
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "paint.order",
+      "align": true,
+      "pass": true,
+      "modelPass": true,
+      "failed": [],
+      "notMeasured": [],
+      "checks": [
+        {
+          "name": "extracted",
+          "stage": "model",
+          "pass": true,
+          "detail": "paint-order-390.json"
+        },
+        {
+          "name": "width-repeat-json",
+          "stage": "model",
+          "pass": true,
+          "detail": "paint-order-390.json vs paint-order-1440.json"
+        },
+        {
+          "name": "nested-z",
+          "stage": "model",
+          "pass": true,
+          "detail": [
+            "position:keyword:relative",
+            "width:length:140",
+            "height:length:90",
+            "position:keyword:absolute",
+            "top:length:8",
+            "left:length:8",
+            "zIndex:number:2",
+            "width:length:70",
+            "height:length:60",
+            "top:length:0",
+            "left:length:0",
+            "zIndex:number:1",
+            "background:color:#16745c",
+            "width:length:50",
+            "height:length:40",
+            "top:length:28",
+            "left:length:36",
+            "background:color:#921c36"
+          ]
+        },
+        {
+          "name": "chrome-intersection-green",
+          "stage": "capture",
+          "pass": true,
+          "detail": [
+            22,
+            116,
+            92
+          ]
+        },
+        {
+          "name": "nonblank-chrome-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3560
+        },
+        {
+          "name": "nonblank-card-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3560
+        },
+        {
+          "name": "negative-control-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 440,
+            "cropPixels": 108000,
+            "ratio": 0.004074074074074074
+          }
+        },
+        {
+          "name": "pixel-align-390",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        },
+        {
+          "name": "nonblank-chrome-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3560
+        },
+        {
+          "name": "nonblank-card-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": 3560
+        },
+        {
+          "name": "negative-control-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 440,
+            "cropPixels": 108000,
+            "ratio": 0.004074074074074074
+          }
+        },
+        {
+          "name": "pixel-align-1440",
+          "stage": "capture",
+          "pass": true,
+          "detail": {
+            "mismatch": 0,
+            "cropPixels": 108000,
+            "ratio": 0
+          }
+        }
+      ],
+      "facts": {
+        "tags": [
+          "section",
+          "div"
+        ],
+        "properties": [
+          "position:keyword:relative",
+          "width:length:140",
+          "height:length:90",
+          "position:keyword:absolute",
+          "top:length:8",
+          "left:length:8",
+          "zIndex:number:2",
+          "width:length:70",
+          "height:length:60",
+          "top:length:0",
+          "left:length:0",
+          "zIndex:number:1",
+          "background:color:#16745c",
+          "width:length:50",
+          "height:length:40",
+          "top:length:28",
+          "left:length:36",
+          "background:color:#921c36"
+        ],
+        "unresolved": [
+          "stage",
+          "group",
+          "inner",
+          "outer"
+        ],
+        "edges": []
+      }
+    }
+  ],
+  "passed": 12,
+  "modelPassed": 13,
+  "failed": 4
+}

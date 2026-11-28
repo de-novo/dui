@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/image-fit.css",
+      "language": "css",
+      "sha256": "0de9ecc3a002f393fa0a94459d8a5d95479a19f5b2129b81246f5e76989f4091"
+    },
+    {
+      "path": "src/image-fit.tsx",
+      "language": "typescript",
+      "sha256": "c167dc3e5f84f48c8894a1e09eadef3e7a722155c1a5c82c7b69502db8339c5f"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/image-fit.tsx#Fit",
+      "name": "Fit",
+      "component": "src/image-fit.tsx#Fit",
+      "origin": "syntax",
+      "location": {
+        "file": "src/image-fit.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 125
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/image-fit.tsx#Fit",
+      "name": "Fit",
+      "location": {
+        "file": "src/image-fit.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 125
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/image-fit.tsx#Fit@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/image-fit.tsx#Fit@0.0",
+            "tag": "img",
+            "props": {
+              "alt": {
+                "kind": "literal",
+                "value": "Mark"
+              },
+              "src": {
+                "kind": "literal",
+                "value": "./mark.png"
+              }
+            },
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#e7e1d6"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #e7e1d6;",
+                  "location": {
+                    "file": "src/image-fit.css",
+                    "line": 1,
+                    "column": 55,
+                    "start": 54,
+                    "end": 80
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 48,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 48px;",
+                  "location": {
+                    "file": "src/image-fit.css",
+                    "line": 1,
+                    "column": 9,
+                    "start": 8,
+                    "end": 20
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 32,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 32px;",
+                  "location": {
+                    "file": "src/image-fit.css",
+                    "line": 1,
+                    "column": 22,
+                    "start": 21,
+                    "end": 34
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "crop",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/image-fit.tsx",
+                  "line": 3,
+                  "column": 30,
+                  "start": 72,
+                  "end": 76
+                }
+              }
+            ],
+            "location": {
+              "file": "src/image-fit.tsx",
+              "line": 3,
+              "column": 14,
+              "start": 56,
+              "end": 108
+            }
+          }
+        ],
+        "location": {
+          "file": "src/image-fit.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 47,
+          "end": 118
+        }
+      }
+    }
+  ]
+}

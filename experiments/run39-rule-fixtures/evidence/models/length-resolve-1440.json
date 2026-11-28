@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/length-resolve.css",
+      "language": "css",
+      "sha256": "410a80e73f8aa4bded63a9bb9fb708dc461f187401710d13b609c4c5a9ab30e2"
+    },
+    {
+      "path": "src/length-resolve.tsx",
+      "language": "typescript",
+      "sha256": "5872bbbb93b12dd6ea867984af35024577bfc4e9f029d420b1511598887f81e8"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/length-resolve.tsx#Lengths",
+      "name": "Lengths",
+      "component": "src/length-resolve.tsx#Lengths",
+      "origin": "syntax",
+      "location": {
+        "file": "src/length-resolve.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 218
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/length-resolve.tsx#Lengths",
+      "name": "Lengths",
+      "location": {
+        "file": "src/length-resolve.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 218
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/length-resolve.tsx#Lengths@0",
+        "tag": "section",
+        "style": [
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 10,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "font-size: 10px;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 2,
+                "column": 24,
+                "start": 49,
+                "end": 65
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 200,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 200px;",
+              "location": {
+                "file": "src/length-resolve.css",
+                "line": 2,
+                "column": 10,
+                "start": 35,
+                "end": 48
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "bound",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/length-resolve.tsx",
+              "line": 3,
+              "column": 25,
+              "start": 71,
+              "end": 76
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/length-resolve.tsx#Lengths@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 3,
+                    "column": 34,
+                    "start": 101,
+                    "end": 127
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 50,
+                  "unit": "percent"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 50%;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 3,
+                    "column": 8,
+                    "start": 75,
+                    "end": 86
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 16px;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 3,
+                    "column": 20,
+                    "start": 87,
+                    "end": 100
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "pct",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/length-resolve.tsx",
+                  "line": 4,
+                  "column": 23,
+                  "start": 101,
+                  "end": 104
+                }
+              }
+            ],
+            "location": {
+              "file": "src/length-resolve.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 85,
+              "end": 108
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/length-resolve.tsx#Lengths@0.1",
+            "tag": "div",
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#16745c"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #16745c;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 4,
+                    "column": 33,
+                    "start": 162,
+                    "end": 188
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "em"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 8em;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 4,
+                    "column": 7,
+                    "start": 136,
+                    "end": 147
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 16px;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 4,
+                    "column": 19,
+                    "start": 148,
+                    "end": 161
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "em",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/length-resolve.tsx",
+                  "line": 5,
+                  "column": 23,
+                  "start": 131,
+                  "end": 133
+                }
+              }
+            ],
+            "location": {
+              "file": "src/length-resolve.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 115,
+              "end": 137
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/length-resolve.tsx#Lengths@0.2",
+            "tag": "div",
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#1d4e89"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #1d4e89;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 5,
+                    "column": 35,
+                    "start": 225,
+                    "end": 251
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 4,
+                  "unit": "rem"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 4rem;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 5,
+                    "column": 8,
+                    "start": 198,
+                    "end": 210
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 16px;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 5,
+                    "column": 21,
+                    "start": 211,
+                    "end": 224
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "rem",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/length-resolve.tsx",
+                  "line": 6,
+                  "column": 23,
+                  "start": 160,
+                  "end": 163
+                }
+              }
+            ],
+            "location": {
+              "file": "src/length-resolve.tsx",
+              "line": 6,
+              "column": 7,
+              "start": 144,
+              "end": 167
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/length-resolve.tsx#Lengths@0.3",
+            "tag": "div",
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#c4a35a"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #c4a35a;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 6,
+                    "column": 34,
+                    "start": 287,
+                    "end": 313
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "10vw",
+                  "reason": "Unsupported CSS value"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 10vw;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 6,
+                    "column": 7,
+                    "start": 260,
+                    "end": 272
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 16px;",
+                  "location": {
+                    "file": "src/length-resolve.css",
+                    "line": 6,
+                    "column": 20,
+                    "start": 273,
+                    "end": 286
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "vw",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/length-resolve.tsx",
+                  "line": 7,
+                  "column": 23,
+                  "start": 190,
+                  "end": 192
+                }
+              }
+            ],
+            "location": {
+              "file": "src/length-resolve.tsx",
+              "line": 7,
+              "column": 7,
+              "start": 174,
+              "end": 196
+            }
+          }
+        ],
+        "location": {
+          "file": "src/length-resolve.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 51,
+          "end": 211
+        }
+      }
+    }
+  ]
+}

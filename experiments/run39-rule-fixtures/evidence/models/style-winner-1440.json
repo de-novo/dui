@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/style-winner.css",
+      "language": "css",
+      "sha256": "4b3d101016c2178932e0b5b480d3677992f09f9ef32b27157f05ad42c365c660"
+    },
+    {
+      "path": "src/style-winner.tsx",
+      "language": "typescript",
+      "sha256": "af0202d36052246ed449920a4bbf7dfb6c273a16df6005343b597032ccc0e741"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/style-winner.tsx#Winner",
+      "name": "Winner",
+      "component": "src/style-winner.tsx#Winner",
+      "origin": "syntax",
+      "location": {
+        "file": "src/style-winner.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 90
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/style-winner.tsx#Winner",
+      "name": "Winner",
+      "location": {
+        "file": "src/style-winner.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 90
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/style-winner.tsx#Winner@0",
+        "tag": "div",
+        "style": [
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "color: #ffffff;",
+              "location": {
+                "file": "src/style-winner.css",
+                "line": 19,
+                "column": 5,
+                "start": 432,
+                "end": 447
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "unresolved",
+              "text": "background-color: #921c36 !important;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "background-color: #921c36 !important;",
+              "location": {
+                "file": "src/style-winner.css",
+                "line": 4,
+                "column": 5,
+                "start": 47,
+                "end": 84
+              }
+            }
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding-top: 18px !important;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding-top: 18px !important;",
+              "location": {
+                "file": "src/style-winner.css",
+                "line": 5,
+                "column": 5,
+                "start": 89,
+                "end": 118
+              }
+            }
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding-bottom: 18px !important;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding-bottom: 18px !important;",
+              "location": {
+                "file": "src/style-winner.css",
+                "line": 6,
+                "column": 5,
+                "start": 123,
+                "end": 155
+              }
+            }
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding-inline-start: 18px !important;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding-inline-start: 18px !important;",
+              "location": {
+                "file": "src/style-winner.css",
+                "line": 7,
+                "column": 5,
+                "start": 160,
+                "end": 198
+              }
+            }
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding-inline-end: 18px !important;",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding-inline-end: 18px !important;",
+              "location": {
+                "file": "src/style-winner.css",
+                "line": 8,
+                "column": 5,
+                "start": 203,
+                "end": 239
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "card",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/style-winner.tsx",
+              "line": 3,
+              "column": 21,
+              "start": 66,
+              "end": 70
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "text",
+            "id": "src/style-winner.tsx#Winner@0.0",
+            "parts": [
+              {
+                "kind": "literal",
+                "value": "Layer"
+              }
+            ],
+            "location": {
+              "file": "src/style-winner.tsx",
+              "line": 3,
+              "column": 27,
+              "start": 72,
+              "end": 77
+            }
+          }
+        ],
+        "location": {
+          "file": "src/style-winner.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 50,
+          "end": 83
+        }
+      }
+    }
+  ]
+}

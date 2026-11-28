@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/flow-block.css",
+      "language": "css",
+      "sha256": "9e721f0fe83f03cf45d7d5db2d8e720cfde64196a2bd07dd384d435eabef6cd3"
+    },
+    {
+      "path": "src/flow-block.tsx",
+      "language": "typescript",
+      "sha256": "ef46b1a4912d3ca2bc968172f0145f59b39f0aff6d1af7e8bbfdb046c98c6640"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/flow-block.tsx#Block",
+      "name": "Block",
+      "component": "src/flow-block.tsx#Block",
+      "origin": "syntax",
+      "location": {
+        "file": "src/flow-block.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 136
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/flow-block.tsx#Block",
+      "name": "Block",
+      "location": {
+        "file": "src/flow-block.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 136
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/flow-block.tsx#Block@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/flow-block.tsx#Block@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 1,
+                    "column": 55,
+                    "start": 54,
+                    "end": 80
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 120,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 120px;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 1,
+                    "column": 27,
+                    "start": 26,
+                    "end": 39
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 20,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 20px;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 1,
+                    "column": 41,
+                    "start": 40,
+                    "end": 53
+                  }
+                }
+              },
+              {
+                "property": "marginBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-bottom: 24px;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 1,
+                    "column": 6,
+                    "start": 5,
+                    "end": 25
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "a",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/flow-block.tsx",
+                  "line": 4,
+                  "column": 23,
+                  "start": 81,
+                  "end": 82
+                }
+              }
+            ],
+            "location": {
+              "file": "src/flow-block.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 65,
+              "end": 86
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/flow-block.tsx#Block@0.1",
+            "tag": "div",
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#16745c"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #16745c;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 2,
+                    "column": 51,
+                    "start": 133,
+                    "end": 159
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 80px;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 2,
+                    "column": 24,
+                    "start": 106,
+                    "end": 118
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 20,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 20px;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 2,
+                    "column": 37,
+                    "start": 119,
+                    "end": 132
+                  }
+                }
+              },
+              {
+                "property": "marginTop",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-top: 16px;",
+                  "location": {
+                    "file": "src/flow-block.css",
+                    "line": 2,
+                    "column": 6,
+                    "start": 88,
+                    "end": 105
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "b",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/flow-block.tsx",
+                  "line": 5,
+                  "column": 23,
+                  "start": 109,
+                  "end": 110
+                }
+              }
+            ],
+            "location": {
+              "file": "src/flow-block.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 93,
+              "end": 114
+            }
+          }
+        ],
+        "location": {
+          "file": "src/flow-block.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 49,
+          "end": 129
+        }
+      }
+    }
+  ]
+}

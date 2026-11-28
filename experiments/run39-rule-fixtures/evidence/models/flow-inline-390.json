@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/flow-inline.css",
+      "language": "css",
+      "sha256": "801320daf1bc140f007b10b4efe57888a983309c53e50c15769f7c5c07a443c7"
+    },
+    {
+      "path": "src/flow-inline.tsx",
+      "language": "typescript",
+      "sha256": "8f798d4ee2bf3867b847671947df1d681179f9cd404fad9349598ee4d03e20fc"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/flow-inline.tsx#Inline",
+      "name": "Inline",
+      "component": "src/flow-inline.tsx#Inline",
+      "origin": "syntax",
+      "location": {
+        "file": "src/flow-inline.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 178
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/flow-inline.tsx#Inline",
+      "name": "Inline",
+      "location": {
+        "file": "src/flow-inline.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 178
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/flow-inline.tsx#Inline@0",
+        "tag": "section",
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 160,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "width: 160px;",
+              "location": {
+                "file": "src/flow-inline.css",
+                "line": 1,
+                "column": 9,
+                "start": 8,
+                "end": 21
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "line",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/flow-inline.tsx",
+              "line": 3,
+              "column": 25,
+              "start": 70,
+              "end": 74
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/flow-inline.tsx#Inline@0.0",
+            "tag": "span",
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/flow-inline.tsx#Inline@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "가 A "
+                  }
+                ],
+                "location": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 4,
+                  "column": 13,
+                  "start": 89,
+                  "end": 95
+                }
+              }
+            ],
+            "location": {
+              "file": "src/flow-inline.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 83,
+              "end": 102
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/flow-inline.tsx#Inline@0.1",
+            "tag": "span",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "inline-block"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "display: inline-block;",
+                  "location": {
+                    "file": "src/flow-inline.css",
+                    "line": 2,
+                    "column": 9,
+                    "start": 32,
+                    "end": 54
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#921c36"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #921c36;",
+                  "location": {
+                    "file": "src/flow-inline.css",
+                    "line": 2,
+                    "column": 59,
+                    "start": 82,
+                    "end": 108
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 12px;",
+                  "location": {
+                    "file": "src/flow-inline.css",
+                    "line": 2,
+                    "column": 32,
+                    "start": 55,
+                    "end": 67
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "height: 12px;",
+                  "location": {
+                    "file": "src/flow-inline.css",
+                    "line": 2,
+                    "column": 45,
+                    "start": 68,
+                    "end": 81
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "icon",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 5,
+                  "column": 24,
+                  "start": 126,
+                  "end": 130
+                }
+              }
+            ],
+            "location": {
+              "file": "src/flow-inline.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 109,
+              "end": 134
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/flow-inline.tsx#Inline@0.2",
+            "tag": "span",
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/flow-inline.tsx#Inline@0.2.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": " z"
+                  }
+                ],
+                "location": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 6,
+                  "column": 13,
+                  "start": 147,
+                  "end": 149
+                }
+              }
+            ],
+            "location": {
+              "file": "src/flow-inline.tsx",
+              "line": 6,
+              "column": 7,
+              "start": 141,
+              "end": 156
+            }
+          }
+        ],
+        "location": {
+          "file": "src/flow-inline.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 50,
+          "end": 171
+        }
+      }
+    }
+  ]
+}

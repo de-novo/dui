@@ -1,0 +1,559 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/list-items.css",
+      "language": "css",
+      "sha256": "890acce4db8bce9b2b9b3caf7263de734f18931a63619ccbf610d501db3e9544"
+    },
+    {
+      "path": "src/list-items.tsx",
+      "language": "typescript",
+      "sha256": "d657dd1d065d7cf78bfee4064fd4d7db222d6039fe18fca252321550f4343ad9"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/list-items.tsx#Items",
+      "name": "Items",
+      "component": "src/list-items.tsx#Items",
+      "origin": "syntax",
+      "location": {
+        "file": "src/list-items.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 128
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/list-items.tsx#Inserted",
+      "name": "Inserted",
+      "location": {
+        "file": "src/list-items.tsx",
+        "line": 14,
+        "column": 8,
+        "start": 417,
+        "end": 519
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/list-items.tsx#Inserted@0",
+        "tag": "ul",
+        "children": [
+          {
+            "kind": "list",
+            "id": "src/list-items.tsx#Inserted@0.0",
+            "source": {
+              "kind": "opaque",
+              "text": "inserted"
+            },
+            "item": "item",
+            "itemType": {
+              "kind": "unknown"
+            },
+            "key": {
+              "kind": "item",
+              "list": "src/list-items.tsx#Inserted@0.0",
+              "path": [
+                "id"
+              ]
+            },
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/list-items.tsx#Inserted@0.0.0",
+                "tag": "li",
+                "props": {
+                  "key": {
+                    "kind": "item",
+                    "list": "src/list-items.tsx#Inserted@0.0",
+                    "path": [
+                      "id"
+                    ]
+                  }
+                },
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#e7e1d6"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #e7e1d6;",
+                      "location": {
+                        "file": "src/list-items.css",
+                        "line": 1,
+                        "column": 6,
+                        "start": 5,
+                        "end": 31
+                      }
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 100,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "width: 100px;",
+                      "location": {
+                        "file": "src/list-items.css",
+                        "line": 1,
+                        "column": 33,
+                        "start": 32,
+                        "end": 45
+                      }
+                    }
+                  },
+                  {
+                    "property": "marginBottom",
+                    "value": {
+                      "kind": "length",
+                      "value": 4,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "margin-bottom: 4px;",
+                      "location": {
+                        "file": "src/list-items.css",
+                        "line": 1,
+                        "column": 47,
+                        "start": 46,
+                        "end": 65
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/list-items.tsx#Inserted@0.0.0.0",
+                    "parts": [
+                      {
+                        "kind": "item",
+                        "list": "src/list-items.tsx#Inserted@0.0",
+                        "path": [
+                          "label"
+                        ]
+                      }
+                    ],
+                    "location": {
+                      "file": "src/list-items.tsx",
+                      "line": 15,
+                      "column": 55,
+                      "start": 493,
+                      "end": 503
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/list-items.tsx",
+                  "line": 15,
+                  "column": 36,
+                  "start": 474,
+                  "end": 509
+                }
+              }
+            ],
+            "location": {
+              "file": "src/list-items.tsx",
+              "line": 15,
+              "column": 15,
+              "start": 453,
+              "end": 510
+            }
+          }
+        ],
+        "location": {
+          "file": "src/list-items.tsx",
+          "line": 15,
+          "column": 10,
+          "start": 448,
+          "end": 516
+        }
+      }
+    },
+    {
+      "id": "src/list-items.tsx#Items",
+      "name": "Items",
+      "location": {
+        "file": "src/list-items.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 128
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/list-items.tsx#Items@0",
+        "tag": "ul",
+        "children": [
+          {
+            "kind": "element",
+            "id": "src/list-items.tsx#Items@0.0",
+            "tag": "li",
+            "props": {
+              "key": {
+                "kind": "literal",
+                "value": "a"
+              }
+            },
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#e7e1d6"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #e7e1d6;",
+                  "location": {
+                    "file": "src/list-items.css",
+                    "line": 1,
+                    "column": 6,
+                    "start": 5,
+                    "end": 31
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 100,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 100px;",
+                  "location": {
+                    "file": "src/list-items.css",
+                    "line": 1,
+                    "column": 33,
+                    "start": 32,
+                    "end": 45
+                  }
+                }
+              },
+              {
+                "property": "marginBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 4,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-bottom: 4px;",
+                  "location": {
+                    "file": "src/list-items.css",
+                    "line": 1,
+                    "column": 47,
+                    "start": 46,
+                    "end": 65
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/list-items.tsx#Items@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Alpha"
+                  }
+                ],
+                "location": {
+                  "file": "src/list-items.tsx",
+                  "line": 4,
+                  "column": 19,
+                  "start": 72,
+                  "end": 77
+                }
+              }
+            ],
+            "location": {
+              "file": "src/list-items.tsx",
+              "line": 4,
+              "column": 7,
+              "start": 60,
+              "end": 82
+            }
+          },
+          {
+            "kind": "element",
+            "id": "src/list-items.tsx#Items@0.1",
+            "tag": "li",
+            "props": {
+              "key": {
+                "kind": "literal",
+                "value": "c"
+              }
+            },
+            "style": [
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#e7e1d6"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "background-color: #e7e1d6;",
+                  "location": {
+                    "file": "src/list-items.css",
+                    "line": 1,
+                    "column": 6,
+                    "start": 5,
+                    "end": 31
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 100,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "width: 100px;",
+                  "location": {
+                    "file": "src/list-items.css",
+                    "line": 1,
+                    "column": 33,
+                    "start": 32,
+                    "end": 45
+                  }
+                }
+              },
+              {
+                "property": "marginBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 4,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "margin-bottom: 4px;",
+                  "location": {
+                    "file": "src/list-items.css",
+                    "line": 1,
+                    "column": 47,
+                    "start": 46,
+                    "end": 65
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "src/list-items.tsx#Items@0.1.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Gamma"
+                  }
+                ],
+                "location": {
+                  "file": "src/list-items.tsx",
+                  "line": 5,
+                  "column": 19,
+                  "start": 101,
+                  "end": 106
+                }
+              }
+            ],
+            "location": {
+              "file": "src/list-items.tsx",
+              "line": 5,
+              "column": 7,
+              "start": 89,
+              "end": 111
+            }
+          }
+        ],
+        "location": {
+          "file": "src/list-items.tsx",
+          "line": 3,
+          "column": 5,
+          "start": 49,
+          "end": 121
+        }
+      }
+    },
+    {
+      "id": "src/list-items.tsx#Keyed",
+      "name": "Keyed",
+      "location": {
+        "file": "src/list-items.tsx",
+        "line": 10,
+        "column": 8,
+        "start": 209,
+        "end": 304
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/list-items.tsx#Keyed@0",
+        "tag": "ul",
+        "children": [
+          {
+            "kind": "list",
+            "id": "src/list-items.tsx#Keyed@0.0",
+            "source": {
+              "kind": "opaque",
+              "text": "rows"
+            },
+            "item": "item",
+            "itemType": {
+              "kind": "unknown"
+            },
+            "key": {
+              "kind": "item",
+              "list": "src/list-items.tsx#Keyed@0.0",
+              "path": [
+                "id"
+              ]
+            },
+            "children": [
+              {
+                "kind": "element",
+                "id": "src/list-items.tsx#Keyed@0.0.0",
+                "tag": "li",
+                "props": {
+                  "key": {
+                    "kind": "item",
+                    "list": "src/list-items.tsx#Keyed@0.0",
+                    "path": [
+                      "id"
+                    ]
+                  }
+                },
+                "style": [
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#e7e1d6"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "background-color: #e7e1d6;",
+                      "location": {
+                        "file": "src/list-items.css",
+                        "line": 1,
+                        "column": 6,
+                        "start": 5,
+                        "end": 31
+                      }
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 100,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "width: 100px;",
+                      "location": {
+                        "file": "src/list-items.css",
+                        "line": 1,
+                        "column": 33,
+                        "start": 32,
+                        "end": 45
+                      }
+                    }
+                  },
+                  {
+                    "property": "marginBottom",
+                    "value": {
+                      "kind": "length",
+                      "value": 4,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "stylesheet",
+                      "text": "margin-bottom: 4px;",
+                      "location": {
+                        "file": "src/list-items.css",
+                        "line": 1,
+                        "column": 47,
+                        "start": 46,
+                        "end": 65
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "src/list-items.tsx#Keyed@0.0.0.0",
+                    "parts": [
+                      {
+                        "kind": "item",
+                        "list": "src/list-items.tsx#Keyed@0.0",
+                        "path": [
+                          "label"
+                        ]
+                      }
+                    ],
+                    "location": {
+                      "file": "src/list-items.tsx",
+                      "line": 11,
+                      "column": 51,
+                      "start": 278,
+                      "end": 288
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "src/list-items.tsx",
+                  "line": 11,
+                  "column": 32,
+                  "start": 259,
+                  "end": 294
+                }
+              }
+            ],
+            "location": {
+              "file": "src/list-items.tsx",
+              "line": 11,
+              "column": 15,
+              "start": 242,
+              "end": 295
+            }
+          }
+        ],
+        "location": {
+          "file": "src/list-items.tsx",
+          "line": 11,
+          "column": 10,
+          "start": 237,
+          "end": 301
+        }
+      }
+    }
+  ]
+}
