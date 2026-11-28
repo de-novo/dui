@@ -411,10 +411,21 @@ fn discover_in_app(project: &Path, app: &Path) -> Vec<NextAppRoute> {
     let Ok(project_root) = project.canonicalize() else {
         return Vec::new();
     };
+    let Ok(selected) = app.canonicalize() else {
+        return Vec::new();
+    };
     let mut routes = Vec::new();
     for candidate in ["app", "src/app"] {
         let dir = app.join(candidate);
         if !dir.is_dir() {
+            continue;
+        }
+        // Nested symlinks are skipped below. This initial directory is enqueued
+        // first, so a link that resolves outside the selection must not be walked.
+        let Ok(canonical) = dir.canonicalize() else {
+            continue;
+        };
+        if !canonical.starts_with(&selected) {
             continue;
         }
         let mut stack = vec![dir];
@@ -716,5 +727,57 @@ mod workspace_route_tests {
         assert!(model.component("next-app-router:/orders#route").is_some());
         fs::write(root.join("dui.json"), r#"{"appRoot":"../library"}"#).expect("profile");
         assert!(extracted_route_model(root).is_err());
+    }
+
+    #[test]
+    fn initial_router_symlink_outside_the_selection_is_not_a_route() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let outside = tempfile::tempdir().expect("outside");
+        let root = tmp.path();
+        let app = root.join("products/library");
+        fs::create_dir_all(app.join("app/tickets")).expect("tickets");
+        fs::write(
+            app.join("app/tickets/page.tsx"),
+            "export default function Tickets() { return <main>Tickets</main> }",
+        )
+        .expect("tickets page");
+        fs::create_dir_all(outside.path().join("orders")).expect("outside orders");
+        fs::write(
+            outside.path().join("orders/page.tsx"),
+            "export default function Outside() { return <main>OUTSIDE-ROUTE</main> }",
+        )
+        .expect("outside page");
+        fs::create_dir_all(app.join("src")).expect("src");
+        std::os::unix::fs::symlink(outside.path(), app.join("src/app")).expect("escape link");
+        fs::write(root.join("dui.json"), r#"{"appRoot":"products/library"}"#).expect("profile");
+        let routes = discover_app_routes(root);
+        assert_eq!(
+            routes
+                .iter()
+                .map(|route| route.path.as_str())
+                .collect::<Vec<_>>(),
+            ["/tickets"]
+        );
+        assert_eq!(routes[0].file, "products/library/app/tickets/page.tsx");
+    }
+
+    #[test]
+    fn initial_router_symlink_inside_the_selection_keeps_the_route() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        let app = root.join("products/library");
+        fs::create_dir_all(app.join("real/orders")).expect("real orders");
+        fs::write(
+            app.join("real/orders/page.tsx"),
+            "export default function Orders() { return <main>INSIDE</main> }",
+        )
+        .expect("inside page");
+        fs::create_dir_all(app.join("src")).expect("src");
+        std::os::unix::fs::symlink("../real", app.join("src/app")).expect("inside link");
+        fs::write(root.join("dui.json"), r#"{"appRoot":"products/library"}"#).expect("profile");
+        let routes = discover_app_routes(root);
+        assert_eq!(routes.len(), 1);
+        assert_eq!(routes[0].path, "/orders");
+        assert_eq!(routes[0].file, "products/library/src/app/orders/page.tsx");
     }
 }
