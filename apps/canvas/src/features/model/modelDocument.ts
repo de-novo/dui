@@ -862,9 +862,7 @@ export function unresolvedSpreadFields(
       const left = consequent[key];
       const right = alternate[key];
       merged[key] =
-        left?.known && right?.known && sameJson(left.value, right.value)
-          ? left
-          : { known: false };
+        left?.known && right?.known && sameJson(left.value, right.value) ? left : { known: false };
     }
     return merged;
   }
