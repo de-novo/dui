@@ -53,6 +53,8 @@ Generated route trees may declare a screen with a named path parameter but no kn
 
 For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages.
 
+Path aliases declared directly in a `tsconfig.json` or `jsconfig.json` are scoped to the nearest such file above the importing source, inside the selected root. Child projects may reuse an alias name. Editing a nested configuration refreshes the import graph. Extended configurations and compiler-inferred project membership remain outside this syntax-only rule.
+
 ## 1. Principles
 
 1. **Declared, not observed.** The model holds what the code says. It runs no handlers, calls no APIs and starts no browser. Capture results stay in the [capture context](domain-model.md#2-entities-value-objects-and-identities).
