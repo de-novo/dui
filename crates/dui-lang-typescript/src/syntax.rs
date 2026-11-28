@@ -518,7 +518,17 @@ fn resolve(
 ) -> Option<String> {
     let mut bases = Vec::new();
     if request.starts_with('.') {
-        bases.push(root.join(Path::new(from).parent()?).join(request));
+        let path = root.join(Path::new(from).parent()?).join(request);
+        if path.extension().is_some_and(|ext| ext == "js") {
+            // Explicit emitted names only select a same-stem authored implementation.
+            // Declarations have no render tree, and dotted names keep their other suffixes.
+            return ["ts", "tsx"]
+                .map(|ext| path.with_extension(ext))
+                .into_iter()
+                .filter(|candidate| !candidate.to_string_lossy().ends_with(".d.ts"))
+                .find_map(|candidate| relative(root, &candidate));
+        }
+        bases.push(path);
     } else {
         for alias in aliases {
             let Some(matched) = alias_match(&alias.pattern, request) else {

@@ -209,3 +209,51 @@ fn path_aliases_follow_each_importer_and_refresh_after_config_changes() {
             .any(|c| c.id.contains("external.tsx"))
     );
 }
+
+#[test]
+fn relative_emitted_imports_choose_only_bounded_source_implementations() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path().join("project");
+    write(
+        &root,
+        "entry.tsx",
+        "export {Frame} from './frame.part.js'; import './only.js'; import './types.js'; import '../outside.js';",
+    );
+    write(&root, "frame.part.js", "export const Frame = 'output';");
+    write(
+        &root,
+        "frame.part.tsx",
+        "export function Frame(){return <b>Frame</b>}",
+    );
+    write(&root, "only.js", "export const Only = 42;");
+    write(&root, "only.js.tsx", "export function Wrong(){return <i/>}");
+    write(
+        &root,
+        "types.d.ts",
+        "export declare function Types(): unknown;",
+    );
+    write(
+        temp.path(),
+        "outside.tsx",
+        "export function Outside(){return <i/>}",
+    );
+    let entry = Path::new("entry.tsx");
+    let mut cache = ParseCache::default();
+    let (first, _) = extract_incremental_watched(&root, entry, &mut cache, true).expect("map");
+    assert!(first.files.iter().any(|f| f.path == "frame.part.tsx"));
+    assert_eq!(first.files.len(), 2);
+    assert_eq!(
+        first
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "unresolved-import")
+            .count(),
+        3
+    );
+    write(&root, "frame.part.ts", "export const Frame = 42;");
+    let (changed, _) =
+        extract_incremental_watched(&root, entry, &mut cache, true).expect("new preferred file");
+    assert_eq!(changed, extract(&root, entry).expect("cold"));
+    assert!(changed.files.iter().any(|f| f.path == "frame.part.ts"));
+    assert!(!changed.files.iter().any(|f| f.path == "frame.part.tsx"));
+}
