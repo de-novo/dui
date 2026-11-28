@@ -1314,3 +1314,37 @@ export default function App({wide, children}: {wide: boolean; children: React.Re
         assert_eq!(arms[index]["children"][0]["children"][0]["kind"], "outlet");
     }
 }
+
+#[test]
+fn pure_memo_of_input_rows_keeps_the_fallback_and_data_dependency() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import { useMemo as memo } from 'react'
+export default function App({rows}: {rows?: string[]}) {
+  const data = memo(() => rows ?? [], [rows]);
+  const computed = memo(() => external(rows), [rows]);
+  return <ul>{data.map(row => <li>{row}</li>)}</ul>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let slots = &model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App")
+        .slots;
+    let data = slots.iter().find(|s| s.name == "data").expect("data");
+    assert!(matches!(&data.initial,Some(m::Expr::Binary{operator,..}) if operator=="??"));
+    assert!(
+        slots
+            .iter()
+            .find(|s| s.name == "computed")
+            .expect("computed")
+            .initial
+            .is_none()
+    );
+}

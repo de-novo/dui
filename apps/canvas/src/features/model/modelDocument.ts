@@ -11,6 +11,7 @@ export type Expr =
   | { kind: "object"; properties: Record<string, Expr> }
   | { kind: "index"; object: Expr; key: Expr }
   | { kind: "unary"; operator: string; value: Expr }
+  | { kind: "conditional"; condition: Expr; consequent: Expr; alternate: Expr }
   | { kind: "binary"; operator: string; left: Expr; right: Expr }
   | { kind: "opaque"; text: string; reads?: Expr[] };
 type TypeRef =
@@ -599,6 +600,12 @@ function resolveExpr(e: Expr, scope: Scope): Resolved {
     const value = resolveExpr(e.value, scope);
     return value.known ? { known: true, value: !truthy(value.value) } : value;
   }
+  if (e.kind === "conditional") {
+    const condition = resolveExpr(e.condition, scope);
+    return condition.known
+      ? resolveExpr(truthy(condition.value) ? e.consequent : e.alternate, scope)
+      : condition;
+  }
   if (e.kind === "binary") {
     const left = resolveExpr(e.left, scope);
     if (e.operator === "&&") {
@@ -657,6 +664,8 @@ function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
   if (e.kind === "opaque") return e.text.length > 42 ? e.text.slice(0, 41) + "…" : e.text;
   if (e.kind === "unary") return e.operator + exprLabel(e.value);
+  if (e.kind === "conditional")
+    return `${exprLabel(e.condition)} ? ${exprLabel(e.consequent)} : ${exprLabel(e.alternate)}`;
   if (e.kind === "binary") return `${exprLabel(e.left)}${e.operator}${exprLabel(e.right)}`;
   if (e.kind === "index") return `${exprLabel(e.object)}[${exprLabel(e.key)}]`;
   if (e.kind === "object")

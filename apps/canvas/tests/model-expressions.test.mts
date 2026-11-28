@@ -84,3 +84,18 @@ test("modeled table rows expose neutral cell and header templates", () => {
     assert.equal(resolved.value, expected);
   }
 });
+
+test("conditional inputs resolve only the selected arm", () => {
+  const expr: Expr = {
+    kind: "conditional",
+    condition: { kind: "slot", slot: "pending" },
+    consequent: { kind: "opaque", text: "undefined" },
+    alternate: { kind: "slot", slot: "result", path: ["rows"] },
+  };
+  assert.deepEqual(
+    resolveModelExpression(expr, { slots: { pending: false, result: { rows: ["one"] } } }),
+    { known: true, value: ["one"] },
+  );
+  assert.equal(resolveModelExpression(expr, { slots: { pending: true } }).known, false);
+  assert.equal(resolveModelExpression(expr).known, false);
+});

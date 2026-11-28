@@ -811,6 +811,15 @@ impl<'a> Check<'a> {
                 self.expr(&format!("{pointer}/object"), object, scope);
                 self.expr(&format!("{pointer}/key"), key, scope);
             }
+            Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                self.expr(&format!("{pointer}/condition"), condition, scope);
+                self.expr(&format!("{pointer}/consequent"), consequent, scope);
+                self.expr(&format!("{pointer}/alternate"), alternate, scope);
+            }
             Expr::Unary { operator, value } => {
                 if operator != "!" {
                     self.error(format!("{pointer}/operator"), "unsupported unary operator");
@@ -843,6 +852,7 @@ impl<'a> Check<'a> {
                         | Expr::Object { .. }
                         | Expr::Index { .. }
                         | Expr::Opaque { .. }
+                        | Expr::Conditional { .. }
                         | Expr::Unary { .. }
                         | Expr::Binary { .. } => {
                             self.error(read_pointer, "must be a slot or item read");

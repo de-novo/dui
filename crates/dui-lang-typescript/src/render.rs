@@ -531,6 +531,15 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
                 push_direct_reads(value, reads);
             }
         }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            push_direct_reads(condition, reads);
+            push_direct_reads(consequent, reads);
+            push_direct_reads(alternate, reads);
+        }
         m::Expr::Unary { value, .. } => push_direct_reads(value, reads),
         m::Expr::Binary { left, right, .. } => {
             push_direct_reads(left, reads);
@@ -955,6 +964,21 @@ impl Context<'_> {
             return None;
         }
         let n = unwrap_expr(node);
+        if n.kind() == "ternary_expression" {
+            let arm = |node| {
+                self.structured_operand_at(node, depth + 1).or_else(|| {
+                    (self.file.text(node) == "undefined").then(|| m::Expr::Opaque {
+                        text: "undefined".into(),
+                        reads: vec![],
+                    })
+                })
+            };
+            return Some(m::Expr::Conditional {
+                condition: Box::new(self.structured_operand_at(field(n, "condition")?, depth + 1)?),
+                consequent: Box::new(arm(field(n, "consequence")?)?),
+                alternate: Box::new(arm(field(n, "alternative")?)?),
+            });
+        }
         if n.kind() == "object" {
             let mut properties = BTreeMap::new();
             for child in children(n) {

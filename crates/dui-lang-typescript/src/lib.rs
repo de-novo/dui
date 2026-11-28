@@ -363,7 +363,7 @@ fn derived_expr(
         return None;
     }
     let n = unwrap_expr(node);
-    if let Some(value) = literal(file, n) {
+    if let Some(value) = render::static_literal(file, n) {
         return Some(m::Expr::Literal { value });
     }
     if let Some(read) = derived_chain(file, slots, props_object, n, depth) {
@@ -781,6 +781,20 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
                         reads: vec![],
                     })
             })
+        } else if file
+            .bindings
+            .get(callee)
+            .is_some_and(|(module, name)| module == "react" && name == "useMemo")
+        {
+            // Only lower a parameterless, expression-bodied callback. Block bodies
+            // may introduce local bindings or execute effects before returning.
+            arg.filter(|callback| {
+                callback.kind() == "arrow_function"
+                    && field(*callback, "parameters").is_some_and(|p| children(p).is_empty())
+            })
+            .and_then(|callback| field(callback, "body"))
+            .filter(|body| body.kind() != "statement_block")
+            .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
             None
         };

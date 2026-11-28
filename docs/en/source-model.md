@@ -122,6 +122,7 @@ An **expression** says where a value comes from.
 | `item` | A read of the current item of an enclosing `list` node, with a field `path`. These are the field-to-UI bindings |
 | `object` | A bounded object literal with statically visible keys |
 | `index` | A bounded keyed lookup. A missing key or unknown input stays unresolved rather than falling back to another entry |
+| `conditional` | Resolves the selected arm of a conditional expression when its condition is known. |
 | `unary` | A deterministic `!` operation over one expression |
 | `binary` | A deterministic `&&`, `||`, `??`, equality, or numeric comparison operation over two expressions |
 | `opaque` | Code the model does not evaluate: its `text` and the slot and item `reads` in it |
