@@ -1,0 +1,161 @@
+//! Vue CSR source extraction and archive integration. Extraction runs in the Vue adapter;
+//! this shell only dispatches to it and writes validated neutral model facts.
+use crate::{Reply, analysis, failure, replay::io};
+use dui_core::source_model::SourceModel;
+use serde_json::{Value, json};
+use std::{fs, path::Path, process::Command};
+
+fn package_has_vue(package: &Value) -> bool {
+    ["dependencies", "devDependencies", "peerDependencies"]
+        .iter()
+        .any(|key| package[key].get("vue").is_some())
+}
+
+pub(crate) fn is_vue_project(project: &Path) -> bool {
+    let profile: Value = fs::read(project.join("dui.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(|| json!({}));
+    let app = profile["appRoot"]
+        .as_str()
+        .map_or_else(|| project.to_path_buf(), |rel| project.join(rel));
+    let package: Value = fs::read(app.join("package.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or(Value::Null);
+    if package_has_vue(&package) {
+        return true;
+    }
+    app.join("src/pages").is_dir()
+        && fs::read_dir(app.join("src/pages"))
+            .map(|entries| {
+                entries.flatten().any(|entry| {
+                    entry
+                        .path()
+                        .extension()
+                        .is_some_and(|extension| extension == "vue")
+                })
+            })
+            .unwrap_or(false)
+}
+
+pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, Value)> {
+    let work = tempfile::tempdir().map_err(io)?;
+    let script = work.path().join("model.mjs");
+    fs::write(
+        &script,
+        include_str!(concat!(env!("OUT_DIR"), "/vue/model.mjs")),
+    )
+    .map_err(io)?;
+    let output = Command::new("node")
+        .arg(script)
+        .arg(
+            project
+                .canonicalize()
+                .map_err(|_| failure(2, "invalid project"))?,
+        )
+        .output()
+        .map_err(io)?;
+    if !output.status.success() {
+        return Err(failure(
+            3,
+            &format!(
+                "Vue source extraction failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ),
+        ));
+    }
+    let text = String::from_utf8(output.stdout).map_err(|e| failure(3, &e.to_string()))?;
+    SourceModel::from_json(&text).map_err(|errors| {
+        failure(
+            3,
+            &format!(
+                "Vue source extraction produced an invalid model: {}",
+                errors
+                    .iter()
+                    .take(8)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
+        )
+    })
+}
+
+/// Attach neutral screen components produced by the Vue adapter to the browserless Vite map.
+pub(crate) fn integrate_source_model(project: &Path, out: &Path, report: &mut Value) -> Reply {
+    if !is_vue_project(project) {
+        return Ok(json!({"vueSourceModel": false}));
+    }
+    let model = extract_source_model(project)?;
+    fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
+    let source_inputs = crate::source_inputs::configured(project, &model)?;
+    if let Some(inputs) = &source_inputs {
+        analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
+    }
+
+    let graph_path = out.join("graph.json");
+    let mut graph: Value = serde_json::from_slice(&fs::read(&graph_path).map_err(io)?)
+        .map_err(|e| failure(3, &e.to_string()))?;
+    let screens: std::collections::BTreeMap<_, _> = model
+        .screens
+        .iter()
+        .map(|screen| (screen.id.as_str(), screen))
+        .collect();
+    let mut attached = 0usize;
+    if let Some(nodes) = graph["nodes"].as_array_mut() {
+        for node in nodes {
+            if let Some(screen) = node["id"].as_str().and_then(|id| screens.get(id)) {
+                node["component"] = json!(screen.component);
+                node["name"] = json!(screen.name);
+                node["location"] = serde_json::to_value(&screen.location)
+                    .map_err(|e| failure(3, &e.to_string()))?;
+                attached += 1;
+            }
+        }
+    }
+    let source_entries: serde_json::Map<_, _> = model
+        .screens
+        .iter()
+        .filter_map(|screen| {
+            screen
+                .route
+                .as_ref()
+                .map(|route| (route.clone(), json!(screen.location.file)))
+        })
+        .collect();
+    graph["sourceModel"] = json!("source-model.json");
+    graph["sourceEntries"] = json!(source_entries);
+    graph["screenDiscovery"] = report["screenDiscovery"].clone();
+    if source_inputs.is_some() {
+        graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
+    }
+    analysis::store(&graph_path, &graph)?;
+
+    report["sourceModel"] = json!("source-model.json");
+    report["sourceEntries"] = json!(source_entries);
+    if source_inputs.is_some() {
+        report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
+    }
+    report["vueSourceModel"] = json!({
+        "extractor": model.extractor.name,
+        "extractorVersion": model.extractor.version,
+        "screens": model.screens.len(),
+        "components": model.components.len(),
+        "attachedScreens": attached,
+        "diagnostics": model.diagnostics.len(),
+    });
+    if let Some(discovery) = report["screenDiscovery"].as_object_mut() {
+        discovery.insert(
+            "sourceModel".into(),
+            json!({
+                "screens": model.screens.len(),
+                "components": model.components.len(),
+                "attachedScreens": attached,
+                "diagnostics": model.diagnostics,
+            }),
+        );
+    }
+    analysis::store(&out.join("report.json"), report)?;
+    Ok(json!({"vueSourceModel": true, "screens": model.screens.len()}))
+}

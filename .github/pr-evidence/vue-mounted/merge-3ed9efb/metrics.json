@@ -1,0 +1,132 @@
+{
+  "1440": {
+    "headers": 7,
+    "bodyCells": 70,
+    "nativeAX": [
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu"
+    ],
+    "inertMountedAX": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "isolatedAX": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "samplesMs": [
+      1790,
+      1579,
+      1244,
+      1502,
+      1548,
+      1596,
+      1673,
+      1485,
+      1579,
+      1444
+    ],
+    "fullImageSize": [
+      1440,
+      920
+    ],
+    "card": {
+      "width": 1440,
+      "height": 920,
+      "logicalWidth": "1440",
+      "logicalHeight": "920"
+    },
+    "pixelsOutsideTolerance": 494166,
+    "totalPixels": 1324800,
+    "maxChannelDelta": 255
+  },
+  "390": {
+    "headers": 7,
+    "bodyCells": 70,
+    "nativeAX": [
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu"
+    ],
+    "inertMountedAX": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "isolatedAX": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "samplesMs": [
+      1442,
+      1088,
+      1374,
+      1323,
+      1308,
+      1193,
+      1315,
+      1336,
+      1314,
+      1244
+    ],
+    "fullImageSize": [
+      390,
+      844
+    ],
+    "card": {
+      "width": 390,
+      "height": 844,
+      "logicalWidth": "390",
+      "logicalHeight": "844"
+    },
+    "pixelsOutsideTolerance": 151140,
+    "totalPixels": 329160,
+    "maxChannelDelta": 253
+  }
+}

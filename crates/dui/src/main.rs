@@ -31,6 +31,7 @@ mod typescript;
 mod universal_web;
 mod update;
 mod viewer;
+mod vue;
 
 pub(crate) use dui_app::{compiler_oracle, graph_view, inspect};
 pub(crate) use dui_ports::{self as ports, Reply, failure};

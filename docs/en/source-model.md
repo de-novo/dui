@@ -78,7 +78,7 @@ flowchart LR
 | --- | --- |
 | `schemaVersion` | `1` |
 | `extractor` | `name` and `version` of the adapter that wrote the model |
-| `files` | Project-relative `path` (`/` separators), `language` (`typescript`, `swift`, `kotlin`, `dart`, `css`), `sha256` of the bytes read, and the project files it `imports`. Hot reload uses the digests and the import graph |
+| `files` | Project-relative `path` (`/` separators), `language` (`typescript`, `vue`, `swift`, `kotlin`, `dart`, `css`), `sha256` of the bytes read, and the project files it `imports`. Hot reload uses the digests and the import graph |
 | `screens` | `id`, `name`, `route` when a router declares it, the root `component`, `origin`, `location` |
 | `components` | `id`, `name`, `location`, `slots`, and one `root` node |
 | `itemSchemas` | Shapes of collection items: `id`, `name`, `fields` (`name`, `type`, `optional`), `origin`, `location` |
