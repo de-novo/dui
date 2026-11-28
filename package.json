@@ -39,6 +39,7 @@
     "check:settle": "tsc --project scripts && cargo build --locked && node scripts/check-settle.mts",
     "check:tsx-model": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-tsx-model.mts",
     "check:state-attributes": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-state-attributes.mts",
+    "check:jsx-locals": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-jsx-locals.mts",
     "check:source-model": "tsc --project scripts && node scripts/check-source-model.mts",
     "check:html-model": "tsc --project scripts && node scripts/check-html-model.mts",
     "check:source-inputs": "tsc --project scripts && cargo build --locked && node scripts/check-source-inputs.mts",

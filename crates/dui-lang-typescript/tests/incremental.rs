@@ -637,7 +637,9 @@ export function FixedTitle(){const {t}=useLabels();return <h1>{t("title")}</h1>;
     let valued_heading = root_of(&valued, "Heading");
     let valued_fixed = root_of(&valued, "FixedTitle");
     let valued_mixed = root_of(&valued, "Mixed");
-    assert!(valued_heading.contains("Updated title") && valued_heading.contains("Bijgewerkte titel"));
+    assert!(
+        valued_heading.contains("Updated title") && valued_heading.contains("Bijgewerkte titel")
+    );
     assert!(valued_fixed.contains("Bijgewerkte titel"));
     assert!(!valued_fixed.contains("Updated title"));
     assert!(valued_mixed.contains("Updated title"));
@@ -683,4 +685,43 @@ export function FixedTitle(){const {t}=useLabels();return <h1>{t("title")}</h1>;
     assert_eq!(root_of(&configured, "Dynamic"), missing_dynamic);
     assert_eq!(root_of(&configured, "Interpolated"), missing_interpolated);
     assert_eq!(root_of(&configured, "Aside"), missing_aside);
+}
+
+#[test]
+fn jsx_const_edits_match_a_fresh_extraction() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    let source = r#"function SubmitControl({
+  children,
+  stacked = false,
+}: {
+  children?: React.ReactNode;
+  stacked?: boolean;
+}) {
+  const mark = <>{children}<small>!</small></>;
+  const echo = <>{mark}</>;
+  return <button>{stacked ? <strong>{mark}{echo}</strong> : mark}</button>;
+}
+export default function NoticePage() {
+  return <section><SubmitControl>Send notice</SubmitControl><SubmitControl stacked>Send notice</SubmitControl></section>;
+}
+"#;
+    write(root, "src/App.tsx", source);
+    let entry = root.join("src/App.tsx");
+    let mut cache = ParseCache::default();
+    let (cold, _) = extract_incremental(root, &entry, &mut cache).expect("cold");
+    let (warm, stats) = extract_incremental(root, &entry, &mut cache).expect("warm");
+    assert!(stats.parsed.is_empty(), "unchanged source reused the parse");
+    assert_eq!(warm, cold);
+    let edited = source.replace("Send notice", "Send notice 09");
+    write(root, "src/App.tsx", &edited);
+    let (updated, _) = extract_incremental(root, &entry, &mut cache).expect("edited");
+    let fresh = extract(root, &entry).expect("fresh");
+    assert_eq!(updated, fresh);
+    assert_ne!(updated, cold);
+    let cold_json = serde_json::to_string(&cold).expect("cold json");
+    let page = serde_json::to_string(&updated).expect("json");
+    assert!(cold_json.contains("Send notice"));
+    assert!(!cold_json.contains("Send notice 09"));
+    assert!(page.contains("Send notice 09"));
 }

@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "fixture": "fixtures/jsx-locals",
+  "rawTrials": 24,
+  "rawTrialLimit": 66,
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "native": {
+        "buttons": [
+          {
+            "type": "submit",
+            "text": "Send notice!",
+            "smalls": 1,
+            "strong": null
+          },
+          {
+            "type": "submit",
+            "text": "Send notice!Send notice!",
+            "smalls": 2,
+            "strong": "Send notice!Send notice!"
+          }
+        ]
+      },
+      "before": {
+        "buttons": [
+          {
+            "type": "submit",
+            "text": "Send notice!",
+            "smalls": 1,
+            "strong": null
+          },
+          {
+            "type": "submit",
+            "text": "Send notice!Send notice!",
+            "smalls": 2,
+            "strong": "Send notice!Send notice!"
+          }
+        ]
+      },
+      "after": {
+        "buttons": [
+          {
+            "type": "submit",
+            "text": "Notice 09!",
+            "smalls": 1,
+            "strong": null
+          },
+          {
+            "type": "submit",
+            "text": "Notice 09!Notice 09!",
+            "smalls": 2,
+            "strong": "Notice 09!Notice 09!"
+          }
+        ]
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 66.6,
+        "p95Ms": 79.8,
+        "samplesMs": [
+          77.9,
+          66.1,
+          79.8,
+          68.8,
+          67.1,
+          49.3,
+          67.5,
+          50.8,
+          58.8,
+          56.5
+        ]
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "native": {
+        "buttons": [
+          {
+            "type": "submit",
+            "text": "Send notice!",
+            "smalls": 1,
+            "strong": null
+          },
+          {
+            "type": "submit",
+            "text": "Send notice!Send notice!",
+            "smalls": 2,
+            "strong": "Send notice!Send notice!"
+          }
+        ]
+      },
+      "before": {
+        "buttons": [
+          {
+            "type": "submit",
+            "text": "Send notice!",
+            "smalls": 1,
+            "strong": null
+          },
+          {
+            "type": "submit",
+            "text": "Send notice!Send notice!",
+            "smalls": 2,
+            "strong": "Send notice!Send notice!"
+          }
+        ]
+      },
+      "after": {
+        "buttons": [
+          {
+            "type": "submit",
+            "text": "Notice 09!",
+            "smalls": 1,
+            "strong": null
+          },
+          {
+            "type": "submit",
+            "text": "Notice 09!Notice 09!",
+            "smalls": 2,
+            "strong": "Notice 09!Notice 09!"
+          }
+        ]
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 58.5,
+        "p95Ms": 82.9,
+        "samplesMs": [
+          79.8,
+          65.9,
+          82.9,
+          66.4,
+          66.9,
+          49,
+          51,
+          48.7,
+          50.9,
+          49.5
+        ]
+      }
+    }
+  ]
+}
