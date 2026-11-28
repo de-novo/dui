@@ -1,0 +1,38 @@
+[
+  {
+    "width": 390,
+    "candidate": "Production v1 card",
+    "different": 313821,
+    "total": 329160
+  },
+  {
+    "width": 390,
+    "candidate": "v1 + compiled CSS + semantic elements",
+    "different": 28152,
+    "total": 329160
+  },
+  {
+    "width": 390,
+    "candidate": "source vs unhydrated static control",
+    "different": 0,
+    "total": 329160
+  },
+  {
+    "width": 1440,
+    "candidate": "Production v1 card",
+    "different": 1309405,
+    "total": 1324800
+  },
+  {
+    "width": 1440,
+    "candidate": "v1 + compiled CSS + semantic elements",
+    "different": 28152,
+    "total": 1324800
+  },
+  {
+    "width": 1440,
+    "candidate": "source vs unhydrated static control",
+    "different": 0,
+    "total": 1324800
+  }
+]
