@@ -629,19 +629,29 @@ fn publish_state(inner: &Inner, update: impl FnOnce(&mut HotState)) {
 
 fn html_entry(entries: &[PathBuf]) -> Option<&Path> {
     match entries {
-        [entry] if matches!(entry.extension().and_then(|e| e.to_str()), Some("html" | "htm")) => Some(entry),
+        [entry]
+            if matches!(
+                entry.extension().and_then(|e| e.to_str()),
+                Some("html" | "htm")
+            ) =>
+        {
+            Some(entry)
+        }
         _ => None,
     }
 }
 
-fn projected_state(inner: &Inner, model: &SourceModel, entries: &[PathBuf]) -> tsx_map::SourceProjection {
+fn projected_state(
+    inner: &Inner,
+    model: &SourceModel,
+    entries: &[PathBuf],
+) -> tsx_map::SourceProjection {
     if html_entry(entries).is_some() {
         return crate::html_map::project_model(model);
     }
     let mut projection = tsx_map::project_model(model);
-    (projection.nodes, projection.edges) = crate::nextjs::merge_projected_graph(
-        &state_nodes(inner), &state_edges(inner), model,
-    );
+    (projection.nodes, projection.edges) =
+        crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
     projection
 }
 
@@ -656,7 +666,13 @@ fn extract_current(
     if let Some(entry) = html_entry(entries) {
         let model = dui_lang_html::extract(project, entry)?;
         let parsed = model.files.iter().map(|file| file.path.clone()).collect();
-        return Ok((model, dui_lang_typescript::LoadStats { parsed, reused: Vec::new() }));
+        return Ok((
+            model,
+            dui_lang_typescript::LoadStats {
+                parsed,
+                reused: Vec::new(),
+            },
+        ));
     }
     let (extracted, stats) = if let [entry] = entries {
         extract_incremental_watched(project, entry, cache, dependency_structure_changed)?
