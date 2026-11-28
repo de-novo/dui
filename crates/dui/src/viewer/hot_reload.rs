@@ -427,7 +427,9 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                 .ok()
                 .and_then(|relative| relative.to_str())
                 .is_some_and(|relative| matches!(relative, "tsconfig.json" | "jsconfig.json"));
-            if !kind.is_file() || !(watched_extension || root_resolution_config) {
+            let package_manifest = path.file_name().is_some_and(|name| name == "package.json");
+            if !kind.is_file() || !(watched_extension || root_resolution_config || package_manifest)
+            {
                 continue;
             }
             let Ok(meta) = entry.metadata() else {
@@ -458,7 +460,11 @@ fn dependency_structure_changed(
 ) -> bool {
     changed.iter().any(|path| {
         before.contains_key(path) != after.contains_key(path)
-            || matches!(path.as_str(), "tsconfig.json" | "jsconfig.json")
+            || matches!(
+                path.as_str(),
+                "tsconfig.json" | "jsconfig.json" | "package.json"
+            )
+            || path.ends_with("/package.json")
     })
 }
 
@@ -670,6 +676,7 @@ fn extract_current(
     previous: &mut dui_lang_typescript::WatchedEntries,
     changed: &[String],
     dependency_structure_changed: bool,
+    compose_next_routes: bool,
     astro_state: &mut Option<Value>,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
     if let Some(baseline) = astro_state.as_ref() {
@@ -724,6 +731,9 @@ fn extract_current(
             changed,
         )?
     };
+    if !compose_next_routes {
+        return Ok((extracted, stats));
+    }
     let routes = crate::nextjs::discover_app_routes(project);
     if routes.is_empty() {
         Ok((extracted, stats))
@@ -742,6 +752,9 @@ fn watch_loop(
     let mut cache = ParseCache::default();
     let mut roots = dui_lang_typescript::WatchedEntries::default();
     let mut scan = scan_sources(&project);
+    // A Next project can also archive an explicit component entry. Reuse its original
+    // mapping mode so hot edits keep that component screen and its invalidation signal.
+    let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
     let mut previous = archive_model;
     loop {
         match extract_current(
@@ -751,6 +764,7 @@ fn watch_loop(
             &mut roots,
             &[],
             true,
+            compose_next_routes,
             &mut astro_state,
         ) {
             Ok((model, stats)) => {
@@ -842,6 +856,7 @@ fn watch_loop(
                 &mut roots,
                 &changed,
                 structure_changed,
+                compose_next_routes,
                 &mut astro_state,
             ) {
                 Ok((model, stats)) => {
@@ -918,6 +933,41 @@ mod tests {
     use dui_core::source_model::{
         Component, Extractor, Language, Location, Placeholder, SourceFile,
     };
+
+    #[test]
+    fn an_explicit_entry_in_a_next_project_keeps_its_screen_after_a_save() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let project = dir.path();
+        std::fs::create_dir(project.join("app")).expect("app");
+        std::fs::write(
+            project.join("app/page.tsx"),
+            "export default function Page(){ return <main/> }",
+        )
+        .expect("page");
+        let entry = PathBuf::from("Panel.tsx");
+        let mut cache = ParseCache::default();
+        let mut roots = dui_lang_typescript::WatchedEntries::default();
+        for label in ["before", "after"] {
+            std::fs::write(
+                project.join(&entry),
+                format!("export default function Panel(){{return <p>{label}</p>}}"),
+            )
+            .expect("entry");
+            let (model, _) = extract_current(
+                project,
+                std::slice::from_ref(&entry),
+                &mut cache,
+                &mut roots,
+                &[String::from("Panel.tsx")],
+                true,
+                false,
+                &mut None,
+            )
+            .expect("extract");
+            assert_eq!(model.screens.len(), 1);
+            assert_eq!(model.screens[0].id, "Panel.tsx#Panel");
+        }
+    }
 
     fn location(file: &str) -> Location {
         Location {

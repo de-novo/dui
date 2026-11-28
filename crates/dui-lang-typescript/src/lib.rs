@@ -12,6 +12,7 @@ mod root_classes;
 mod routes;
 mod style;
 mod syntax;
+mod workspace_package;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
 use serde_json::Value;
