@@ -34,7 +34,10 @@ type Ctx = {
 };
 
 const diagnostics: Any[] = [];
-const files = new Map<string, { path: string; language: string; sha256: string; imports: string[] }>();
+const files = new Map<
+  string,
+  { path: string; language: string; sha256: string; imports: string[] }
+>();
 const components = new Map<string, Any>();
 const componentBuilders = new Map<string, Promise<Any> | Any>();
 const itemSchemas = new Map<string, Any>();
@@ -111,7 +114,9 @@ function vueRoutes(): RouteFact[] {
       fact.file ??= routeFileForName(fact.name);
     }
   }
-  return facts.filter((fact) => isConcrete(fact.path) && fact.file && existsSync(join(app, fact.file)));
+  return facts.filter(
+    (fact) => isConcrete(fact.path) && fact.file && existsSync(join(app, fact.file)),
+  );
 }
 
 function loadVueCompiler() {
@@ -120,7 +125,8 @@ function loadVueCompiler() {
     try {
       const base = require.resolve(candidate);
       const baseRequire = createRequire(base);
-      const sfcPath = candidate === "@vue/compiler-sfc" ? base : baseRequire.resolve("@vue/compiler-sfc");
+      const sfcPath =
+        candidate === "@vue/compiler-sfc" ? base : baseRequire.resolve("@vue/compiler-sfc");
       const sfcRequire = createRequire(sfcPath);
       const sfc = sfcRequire(sfcPath);
       const domPath = sfcRequire.resolve("@vue/compiler-dom");
@@ -204,7 +210,11 @@ function resolveFile(spec: string, fromFile: string): string | undefined {
 function sourceFile(file: string, text: string) {
   return ts?.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 }
-function staticValue(node: Any, env: Map<string, unknown>, depth = 0): { known: boolean; value?: unknown } {
+function staticValue(
+  node: Any,
+  env: Map<string, unknown>,
+  depth = 0,
+): { known: boolean; value?: unknown } {
   if (!ts || !node || depth > 12) return { known: false };
   const K = ts.SyntaxKind;
   if (node.kind === K.StringLiteral || node.kind === K.NoSubstitutionTemplateLiteral)
@@ -213,7 +223,11 @@ function staticValue(node: Any, env: Map<string, unknown>, depth = 0): { known: 
   if (node.kind === K.TrueKeyword) return { known: true, value: true };
   if (node.kind === K.FalseKeyword) return { known: true, value: false };
   if (node.kind === K.NullKeyword) return { known: true, value: null };
-  if (node.kind === K.ParenthesizedExpression || node.kind === K.AsExpression || node.kind === K.SatisfiesExpression)
+  if (
+    node.kind === K.ParenthesizedExpression ||
+    node.kind === K.AsExpression ||
+    node.kind === K.SatisfiesExpression
+  )
     return staticValue(node.expression, env, depth + 1);
   if (node.kind === K.ArrayLiteralExpression) {
     const value: unknown[] = [];
@@ -243,11 +257,14 @@ function staticValue(node: Any, env: Map<string, unknown>, depth = 0): { known: 
   }
   if (
     node.kind === K.CallExpression &&
-    ["ref", "shallowRef", "reactive", "computed", "readonly"].includes(node.expression?.getText?.() ?? "") &&
+    ["ref", "shallowRef", "reactive", "computed", "readonly"].includes(
+      node.expression?.getText?.() ?? "",
+    ) &&
     node.arguments?.length === 1
   )
     return staticValue(node.arguments[0], env, depth + 1);
-  if (node.kind === K.Identifier && env.has(node.text)) return { known: true, value: env.get(node.text) };
+  if (node.kind === K.Identifier && env.has(node.text))
+    return { known: true, value: env.get(node.text) };
   return { known: false };
 }
 function localConstants(script: string) {
@@ -259,7 +276,8 @@ function localConstants(script: string) {
     for (const statement of sf.statements) {
       if (statement.kind !== ts.SyntaxKind.VariableStatement) continue;
       for (const declaration of statement.declarationList.declarations) {
-        if (declaration.name.kind !== ts.SyntaxKind.Identifier || !declaration.initializer) continue;
+        if (declaration.name.kind !== ts.SyntaxKind.Identifier || !declaration.initializer)
+          continue;
         if (env.has(declaration.name.text)) continue;
         const value = staticValue(declaration.initializer, env);
         if (value.known) env.set(declaration.name.text, value.value);
@@ -317,7 +335,10 @@ function columnDefinitions(file: string, exportName: string): TableColumn[] {
   if (!array) return [];
   const columns: TableColumn[] = [];
   for (const element of array.elements) {
-    if (element.kind === ts.SyntaxKind.CallExpression && element.getText(sf).includes("createSelectColumn")) {
+    if (
+      element.kind === ts.SyntaxKind.CallExpression &&
+      element.getText(sf).includes("createSelectColumn")
+    ) {
       columns.push({ id: "select", header: "" });
       continue;
     }
@@ -329,7 +350,10 @@ function columnDefinitions(file: string, exportName: string): TableColumn[] {
     for (const prop of element.properties) {
       if (prop.kind !== ts.SyntaxKind.PropertyAssignment) continue;
       const key = prop.name?.text;
-      if ((key === "accessorKey" || key === "id") && prop.initializer.kind === ts.SyntaxKind.StringLiteral) {
+      if (
+        (key === "accessorKey" || key === "id") &&
+        prop.initializer.kind === ts.SyntaxKind.StringLiteral
+      ) {
         if (key === "accessorKey") accessorKey = prop.initializer.text;
         else id = prop.initializer.text;
       }
@@ -358,8 +382,14 @@ function tablePageSize(componentFile: string | undefined): number | undefined {
   const value = target ? exportedConstant(target, match[1]) : undefined;
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
 }
-function paginatedRows(expr: Any, ctx: Ctx, pageSize: number | undefined, serverPagination: boolean) {
-  if (serverPagination || !pageSize || expr?.kind !== "slot") return { expr, total: undefined, pageSize: undefined };
+function paginatedRows(
+  expr: Any,
+  ctx: Ctx,
+  pageSize: number | undefined,
+  serverPagination: boolean,
+) {
+  if (serverPagination || !pageSize || expr?.kind !== "slot")
+    return { expr, total: undefined, pageSize: undefined };
   const slot = ctx.slots.get(expr.slot);
   const rows = slot?.initial?.kind === "literal" ? slot.initial.value : undefined;
   if (!Array.isArray(rows)) return { expr, total: undefined, pageSize: undefined };
@@ -370,7 +400,10 @@ function paginatedRows(expr: Any, ctx: Ctx, pageSize: number | undefined, server
   };
 }
 
-function parseReexport(file: string, exportName: string): { file: string; exportName: string } | undefined {
+function parseReexport(
+  file: string,
+  exportName: string,
+): { file: string; exportName: string } | undefined {
   if (!existsSync(join(app, file)) || extname(file) === ".vue") return undefined;
   const text = readFileSync(join(app, file), "utf8");
   const pattern = new RegExp(
@@ -391,11 +424,13 @@ function parseReexport(file: string, exportName: string): { file: string; export
 function componentName(file: string) {
   const base = basename(file, extname(file));
   if (base === "index") return componentName(dirname(file));
-  return base
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("") || "Component";
+  return (
+    base
+      .split(/[-_]/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join("") || "Component"
+  );
 }
 function componentId(file: string) {
   return `${file}#${componentName(file)}`;
@@ -473,7 +508,11 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
   if (node.kind === K.FalseKeyword) return literalExpr(false);
   if (node.kind === K.NullKeyword) return literalExpr(null);
   if (node.kind === K.PrefixUnaryExpression && node.operator === K.ExclamationToken)
-    return { kind: "unary", operator: "!", value: exprFromTs(node.operand, ctx, itemList, original) };
+    return {
+      kind: "unary",
+      operator: "!",
+      value: exprFromTs(node.operand, ctx, itemList, original),
+    };
   if (
     node.kind === K.BinaryExpression &&
     ["&&", "||", "??", "===", "!==", ">", ">=", "<", "<="].includes(node.operatorToken.getText())
@@ -484,8 +523,7 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
       left: exprFromTs(node.left, ctx, itemList, original),
       right: exprFromTs(node.right, ctx, itemList, original),
     };
-  if (node.kind === K.ConditionalExpression)
-    return { kind: "opaque", text: original };
+  if (node.kind === K.ConditionalExpression) return { kind: "opaque", text: original };
   if (node.kind === K.ObjectLiteralExpression) {
     const properties: Record<string, Any> = {};
     for (const prop of node.properties) {
@@ -524,7 +562,8 @@ function classStyles(classText: string, location: Location) {
     else if (cls === "flex-col") add("direction", keyword("column"));
     else if (cls === "grid") add("display", keyword("grid"));
     else if (cls === "hidden") add("display", keyword("none"));
-    else if (/^items-(start|center|end|stretch|baseline)$/.test(cls)) add("alignItems", keyword(cls.slice(6)));
+    else if (/^items-(start|center|end|stretch|baseline)$/.test(cls))
+      add("alignItems", keyword(cls.slice(6)));
     else if (cls === "justify-center") add("justifyContent", keyword("center"));
     else if (cls === "justify-end") add("justifyContent", keyword("end"));
     else if (cls === "justify-between") add("justifyContent", keyword("spaceBetween"));
@@ -559,10 +598,17 @@ function classStyles(classText: string, location: Location) {
       const weights: Record<string, number> = { medium: 500, semibold: 600, bold: 700 };
       const weight = weights[cls.slice(5)];
       if (weight) add("fontWeight", { kind: "number", value: weight });
-      else unresolved.push({ syntax: "class", text: cls, reason: "unsupported font utility", location });
+      else
+        unresolved.push({
+          syntax: "class",
+          text: cls,
+          reason: "unsupported font utility",
+          location,
+        });
     } else if (cls === "text-center") add("textAlign", keyword("center"));
     else if (cls === "relative") add("position", keyword("relative"));
-    else if (cls === "sticky" || cls === "absolute" || cls === "fixed") add("position", keyword(cls));
+    else if (cls === "sticky" || cls === "absolute" || cls === "fixed")
+      add("position", keyword(cls));
     else unresolved.push({ syntax: "class", text: cls, reason: "unsupported utility", location });
   }
   return { styles, unresolved };
@@ -595,7 +641,12 @@ function sourceLocation(file: string, fullText: string, offset: number, node: An
   const end = offset + (node?.loc?.end?.offset ?? start);
   return loc(file, fullText, start, end);
 }
-function tableModel(props: Record<string, Any>, ctx: Ctx, location: Location, makeId: () => string) {
+function tableModel(
+  props: Record<string, Any>,
+  ctx: Ctx,
+  location: Location,
+  makeId: () => string,
+) {
   const dataExpr = props.data ?? { kind: "opaque", text: "data" };
   const columnsBinding = props.__columnsBinding as Binding | undefined;
   const columns = columnsBinding?.columns ?? [];
@@ -610,7 +661,9 @@ function tableModel(props: Record<string, Any>, ctx: Ctx, location: Location, ma
         {
           id: makeId(),
           kind: "text",
-          parts: header ? [literalExpr(column.header)] : [{ kind: "item", list: "__list__", path: [column.accessorKey] }],
+          parts: header
+            ? [literalExpr(column.header)]
+            : [{ kind: "item", list: "__list__", path: [column.accessorKey] }],
           location,
         },
       ];
@@ -678,8 +731,16 @@ function tableModel(props: Record<string, Any>, ctx: Ctx, location: Location, ma
     tag: "table",
     props: {},
     style: [
-      { property: "width", value: { kind: "length", value: 100, unit: "percent" }, from: { syntax: "class", text: "table semantics", location } },
-      { property: "borderCollapse", value: keyword("collapse"), from: { syntax: "class", text: "table semantics", location } },
+      {
+        property: "width",
+        value: { kind: "length", value: 100, unit: "percent" },
+        from: { syntax: "class", text: "table semantics", location },
+      },
+      {
+        property: "borderCollapse",
+        value: keyword("collapse"),
+        from: { syntax: "class", text: "table semantics", location },
+      },
     ],
     unresolvedStyle: [],
     children: [
@@ -691,7 +752,16 @@ function tableModel(props: Record<string, Any>, ctx: Ctx, location: Location, ma
         style: [],
         unresolvedStyle: [],
         children: [
-          { id: makeId(), kind: "element", tag: "tr", props: {}, style: [], unresolvedStyle: [], children: ths, location },
+          {
+            id: makeId(),
+            kind: "element",
+            tag: "tr",
+            props: {},
+            style: [],
+            unresolvedStyle: [],
+            children: ths,
+            location,
+          },
         ],
         location,
       },
@@ -732,9 +802,7 @@ function tableModel(props: Record<string, Any>, ctx: Ctx, location: Location, ma
         {
           id: makeId(),
           kind: "text",
-          parts: [
-            literalExpr(`Rows per page ${page.pageSize} · Page 1 of ${pages}`),
-          ],
+          parts: [literalExpr(`Rows per page ${page.pageSize} · Page 1 of ${pages}`)],
           location,
         },
       ],
@@ -794,8 +862,10 @@ async function buildComponent(file: string): Promise<Any> {
             }
           }
           const isVue = resolvedTarget?.endsWith(".vue");
-          const value = resolvedTarget && !isVue ? exportedConstant(resolvedTarget, resolvedExport) : undefined;
-          const columns = resolvedTarget && !isVue ? columnDefinitions(resolvedTarget, resolvedExport) : [];
+          const value =
+            resolvedTarget && !isVue ? exportedConstant(resolvedTarget, resolvedExport) : undefined;
+          const columns =
+            resolvedTarget && !isVue ? columnDefinitions(resolvedTarget, resolvedExport) : [];
           bindings.set(local, {
             name: local,
             kind: isVue ? "component" : value !== undefined || columns.length ? "value" : "unknown",
@@ -827,7 +897,10 @@ async function buildComponent(file: string): Promise<Any> {
     };
     let count = 0;
     const makeId = () => `${id}@${(count += 1)}`;
-    const convertChildren = (children: Any[], inheritedLoops: { name: string; list: string }[]): Any[] => {
+    const convertChildren = (
+      children: Any[],
+      inheritedLoops: { name: string; list: string }[],
+    ): Any[] => {
       const output: Any[] = [];
       for (let index = 0; index < children.length; index += 1) {
         const child = children[index];
@@ -934,12 +1007,15 @@ async function buildComponent(file: string): Promise<Any> {
       if (forDir) {
         const result = forDir.forParseResult;
         const rawFor = forDir.exp?.content ?? "";
-        const parsedFor = rawFor.match(/^\s*(?:\(([^,)]+)(?:,[^)]+)?\)|([A-Za-z_$][\w$]*))\s+(?:in|of)\s+([\s\S]+)$/);
+        const parsedFor = rawFor.match(
+          /^\s*(?:\(([^,)]+)(?:,[^)]+)?\)|([A-Za-z_$][\w$]*))\s+(?:in|of)\s+([\s\S]+)$/,
+        );
         const sourceText = result?.source?.content ?? parsedFor?.[3] ?? "";
-        const itemName = result?.value?.content?.replace(/[()]/g, "").split(/[,\s]/).filter(Boolean)[0]
-          ?? parsedFor?.[1]?.trim()
-          ?? parsedFor?.[2]
-          ?? "item";
+        const itemName =
+          result?.value?.content?.replace(/[()]/g, "").split(/[,\s]/).filter(Boolean)[0] ??
+          parsedFor?.[1]?.trim() ??
+          parsedFor?.[2] ??
+          "item";
         const source = exprFromText(sourceText, ctx);
         const listId = makeId();
         loops = [...loops, { name: itemName, list: listId }];
@@ -1064,7 +1140,10 @@ async function buildComponent(file: string): Promise<Any> {
       return listWrap ? listWrap(result) : result;
     };
     const buildLater = (childFile: string) => {
-      if (!components.has(componentId(childFile)) && !componentBuilders.has(componentId(childFile))) {
+      if (
+        !components.has(componentId(childFile)) &&
+        !componentBuilders.has(componentId(childFile))
+      ) {
         queueMicrotask(() => {
           void buildComponent(childFile);
         });
@@ -1101,7 +1180,13 @@ async function buildComponent(file: string): Promise<Any> {
   componentBuilders.set(id, promise);
   return promise;
 }
-function instanceNode(id: string, component: string, children: Any[], location: Location, suffix: string): Any {
+function instanceNode(
+  id: string,
+  component: string,
+  children: Any[],
+  location: Location,
+  suffix: string,
+): Any {
   return {
     id: `${id}@${suffix}`,
     kind: "instance",
@@ -1162,7 +1247,13 @@ async function main() {
       String(chain.length - 1),
     );
     for (let index = chain.length - 2; index >= 0; index -= 1) {
-      child = instanceNode(routeComponentId, componentId(chain[index]), [child], location, String(index));
+      child = instanceNode(
+        routeComponentId,
+        componentId(chain[index]),
+        [child],
+        location,
+        String(index),
+      );
     }
     modelComponents.push({
       id: routeComponentId,

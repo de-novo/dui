@@ -50,11 +50,7 @@ function isConcrete(path: string): boolean {
 }
 
 function generatedRoutes(): RouteFact[] {
-  const candidates = [
-    "src/types/route-map.d.ts",
-    "src/route-map.d.ts",
-    "route-map.d.ts",
-  ];
+  const candidates = ["src/types/route-map.d.ts", "src/route-map.d.ts", "route-map.d.ts"];
   const file = candidates.find((candidate) => existsSync(join(app, candidate)));
   if (!file) return [];
   const source = readFileSync(join(app, file), "utf8");
@@ -109,7 +105,9 @@ for (const fact of facts) {
   if (isConcrete(fact.path)) byPath.set(fact.path, fact);
   else unresolved.add(fact.path);
 }
-const paths = [...byPath.keys()].sort((a, b) => (a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b)));
+const paths = [...byPath.keys()].sort((a, b) =>
+  a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b),
+);
 const entry = paths.includes("/") ? "/" : (paths[0] ?? profile.path ?? "/");
 if (typeof entry !== "string" || !entry.startsWith("/")) {
   throw Error("entry path must be a same-origin absolute path");
