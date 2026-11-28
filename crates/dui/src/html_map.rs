@@ -2,10 +2,12 @@
 //! AGENTS.md#never). A visit reads the HTML the app's server sends and the links in it; nothing is
 //! drawn and no script runs, so the cell stays `not-rendered`.
 
-use crate::ports::Renderer;
+use crate::{Reply, analysis, archive, failure, ports::Renderer, replay::io};
 use serde_json::{Value, json};
 use std::{
     any::Any,
+    collections::BTreeMap,
+    fs,
     io::{Read, Write},
     net::TcpStream,
     path::Path,
@@ -218,6 +220,164 @@ fn dechunk(mut body: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         out.extend_from_slice(body.get(..size).ok_or("truncated chunk")?);
         body = body.get(size + 2..).unwrap_or_default();
     }
+}
+
+fn image_magic_matches(extension: &str, bytes: &[u8]) -> bool {
+    match extension {
+        "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "jpg" => bytes.starts_with(&[0xff, 0xd8, 0xff]),
+        "gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
+        "webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+        "avif" => bytes
+            .get(4..12)
+            .is_some_and(|bytes| bytes.starts_with(b"ftypavif")),
+        "svg" => {
+            let start = bytes
+                .iter()
+                .position(|byte| !byte.is_ascii_whitespace())
+                .unwrap_or(bytes.len());
+            bytes[start..].starts_with(b"<svg") || bytes[start..].starts_with(b"<?xml")
+        }
+        _ => false,
+    }
+}
+
+/// Copy bounded image assets produced by the reusable HTML extractor. The archive write re-reads
+/// source bytes and re-checks length, digest, extension and magic instead of trusting metadata.
+fn copy_media_assets(
+    project: &Path,
+    out: &Path,
+    assets: &[dui_lang_html::MediaAsset],
+) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let project = project.canonicalize().map_err(|e| e.to_string())?;
+    let mut total = 0u64;
+    let mut copied = BTreeMap::new();
+    for asset in assets {
+        if copied.insert(asset.asset.clone(), ()).is_some() {
+            continue;
+        }
+        let path = &asset.path;
+        if path.is_empty()
+            || path.starts_with('/')
+            || path.contains('\\')
+            || path
+                .split('/')
+                .any(|part| part.is_empty() || part == "." || part == "..")
+        {
+            return Err(format!("unsafe image asset path in source model: {path}"));
+        }
+        let full = project
+            .join(path)
+            .canonicalize()
+            .map_err(|e| format!("{path}: {e}"))?;
+        if !full.starts_with(&project) || !full.is_file() {
+            return Err(format!("image asset escapes the project: {path}"));
+        }
+        let data = fs::read(&full).map_err(|e| format!("{path}: {e}"))?;
+        let extension = asset
+            .asset
+            .rsplit_once('.')
+            .map(|(_, ext)| ext)
+            .unwrap_or_default();
+        if data.len() as u64 != asset.bytes
+            || format!("{:x}", Sha256::digest(&data)) != asset.sha256
+            || format!("asset-{}.{extension}", asset.sha256) != asset.asset
+            || !image_magic_matches(extension, &data)
+        {
+            return Err(format!(
+                "image asset does not match its source model metadata: {path}"
+            ));
+        }
+        total += asset.bytes;
+        if total > 32 * 1024 * 1024 {
+            return Err("image assets exceed the bounded archive size".into());
+        }
+        fs::write(out.join(&asset.asset), &data).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn project_relative_entry(project: &Path, entry: &Path) -> Option<String> {
+    let root = project.canonicalize().ok()?;
+    let full = if entry.is_absolute() {
+        entry.to_owned()
+    } else {
+        root.join(entry)
+    };
+    let full = full.canonicalize().ok()?;
+    full.strip_prefix(root)
+        .ok()?
+        .to_str()
+        .map(|path| path.replace(std::path::MAIN_SEPARATOR, "/"))
+}
+
+/// Project a static HTML source model into viewer graph nodes, links and discovery metadata.
+pub(crate) fn project_model(
+    model: &dui_core::source_model::SourceModel,
+) -> crate::tsx_map::SourceProjection {
+    let nodes: Vec<_> = model
+        .screens
+        .iter()
+        .map(|s| {
+            json!({
+                "id":s.id, "kind":"screen", "label":s.route.as_ref().unwrap_or(&s.name), "name":s.name,
+                "component":s.component, "location":s.location
+            })
+        })
+        .collect();
+    let by_id: BTreeMap<_, _> = model.edges.iter().map(|e| (&e.id, e)).collect();
+    let mut edges = Vec::new();
+    let mut unresolved = Vec::new();
+    for relation in model.screen_edges() {
+        let edge = by_id[&relation.edge];
+        match &edge.to {
+            dui_core::source_model::EdgeTarget::Screen { screen } => edges.push(json!({
+                "source":relation.from, "target":screen, "kind":"linksTo", "modelEdge":edge.id,
+                "navigationKind":edge.kind, "origin":edge.origin, "location":edge.location
+            })),
+            _ => unresolved.push(relation),
+        }
+    }
+    let discovery = json!({
+        "kind":"html-source",
+        "declared":nodes.len(),
+        "resolvedRelations":edges.len(),
+        "unresolvedRelations":unresolved,
+        "limitations":[
+            "Static HTML links are read breadth-first from literal same-project hrefs; script-only routes and runtime behavior are unknown.",
+            "Native dialogs become overlay screens when their markup is declared. Invocation edges use explicit aria-controls, commandfor or popovertarget evidence.",
+            "Stylesheet extraction is bounded to static selectors, width media conditions and supported value forms. Unsupported facts remain unresolved rather than guessed.",
+        ],
+        "diagnostics":model.diagnostics,
+    });
+    crate::tsx_map::SourceProjection {
+        nodes,
+        edges,
+        discovery,
+    }
+}
+
+/// Publish a static HTML source model archive without starting a host or browser.
+pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
+    let extraction =
+        dui_lang_html::extract_with_assets(project, entry).map_err(|e| failure(2, &e))?;
+    let model = extraction.model;
+    let projection = project_model(&model);
+    let source_entry = project_relative_entry(project, entry);
+    let graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
+         "sourceModel":"source-model.json","sourceEntry":source_entry});
+    let report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
+        "sourceFiles":model.files.iter().map(|f| &f.path).collect::<Vec<_>>(),"cells":[],
+        "coverage":crate::coverage::base(&[])});
+    archive::publish(archive::provenance(project)?, |out| {
+        fs::create_dir_all(out).map_err(io)?;
+        fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
+        copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
+        analysis::store(&out.join("graph.json"), &graph)?;
+        analysis::store(&out.join("report.json"), &report)?;
+        Ok(report)
+    })
 }
 
 #[cfg(test)]

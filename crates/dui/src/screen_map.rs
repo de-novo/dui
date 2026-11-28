@@ -29,12 +29,13 @@ pub(crate) fn capture_target(
         return archive::publish(provenance, |out| inventory.archive(out, &project));
     }
     // An explicit host/profile keeps its existing route discovery and capture contract.
-    if !capture
-        && target.is_none()
-        && !project.join("dui.json").exists()
-        && let Some(entry) = crate::tsx_map::entry(&project)?
-    {
-        return crate::tsx_map::publish(&project, &entry);
+    if !capture && target.is_none() && !project.join("dui.json").exists() {
+        if let Some(entry) = crate::tsx_map::entry(&project)? {
+            return crate::tsx_map::publish(&project, &entry);
+        }
+        if let Some(entry) = dui_lang_html::conventional_entry(&project) {
+            return crate::html_map::publish(&project, &entry);
+        }
     }
     let work = tempfile::tempdir().map_err(io)?;
     let manifest = work.path().join("map.json");
