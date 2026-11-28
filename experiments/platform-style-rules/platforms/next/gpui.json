@@ -1,0 +1,106 @@
+{
+  "id": "gpui",
+  "references": [
+    "https://docs.rs/gpui/0.2.2/gpui/",
+    "https://docs.rs/gpui/0.2.2/gpui/enum.Display.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.StyledText.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.Img.html",
+    "https://docs.rs/gpui/0.2.2/gpui/enum.ObjectFit.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.List.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.UniformList.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.Deferred.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.Cascade.html",
+    "https://docs.rs/gpui/0.2.2/gpui/enum.Length.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.Style.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.ElementInputHandler.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.TextStyle.html",
+    "https://docs.rs/gpui/0.2.2/gpui/trait.InteractiveElement.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.App.html",
+    "https://docs.rs/gpui/0.2.2/gpui/struct.Window.html",
+    "https://crates.io/api/v1/crates/gpui/0.2.2",
+    "https://gpui.rs/"
+  ],
+  "measurementPlan": "Version context: gpui 0.2.2, published 2025-10-22, with a Taffy 0.9.0 dependency. Staged for the next phase. This file stores no gpui binary. A later host on Apple silicon can measure element bounds in a gpui window at 1440 by 920 pixels and scale 2. Windows and Linux gpui hosts are outside this phase. Display::Block follows the block layout algorithm and does not document CSS margin collapse.",
+  "cells": {
+    "flow.block": {
+      "read": "div.block",
+      "draw": "block-layout",
+      "loss": "Display::Block lays out children with the block layout algorithm. gpui 0.2.2 depends on Taffy 0.9.0. The variant does not document CSS margin collapse or anonymous boxes."
+    },
+    "flow.inline": {
+      "read": "StyledText",
+      "draw": "styled-runs",
+      "loss": "StyledText paints styled ranges of one string. It does not place inline widgets or CSS anonymous boxes."
+    },
+    "layout.axis": {
+      "read": "div.flex",
+      "draw": "flex-layout",
+      "loss": "flex and flex direction set the axis. flex basis, grow, and shrink follow Taffy, not a separate stack spacing rule."
+    },
+    "layout.grid": {
+      "read": "div.grid",
+      "draw": "grid-count",
+      "loss": "Style.grid_cols and Style.grid_rows are optional u16 counts. They are not a CSS track-size list."
+    },
+    "layout.overlay": {
+      "read": "div.absolute",
+      "draw": "absolute-box",
+      "loss": "absolute position and insets are relative to an ancestor. GPUI has no CSS containing-block rules."
+    },
+    "text.run": {
+      "read": "Window.text_style",
+      "draw": "shape-text",
+      "loss": "A text run uses the window text style and configured fallbacks. Optical size and CSS font-feature lists are not part of the element name."
+    },
+    "image.fit": {
+      "read": "img.object_fit",
+      "draw": "fit-image",
+      "loss": "object_fit applies after the image loads. Until then the element has no intrinsic size unless one is set."
+    },
+    "control.edit": {
+      "read": "ElementInputHandler",
+      "draw": "unsupported",
+      "loss": "ElementInputHandler is the platform input handler attached with Window::handle_input during paint. gpui 0.2.2 publishes no text-field control with value, hint, and enabled."
+    },
+    "control.action": {
+      "read": "InteractiveElement.on_mouse_down",
+      "draw": "unsupported",
+      "loss": "gpui 0.2.2 publishes no Button type. InteractiveElement::on_mouse_down reports a mouse press. It does not carry a label, role, or enabled state."
+    },
+    "list.items": {
+      "read": "List",
+      "draw": "list-rows",
+      "loss": "List virtualizes rows with a sizing behavior. UniformList is a separate equal-height element. Neither has HTML markers."
+    },
+    "scroll.axis": {
+      "read": "Style.overflow",
+      "draw": "scroll-element",
+      "loss": "Style.overflow is a point of overflow values for how children overflowing the container affect layout. It is not the CSS overflow property."
+    },
+    "navigation.destination": {
+      "read": "App.open_url",
+      "draw": "unsupported",
+      "loss": "App::open_url directs the platform browser to a URL. gpui 0.2.2 has no destination stack, bound path, or route arguments."
+    },
+    "style.winner": {
+      "read": "Cascade",
+      "draw": "merge-cascade",
+      "loss": "Cascade merges refinements in slot order. Later slots override earlier ones, and slot 0 is the base. The API does not compute CSS specificity."
+    },
+    "style.default": {
+      "read": "TextStyle.default",
+      "draw": "resolve-text-style",
+      "loss": "Text style is taken from the window when a run does not set one. Other properties do not inherit, and there is no CSS unset keyword."
+    },
+    "length.resolve": {
+      "read": "Length",
+      "draw": "resolve-length",
+      "loss": "Length is pixels, rems, a percent of the parent, or auto. It is not em and it is not a named CSS reference box."
+    },
+    "paint.order": {
+      "read": "Deferred",
+      "draw": "defer-paint",
+      "loss": "Deferred defers its child and accepts a priority. Style has no z_index field."
+    }
+  }
+}

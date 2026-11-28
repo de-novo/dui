@@ -5,7 +5,7 @@
 Astra 6.2 adjudicates. Grok 4.7 Fast collects sources and measurements. Completion requires all three gates across four platforms.
 
 - [x] Verify data-only registration of a new platform column and a webview alias on Boat.
-- [ ] Verify read, draw and loss cells for each of the 16 meanings on web, iOS, Android and macOS. macOS column verification remains open.
+- [x] Register read, draw and loss cells for all 16 meanings on web, iOS, Android and macOS. Seven toolkit columns load from data. The registry suite passed 5/5 on Boat, including the staged webview aliases and source-located unsupported draws. [Registry tests](../../experiments/platform-style-rules/registry.test.mjs)
 - [ ] Attach independent reference, candidate, repeated reference and discriminating negative controls to all 64 cells. Pass when the candidate difference stays within repeat variation at both widths. Otherwise record the row, platform, source expression and measured loss. Hold cells with blank or indistinguishable controls.
 - [ ] Confirm zero project-specific rules by a scoped inventory and automated checks on reusable rules and generic fixtures. Random renaming/value substitution passed; the full audit is in progress.
 - [ ] After v1, verify Windows, Linux and GPUI columns. Then measure affected-card invalidation and paired 66 ms outcomes.

@@ -1,0 +1,105 @@
+{
+  "id": "macos-swiftui",
+  "references": [
+    "https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes",
+    "https://developer.apple.com/tutorials/data/documentation/xcode-release-notes/xcode-27_2-release-notes.json",
+    "https://developer.apple.com/documentation/swiftui/layout-fundamentals",
+    "https://developer.apple.com/documentation/swiftui/vstack",
+    "https://developer.apple.com/documentation/swiftui/hstack",
+    "https://developer.apple.com/documentation/swiftui/zstack",
+    "https://developer.apple.com/documentation/swiftui/grid",
+    "https://developer.apple.com/documentation/swiftui/text",
+    "https://developer.apple.com/documentation/swiftui/image",
+    "https://developer.apple.com/documentation/swiftui/textfield",
+    "https://developer.apple.com/documentation/swiftui/button",
+    "https://developer.apple.com/documentation/swiftui/list",
+    "https://developer.apple.com/documentation/swiftui/scrollview",
+    "https://developer.apple.com/documentation/swiftui/navigationsplitview",
+    "https://developer.apple.com/documentation/swiftui/environmentvalues",
+    "https://developer.apple.com/documentation/swiftui/view/frame(width:height:alignment:)",
+    "https://developer.apple.com/documentation/swiftui/view/zindex(_:)"
+  ],
+  "measurementPlan": "On the M1, capture independent SwiftUI reference, repeat and AppKit replay at 390×844 and 1440×920 logical points. Record the installed macOS, Xcode and SDK versions, actual bitmap dimensions and scale, font, appearance and locale. Probe the parent proposal, child bounds and text baselines. Navigation requires a declared selection and detail destination; capture separate state evidence for selection changes.",
+  "cells": {
+    "flow.block": {
+      "read": "VStack",
+      "draw": "vertical-stack",
+      "loss": "VStack does not collapse adjacent margins. Spacing is an explicit point value or the platform default between siblings."
+    },
+    "flow.inline": {
+      "read": "Text.concat",
+      "draw": "styled-text",
+      "loss": "Text concatenation builds one styled run. Inline views are limited and do not form CSS anonymous boxes."
+    },
+    "layout.axis": {
+      "read": "HStack",
+      "draw": "horizontal-stack",
+      "loss": "HStack keeps child order and an optional point spacing. Layout priority is not flex basis or shrink."
+    },
+    "layout.grid": {
+      "read": "Grid",
+      "draw": "grid-rows",
+      "loss": "Grid sizes columns from GridRow cells. LazyVGrid uses GridItem tracks and is a different sizing input."
+    },
+    "layout.overlay": {
+      "read": "ZStack",
+      "draw": "stack-layers",
+      "loss": "ZStack aligns children in the proposed size. It has no CSS containing block."
+    },
+    "text.run": {
+      "read": "Text",
+      "draw": "system-text",
+      "loss": "Text uses the system font, Dynamic Type, and optical size. Fallback faces are not a CSS font-family list."
+    },
+    "image.fit": {
+      "read": "Image.resizable",
+      "draw": "fit-image",
+      "loss": "Image is not resizable until resizable is applied. Aspect ratio and asset scale remain outside the symbol name."
+    },
+    "control.edit": {
+      "read": "TextField",
+      "draw": "text-field",
+      "loss": "TextField chrome, focus, and keyboard follow the environment. There is no user-agent appearance stylesheet."
+    },
+    "control.action": {
+      "read": "Button",
+      "draw": "button",
+      "loss": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+    },
+    "list.items": {
+      "read": "List",
+      "draw": "list-rows",
+      "loss": "List identity comes from ForEach identifiers. macOS selection, separators, and row insets are not HTML markers."
+    },
+    "scroll.axis": {
+      "read": "ScrollView",
+      "draw": "scroll-container",
+      "loss": "ScrollView axes and bounce are container behavior. Safe-area insets are not CSS overflow."
+    },
+    "navigation.destination": {
+      "read": "NavigationSplitView",
+      "draw": "split-columns",
+      "loss": "A selection binding chooses the detail column. It does not store a URL path or route arguments."
+    },
+    "style.winner": {
+      "read": "ViewModifier.chain",
+      "draw": "apply-wrappers",
+      "loss": "Later modifiers wrap earlier ones. There is no origin, layer, or specificity ranking."
+    },
+    "style.default": {
+      "read": "EnvironmentValues",
+      "draw": "resolve-environment",
+      "loss": "An environment key supplies a default or an inherited value for its subtree. It is not a CSS inheritedness keyword."
+    },
+    "length.resolve": {
+      "read": "View.frame",
+      "draw": "propose-points",
+      "loss": "frame takes points and a proposal. Percent, em, and rem are not frame arguments."
+    },
+    "paint.order": {
+      "read": "View.zIndex",
+      "draw": "order-siblings",
+      "loss": "zIndex orders siblings in the same container. It does not create a CSS stacking context."
+    }
+  }
+}

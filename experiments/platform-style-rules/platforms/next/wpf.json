@@ -1,0 +1,97 @@
+{
+  "id": "wpf",
+  "references": [
+    "https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/layout",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/stackpanel",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/panel",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/wpf-content-model",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/navigationwindow",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/navigation-overview",
+    "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-property-value-precedence",
+    "https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.panel.zindex"
+  ],
+  "measurementPlan": "Version context: WPF in .NET 11, generally available 2026-11-10. Staged for the next phase. This file stores no Windows binary. A later Windows host measures device-independent pixels at 96 dpi and at 150 percent in a 1280 by 720 window, after UpdateLayout, and records the loss in each cell. Panel.ZIndex applies inside the parent panel.",
+  "cells": {
+    "flow.block": {
+      "read": "StackPanel.Vertical",
+      "draw": "vertical-stack",
+      "loss": "A vertical StackPanel stacks children. WPF does not collapse adjacent margins."
+    },
+    "flow.inline": {
+      "read": "TextBlock.Inlines",
+      "draw": "inline-runs",
+      "loss": "Inline and InlineUIContainer share the text line. Their baseline and size are not CSS anonymous boxes."
+    },
+    "layout.axis": {
+      "read": "StackPanel.Orientation",
+      "draw": "stack-layout",
+      "loss": "Orientation selects the axis. The cross axis is constrained by the panel and the main axis is content-sized."
+    },
+    "layout.grid": {
+      "read": "Grid",
+      "draw": "grid-layout",
+      "loss": "ColumnDefinition and RowDefinition use Auto, pixel, and star. There is no CSS minmax track list."
+    },
+    "layout.overlay": {
+      "read": "Canvas",
+      "draw": "positioned-children",
+      "loss": "Canvas attached coordinates are device-independent pixels relative to the Canvas, not a CSS containing block."
+    },
+    "text.run": {
+      "read": "TextBlock.Text",
+      "draw": "shape-text",
+      "loss": "TextBlock shapes with the WPF font. Fallback and pixels-per-dip are not a CSS font-family list."
+    },
+    "image.fit": {
+      "read": "Image.Stretch",
+      "draw": "stretch-image",
+      "loss": "Stretch and StretchDirection map the bitmap into the slot. Decode pixel size is separate from the layout slot."
+    },
+    "control.edit": {
+      "read": "TextBox",
+      "draw": "text-box",
+      "loss": "TextBox chrome and the input method come from the theme. There is no user-agent appearance stylesheet."
+    },
+    "control.action": {
+      "read": "Button",
+      "draw": "button",
+      "loss": "The theme template supplies chrome and the minimum size. The click handler is not an HTML button appearance."
+    },
+    "list.items": {
+      "read": "ItemsControl",
+      "draw": "items-presenter",
+      "loss": "ItemsControl presents items through an items panel. Virtualization is a property of the panel, not of the control name."
+    },
+    "scroll.axis": {
+      "read": "ScrollViewer",
+      "draw": "scroll-viewport",
+      "loss": "ScrollViewer scrolls one content element and reports extent separately from the viewport."
+    },
+    "navigation.destination": {
+      "read": "NavigationService.Navigate",
+      "draw": "navigate-journal",
+      "loss": "Navigate records a journal entry and an optional extra data object. The journal is not browser history."
+    },
+    "style.winner": {
+      "read": "DependencyProperty",
+      "draw": "resolve-precedence",
+      "loss": "WPF ranks coercion, animation, local value, template, style, inheritance, then metadata default. That is not CSS specificity."
+    },
+    "style.default": {
+      "read": "FrameworkPropertyMetadata",
+      "draw": "resolve-default",
+      "loss": "Inheritable properties read the parent before the metadata default. There is no CSS unset keyword."
+    },
+    "length.resolve": {
+      "read": "GridLength",
+      "draw": "resolve-dip",
+      "loss": "A device-independent pixel is 1/96 inch. Star sizing shares remaining space and is not a CSS percentage of a named box."
+    },
+    "paint.order": {
+      "read": "Panel.ZIndex",
+      "draw": "order-siblings",
+      "loss": "Panel.ZIndex orders children of that panel. Equal values use child order. It does not isolate a stacking context."
+    }
+  }
+}

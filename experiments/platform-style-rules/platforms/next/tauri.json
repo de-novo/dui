@@ -1,0 +1,11 @@
+{
+  "id": "tauri",
+  "reuse": "web",
+  "references": [
+    "https://v2.tauri.app/learn/window-customization/",
+    "https://v2.tauri.app/reference/webview-versions/",
+    "https://v2.tauri.app/release/tauri/v2.12.6/",
+    "https://v2.tauri.app/release/wry/"
+  ],
+  "measurementPlan": "Version context: Tauri 2.12.6, released 2026-11-16, with wry 0.58.1, released 2026-11-25. reuse is web, so the 16 cells stay in the web registry and are not copied here. Staged for the next phase. This file stores no Tauri binary. The webview engine is WebView2 on Windows, WKWebView on macOS, and WebKitGTK on Linux, so a web measurement is per engine and is not the Electron Chromium result. Measure the document with the web registry at 1440 by 920 CSS pixels inside the webview. Native chrome is outside that document: window decorations, a custom title bar when decorations are false, the drag region, the native menu, and caption or traffic-light buttons. Record window bounds and webview bounds as two rectangles. The drag region and window controls can overlay the webview and are still not elements in the page cascade."
+}

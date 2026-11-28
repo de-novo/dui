@@ -1,0 +1,104 @@
+{
+  "id": "appkit",
+  "references": [
+    "https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes",
+    "https://developer.apple.com/tutorials/data/documentation/xcode-release-notes/xcode-27_2-release-notes.json",
+    "https://developer.apple.com/documentation/appkit",
+    "https://developer.apple.com/documentation/appkit/nsstackview",
+    "https://developer.apple.com/documentation/appkit/nsgridview",
+    "https://developer.apple.com/documentation/appkit/nsview",
+    "https://developer.apple.com/documentation/appkit/nstextview",
+    "https://developer.apple.com/documentation/appkit/nstextfield",
+    "https://developer.apple.com/documentation/appkit/nsimageview",
+    "https://developer.apple.com/documentation/appkit/nsbutton",
+    "https://developer.apple.com/documentation/appkit/nstableview",
+    "https://developer.apple.com/documentation/appkit/nsscrollview",
+    "https://developer.apple.com/documentation/appkit/nssplitviewcontroller",
+    "https://developer.apple.com/documentation/appkit/nsappearance",
+    "https://developer.apple.com/documentation/appkit/nslayoutconstraint",
+    "https://developer.apple.com/documentation/quartzcore/calayer/zposition"
+  ],
+  "measurementPlan": "Use the same M1, logical viewports (390×844 and 1440×920), locale, appearance and font as the SwiftUI reference. Record the actual scale, coordinate origin and AppKit frames after layout. Compare window or offscreen content using the same capture path and label it. A split layout requires a selection-to-destination binding to establish navigation.",
+  "cells": {
+    "flow.block": {
+      "read": "NSStackView.vertical",
+      "draw": "vertical-stack",
+      "loss": "A vertical NSStackView spaces views. AppKit does not collapse adjacent margins."
+    },
+    "flow.inline": {
+      "read": "NSTextView.attachment",
+      "draw": "attributed-text",
+      "loss": "NSTextView lays out an NSAttributedString. An NSTextAttachment is not a CSS anonymous inline box."
+    },
+    "layout.axis": {
+      "read": "NSStackView.orientation",
+      "draw": "stack-layout",
+      "loss": "Orientation, distribution, and spacing set the axis. Hugging and compression resistance are not flex shrink."
+    },
+    "layout.grid": {
+      "read": "NSGridView",
+      "draw": "grid-cells",
+      "loss": "NSGridView places views in rows and columns. It has no CSS track-sizing functions."
+    },
+    "layout.overlay": {
+      "read": "NSView.subviews",
+      "draw": "layered-views",
+      "loss": "Subview order and frames stack children. Placement is constraints or a frame, not a CSS containing block."
+    },
+    "text.run": {
+      "read": "NSTextField.stringValue",
+      "draw": "field-text",
+      "loss": "NSTextField draws one string with the field cell font. Line breaking and fallback are cell metrics, not CSS shaping."
+    },
+    "image.fit": {
+      "read": "NSImageView.imageScaling",
+      "draw": "image-content-mode",
+      "loss": "imageScaling maps to a content mode. The image representation scale is separate from the view bounds."
+    },
+    "control.edit": {
+      "read": "NSTextField.editable",
+      "draw": "text-field",
+      "loss": "The field editor, bezel, and focus ring are control-size chrome. There is no user-agent stylesheet."
+    },
+    "control.action": {
+      "read": "NSButton",
+      "draw": "button",
+      "loss": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+    },
+    "list.items": {
+      "read": "NSTableView",
+      "draw": "table-rows",
+      "loss": "Rows are reused through a data source. Row height and identifiers are not HTML list markers."
+    },
+    "scroll.axis": {
+      "read": "NSScrollView",
+      "draw": "scroll-container",
+      "loss": "NSScrollView has one document view. Scroller insets and elasticity are not CSS overflow."
+    },
+    "navigation.destination": {
+      "read": "NSSplitViewController",
+      "draw": "split-items",
+      "loss": "Split items show view controllers side by side. There is no bound path and no route-argument object."
+    },
+    "style.winner": {
+      "read": "NSView.property-setter",
+      "draw": "apply-setter",
+      "loss": "The last setter on the view wins. AppKit has no cascade origin, importance, or specificity."
+    },
+    "style.default": {
+      "read": "NSAppearance",
+      "draw": "resolve-appearance",
+      "loss": "NSAppearance resolves aqua or dark materials for the view subtree. It is not a CSS initial or inherit keyword."
+    },
+    "length.resolve": {
+      "read": "NSLayoutConstraint.constant",
+      "draw": "constrain-points",
+      "loss": "A constraint constant is points. A multiplier is not a CSS percentage of a named reference box."
+    },
+    "paint.order": {
+      "read": "NSView.subviews-order",
+      "draw": "order-subviews",
+      "loss": "Later subviews draw above earlier ones. CALayer.zPosition is a separate layer order and is not a CSS stacking context."
+    }
+  }
+}

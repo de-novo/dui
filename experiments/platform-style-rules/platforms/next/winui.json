@@ -1,0 +1,101 @@
+{
+  "id": "winui",
+  "references": [
+    "https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads",
+    "https://learn.microsoft.com/en-us/windows/apps/winui/winui3/",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.stackpanel?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.grid?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.canvas?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.image?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsrepeater?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.frame?view=windows-app-sdk-2.0",
+    "https://learn.microsoft.com/en-us/windows/apps/develop/platform/xaml/dependency-properties-overview"
+  ],
+  "measurementPlan": "Version context: WinUI 3 in Windows App SDK 2.7.0, released 2026-11-17, API view windows-app-sdk-2.0. Staged for the next phase. This file stores no Windows binary. A later Windows host measures effective pixels at 96 dpi and at 150 percent scale in a 1280 by 720 window, after Arrange, and records the loss in each cell. Canvas.ZIndex applies only inside the parent Canvas.",
+  "cells": {
+    "flow.block": {
+      "read": "StackPanel.vertical",
+      "draw": "vertical-stack",
+      "loss": "A vertical StackPanel spaces children by Spacing. WinUI does not collapse adjacent margins."
+    },
+    "flow.inline": {
+      "read": "TextBlock.Inlines",
+      "draw": "inline-runs",
+      "loss": "Inlines and InlineUIContainer place runs and elements in a TextBlock. Their measured size is not a CSS anonymous box."
+    },
+    "layout.axis": {
+      "read": "StackPanel.Orientation",
+      "draw": "stack-layout",
+      "loss": "Orientation selects the axis. StackPanel has no flex-basis or flex-shrink."
+    },
+    "layout.grid": {
+      "read": "Grid",
+      "draw": "grid-layout",
+      "loss": "Row and column definitions use Auto, pixel, and star lengths. There is no CSS minmax track list."
+    },
+    "layout.overlay": {
+      "read": "Canvas",
+      "draw": "positioned-children",
+      "loss": "Canvas.Left and Canvas.Top are absolute pixels. They do not track the window size."
+    },
+    "text.run": {
+      "read": "TextBlock",
+      "draw": "shape-text",
+      "loss": "TextBlock shapes with the assigned font. Fallback and optical size are not a CSS font-feature list."
+    },
+    "image.fit": {
+      "read": "Image.Stretch",
+      "draw": "stretch-image",
+      "loss": "Stretch maps to fill, uniform, or none. An unset decode size does not preserve a CSS intrinsic ratio by itself."
+    },
+    "control.edit": {
+      "read": "TextBox",
+      "draw": "text-box",
+      "loss": "TextBox chrome, placeholder, and input method follow the theme. There is no user-agent appearance stylesheet."
+    },
+    "control.action": {
+      "read": "Button",
+      "draw": "button",
+      "loss": "Button visuals come from the theme template. MinWidth and padding are not a CSS user-agent button."
+    },
+    "list.items": {
+      "read": "ItemsRepeater",
+      "draw": "repeated-items",
+      "loss": "ItemsRepeater prepares elements from a layout and a source. It has no default row chrome or HTML markers."
+    },
+    "scroll.axis": {
+      "read": "ScrollViewer",
+      "draw": "scroll-viewport",
+      "loss": "ScrollViewer scrolls one content element. Chain and zoom modes are not CSS overflow."
+    },
+    "navigation.destination": {
+      "read": "Frame.Navigate",
+      "draw": "navigate-page",
+      "loss": "Navigate takes a page type and an optional parameter object. The back stack is the frame journal, not browser history."
+    },
+    "style.winner": {
+      "read": "Setter",
+      "draw": "resolve-precedence",
+      "loss": "The WinRT property system ranks animated values, local values, template values, style setters, then the default. That is not CSS origin and specificity."
+    },
+    "style.default": {
+      "read": "DependencyProperty.default",
+      "draw": "resolve-default",
+      "loss": "The metadata default applies when no higher precedence value is set. There is no inherit versus initial keyword."
+    },
+    "length.resolve": {
+      "read": "GridLength",
+      "draw": "resolve-length",
+      "loss": "Lengths are effective pixels, Auto, or star. em and rem are not GridLength units."
+    },
+    "paint.order": {
+      "read": "Canvas.ZIndex",
+      "draw": "order-canvas-children",
+      "loss": "Canvas.ZIndex orders children of that Canvas only. Equal values fall back to child order. Other panels do not use this property."
+    }
+  }
+}

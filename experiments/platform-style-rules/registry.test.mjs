@@ -57,3 +57,38 @@ test('a platform column and a webview alias can be added with JSON alone', async
     }
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('desktop proposals resolve webview aliases and retain the source of unsupported draws', async () => {
+  const {cpSync, mkdtempSync, readdirSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {pathToFileURL} = await import('node:url');
+  const {loadRules} = await import('./table.mjs');
+  const proposals = new URL('./platforms/next/', import.meta.url);
+  const dir = mkdtempSync(join(tmpdir(), 'desktop-columns-'));
+  try {
+    cpSync(new URL('./platforms/web.json', import.meta.url), join(dir, 'web.json'));
+    for (const filename of readdirSync(proposals)) {
+      if (filename.endsWith('.json')) cpSync(new URL(filename, proposals), join(dir, filename));
+    }
+    const rows = loadRules(pathToFileURL(dir + '/'));
+    const registry = compile(rows);
+    for (const row of rows) {
+      const location = {file: 'sample.html', line: 1};
+      const fact = registry.extract({platform:'web', operation:row.platforms.web.read, location});
+      for (const [target, cell] of Object.entries(row.platforms)) {
+        const plan = registry.lower(fact, target);
+        if (cell.draw === 'unsupported') {
+          assert.equal(plan.operation, undefined);
+          assert.ok(plan.diagnostics.some(d => d.code === 'unsupported-target-operation'
+            && d.target === target && d.meaning === row.id && d.detail === cell.loss && d.location === location));
+        } else {
+          assert.equal(plan.operation, cell.draw);
+        }
+      }
+      for (const webview of ['electron', 'tauri']) assert.deepEqual(row.platforms[webview], row.platforms.web);
+    }
+  } finally {
+    rmSync(dir, {recursive:true, force:true});
+  }
+});

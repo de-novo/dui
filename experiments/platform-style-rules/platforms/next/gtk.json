@@ -1,0 +1,104 @@
+{
+  "id": "gtk",
+  "references": [
+    "https://docs.gtk.org/gtk4/",
+    "https://docs.gtk.org/gtk4/overview.html",
+    "https://docs.gtk.org/gtk4/coordinates.html",
+    "https://docs.gtk.org/gtk4/css-overview.html",
+    "https://docs.gtk.org/gtk4/class.Box.html",
+    "https://docs.gtk.org/gtk4/class.Grid.html",
+    "https://docs.gtk.org/gtk4/class.Overlay.html",
+    "https://docs.gtk.org/gtk4/class.Label.html",
+    "https://docs.gtk.org/gtk4/class.TextView.html",
+    "https://docs.gtk.org/gtk4/class.Picture.html",
+    "https://docs.gtk.org/gtk4/class.Text.html",
+    "https://docs.gtk.org/gtk4/class.Button.html",
+    "https://docs.gtk.org/gtk4/class.ListView.html",
+    "https://docs.gtk.org/gtk4/class.ScrolledWindow.html",
+    "https://docs.gtk.org/gtk4/class.Stack.html",
+    "https://docs.gtk.org/gtk4/class.Settings.html"
+  ],
+  "measurementPlan": "Version context: GTK 4.24.1 as published by docs.gtk.org/gtk4. Staged for the next phase. This file stores no GTK binary. A later Linux host measures widget content coordinates after size allocation at scale 1 and scale 2, viewport 1280 by 720, and records the loss in each cell. GTK CSS is the subset documented in the CSS overview, not the web cascade.",
+  "cells": {
+    "flow.block": {
+      "read": "Gtk.Box.vertical",
+      "draw": "box-allocate",
+      "loss": "A vertical GtkBox allocates children with spacing. GTK does not collapse adjacent margins."
+    },
+    "flow.inline": {
+      "read": "Gtk.TextView.anchor",
+      "draw": "text-child-anchor",
+      "loss": "A child anchored in a GtkTextView is a widget at a text iterator. It is not a CSS anonymous inline box."
+    },
+    "layout.axis": {
+      "read": "Gtk.Box.orientation",
+      "draw": "box-allocate",
+      "loss": "Orientation and spacing set the axis. Homogeneous allocation is not flex-basis or flex-shrink."
+    },
+    "layout.grid": {
+      "read": "Gtk.Grid.attach",
+      "draw": "grid-attach",
+      "loss": "attach places a child at a column, row, and span. GTK has no CSS track-sizing function list."
+    },
+    "layout.overlay": {
+      "read": "Gtk.Overlay",
+      "draw": "overlay-child",
+      "loss": "The main child is measured. Overlay children can be marked not to affect measurement, which is not CSS absolute positioning."
+    },
+    "text.run": {
+      "read": "Gtk.Label",
+      "draw": "pango-layout",
+      "loss": "GtkLabel uses one Pango layout. Markup is not a CSS font-feature run list."
+    },
+    "image.fit": {
+      "read": "Gtk.Picture.content-fit",
+      "draw": "paint-picture",
+      "loss": "content-fit scales a GdkPaintable. The paintable intrinsic size can be absent until the paintable loads."
+    },
+    "control.edit": {
+      "read": "Gtk.Text",
+      "draw": "single-line-text",
+      "loss": "GtkText is a single-line entry. Input-method and CSS node padding are not a user-agent stylesheet."
+    },
+    "control.action": {
+      "read": "Gtk.Button",
+      "draw": "button",
+      "loss": "GtkButton size comes from CSS and the child. There is no HTML user-agent button appearance."
+    },
+    "list.items": {
+      "read": "Gtk.ListView",
+      "draw": "list-rows",
+      "loss": "A list item factory binds rows from a selection model. Rows are recycled and have no HTML markers."
+    },
+    "scroll.axis": {
+      "read": "Gtk.ScrolledWindow",
+      "draw": "scroll-window",
+      "loss": "GtkScrolledWindow scrolls one child. Policy and overlay scrollbars are not CSS overflow."
+    },
+    "navigation.destination": {
+      "read": "Gtk.Stack.visible-child",
+      "draw": "unsupported",
+      "loss": "GtkStack shows one named child and keeps no back stack and no route arguments. GtkLinkButton opens a URI outside the widget tree."
+    },
+    "style.winner": {
+      "read": "Gtk.CssProvider",
+      "draw": "resolve-gtk-css",
+      "loss": "GTK CSS resolves style nodes in the documented subset. It does not implement the web cascade origin and specificity rules."
+    },
+    "style.default": {
+      "read": "Gtk.Settings",
+      "draw": "resolve-settings",
+      "loss": "GtkSettings and CSS initial values supply defaults. There is no CSS inherit keyword for every property."
+    },
+    "length.resolve": {
+      "read": "Gtk.Css.length",
+      "draw": "resolve-css-px",
+      "loss": "GTK CSS lengths are the units in the CSS overview. They are not web em, rem, or a named reference box."
+    },
+    "paint.order": {
+      "read": "Gtk.Overlay.order",
+      "draw": "order-overlay-children",
+      "loss": "Overlay children paint above the main child in add order. GTK has no z-index property."
+    }
+  }
+}

@@ -32,6 +32,16 @@ export function compile(rows = rules) {
       const cell = row?.platforms[target];
       if (!cell) return { diagnostics:[{code:'unsupported-target',target,location:fact.source?.location}] };
       const diagnostics = [...fact.diagnostics];
+      if (cell.draw === 'unsupported') {
+        diagnostics.push({
+          code: 'unsupported-target-operation',
+          target,
+          meaning: row.id,
+          detail: cell.loss,
+          location: fact.source.location,
+        });
+        return { diagnostics };
+      }
       if (fact.source.platform !== target) {
         for (const platform of [fact.source.platform,target]) {
           diagnostics.push({code:'check-platform-semantics',platform,detail:row.platforms[platform].loss,location:fact.source.location});
