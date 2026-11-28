@@ -283,9 +283,7 @@ function scanAstroSources(): Record<string, CurrentSource> {
     out[rel(file)] = {
       sha256: sha(file),
       text,
-      texts: templateTextNodes(text)
-        .map((node) => normalizeTemplateText(node.text))
-        .filter(Boolean),
+      texts: templateStaticTexts(text),
     };
   }
   return out;
@@ -349,6 +347,16 @@ function scanExpressionEnd(source: string, start: number): number {
   }
   return source.length - 1;
 }
+function tagAttributeTexts(tagSource: string): string[] {
+  if (/^<\s*\//.test(tagSource) || /^<\s*!/.test(tagSource)) return [];
+  const out: string[] = [];
+  const pattern = /[^\s=\/>]+\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  for (let match; (match = pattern.exec(tagSource));) {
+    const value = normalizeTemplateText(match[1] ?? match[2] ?? "");
+    if (value) out.push(value);
+  }
+  return out;
+}
 function templateTextNodes(source: string): { text: string; start: number; end: number }[] {
   const nodes: { text: string; start: number; end: number }[] = [];
   let pos = frontmatterEnd(source);
@@ -380,6 +388,26 @@ function templateTextNodes(source: string): { text: string; start: number; end: 
   }
   flush(source.length);
   return nodes;
+}
+function templateStaticTexts(source: string): string[] {
+  const texts = templateTextNodes(source)
+    .map((node) => normalizeTemplateText(node.text))
+    .filter(Boolean);
+  const attrs: string[] = [];
+  let pos = frontmatterEnd(source);
+  while (pos < source.length) {
+    if (source.startsWith("<!--", pos)) {
+      const end = source.indexOf("-->", pos + 4);
+      pos = end < 0 ? source.length : end + 3;
+      continue;
+    }
+    const open = source.indexOf("<", pos);
+    if (open < 0) break;
+    const end = scanTagEnd(source, open);
+    attrs.push(...tagAttributeTexts(source.slice(open, end + 1)));
+    pos = end + 1;
+  }
+  return [...texts, ...attrs];
 }
 function normalizeTemplateText(text: string): string {
   return decodeEntities(text).replace(/\s+/g, " ").trim();
