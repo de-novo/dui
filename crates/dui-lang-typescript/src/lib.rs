@@ -6,6 +6,7 @@ mod compiled_display;
 pub use compiled_display::attach as attach_next_display_styles;
 mod fonts;
 mod hash_routes;
+mod initial_media_query;
 mod provider;
 mod query_samples;
 mod query_views;
@@ -820,6 +821,12 @@ fn slots(
         let arg = field(call, "arguments").and_then(first);
         let initial = if local {
             arg.map(|n| {
+                if let Some(callee_node) = function_node
+                    && let Some(value) =
+                        initial_media_query::lazy_initializer(file, f, callee_node, n)
+                {
+                    return value;
+                }
                 if n.kind() == "arrow_function"
                     && field(n, "parameters").is_some_and(|p| children(p).is_empty())
                     && let Some(value) =
@@ -875,6 +882,8 @@ fn slots(
         if local {
             ty = if let Some(t) = field(call, "type_arguments").and_then(first) {
                 type_ref(files, file, Some(t))
+            } else if matches!(initial, Some(m::Expr::ViewportMatches { .. })) {
+                m::TypeRef::Boolean
             } else {
                 match arg.and_then(|n| literal(file, n)) {
                     Some(Value::Bool(_)) => m::TypeRef::Boolean,

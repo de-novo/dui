@@ -1,0 +1,259 @@
+//! Initial values of React `useState` that are literal viewport media queries.
+//! A dynamic query, an unsupported feature, or a shadowed binding stays opaque.
+use super::{children, field, first, literal, syntax::File, unwrap_expr};
+use crate::m;
+use std::collections::BTreeSet;
+use tree_sitter::Node as Ast;
+
+/// Lower `useState(() => matchMedia("(max-width: 720px)").matches)` when the
+/// callee is the unshadowed React binding and the query is a literal width.
+pub(crate) fn lazy_initializer(
+    file: &File,
+    component: Ast<'_>,
+    callee: Ast<'_>,
+    initializer: Ast<'_>,
+) -> Option<m::Expr> {
+    if react_callee_shadowed(file, component, callee) {
+        return None;
+    }
+    if !matches!(initializer.kind(), "arrow_function" | "function_expression") {
+        return None;
+    }
+    if !parameter_names(file, initializer).is_empty() {
+        return None;
+    }
+    let body = field(initializer, "body")?;
+    let expr = returned_expression(body)?;
+    let condition = media_matches(file, component, expr)?;
+    Some(m::Expr::ViewportMatches {
+        min_width: condition.min_width,
+        max_width: condition.max_width,
+    })
+}
+
+fn react_callee_shadowed(file: &File, component: Ast<'_>, callee: Ast<'_>) -> bool {
+    let callee = unwrap_expr(callee);
+    let bound = if callee.kind() == "identifier" {
+        file.text(callee)
+    } else if callee.kind() == "member_expression"
+        && field(callee, "optional_chain").is_none()
+        && file.name(callee, "property") == Some("useState")
+        && let Some(object) = field(callee, "object")
+        && object.kind() == "identifier"
+    {
+        file.text(object)
+    } else {
+        return true;
+    };
+    locally_bound(file, component, callee, bound)
+}
+
+fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
+    let body = unwrap_expr(body);
+    if body.kind() != "statement_block" {
+        return Some(body);
+    }
+    let statements = children(body);
+    let [statement] = statements.as_slice() else {
+        return None;
+    };
+    if statement.kind() != "return_statement" {
+        return None;
+    }
+    first(*statement).map(unwrap_expr)
+}
+
+fn media_matches(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Condition> {
+    let expr = unwrap_expr(expr);
+    if expr.kind() != "member_expression" || field(expr, "optional_chain").is_some() {
+        return None;
+    }
+    if file.name(expr, "property") != Some("matches") {
+        return None;
+    }
+    let call = unwrap_expr(field(expr, "object")?);
+    if call.kind() != "call_expression" {
+        return None;
+    }
+    let function = unwrap_expr(field(call, "function")?);
+    if !unshadowed_match_media(file, component, function) {
+        return None;
+    }
+    let arguments = children(field(call, "arguments")?);
+    let [query] = arguments.as_slice() else {
+        return None;
+    };
+    let text = literal(file, *query)?.as_str()?.to_owned();
+    super::style::built::width_condition(&text)
+}
+
+fn unshadowed_match_media(file: &File, component: Ast<'_>, function: Ast<'_>) -> bool {
+    if function.kind() == "identifier" {
+        return file.text(function) == "matchMedia"
+            && !global_hidden(file, component, function, "matchMedia");
+    }
+    if function.kind() != "member_expression" || field(function, "optional_chain").is_some() {
+        return false;
+    }
+    if file.name(function, "property") != Some("matchMedia") {
+        return false;
+    }
+    let Some(object) = field(function, "object") else {
+        return false;
+    };
+    if object.kind() != "identifier" {
+        return false;
+    }
+    let name = file.text(object);
+    matches!(name, "window" | "globalThis") && !global_hidden(file, component, object, name)
+}
+
+fn global_hidden(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> bool {
+    file.bindings.contains_key(name) || locally_bound(file, component, site, name)
+}
+
+fn locally_bound(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> bool {
+    let mut current = site;
+    loop {
+        let Some(parent) = current.parent() else {
+            return false;
+        };
+        if parent.kind() == "statement_block" && block_declares(file, parent, name) {
+            return true;
+        }
+        if is_function(parent)
+            && (parameter_names(file, parent).contains(name)
+                || function_name_binds(file, parent, name))
+        {
+            return true;
+        }
+        if parent.kind() == "catch_clause" && catch_binds(file, parent, name) {
+            return true;
+        }
+        if matches!(
+            parent.kind(),
+            "for_statement" | "for_in_statement" | "for_of_statement"
+        ) && loop_binds(file, parent, name)
+        {
+            return true;
+        }
+        if parent == component {
+            return hoisted_var(file, parent, name);
+        }
+        current = parent;
+    }
+}
+
+fn is_function(node: Ast<'_>) -> bool {
+    matches!(
+        node.kind(),
+        "arrow_function"
+            | "function_expression"
+            | "function_declaration"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "method_definition"
+    )
+}
+
+fn function_name_binds(file: &File, function: Ast<'_>, name: &str) -> bool {
+    matches!(
+        function.kind(),
+        "function_declaration" | "function_expression" | "generator_function_declaration"
+    ) && file.name(function, "name") == Some(name)
+}
+
+fn block_declares(file: &File, block: Ast<'_>, name: &str) -> bool {
+    children(block)
+        .into_iter()
+        .any(|statement| match statement.kind() {
+            "lexical_declaration" | "variable_declaration" => {
+                declaration_binds(file, statement, name)
+            }
+            "function_declaration" | "class_declaration" | "generator_function_declaration" => {
+                file.name(statement, "name") == Some(name)
+            }
+            _ => false,
+        })
+}
+
+fn declaration_binds(file: &File, statement: Ast<'_>, name: &str) -> bool {
+    children(statement).into_iter().any(|declarator| {
+        declarator.kind() == "variable_declarator"
+            && field(declarator, "name")
+                .is_some_and(|pattern| pattern_names(file, pattern).contains(name))
+    })
+}
+
+fn catch_binds(file: &File, clause: Ast<'_>, name: &str) -> bool {
+    field(clause, "parameter").is_some_and(|pattern| pattern_names(file, pattern).contains(name))
+}
+
+fn loop_binds(file: &File, statement: Ast<'_>, name: &str) -> bool {
+    let Some(left) = field(statement, "left").or_else(|| field(statement, "initializer")) else {
+        return false;
+    };
+    if left.kind() == "identifier" {
+        return file.text(left) == name;
+    }
+    declaration_binds(file, left, name)
+        || (left.kind() == "variable_declarator"
+            && field(left, "name")
+                .is_some_and(|pattern| pattern_names(file, pattern).contains(name)))
+}
+
+fn hoisted_var(file: &File, function: Ast<'_>, name: &str) -> bool {
+    let Some(body) = field(function, "body") else {
+        return false;
+    };
+    let mut pending = vec![body];
+    while let Some(node) = pending.pop() {
+        if is_function(node) && node != body {
+            continue;
+        }
+        if node.kind() == "variable_declaration" && declaration_binds(file, node, name) {
+            return true;
+        }
+        pending.extend(children(node));
+    }
+    false
+}
+
+fn parameter_names(file: &File, function: Ast<'_>) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    if let Some(parameter) = field(function, "parameter") {
+        names.extend(pattern_names(file, parameter));
+    }
+    if let Some(list) = field(function, "parameters") {
+        for parameter in children(list) {
+            let pattern = field(parameter, "pattern").unwrap_or(parameter);
+            names.extend(pattern_names(file, pattern));
+        }
+    }
+    names
+}
+
+fn pattern_names(file: &File, pattern: Ast<'_>) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    let mut pending = vec![pattern];
+    while let Some(node) = pending.pop() {
+        match node.kind() {
+            "identifier" | "shorthand_property_identifier_pattern" => {
+                names.insert(file.text(node).to_owned());
+            }
+            "assignment_pattern" | "object_assignment_pattern" => {
+                if let Some(left) = field(node, "left") {
+                    pending.push(left);
+                }
+            }
+            "pair_pattern" => {
+                if let Some(value) = field(node, "value") {
+                    pending.push(value);
+                }
+            }
+            "rest_pattern" | "object_pattern" | "array_pattern" => pending.extend(children(node)),
+            _ => {}
+        }
+    }
+    names
+}
