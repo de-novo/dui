@@ -4,6 +4,7 @@
 //! executing scripts, starting a server, or opening a browser. Framework integrations should call
 //! this crate instead of duplicating HTML parsing in Next/Vue/Astro adapters.
 mod css;
+mod fonts;
 
 use css::{Cascade, ElementFacts};
 use dui_core::source_model as m;
@@ -643,6 +644,93 @@ fn document_files(dom: &Dom) -> Vec<String> {
     out
 }
 
+fn external_stylesheet_links(dom: &Dom) -> Vec<String> {
+    let mut out = Vec::new();
+    for node in &dom.nodes {
+        if node.tag.as_deref() != Some("link") {
+            continue;
+        }
+        let rel = node
+            .attrs
+            .get("rel")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !rel
+            .split_ascii_whitespace()
+            .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+        {
+            continue;
+        }
+        let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
+            continue;
+        };
+        if let Some(url) = fonts::external_stylesheet_url(href) {
+            out.push(url);
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn entry_font_sheets(dom: &Dom, css: &BTreeMap<String, String>) -> Vec<fonts::CssSheet> {
+    let mut sheets = Vec::new();
+    for path in document_files(dom) {
+        let Some(src) = css.get(&path) else {
+            continue;
+        };
+        let end = src.len();
+        sheets.push(fonts::CssSheet {
+            path,
+            file_src: src.clone(),
+            start: 0,
+            end,
+        });
+    }
+    let mut ranges = Vec::new();
+    for node in &dom.nodes {
+        if node.tag.as_deref() != Some("style") {
+            continue;
+        }
+        for child in &node.children {
+            let child = &dom.nodes[*child];
+            if child.text.is_none() {
+                continue;
+            }
+            let start = child.location.start as usize;
+            let end = child.location.end as usize;
+            if start < end && end <= dom.src.len() {
+                ranges.push((start, end));
+            }
+        }
+    }
+    ranges.sort();
+    for (start, end) in ranges {
+        sheets.push(fonts::CssSheet {
+            path: dom.path.clone(),
+            file_src: dom.src.clone(),
+            start,
+            end,
+        });
+    }
+    sheets
+}
+
+fn with_font_facts(
+    style: Option<m::DocumentStyle>,
+    intake: &fonts::FontIntake,
+) -> Option<m::DocumentStyle> {
+    if intake.faces.is_empty() && intake.external_stylesheets.is_empty() {
+        return style;
+    }
+    let mut style = style.unwrap_or_default();
+    style
+        .external_stylesheets
+        .clone_from(&intake.external_stylesheets);
+    style.font_faces.clone_from(&intake.faces);
+    Some(style)
+}
+
 fn document_dark(dom: &Dom) -> bool {
     find_first(dom, "html")
         .and_then(|html| dom.nodes[html].attrs.get("data-theme"))
@@ -878,12 +966,14 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         css_paths.extend(document_files(dom));
     }
     let mut css_files = BTreeMap::new();
+    let mut css_sources = BTreeMap::new();
     let mut rules = Vec::new();
     for path in css_paths {
         match fs::read_to_string(project.join(&path)) {
             Ok(src) => {
                 rules.extend(css::parse_stylesheet(&path, &src));
-                css_files.insert(path, sha256(src.as_bytes()));
+                css_files.insert(path.clone(), sha256(src.as_bytes()));
+                css_sources.insert(path, src);
             }
             Err(error) => diagnostics.push(m::Diagnostic {
                 code: "missing-stylesheet".into(),
@@ -893,6 +983,20 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         }
     }
     let cascade = Cascade::new(rules);
+    let font_intake = {
+        let entry_dom = &doms[&entry_rel];
+        let mut intake = fonts::intake(
+            &project,
+            entry_font_sheets(entry_dom, &css_sources),
+            &mut diagnostics,
+        );
+        intake
+            .external_stylesheets
+            .extend(external_stylesheet_links(entry_dom));
+        intake.external_stylesheets.sort();
+        intake.external_stylesheets.dedup();
+        intake
+    };
 
     let mut assets = BTreeMap::new();
     let mut screens = Vec::new();
@@ -907,7 +1011,7 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         components.extend(c);
         edges.extend(e);
         if path == &entry_rel {
-            document_style = document;
+            document_style = with_font_facts(document, &font_intake);
         }
     }
 
@@ -946,6 +1050,14 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         sha256: hash,
         imports: vec![],
     }));
+    files.extend(font_intake.extra_files);
+    for file in &mut files {
+        if let Some(extra) = font_intake.imports.get(&file.path) {
+            file.imports.extend(extra.iter().cloned());
+            file.imports.sort();
+            file.imports.dedup();
+        }
+    }
     files.sort_by(|a, b| a.path.cmp(&b.path));
     screens.sort_by(|a, b| a.id.cmp(&b.id));
     components.sort_by(|a, b| a.id.cmp(&b.id));

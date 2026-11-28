@@ -348,6 +348,7 @@ pub(crate) fn project_model(
             "Static HTML links are read breadth-first from literal same-project hrefs; script-only routes and runtime behavior are unknown.",
             "Native dialogs become overlay screens when their markup is declared. Invocation edges use explicit aria-controls, commandfor or popovertarget evidence.",
             "Stylesheet extraction is bounded to static selectors, width media conditions and supported value forms. Unsupported facts remain unresolved rather than guessed.",
+            "Local @font-face files are copied into the archive. A remote @import or remote font URL stays explicit evidence and is not fetched.",
         ],
         "diagnostics":model.diagnostics,
     });
@@ -374,6 +375,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         fs::create_dir_all(out).map_err(io)?;
         fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
         copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
+        crate::tsx_map::copy_font_assets(project, out, &model).map_err(|e| failure(2, &e))?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
@@ -471,5 +473,60 @@ mod tests {
             .expect("visit");
         assert_eq!(obs["links"], json!([]));
         assert_eq!(obs["ready"], true);
+    }
+
+    #[test]
+    fn local_font_bytes_are_rechecked_into_an_offline_archive() {
+        use dui_core::source_model::FontSource;
+        use sha2::{Digest, Sha256};
+
+        let dir = tempfile::tempdir().expect("project");
+        let mut font = b"wOF2".to_vec();
+        font.extend(std::iter::repeat(4u8).take(32));
+        fs::write(dir.path().join("mark.woff2"), &font).expect("font");
+        fs::write(
+            dir.path().join("style.css"),
+            r#"@font-face{font-family:"Archive Sans";src:url("./mark.woff2") format("woff2");font-weight:400}"#,
+        )
+        .expect("css");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><p>Ag</p></body></html>"#,
+        )
+        .expect("html");
+        let extraction = dui_lang_html::extract_with_assets(dir.path(), Path::new("index.html"))
+            .expect("extract");
+        let out = tempfile::tempdir().expect("archive");
+        crate::tsx_map::copy_font_assets(dir.path(), out.path(), &extraction.model).expect("copy");
+        let asset = match &extraction
+            .model
+            .document_style
+            .clone()
+            .expect("style")
+            .font_faces[0]
+            .sources[0]
+        {
+            FontSource::Asset { asset, sha256, .. } => {
+                assert_eq!(sha256, &format!("{:x}", Sha256::digest(&font)));
+                asset.clone()
+            }
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(fs::read(out.path().join(&asset)).expect("asset"), font);
+
+        fs::write(dir.path().join("mark.woff2"), b"wOF2stale").expect("stale");
+        let stale = crate::tsx_map::copy_font_assets(dir.path(), out.path(), &extraction.model);
+        assert!(
+            stale.is_err(),
+            "a warm model must not publish changed bytes"
+        );
+        let fresh =
+            dui_lang_html::extract_with_assets(dir.path(), Path::new("index.html")).expect("fresh");
+        let fresh_asset = match &fresh.model.document_style.expect("style").font_faces[0].sources[0]
+        {
+            FontSource::Asset { asset, .. } => asset.clone(),
+            other => panic!("{other:?}"),
+        };
+        assert_ne!(asset, fresh_asset);
     }
 }
