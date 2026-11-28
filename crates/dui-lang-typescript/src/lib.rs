@@ -12,6 +12,7 @@ mod query_views;
 mod render;
 mod root_classes;
 mod routes;
+mod static_selection;
 mod style;
 mod syntax;
 mod workspace_package;
@@ -2121,6 +2122,11 @@ fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
     if target.document_style.is_none() {
         target.document_style.clone_from(&incoming.document_style);
     }
+    merge_unique(
+        &mut target.static_assets,
+        &incoming.static_assets,
+        |asset| &asset.asset,
+    );
     for diagnostic in &incoming.diagnostics {
         if !target.diagnostics.contains(diagnostic) {
             target.diagnostics.push(diagnostic.clone());
@@ -2350,6 +2356,7 @@ fn extract_in_context_impl(
         screens: vec![],
         components: vec![],
         document_style: None,
+        static_assets: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges: vec![],
@@ -2779,6 +2786,8 @@ fn extract_in_context_impl(
         document.font_faces = intake.faces;
     }
     log_extract_phase("font_face_scan", font_face_start);
+    static_selection::apply(project, &files, &mut model);
+    model.screens.sort_by(|a, b| a.id.cmp(&b.id));
     let validate_start = Instant::now();
     m::validate(&model).map_err(|errs| format!("invalid source model: {errs:?}"))?;
     log_extract_phase("validate_model", validate_start);

@@ -286,6 +286,7 @@ fn integrate_archive_model(
             .map_err(|(_, error)| error.to_string())?;
     }
     crate::tsx_map::copy_font_assets(project, out, model)?;
+    crate::tsx_map::copy_static_assets(project, out, model)?;
     let mut graph: Value = serde_json::from_slice(
         &fs::read(out.join("graph.json")).map_err(|error| error.to_string())?,
     )

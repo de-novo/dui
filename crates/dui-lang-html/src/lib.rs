@@ -961,6 +961,7 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         screens,
         components,
         document_style,
+        static_assets: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges,

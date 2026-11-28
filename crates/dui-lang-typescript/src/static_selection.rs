@@ -1,0 +1,1026 @@
+//! Link a source-observed archive selection to a local JSON manifest.
+//!
+//! The pass does not execute the component. It reads a relative import or a fetch whose URL
+//! folds to one project file, records that file's digest, and models the default index or key.
+//! A `URLSearchParams` read stays a separate query slot. A missing key is not replaced with
+//! another row. The card renders the modeled value and does not fetch the manifest.
+
+use super::{
+    Files, field, first, literal, m, symbol,
+    syntax::{File, children, unwrap_expr},
+};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
+use tree_sitter::Node as Ast;
+
+const MAX_BYTES: u64 = 65_536;
+const MAX_VALUES: usize = 4_096;
+
+struct Manifest {
+    path: String,
+    bytes: Vec<u8>,
+    value: Value,
+    sha256: String,
+    asset: String,
+}
+
+enum Default {
+    IndexZero,
+    Key(String),
+}
+
+struct Selection {
+    query: String,
+    key_field: String,
+    default: Default,
+    collection: String,
+}
+
+struct Binding<'a> {
+    value: Ast<'a>,
+    file: &'a File,
+}
+
+pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
+    let html = fs::read_to_string(project.join("index.html")).unwrap_or_default();
+    let mut manifests: Vec<Manifest> = Vec::new();
+    let mut manifest_ids: BTreeMap<String, usize> = BTreeMap::new();
+    for file in files.values() {
+        let bindings = program_bindings(file);
+        let mut selected: BTreeMap<String, Selection> = BTreeMap::new();
+        let mut collections: BTreeMap<String, usize> = BTreeMap::new();
+        for (name, binding) in &bindings {
+            if let Some(manifest) = manifest_for(project, files, binding.file, binding.value, &html)
+                && let Some(id) = remember(&mut manifests, &mut manifest_ids, manifest)
+            {
+                collections.insert(name.clone(), id);
+            }
+            if let Some(selection) = selection_for(binding.file, binding.value, &bindings) {
+                selected.insert(name.clone(), selection);
+            }
+        }
+        for (name, selection) in &selected {
+            let Some(id) = collections.get(&selection.collection).copied() else {
+                model.diagnostics.push(m::Diagnostic {
+                    code: "static-manifest-unresolved".into(),
+                    message: format!(
+                        "source selects {:?} from {} but no local manifest file is referenced; query {:?} stays separate",
+                        name, selection.collection, selection.query
+                    ),
+                    location: Some(binding_loc(file, name, &bindings)),
+                });
+                continue;
+            };
+            let rows = match &manifests[id].value {
+                Value::Array(items) => items.clone(),
+                _ => continue,
+            };
+            let default_row = match &selection.default {
+                Default::IndexZero => rows.first().cloned(),
+                Default::Key(key) => rows
+                    .iter()
+                    .find(|row| row.get(&selection.key_field).and_then(Value::as_str) == Some(key))
+                    .cloned(),
+            };
+            if default_row.is_none() {
+                model.diagnostics.push(m::Diagnostic {
+                    code: "static-manifest-missing".into(),
+                    message: format!(
+                        "static manifest {} has no row for the source-observed default; query {:?} stays separate and does not fall back",
+                        manifests[id].path, selection.query
+                    ),
+                    location: Some(binding_loc(file, name, &bindings)),
+                });
+            }
+            link_props(
+                model,
+                file,
+                &bindings,
+                name,
+                selection,
+                &rows,
+                default_row,
+                &manifests[id],
+            );
+        }
+    }
+    manifests.sort_by(|a, b| a.path.cmp(&b.path));
+    model.static_assets = manifests
+        .into_iter()
+        .map(|manifest| m::StaticAsset {
+            asset: manifest.asset,
+            path: manifest.path,
+            sha256: manifest.sha256,
+            bytes: manifest.bytes.len() as u64,
+        })
+        .collect();
+}
+
+fn binding_loc(file: &File, name: &str, bindings: &BTreeMap<String, Binding<'_>>) -> m::Location {
+    bindings
+        .get(name)
+        .map(|binding| binding.file.loc(binding.value))
+        .unwrap_or_else(|| file.loc(file.tree.root_node()))
+}
+
+fn remember(
+    manifests: &mut Vec<Manifest>,
+    ids: &mut BTreeMap<String, usize>,
+    manifest: Manifest,
+) -> Option<usize> {
+    if let Some(id) = ids.get(&manifest.path) {
+        return Some(*id);
+    }
+    let id = manifests.len();
+    ids.insert(manifest.path.clone(), id);
+    manifests.push(manifest);
+    Some(id)
+}
+
+fn link_props(
+    model: &mut m::SourceModel,
+    file: &File,
+    bindings: &BTreeMap<String, Binding<'_>>,
+    binding_name: &str,
+    selection: &Selection,
+    array: &[Value],
+    default_row: Option<Value>,
+    manifest: &Manifest,
+) {
+    let passes = jsx_passes(file, binding_name);
+    let collection_passes = jsx_passes(file, &selection.collection);
+    let mut targets: BTreeSet<String> = BTreeSet::new();
+    for (tag, prop) in passes.iter().chain(&collection_passes) {
+        if let Some(id) = component_id(file, tag) {
+            if model.components.iter().any(|component| component.id == id) {
+                targets.insert(id);
+                let _ = prop;
+            }
+        }
+    }
+    let mut linked_components = Vec::new();
+    for target_id in targets {
+        let Some(component) = model
+            .components
+            .iter_mut()
+            .find(|component| component.id == target_id)
+        else {
+            continue;
+        };
+        let query_id = format!("{}.search.{}", component.id, selection.query);
+        if component.slots.iter().any(|slot| slot.id == query_id) {
+            continue;
+        }
+        if component
+            .slots
+            .iter()
+            .any(|slot| slot.name == format!("search.{}", selection.query))
+        {
+            continue;
+        }
+        let location = bindings
+            .get(binding_name)
+            .map(|binding| binding.file.loc(binding.value))
+            .unwrap_or_else(|| component.location.clone());
+        let selected_expr =
+            selected_expr(&query_id, &selection.key_field, array, default_row.clone());
+        let collection_expr = m::Expr::Literal {
+            value: Value::Array(array.to_vec()),
+        };
+        let mut linked = false;
+        for (variable, expr) in [
+            (binding_name, selected_expr),
+            (selection.collection.as_str(), collection_expr),
+        ] {
+            let props: Vec<String> = jsx_passes(file, variable)
+                .into_iter()
+                .filter_map(|(tag, prop)| {
+                    (component_id(file, &tag).as_deref() == Some(component.id.as_str()))
+                        .then_some(prop)
+                })
+                .collect();
+            for prop in props {
+                let Some(slot) = component.slots.iter_mut().find(|slot| slot.name == prop) else {
+                    continue;
+                };
+                if slot.initial.is_none() {
+                    slot.initial = Some(expr);
+                    linked = true;
+                    break;
+                }
+            }
+        }
+        if !linked {
+            continue;
+        }
+        let screen_id = component.id.clone();
+        let screen_name = component.name.clone();
+        let screen_location = component.location.clone();
+        component.slots.insert(
+            0,
+            m::Slot {
+                id: query_id,
+                name: format!("search.{}", selection.query),
+                kind: m::SlotKind::Query,
+                ty: m::TypeRef::String,
+                optional: true,
+                initial: Some(m::Expr::Literal { value: Value::Null }),
+                source: Some(selection.query.clone()),
+                origin: m::Origin::Syntax,
+                location,
+            },
+        );
+        linked_components.push((screen_id, screen_name, screen_location));
+    }
+    for (screen_id, screen_name, screen_location) in linked_components {
+        if !model
+            .screens
+            .iter()
+            .any(|screen| screen.component == screen_id || screen.id == screen_id)
+        {
+            model.screens.push(m::Screen {
+                id: screen_id.clone(),
+                name: screen_name,
+                route: None,
+                route_template: None,
+                component: screen_id,
+                origin: m::Origin::Syntax,
+                location: screen_location.clone(),
+            });
+        }
+        model.diagnostics.push(m::Diagnostic {
+            code: "static-manifest".into(),
+            message: format!(
+                "static manifest {} sha256 {} bytes {} default {}; provided query {:?} is a separate slot and is not a static answer",
+                manifest.path,
+                manifest.sha256,
+                manifest.bytes.len(),
+                describe_default(selection),
+                selection.query
+            ),
+            location: Some(screen_location),
+        });
+    }
+}
+
+fn describe_default(selection: &Selection) -> String {
+    match &selection.default {
+        Default::IndexZero => "index 0".into(),
+        Default::Key(key) => format!("key {key}"),
+    }
+}
+
+fn selected_expr(
+    query_id: &str,
+    key_field: &str,
+    rows: &[Value],
+    default_row: Option<Value>,
+) -> m::Expr {
+    let query = m::Expr::Slot {
+        slot: query_id.into(),
+        path: vec![],
+    };
+    let consequent = match default_row {
+        Some(row) => m::Expr::Literal { value: row },
+        None => m::Expr::Index {
+            object: Box::new(m::Expr::Object {
+                properties: BTreeMap::new(),
+            }),
+            key: Box::new(m::Expr::Literal {
+                value: "missing".into(),
+            }),
+        },
+    };
+    let keys_are_strings = rows.iter().all(|row| {
+        row.get(key_field)
+            .and_then(Value::as_str)
+            .is_some_and(|key| !key.is_empty())
+    });
+    let alternate = if keys_are_strings {
+        m::Expr::Index {
+            object: Box::new(m::Expr::Entries {
+                source: Box::new(m::Expr::Project {
+                    source: Box::new(m::Expr::Literal {
+                        value: Value::Array(rows.to_vec()),
+                    }),
+                    parameter: "row".into(),
+                    body: Box::new(m::Expr::Array {
+                        items: vec![
+                            m::Expr::Index {
+                                object: Box::new(m::Expr::Binding {
+                                    name: "row".into(),
+                                    path: vec![],
+                                }),
+                                key: Box::new(m::Expr::Literal {
+                                    value: key_field.into(),
+                                }),
+                            },
+                            m::Expr::Binding {
+                                name: "row".into(),
+                                path: vec![],
+                            },
+                        ],
+                    }),
+                }),
+            }),
+            key: Box::new(query.clone()),
+        }
+    } else {
+        m::Expr::Index {
+            object: Box::new(m::Expr::Object {
+                properties: BTreeMap::new(),
+            }),
+            key: Box::new(query.clone()),
+        }
+    };
+    m::Expr::Conditional {
+        condition: Box::new(m::Expr::Binary {
+            operator: "===".into(),
+            left: Box::new(query),
+            right: Box::new(m::Expr::Literal { value: Value::Null }),
+        }),
+        consequent: Box::new(consequent),
+        alternate: Box::new(alternate),
+    }
+}
+
+fn component_id(file: &File, tag: &str) -> Option<String> {
+    if file.functions().iter().any(|(name, _)| *name == tag) {
+        return Some(format!("{}#{tag}", file.path));
+    }
+    None
+}
+
+fn jsx_passes(file: &File, variable: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    walk_program(file.tree.root_node(), &mut |node| {
+        if !matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
+            return;
+        }
+        let open = if node.kind() == "jsx_self_closing_element" {
+            node
+        } else {
+            let Some(open) = children(node)
+                .into_iter()
+                .find(|child| child.kind() == "jsx_opening_element")
+            else {
+                return;
+            };
+            open
+        };
+        let Some(tag) = file.name(open, "name") else {
+            return;
+        };
+        if !tag.starts_with(char::is_uppercase) {
+            return;
+        }
+        for attribute in children(open) {
+            if attribute.kind() != "jsx_attribute" {
+                continue;
+            }
+            // The attribute name is the first child. This grammar has no `name` field.
+            let Some(prop) = first(attribute).map(|name| file.text(name)) else {
+                continue;
+            };
+            let Some(value) =
+                field(attribute, "value").or_else(|| children(attribute).get(1).copied())
+            else {
+                continue;
+            };
+            let value = unwrap_expr(value);
+            if value.kind() == "identifier" && file.text(value) == variable {
+                out.push((tag.to_owned(), prop.to_owned()));
+            }
+        }
+    });
+    out
+}
+
+fn program_bindings<'a>(file: &'a File) -> BTreeMap<String, Binding<'a>> {
+    let mut out = BTreeMap::new();
+    walk_program(file.tree.root_node(), &mut |node| match node.kind() {
+        "import_statement" => {
+            if let Some((name, source)) = json_import(file, node) {
+                out.insert(
+                    name,
+                    Binding {
+                        value: source,
+                        file,
+                    },
+                );
+            }
+        }
+        "variable_declarator" => {
+            if let Some(name) = file.name(node, "name")
+                && let Some(value) = field(node, "value")
+            {
+                out.insert(name.to_owned(), Binding { value, file });
+            }
+        }
+        "assignment_expression" => {
+            if let Some(left) = field(node, "left").filter(|left| left.kind() == "identifier")
+                && let Some(value) = field(node, "right")
+            {
+                out.insert(file.text(left).to_owned(), Binding { value, file });
+            }
+        }
+        _ => {}
+    });
+    out
+}
+
+fn json_import<'a>(file: &'a File, statement: Ast<'a>) -> Option<(String, Ast<'a>)> {
+    let source = field(statement, "source")?;
+    let spec = literal(file, source)?.as_str()?.to_owned();
+    if !spec.ends_with(".json") {
+        return None;
+    }
+    let clause = children(statement)
+        .into_iter()
+        .find(|node| node.kind() == "import_clause")?;
+    let name = if clause.kind() == "identifier" {
+        file.text(clause)
+    } else {
+        let nested = children(clause)
+            .into_iter()
+            .find(|node| node.kind() == "identifier")?;
+        file.text(nested)
+    };
+    Some((name.to_owned(), source))
+}
+
+fn walk_program<'a>(node: Ast<'a>, visit: &mut impl FnMut(Ast<'a>)) {
+    if matches!(
+        node.kind(),
+        "function_declaration"
+            | "function_expression"
+            | "arrow_function"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "method_definition"
+            | "class_declaration"
+    ) {
+        return;
+    }
+    visit(node);
+    for child in children(node) {
+        walk_program(child, visit);
+    }
+}
+
+fn manifest_for(
+    project: &Path,
+    files: &Files,
+    file: &File,
+    value: Ast<'_>,
+    html: &str,
+) -> Option<Manifest> {
+    let node = unwrap_await(value);
+    if node.kind() == "string" {
+        let spec = literal(file, node)?.as_str()?.to_owned();
+        if spec.ends_with(".json") {
+            return load_spec(project, &file.path, &spec);
+        }
+    }
+    let call = call_node(node)?;
+    let callee = callee_name(file, call)?;
+    if callee == "fetch" || json_wrapper(files, file, &callee) {
+        let argument = first_arg(call)?;
+        let url = fold_string(files, file, argument, &BTreeMap::new(), html, 0)?;
+        return load_url(project, &url);
+    }
+    None
+}
+
+fn selection_for(
+    file: &File,
+    value: Ast<'_>,
+    bindings: &BTreeMap<String, Binding<'_>>,
+) -> Option<Selection> {
+    let node = unwrap_await(value);
+    if node.kind() != "ternary_expression" {
+        return None;
+    }
+    // The local holding the query (`key`) and the parameter (`"run"`) are different names.
+    let (null_name, query) = query_binding(file, field(node, "condition")?, bindings)?;
+    let (collection, key_field, compared) = find_arm(file, field(node, "alternative")?)?;
+    if compared != Compared::Name(null_name) {
+        return None;
+    }
+    let default = match default_arm(file, field(node, "consequence")?)? {
+        DefaultArm::Index { collection: name } if name == collection => Default::IndexZero,
+        DefaultArm::Find {
+            collection: name,
+            key_field: field_name,
+            compared: Compared::Literal(key),
+        } if name == collection && field_name == key_field => Default::Key(key),
+        _ => return None,
+    };
+    Some(Selection {
+        query,
+        key_field,
+        default,
+        collection,
+    })
+}
+
+/// Returns the local compared with null, and the literal `URLSearchParams` key it reads.
+fn query_binding(
+    file: &File,
+    condition: Ast<'_>,
+    bindings: &BTreeMap<String, Binding<'_>>,
+) -> Option<(String, String)> {
+    let condition = unwrap_expr(condition);
+    if condition.kind() != "binary_expression" {
+        return None;
+    }
+    let operator = file.name(condition, "operator")?;
+    if operator != "===" && operator != "==" {
+        return None;
+    }
+    let left = unwrap_expr(field(condition, "left")?);
+    let right = unwrap_expr(field(condition, "right")?);
+    let (name, null_side) = if left.kind() == "identifier" {
+        (file.text(left), right)
+    } else if right.kind() == "identifier" {
+        (file.text(right), left)
+    } else {
+        return None;
+    };
+    if null_side.kind() != "null" {
+        return None;
+    }
+    let binding = bindings.get(name)?;
+    let call = call_node(unwrap_await(binding.value))?;
+    let function = field(call, "function")?;
+    if function.kind() != "member_expression"
+        || binding.file.name(function, "property") != Some("get")
+    {
+        return None;
+    }
+    let object = unwrap_expr(field(function, "object")?);
+    let constructor = field(object, "constructor")?;
+    if object.kind() != "new_expression" || binding.file.text(constructor) != "URLSearchParams" {
+        return None;
+    }
+    let param = literal(binding.file, first_arg(call)?)?
+        .as_str()?
+        .to_owned();
+    Some((name.to_owned(), param))
+}
+
+#[derive(PartialEq, Eq)]
+enum Compared {
+    Name(String),
+    Literal(String),
+}
+
+enum DefaultArm {
+    Index {
+        collection: String,
+    },
+    Find {
+        collection: String,
+        key_field: String,
+        compared: Compared,
+    },
+}
+
+fn default_arm(file: &File, node: Ast<'_>) -> Option<DefaultArm> {
+    let node = unwrap_expr(node);
+    if node.kind() == "subscript_expression" {
+        let object = unwrap_expr(field(node, "object")?);
+        if object.kind() != "identifier" {
+            return None;
+        }
+        let index = literal(file, field(node, "index")?)?;
+        if index.as_u64()? != 0 {
+            return None;
+        }
+        return Some(DefaultArm::Index {
+            collection: file.text(object).to_owned(),
+        });
+    }
+    let (collection, key_field, compared) = find_arm(file, node)?;
+    Some(DefaultArm::Find {
+        collection,
+        key_field,
+        compared,
+    })
+}
+
+fn find_arm(file: &File, node: Ast<'_>) -> Option<(String, String, Compared)> {
+    let node = unwrap_expr(node);
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(node, "function")?;
+    if function.kind() != "member_expression" || file.name(function, "property") != Some("find") {
+        return None;
+    }
+    let object = unwrap_expr(field(function, "object")?);
+    if object.kind() != "identifier" {
+        return None;
+    }
+    let collection = file.text(object).to_owned();
+    let arrow = first_arg(node).map(unwrap_expr)?;
+    if arrow.kind() != "arrow_function" {
+        return None;
+    }
+    let parameter = arrow_parameter(file, arrow)?;
+    let body = field(arrow, "body")?;
+    let body = if body.kind() == "statement_block" {
+        let ret = children(body)
+            .into_iter()
+            .find(|child| child.kind() == "return_statement")?;
+        first(ret)?
+    } else {
+        body
+    };
+    let body = unwrap_expr(body);
+    if body.kind() != "binary_expression" || file.name(body, "operator") != Some("===") {
+        return None;
+    }
+    let left = unwrap_expr(field(body, "left")?);
+    let right = unwrap_expr(field(body, "right")?);
+    let (member, other) = if left.kind() == "member_expression" {
+        (left, right)
+    } else if right.kind() == "member_expression" {
+        (right, left)
+    } else {
+        return None;
+    };
+    let member_object = unwrap_expr(field(member, "object")?);
+    if member_object.kind() != "identifier" || file.text(member_object) != parameter {
+        return None;
+    }
+    let key_field = file.name(member, "property")?.to_owned();
+    let compared = if other.kind() == "identifier" {
+        Compared::Name(file.text(other).to_owned())
+    } else {
+        Compared::Literal(literal(file, other)?.as_str()?.to_owned())
+    };
+    Some((collection, key_field, compared))
+}
+
+fn arrow_parameter<'a>(file: &'a File, arrow: Ast<'a>) -> Option<&'a str> {
+    let params = field(arrow, "parameters")?;
+    if params.kind() == "identifier" {
+        return Some(file.text(params));
+    }
+    let parts = children(params);
+    let only = parts.first().copied()?;
+    if parts.len() != 1 {
+        return None;
+    }
+    match only.kind() {
+        "identifier" => Some(file.text(only)),
+        "required_parameter" => file.name(only, "pattern"),
+        _ => None,
+    }
+}
+
+fn call_node(node: Ast<'_>) -> Option<Ast<'_>> {
+    let node = unwrap_await(node);
+    (node.kind() == "call_expression").then_some(node)
+}
+
+fn unwrap_await(mut node: Ast<'_>) -> Ast<'_> {
+    loop {
+        node = unwrap_expr(node);
+        if node.kind() == "await_expression" {
+            let Some(child) = first(node) else {
+                return node;
+            };
+            node = child;
+            continue;
+        }
+        return node;
+    }
+}
+
+fn callee_name<'a>(file: &'a File, call: Ast<'a>) -> Option<&'a str> {
+    let function = field(call, "function")?;
+    (function.kind() == "identifier").then(|| file.text(function))
+}
+
+fn first_arg(call: Ast<'_>) -> Option<Ast<'_>> {
+    field(call, "arguments").and_then(first)
+}
+
+fn json_wrapper(files: &Files, file: &File, name: &str) -> bool {
+    let Some((target, export)) = symbol(files, file, name) else {
+        return false;
+    };
+    let Some(decl) = function_decl(target, export) else {
+        return false;
+    };
+    let Some(parameter) = arrow_parameter(target, decl).or_else(|| {
+        field(decl, "parameters")
+            .and_then(|params| children(params).first().copied())
+            .and_then(|param| match param.kind() {
+                "identifier" => Some(target.text(param)),
+                "required_parameter" => target.name(param, "pattern"),
+                _ => None,
+            })
+    }) else {
+        return false;
+    };
+    let Some(body) = field(decl, "body") else {
+        return false;
+    };
+    let text = target.text(body);
+    text.contains(&format!("fetch({parameter})")) && text.contains(".json(")
+}
+
+fn function_decl<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
+    file.declarations().into_iter().find(|node| {
+        file.name(*node, "name") == Some(name)
+            && matches!(
+                node.kind(),
+                "function_declaration" | "generator_function_declaration"
+            )
+    })
+}
+
+fn fold_string(
+    files: &Files,
+    file: &File,
+    node: Ast<'_>,
+    locals: &BTreeMap<String, Ast<'_>>,
+    html: &str,
+    depth: usize,
+) -> Option<String> {
+    match fold_value(files, file, node, locals, html, depth)? {
+        Fold::Str(value) => Some(value),
+        Fold::Null => None,
+    }
+}
+
+enum Fold {
+    Str(String),
+    Null,
+}
+
+fn fold_value(
+    files: &Files,
+    file: &File,
+    node: Ast<'_>,
+    locals: &BTreeMap<String, Ast<'_>>,
+    html: &str,
+    depth: usize,
+) -> Option<Fold> {
+    if depth > 8 {
+        return None;
+    }
+    let node = unwrap_await(node);
+    if let Some(value) = literal(file, node) {
+        return match value {
+            Value::String(value) => Some(Fold::Str(value)),
+            Value::Null => Some(Fold::Null),
+            _ => None,
+        };
+    }
+    match node.kind() {
+        "template_string" => {
+            let mut out = String::new();
+            for child in children(node) {
+                match child.kind() {
+                    "string_fragment" | "template_chars" => out.push_str(file.text(child)),
+                    "template_substitution" | "substitution" => {
+                        let inner = first(child)?;
+                        match fold_value(files, file, inner, locals, html, depth + 1)? {
+                            Fold::Str(value) => out.push_str(&value),
+                            Fold::Null => return None,
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Some(Fold::Str(out))
+        }
+        "identifier" => {
+            let name = file.text(node);
+            if let Some(value) = locals.get(name) {
+                return fold_value(files, file, *value, locals, html, depth + 1);
+            }
+            None
+        }
+        "call_expression" => {
+            if callee_name(file, node)?.is_empty() || first_arg(node).is_some() {
+                return None;
+            }
+            let name = callee_name(file, node)?;
+            let (target, export) = symbol(files, file, name)?;
+            let decl = function_decl(target, export)?;
+            if let Some(content) = meta_content(target, decl, html) {
+                return Some(content);
+            }
+            let body = field(decl, "body")?;
+            let mut inner = BTreeMap::new();
+            for statement in children(body) {
+                if matches!(
+                    statement.kind(),
+                    "lexical_declaration" | "variable_declaration"
+                ) {
+                    for declarator in children(statement) {
+                        if let Some(name) = target.name(declarator, "name")
+                            && let Some(value) = field(declarator, "value")
+                        {
+                            inner.insert(name.to_owned(), value);
+                        }
+                    }
+                }
+            }
+            let returned = children(body).into_iter().find_map(|statement| {
+                (statement.kind() == "return_statement")
+                    .then(|| first(statement))
+                    .flatten()
+            })?;
+            fold_value(files, target, returned, &inner, html, depth + 1)
+        }
+        "ternary_expression" => {
+            let condition = field(node, "condition")?;
+            let condition_name = unwrap_expr(condition);
+            let decided = if condition_name.kind() == "identifier" {
+                locals
+                    .get(file.text(condition_name))
+                    .and_then(|value| fold_value(files, file, *value, locals, html, depth + 1))
+            } else {
+                fold_value(files, file, condition, locals, html, depth + 1)
+            };
+            match decided? {
+                Fold::Null => fold_value(
+                    files,
+                    file,
+                    field(node, "alternative")?,
+                    locals,
+                    html,
+                    depth + 1,
+                ),
+                Fold::Str(value) if value.is_empty() => fold_value(
+                    files,
+                    file,
+                    field(node, "alternative")?,
+                    locals,
+                    html,
+                    depth + 1,
+                ),
+                Fold::Str(_) => fold_value(
+                    files,
+                    file,
+                    field(node, "consequence")?,
+                    locals,
+                    html,
+                    depth + 1,
+                ),
+            }
+        }
+        "binary_expression" if file.name(node, "operator") == Some("+") => {
+            let left = fold_value(files, file, field(node, "left")?, locals, html, depth + 1)?;
+            let right = fold_value(files, file, field(node, "right")?, locals, html, depth + 1)?;
+            match (left, right) {
+                (Fold::Str(left), Fold::Str(right)) => Some(Fold::Str(left + &right)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// A function whose result is the text of one meta tag, or null when that tag is absent.
+/// `typeof document === "undefined"` is the non-browser host. When the tag is absent both
+/// hosts agree. When the tag is present, the card uses the browser value and leaves the
+/// non-browser host out of the static default.
+fn meta_content(file: &File, func: Ast<'_>, html: &str) -> Option<Fold> {
+    let body = field(func, "body")?;
+    let text = file.text(body);
+    if !text.contains("querySelector") || !text.contains("typeof document") {
+        return None;
+    }
+    let name = meta_name(text)?;
+    if !text.contains("return null") && !text.contains(": null") {
+        return None;
+    }
+    let raw = html_meta(html, &name).unwrap_or_default();
+    let trimmed = raw.trim().trim_end_matches('/').to_owned();
+    if trimmed.is_empty() {
+        Some(Fold::Null)
+    } else {
+        Some(Fold::Str(trimmed))
+    }
+}
+
+fn meta_name(text: &str) -> Option<String> {
+    let marker = "meta[name=";
+    let start = text.find(marker)? + marker.len();
+    let bytes = text.as_bytes();
+    let quote = *bytes.get(start)?;
+    if quote != b'"' && quote != b'\'' {
+        return None;
+    }
+    let rest = &text[start + 1..];
+    let end = rest.find(quote as char)?;
+    let name = &rest[..end];
+    (!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+        .then(|| name.to_owned())
+}
+
+fn html_meta(html: &str, name: &str) -> Option<String> {
+    let needle = format!("name=\"{name}\"");
+    let needle_single = format!("name='{name}'");
+    let at = html.find(&needle).or_else(|| html.find(&needle_single))?;
+    let tag_start = html[..at].rfind("<meta").unwrap_or(at);
+    let tag_end = html[at..].find('>').map(|end| at + end)?;
+    let tag = &html[tag_start..=tag_end];
+    for key in ["content=\"", "content='"] {
+        if let Some(start) = tag.find(key) {
+            let rest = &tag[start + key.len()..];
+            let quote = key.chars().last()?;
+            let end = rest.find(quote)?;
+            return Some(rest[..end].to_owned());
+        }
+    }
+    None
+}
+
+fn load_spec(project: &Path, from: &str, spec: &str) -> Option<Manifest> {
+    if !spec.starts_with('.') {
+        return None;
+    }
+    let mut parts: Vec<&str> = from.split('/').collect();
+    parts.pop();
+    for part in spec.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part => parts.push(part),
+        }
+    }
+    if parts.iter().any(|part| part.is_empty()) {
+        return None;
+    }
+    load_url(project, &parts.join("/"))
+}
+
+fn load_url(project: &Path, url: &str) -> Option<Manifest> {
+    let path = url.split(['?', '#']).next()?;
+    let relative = path.trim_start_matches("./").trim_start_matches('/');
+    if relative.is_empty()
+        || relative.contains('\\')
+        || relative
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return None;
+    }
+    let full = project.join(relative);
+    let canonical_project = project.canonicalize().ok()?;
+    let canonical = full.canonicalize().ok()?;
+    if !canonical.starts_with(&canonical_project) || !canonical.is_file() {
+        return None;
+    }
+    let bytes = fs::read(&canonical).ok()?;
+    if bytes.is_empty() || bytes.len() as u64 > MAX_BYTES {
+        return None;
+    }
+    let value: Value = serde_json::from_slice(&bytes).ok()?;
+    let Value::Array(items) = &value else {
+        return None;
+    };
+    if items.len() > 64 || !bounded(&value, 0, &mut 0) {
+        return None;
+    }
+    let sha256 = format!("{:x}", Sha256::digest(&bytes));
+    Some(Manifest {
+        path: relative.to_owned(),
+        asset: format!("asset-{sha256}.json"),
+        sha256,
+        bytes,
+        value,
+    })
+}
+
+fn bounded(value: &Value, depth: usize, count: &mut usize) -> bool {
+    *count += 1;
+    if depth > 6 || *count > MAX_VALUES {
+        return false;
+    }
+    match value {
+        Value::Null | Value::Bool(_) | Value::Number(_) => true,
+        Value::String(text) => text.len() <= 400,
+        Value::Array(items) => items.iter().all(|item| bounded(item, depth + 1, count)),
+        Value::Object(fields) => {
+            fields.len() <= 32
+                && fields.keys().all(|key| !key.is_empty() && key.len() <= 80)
+                && fields.values().all(|item| bounded(item, depth + 1, count))
+        }
+    }
+}

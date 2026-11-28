@@ -38,6 +38,10 @@ pub struct SourceModel {
     /// Effective document typography extracted from a bundled stylesheet, when proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document_style: Option<DocumentStyle>,
+    /// Local JSON manifests referenced by source. Bytes stay in the archive under `asset`.
+    /// A card reads the modeled default; it does not fetch the manifest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub static_assets: Vec<StaticAsset>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub item_schemas: Vec<ItemSchema>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -46,6 +50,20 @@ pub struct SourceModel {
     pub edges: Vec<Edge>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A project JSON file whose bytes are content-addressed in the run archive.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StaticAsset {
+    /// Archive file `asset-<sha256>.json`.
+    pub asset: String,
+    /// Project-relative path with `/` separators.
+    pub path: String,
+    /// Lowercase hex SHA-256 of the file bytes.
+    pub sha256: String,
+    /// File length. Extraction rejects manifests above 64 KiB.
+    pub bytes: u64,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

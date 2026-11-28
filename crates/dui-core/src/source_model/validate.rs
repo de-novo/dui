@@ -201,6 +201,32 @@ impl<'a> Check<'a> {
             }
         }
 
+        let mut assets = BTreeSet::new();
+        for (index, asset) in model.static_assets.iter().enumerate() {
+            let pointer = format!("/staticAssets/{index}");
+            if !assets.insert(asset.asset.as_str()) {
+                self.error(format!("{pointer}/asset"), "duplicate static asset");
+            }
+            if asset.bytes == 0
+                || asset.bytes > 65_536
+                || asset.asset != format!("asset-{}.json", asset.sha256)
+                || asset.sha256.len() != 64
+                || !asset
+                    .sha256
+                    .chars()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+                || asset.path.is_empty()
+                || asset.path.starts_with('/')
+                || asset.path.contains('\\')
+                || asset
+                    .path
+                    .split('/')
+                    .any(|part| part.is_empty() || part == "." || part == "..")
+            {
+                self.error(pointer, "static asset path or digest is not bounded");
+            }
+        }
+
         for (index, component) in model.components.iter().enumerate() {
             self.component(&format!("/components/{index}"), component);
         }

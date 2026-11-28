@@ -152,6 +152,10 @@ An **expression** says where a value comes from.
 
 A call becomes a literal when it is a pure catalog lookup and four facts are closed constants in source: the locale, the namespace, the key, and a JSON module inside the project that those indexes select. The locale and namespace are static property names or static indexes on that module. A missing key, a dynamic import, a parameter, a session or request locale, or an interpolation argument stays an opaque expression. The adapter does not invent fallback copy.
 
+### Static manifest assets
+
+`staticAssets` records a local JSON manifest the source already names. Each item has `asset` (`asset-<sha256>.json`), a project-relative `path`, lowercase `sha256`, and `bytes` (1 through 65536). The adapter hashes the file at compile time and embeds a bounded literal for the source-observed default index or key. A `URLSearchParams` read stays a separate query slot whose initial value is null. A missing key stays unresolved. The card reads the modeled value and does not fetch the manifest or run a decoder.
+
 ### Explicit runtime input states
 
 A source model remains a record of source facts. Runtime fixture values are supplied separately in trusted local project configuration. Set `sourceInputs` in `dui.json` either to this object or to a project-relative JSON file containing it:

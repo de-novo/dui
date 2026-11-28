@@ -1013,6 +1013,7 @@ mod tests {
             screens: vec![],
             components,
             document_style: None,
+            static_assets: vec![],
             item_schemas: vec![],
             tokens: vec![],
             edges: vec![],

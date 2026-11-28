@@ -51,6 +51,12 @@
     "documentStyle": {
       "$ref": "#/$defs/documentStyle"
     },
+    "staticAssets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/staticAsset"
+      }
+    },
     "itemSchemas": {
       "type": "array",
       "items": {
@@ -77,6 +83,30 @@
     }
   },
   "$defs": {
+    "staticAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "path", "sha256", "bytes"],
+      "properties": {
+        "asset": {
+          "type": "string",
+          "pattern": "^asset-[0-9a-f]{64}\\.json$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    },
     "text": {
       "type": "string",
       "minLength": 1
