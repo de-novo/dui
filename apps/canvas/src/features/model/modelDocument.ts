@@ -413,7 +413,6 @@ function asFunctionContent(value: unknown, scope: Scope): FunctionContent | unde
   };
 }
 
-
 type TableColumn = {
   id?: string;
   accessorKey?: string;
@@ -429,7 +428,9 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
     return undefined;
   const columns = source.columns.filter(
     (column): column is TableColumn =>
-      typeof column === "object" && column !== null && typeof (column as TableColumn).id === "string",
+      typeof column === "object" &&
+      column !== null &&
+      typeof (column as TableColumn).id === "string",
   );
   const state =
     typeof source.state === "object" && source.state !== null
@@ -462,8 +463,7 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
         else if (typeof av === "string" && typeof bv === "string") {
           const ad = Date.parse(av);
           const bd = Date.parse(bv);
-          order =
-            Number.isFinite(ad) && Number.isFinite(bd) ? ad - bd : av.localeCompare(bv);
+          order = Number.isFinite(ad) && Number.isFinite(bd) ? ad - bd : av.localeCompare(bv);
         }
         return order * direction;
       });
@@ -478,7 +478,8 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
       ? Math.floor(pagination.pageSize)
       : rows.length || 1;
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const pageIndexRaw = typeof pagination.pageIndex === "number" ? Math.floor(pagination.pageIndex) : 0;
+  const pageIndexRaw =
+    typeof pagination.pageIndex === "number" ? Math.floor(pagination.pageIndex) : 0;
   const pageIndex = Math.max(0, Math.min(pageIndexRaw, pageCount - 1));
   const pageRows = rows.slice(pageIndex * pageSize, pageIndex * pageSize + pageSize);
   const rowIdPath = Array.isArray(source.rowIdPath) ? (source.rowIdPath as string[]) : [];
