@@ -7,10 +7,24 @@ use dui_core::source_model as m;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Component, Path},
 };
+
+#[derive(Clone, Default)]
+pub(crate) struct CatalogUse {
+    keys: BTreeSet<String>,
+    dynamic: bool,
+}
+
+#[derive(Clone)]
+pub(crate) enum CatalogDependency {
+    None,
+    Keys { keys: Vec<String>, hash: String },
+    Dynamic { hash: String },
+}
 
 pub(crate) struct Preview {
     default: String,
@@ -18,6 +32,8 @@ pub(crate) struct Preview {
     catalogs: BTreeMap<String, Map<String, Value>>,
     hooks: BTreeMap<(String, String), Hook>,
     pub files: BTreeMap<String, String>,
+    catalog_paths: BTreeSet<String>,
+    uses: RefCell<CatalogUse>,
 }
 
 fn read(root: &Path, path: &Path, limit: u64) -> Option<(String, Vec<u8>)> {
@@ -380,6 +396,8 @@ impl Preview {
             catalogs: BTreeMap::new(),
             hooks: BTreeMap::new(),
             files: BTreeMap::from([(config, format!("{:x}", Sha256::digest(bytes)))]),
+            catalog_paths: BTreeSet::new(),
+            uses: RefCell::new(CatalogUse::default()),
         };
         for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
             for (local, (spec, export)) in &file.bindings {
@@ -439,6 +457,7 @@ impl Preview {
             let Ok(Value::Object(json)) = serde_json::from_slice(&bytes) else {
                 continue;
             };
+            out.catalog_paths.insert(relative.clone());
             out.files
                 .insert(relative, format!("{:x}", Sha256::digest(bytes)));
             out.catalogs.insert(locale.to_string(), json);
@@ -503,6 +522,74 @@ impl Preview {
             location: file.loc(f),
         }
     }
+
+    pub(crate) fn catalog_paths(&self) -> &BTreeSet<String> {
+        &self.catalog_paths
+    }
+
+    pub(crate) fn clear_use(&self) {
+        *self.uses.borrow_mut() = CatalogUse::default();
+    }
+
+    pub(crate) fn snapshot_use(&self) -> CatalogUse {
+        self.uses.borrow().clone()
+    }
+
+    pub(crate) fn dependency(&self, use_: &CatalogUse) -> CatalogDependency {
+        if use_.dynamic {
+            CatalogDependency::Dynamic {
+                hash: self.catalog_bytes_hash(),
+            }
+        } else if use_.keys.is_empty() {
+            CatalogDependency::None
+        } else {
+            let keys: Vec<String> = use_.keys.iter().cloned().collect();
+            CatalogDependency::Keys {
+                hash: self.hash_keys(&keys),
+                keys,
+            }
+        }
+    }
+
+    pub(crate) fn dependency_current(&self, dependency: &CatalogDependency) -> bool {
+        match dependency {
+            CatalogDependency::None => true,
+            CatalogDependency::Dynamic { hash } => hash == &self.catalog_bytes_hash(),
+            CatalogDependency::Keys { keys, hash } => hash == &self.hash_keys(keys),
+        }
+    }
+
+    fn catalog_bytes_hash(&self) -> String {
+        let mut hasher = Sha256::new();
+        for path in &self.catalog_paths {
+            hasher.update(path.as_bytes());
+            hasher.update([0]);
+            hasher.update(self.files.get(path).map(String::as_str).unwrap_or(""));
+            hasher.update([0]);
+        }
+        format!("{:x}", hasher.finalize())
+    }
+
+    fn hash_keys(&self, keys: &[String]) -> String {
+        let mut hasher = Sha256::new();
+        for key in keys {
+            hasher.update(key.as_bytes());
+            hasher.update([0]);
+            for (locale, catalog) in &self.catalogs {
+                hasher.update(locale.as_bytes());
+                hasher.update([0]);
+                let value = catalog
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .filter(|text| !text.contains(['{', '}']))
+                    .unwrap_or("");
+                hasher.update(value.as_bytes());
+                hasher.update([0]);
+            }
+        }
+        format!("{:x}", hasher.finalize())
+    }
+
     pub fn expr(
         &self,
         file: &File,
@@ -540,6 +627,11 @@ impl Preview {
             .first()
             .and_then(|s| crate::literal(file, *s))
             .and_then(|v| v.as_str().map(str::to_owned));
+        if let Some(key) = &key {
+            self.uses.borrow_mut().keys.insert(key.clone());
+        } else {
+            self.uses.borrow_mut().dynamic = true;
+        }
         let unresolved = || m::Expr::Opaque {
             text: format!(
                 "Unresolved translation: {}",

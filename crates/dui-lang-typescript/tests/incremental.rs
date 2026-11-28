@@ -437,3 +437,77 @@ fn preview_uses_only_the_returned_translator_and_its_resource_coordinates() {
         }
     }
 }
+
+#[test]
+fn one_catalog_key_edit_matches_cold_and_leaves_sibling_text() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    write(
+        root,
+        "i18n.json",
+        r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"en","targets":["nl"]},"buckets":{"json":{"include":["locales/[locale]/common.json"]}}}"#,
+    );
+    write(
+        root,
+        "locales/en/common.json",
+        r#"{"title":"English title","note":"English note"}"#,
+    );
+    write(
+        root,
+        "locales/nl/common.json",
+        r#"{"title":"Nederlandse titel","note":"Nederlandse notitie"}"#,
+    );
+    write(
+        root,
+        "App.tsx",
+        r#"import {useTranslation} from "react-i18next";
+export function Heading(){const {t}=useTranslation("common");return <h1>{t("title")}</h1>;}
+export function Aside(){const {t}=useTranslation("common");return <p>{t("note")}</p>;}
+export function Dynamic(props:{name:string}){const {t}=useTranslation("common");return <p>{t(props.name)}</p>;}
+"#,
+    );
+    let entry = root.join("App.tsx");
+    let mut cache = ParseCache::default();
+    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
+    let root_of = |model: &dui_core::source_model::SourceModel, name: &str| {
+        serde_json::to_string(
+            &model
+                .components
+                .iter()
+                .find(|component| component.name == name)
+                .unwrap_or_else(|| panic!("{name}"))
+                .root,
+        )
+        .expect("json")
+    };
+    let initial_aside = root_of(&initial, "Aside");
+    write(
+        root,
+        "locales/en/common.json",
+        r#"{"title":"Updated title","note":"English note"}"#,
+    );
+    write(
+        root,
+        "locales/nl/common.json",
+        r#"{"title":"Bijgewerkte titel","note":"Nederlandse notitie"}"#,
+    );
+    let (warm, _) = extract_incremental(root, &entry, &mut cache).expect("warm");
+    let cold = extract(root, &entry).expect("cold");
+    assert_eq!(warm, cold);
+    assert_eq!(root_of(&warm, "Aside"), initial_aside);
+    assert_ne!(root_of(&warm, "Heading"), root_of(&initial, "Heading"));
+    assert!(root_of(&warm, "Heading").contains("Updated title"));
+    assert!(root_of(&warm, "Heading").contains("Bijgewerkte titel"));
+    write(root, "locales/en/common.json", "{");
+    let (broken, _) = extract_incremental(root, &entry, &mut cache).expect("broken");
+    assert_eq!(broken, extract(root, &entry).expect("broken cold"));
+    write(
+        root,
+        "locales/en/common.json",
+        r#"{"title":"Updated title","note":"English note"}"#,
+    );
+    let (restored, _) = extract_incremental(root, &entry, &mut cache).expect("restored");
+    assert_eq!(restored, extract(root, &entry).expect("restored cold"));
+    assert!(root_of(&restored, "Heading").contains("Updated title"));
+    assert_eq!(root_of(&restored, "Aside"), initial_aside);
+}

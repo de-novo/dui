@@ -1017,11 +1017,18 @@ pub struct Sources {
     pub files: BTreeMap<String, Arc<File>>,
 }
 
+#[derive(Clone)]
+pub(crate) struct RenderedPart {
+    pub components: Vec<Component>,
+    pub edges: Vec<Edge>,
+    pub diagnostics: Vec<Diagnostic>,
+    pub catalog: crate::catalog_preview::CatalogDependency,
+}
+
 pub(crate) struct RenderedFile {
     pub fingerprint: String,
     pub cacheable: bool,
-    pub components: Vec<Component>,
-    pub edges: Vec<Edge>,
+    pub parts: Vec<RenderedPart>,
 }
 
 struct CachedFile {
