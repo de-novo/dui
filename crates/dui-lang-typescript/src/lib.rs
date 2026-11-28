@@ -7,6 +7,7 @@ pub use compiled_display::attach as attach_next_display_styles;
 mod fonts;
 mod hash_routes;
 mod initial_media_query;
+mod jsx_locals;
 mod provider;
 mod query_samples;
 mod query_views;
@@ -720,6 +721,9 @@ fn slots(
                 }
                 continue;
             }
+            if pat.kind() == "identifier" && jsx_locals::declaration_is_proven_jsx(file, var) {
+                continue;
+            }
             if pat.kind() == "identifier"
                 && !matches!(
                     value.kind(),
@@ -1430,6 +1434,7 @@ fn lower_table_template(
         table_template: true,
         bindings: vec![binding_names(file, parameter)],
         constants: BTreeMap::new(),
+        jsx_const_uses: Vec::new(),
         model,
     };
     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
@@ -1564,6 +1569,7 @@ fn materialize_tanstack_tables(
                 table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, component_function, local_slots),
+                jsx_const_uses: Vec::new(),
                 model,
             };
             let data = owner.expr(data_node);
@@ -2615,6 +2621,7 @@ fn extract_in_context_impl(
                 table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, f, slot),
+                jsx_const_uses: Vec::new(),
                 model: &mut model,
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));

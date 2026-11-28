@@ -24,6 +24,8 @@ pub struct Context<'a> {
     pub table_template: bool,
     pub bindings: Vec<std::collections::BTreeSet<String>>,
     pub constants: BTreeMap<String, serde_json::Value>,
+    /// JSX const initializers currently being lowered, so a missed cycle cannot recurse.
+    pub jsx_const_uses: Vec<usize>,
     pub model: &'a mut m::SourceModel,
 }
 /// Follow module-scope constants only. A module element records the external boundary
@@ -1759,12 +1761,16 @@ impl Context<'_> {
                 location: loc,
             });
         }
-        if node.kind() == "jsx_expression"
-            && n.kind() == "identifier"
-            && let Some(value) = enclosing_const(self.file, n, self.file.text(n))
-            && matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+        if n.kind() == "identifier"
+            && let Some(value) = crate::jsx_locals::proven_jsx_at_use(self.file, n)
         {
-            return self.node(value, id);
+            let key = value.id();
+            if !self.jsx_const_uses.contains(&key) {
+                self.jsx_const_uses.push(key);
+                let lowered = self.node(value, id);
+                self.jsx_const_uses.pop();
+                return lowered;
+            }
         }
         if let m::Expr::Slot { slot, path } = self.expr(n)
             && path.is_empty()
@@ -1885,23 +1891,30 @@ impl Context<'_> {
             {
                 self.list(n, id)
             }
-            "call_expression"
+            "call_expression" => {
                 if self.table_chain(n).is_none()
                     && let Some(function) = field(n, "function")
                     && function.kind() == "member_expression"
-                    && let Some(callee) = self.binding(function) =>
-            {
-                m::Node::Invoke(m::Invoke {
-                    id,
-                    callee,
-                    arguments: field(n, "arguments")
-                        .map(children)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(|argument| self.expr(argument))
-                        .collect(),
-                    location: loc,
-                })
+                    && let Some(callee) = self.binding(function)
+                {
+                    m::Node::Invoke(m::Invoke {
+                        id,
+                        callee,
+                        arguments: field(n, "arguments")
+                            .map(children)
+                            .unwrap_or_default()
+                            .into_iter()
+                            .map(|argument| self.expr(argument))
+                            .collect(),
+                        location: loc,
+                    })
+                } else {
+                    m::Node::Text(m::Text {
+                        id,
+                        parts: vec![self.expr(n)],
+                        location: loc,
+                    })
+                }
             }
             "jsx_text" => m::Node::Text(m::Text {
                 id,
