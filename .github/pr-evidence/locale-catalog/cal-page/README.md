@@ -20,9 +20,9 @@ Pixel comparisons use the full native-sized mounted content viewport. The refere
 
 | Viewport | Catalog saves seen | Deadline | Median | p95 | ≤66 ms | Evidence |
 |---|---:|---:|---:|---:|---:|---|
-| 1440×920 | 10/10 | 5,000 ms | 2863.5 ms | 3470.4 ms | 0/10 | [Native](native-empty-1440.png) · [Mounted](empty-1440.png) · [Dutch control](empty-nl-1440.png) · [Video](catalog-1440.webm) |
-| 390×844 | 10/10 | 5,000 ms | 2838.8 ms | 3431.5 ms | 0/10 | [Native](native-empty-390.png) · [Mounted](empty-390.png) · [Dutch control](empty-nl-390.png) · [Video](catalog-390.webm) |
+| 1440×920 | 10/10 | 5,000 ms | 2439.5 ms | 2679.0 ms | 0/10 | [Native](native-empty-1440.png) · [Mounted](empty-1440.png) · [Dutch control](empty-nl-1440.png) · [Video](catalog-1440.webm) |
+| 390×844 | 10/10 | 5,000 ms | 2400.0 ms | 2506.2 ms | 0/10 | [Native](native-empty-390.png) · [Mounted](empty-390.png) · [Dutch control](empty-nl-390.png) · [Video](catalog-390.webm) |
 
-Each save changes only the English JSON catalog. The timer runs from completed file write to the updated mounted heading and two animation frames. Tests, builds, Chrome capture and timing ran on the same Boat Linux VM. M1 coordinated the run and transferred evidence. The verified release binary was built from tree 1dc3d1f0e37ae17a097ed06fe06b6cd7c69122d9 with the exact source content of f338d61.
+Each save changes only the English JSON catalog. The timer runs from completed file write to the updated mounted heading and two animation frames. Tests, builds, Chrome capture and timing ran on the same Boat Linux VM. M1 coordinated the run and transferred evidence. The release build used the same apps, crates and docs trees as 0b7b9dc. The raw report records the binary SHA-256 and the product commit.
 
 [Raw samples, input/model hashes and PNG digests](summary.json)
