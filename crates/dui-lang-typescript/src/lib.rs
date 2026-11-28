@@ -539,14 +539,10 @@ fn collect_unresolved_reads(
     ) {
         return;
     }
-    if let Some(read) = derived_chain(file, slots, props_object, n, depth)
-        && matches!(
-            read,
-            m::Expr::Slot { .. } | m::Expr::Item { .. } | m::Expr::Binding { .. }
-        )
-        && !reads.contains(&read)
-    {
-        reads.push(read);
+    // A derived operand already names its slot, item, and binding reads, including
+    // optional indexes. Reuse that walk instead of matching expression kinds here.
+    if let Some(expr) = derived_expr(file, slots, props_object, n, depth) {
+        render::push_direct_reads(&expr, reads);
         return;
     }
     for child in children(n) {

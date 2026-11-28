@@ -585,7 +585,7 @@ struct VariantClasses {
     cases: Vec<(String, String)>,
 }
 
-fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
+pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
     match expr {
         m::Expr::Slot { .. } | m::Expr::Item { .. } | m::Expr::Binding { .. } => {
             if !reads.contains(expr) {

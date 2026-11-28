@@ -591,11 +591,7 @@ fn reduce(
             }
             _ => None,
         },
-        m::Expr::Index { .. }
-        | m::Expr::Object { .. }
-        | m::Expr::Item { .. }
-        | m::Expr::Binding { .. }
-        | m::Expr::Unary { .. } => None,
+        _ => None,
     }
 }
 
