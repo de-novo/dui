@@ -311,16 +311,17 @@ fn derived_chain(
         return None;
     }
     enum Segment<'a> {
-        Static(String),
-        Key(Ast<'a>),
+        Static(String, bool),
+        Key(Ast<'a>, bool),
     }
     let mut segments = Vec::new();
     while matches!(n.kind(), "member_expression" | "subscript_expression") {
         if segments.len() >= 24 {
             return None;
         }
+        let optional = field(n, "optional_chain").is_some();
         if n.kind() == "member_expression" {
-            segments.push(Segment::Static(file.name(n, "property")?.into()));
+            segments.push(Segment::Static(file.name(n, "property")?.into(), optional));
         } else {
             let index = field(n, "index")?;
             let static_key = literal(file, index).and_then(|value| match value {
@@ -329,9 +330,9 @@ fn derived_chain(
                 _ => None,
             });
             if let Some(key) = static_key {
-                segments.push(Segment::Static(key));
+                segments.push(Segment::Static(key, optional));
             } else {
-                segments.push(Segment::Key(index));
+                segments.push(Segment::Key(index, optional));
             }
         }
         n = field(n, "object")?;
@@ -342,7 +343,7 @@ fn derived_chain(
     segments.reverse();
     let name = file.text(n);
     let slot_name = if Some(name) == props_object {
-        let Some(Segment::Static(first)) = segments.first() else {
+        let Some(Segment::Static(first, _)) = segments.first() else {
             return None;
         };
         let first = first.clone();
@@ -358,12 +359,25 @@ fn derived_chain(
     };
     for segment in segments {
         match segment {
-            Segment::Static(key) => expr = derived_append_key(expr, key),
-            Segment::Key(node) => {
-                let key = derived_expr(file, slots, props_object, node, depth + 1)?;
-                expr = m::Expr::Index {
+            Segment::Static(key, true) => {
+                expr = m::Expr::OptionalIndex {
                     object: Box::new(expr),
-                    key: Box::new(key),
+                    key: Box::new(m::Expr::Literal { value: key.into() }),
+                }
+            }
+            Segment::Static(key, false) => expr = derived_append_key(expr, key),
+            Segment::Key(node, optional) => {
+                let key = derived_expr(file, slots, props_object, node, depth + 1)?;
+                expr = if optional {
+                    m::Expr::OptionalIndex {
+                        object: Box::new(expr),
+                        key: Box::new(key),
+                    }
+                } else {
+                    m::Expr::Index {
+                        object: Box::new(expr),
+                        key: Box::new(key),
+                    }
                 };
             }
         }

@@ -479,6 +479,24 @@
         {
           "additionalProperties": false,
           "required": [
+            "object",
+            "key"
+          ],
+          "properties": {
+            "kind": {
+              "const": "optionalIndex"
+            },
+            "object": {
+              "$ref": "#/$defs/expr"
+            },
+            "key": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "condition",
             "consequent",
             "alternate"

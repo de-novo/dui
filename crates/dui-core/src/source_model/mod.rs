@@ -257,6 +257,11 @@ pub enum Expr {
         object: Box<Expr>,
         key: Box<Expr>,
     },
+    /// Read from a nullable receiver. Known nullish receivers short-circuit without reading the key.
+    OptionalIndex {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
     /// Select a value using only the active arm, as in a JSX prop expression.
     Conditional {
         condition: Box<Expr>,

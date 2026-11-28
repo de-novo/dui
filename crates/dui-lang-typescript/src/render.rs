@@ -523,7 +523,7 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
                 reads.push(expr.clone());
             }
         }
-        m::Expr::Index { object, key } => {
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
             push_direct_reads(object, reads);
             push_direct_reads(key, reads);
         }
@@ -713,16 +713,20 @@ impl Context<'_> {
             return None;
         }
         enum Segment<'a> {
-            Static(String),
-            Key(Ast<'a>),
+            Static(String, bool),
+            Key(Ast<'a>, bool),
         }
         let mut segments = Vec::new();
         while matches!(n.kind(), "member_expression" | "subscript_expression") {
             if segments.len() >= EXPRESSION_DEPTH_LIMIT {
                 return None;
             }
+            let optional = field(n, "optional_chain").is_some();
             if n.kind() == "member_expression" {
-                segments.push(Segment::Static(self.file.name(n, "property")?.into()));
+                segments.push(Segment::Static(
+                    self.file.name(n, "property")?.into(),
+                    optional,
+                ));
             } else {
                 let index = field(n, "index")?;
                 let static_key = literal(self.file, index).and_then(|value| match value {
@@ -731,19 +735,19 @@ impl Context<'_> {
                     _ => None,
                 });
                 if let Some(key) = static_key {
-                    segments.push(Segment::Static(key));
+                    segments.push(Segment::Static(key, optional));
                 } else {
-                    segments.push(Segment::Key(index));
+                    segments.push(Segment::Key(index, optional));
                 }
             }
             n = field(n, "object")?;
         }
         segments.reverse();
         let mut expr = if self.class_render && n.kind() == "this" {
-            if !matches!(segments.first(), Some(Segment::Static(props)) if props == "props") {
+            if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props") {
                 return None;
             }
-            let Some(Segment::Static(name)) = segments.get(1) else {
+            let Some(Segment::Static(name, _)) = segments.get(1) else {
                 return None;
             };
             let slot = self.slots.iter().find(|s| &s.name == name)?;
@@ -755,7 +759,7 @@ impl Context<'_> {
         } else if matches!(n.kind(), "identifier" | "shorthand_property_identifier") {
             let name = self.file.text(n);
             if Some(name) == self.props_object {
-                let Some(Segment::Static(first)) = segments.first() else {
+                let Some(Segment::Static(first, _)) = segments.first() else {
                     return None;
                 };
                 let slot = self.slots.iter().find(|s| &s.name == first)?;
@@ -780,7 +784,7 @@ impl Context<'_> {
                 let slot = if let Some(slot) = self.slots.iter().find(|s| s.name == name) {
                     slot
                 } else {
-                    let Some(Segment::Static(key)) = segments.first() else {
+                    let Some(Segment::Static(key, _)) = segments.first() else {
                         return None;
                     };
                     let rest = self.slots.iter().find(|s| {
@@ -808,12 +812,25 @@ impl Context<'_> {
         };
         for segment in segments {
             match segment {
-                Segment::Static(key) => expr = Self::append_static_key(expr, key),
-                Segment::Key(key_node) => {
-                    let key = self.structured_operand_at(key_node, depth + 1)?;
-                    expr = m::Expr::Index {
+                Segment::Static(key, true) => {
+                    expr = m::Expr::OptionalIndex {
                         object: Box::new(expr),
-                        key: Box::new(key),
+                        key: Box::new(m::Expr::Literal { value: key.into() }),
+                    }
+                }
+                Segment::Static(key, false) => expr = Self::append_static_key(expr, key),
+                Segment::Key(key_node, optional) => {
+                    let key = self.structured_operand_at(key_node, depth + 1)?;
+                    expr = if optional {
+                        m::Expr::OptionalIndex {
+                            object: Box::new(expr),
+                            key: Box::new(key),
+                        }
+                    } else {
+                        m::Expr::Index {
+                            object: Box::new(expr),
+                            key: Box::new(key),
+                        }
                     };
                 }
             }
