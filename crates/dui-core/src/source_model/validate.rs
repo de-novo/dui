@@ -824,7 +824,7 @@ impl<'a> Check<'a> {
             } => {
                 if !matches!(
                     operator.as_str(),
-                    "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                    "+" | "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
                 ) {
                     self.error(format!("{pointer}/operator"), "unsupported binary operator");
                 }

@@ -84,3 +84,27 @@ test("modeled table rows expose neutral cell and header templates", () => {
     assert.equal(resolved.value, expected);
   }
 });
+
+test("pagination and a single cell lookup materialize only the requested row", () => {
+  let reads = 0;
+  const data = Array.from({ length: 500 }, (_, index) => ({
+    get name() {
+      reads++;
+      return String(index);
+    },
+  }));
+  const table = {
+    $duiTable: 1,
+    data,
+    columns: [{ id: "name", accessorKey: "name" }],
+    state: { pagination: { pageIndex: 2, pageSize: 10 } },
+  };
+  const read = (...path: string[]) =>
+    resolveModelExpression({ kind: "slot", slot: "table", path }, { slots: { table } });
+  assert.equal(read("pageCount").value, 50);
+  assert.equal(read("rowModel", "rows", "length").value, 10);
+  assert.equal(reads, 0);
+  assert.equal(read("rowModel", "rows", "3", "visibleCells", "0", "row", "values", "name").value, "23");
+  assert.equal(reads, 1);
+  assert.equal(read("rowModel", "rows", "10").known, false);
+});

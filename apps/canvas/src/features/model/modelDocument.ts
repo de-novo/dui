@@ -416,12 +416,13 @@ function asFunctionContent(value: unknown, scope: Scope): FunctionContent | unde
 type TableColumn = {
   id?: string;
   accessorKey?: string;
+  enableSorting?: boolean;
   header?: string;
   cellNode?: unknown;
   headerNode?: unknown;
 };
 
-function tableRuntime(value: unknown): Record<string, unknown> | undefined {
+function tableRuntime(value: unknown) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
   const source = value as Record<string, unknown>;
   if (source.$duiTable !== 1 || !Array.isArray(source.data) || !Array.isArray(source.columns))
@@ -446,7 +447,8 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
     if (!key || typeof row !== "object" || row === null) return undefined;
     return (row as Record<string, unknown>)[key];
   };
-  const rows = [...source.data];
+  const rows =
+    Array.isArray(state.sorting) && state.sorting.length ? [...source.data] : source.data;
   if (Array.isArray(state.sorting)) {
     for (const sort of [...state.sorting].reverse()) {
       if (typeof sort !== "object" || sort === null) continue;
@@ -481,9 +483,16 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
   const pageIndexRaw =
     typeof pagination.pageIndex === "number" ? Math.floor(pagination.pageIndex) : 0;
   const pageIndex = Math.max(0, Math.min(pageIndexRaw, pageCount - 1));
-  const pageRows = rows.slice(pageIndex * pageSize, pageIndex * pageSize + pageSize);
+  const start = pageIndex * pageSize;
+  const count = Math.max(0, Math.min(pageSize, rows.length - start));
   const rowIdPath = Array.isArray(source.rowIdPath) ? (source.rowIdPath as string[]) : [];
-  const rowModels = pageRows.map((original, index) => {
+  const columnContext = (column: TableColumn) => ({
+    id: column.id,
+    columnDef: column,
+    canSort: column.enableSorting !== false && !!column.accessorKey,
+  });
+  const rowAt = (index: number) => {
+    const original = rows[start + index];
     const keyed = rowIdPath.reduce<unknown>(
       (current, key) =>
         typeof current === "object" && current !== null
@@ -492,46 +501,92 @@ function tableRuntime(value: unknown): Record<string, unknown> | undefined {
       original,
     );
     const id = String(keyed ?? index);
+    const values = Object.fromEntries(
+      columns
+        .filter((column) => column.accessorKey)
+        .map((column) => [column.id, accessor(original, column)]),
+    );
+
     return {
       id,
       index,
       original,
       visibleCells: visibleColumns.map((column) => ({
         id: `${id}_${column.id}`,
+        column: columnContext(column),
         columnId: column.id,
-        row: { id, index, original },
+        row: { id, index, original, values },
         rowId: id,
         cellNode: column.cellNode,
       })),
     };
-  });
+  };
   return {
-    rowModel: { rows: rowModels },
-    headerGroups: [
-      {
-        id: "0",
-        headers: visibleColumns.map((column) => ({
-          id: column.id,
-          columnId: column.id,
-          isPlaceholder: false,
-          headerNode: column.headerNode,
-        })),
-      },
-    ],
-    pageCount,
-    canPreviousPage: pageIndex > 0,
-    canNextPage: pageIndex + 1 < pageCount,
-    columns,
-    state,
+    count,
+    rowAt,
+    metadata: {
+      headerGroups: [
+        {
+          id: "0",
+          headers: visibleColumns.map((column) => ({
+            id: column.id,
+            column: columnContext(column),
+            columnId: column.id,
+            isPlaceholder: false,
+            headerNode: column.headerNode,
+          })),
+        },
+      ],
+      pageCount,
+      canPreviousPage: pageIndex > 0,
+      canNextPage: pageIndex + 1 < pageCount,
+      columns,
+      state,
+    },
   };
 }
 
-function tableLookup(value: unknown, path: string[] | undefined): Resolved | undefined {
-  const runtime = tableRuntime(value);
-  if (!runtime || !path?.length) return undefined;
-  const first = path[0];
-  if (!Object.hasOwn(runtime, first)) return undefined;
-  return lookupPath(runtime, path);
+const tableCache = new WeakMap<object, NonNullable<ReturnType<typeof tableRuntime>>>();
+
+function tableLookup(
+  value: unknown,
+  path: string[] | undefined,
+  limit?: number,
+): Resolved | undefined {
+  if (!path?.length) return undefined;
+  if (!value || typeof value !== "object") return undefined;
+  let runtime = tableCache.get(value);
+  if (!runtime) {
+    runtime = tableRuntime(value);
+    if (runtime) tableCache.set(value, runtime);
+  }
+  if (!runtime) return undefined;
+  if (path[0] === "rowModel" && path[1] === "rows") {
+    if (path.length === 2)
+      return {
+        known: true,
+        value: Array.from({ length: Math.min(limit ?? runtime.count, runtime.count) }, (_, i) =>
+          runtime.rowAt(i),
+        ),
+      };
+    if (path[2] === "length") return lookupPath(runtime.count, path.slice(3));
+    const index = Number(path[2]);
+    if (
+      Number.isSafeInteger(index) &&
+      String(index) === path[2] &&
+      index >= 0 &&
+      index < runtime.count
+    )
+      return lookupPath(runtime.rowAt(index), path.slice(3));
+    return { known: false };
+  }
+  if (path[0] === "rowModel" && path.length === 1)
+    return {
+      known: true,
+      value: { rows: Array.from({ length: runtime.count }, (_, i) => runtime.rowAt(i)) },
+    };
+  if (!Object.hasOwn(runtime.metadata, path[0])) return undefined;
+  return lookupPath(runtime.metadata, path);
 }
 
 function lookupPath(value: unknown, path: string[] | undefined): Resolved {
@@ -547,12 +602,12 @@ function lookupPath(value: unknown, path: string[] | undefined): Resolved {
   }
   return { known: true, value: current };
 }
-function resolveExpr(e: Expr, scope: Scope): Resolved {
+function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
   if (e.kind === "literal") return { known: true, value: e.value };
   if (e.kind === "slot") {
     if (!scope.slots.has(e.slot)) return { known: false };
     const value = scope.slots.get(e.slot);
-    return tableLookup(value, e.path) ?? lookupPath(value, e.path);
+    return tableLookup(value, e.path, listLimit) ?? lookupPath(value, e.path);
   }
   if (e.kind === "item") {
     if (!scope.items.has(e.list)) return { known: false };
@@ -617,6 +672,8 @@ function resolveExpr(e: Expr, scope: Scope): Resolved {
     const right = resolveExpr(e.right, scope);
     if (!right.known) return { known: false };
     if (e.operator === "??") return left.value === null || left.value === undefined ? right : left;
+    if (e.operator === "+" && typeof left.value === "number" && typeof right.value === "number")
+      return { known: true, value: left.value + right.value };
     if (e.operator === "===") return { known: true, value: sameJson(left.value, right.value) };
     if (e.operator === "!==") return { known: true, value: !sameJson(left.value, right.value) };
     if (e.operator === ">" || e.operator === ">=" || e.operator === "<" || e.operator === "<=") {
@@ -1184,7 +1241,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         return group;
       }
       if (n.kind === "list") {
-        const value = n.source ? resolveExpr(n.source, scope) : { known: false };
+        const value = n.source ? resolveExpr(n.source, scope, 200) : { known: false };
         if (!value.known || !Array.isArray(value.value))
           return placeholder(exprLabel(n.source ?? { kind: "opaque", text: "list" }));
         const group = doc.createDocumentFragment();
