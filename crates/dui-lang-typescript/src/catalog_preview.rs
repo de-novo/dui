@@ -39,6 +39,7 @@ fn read(root: &Path, path: &Path, limit: u64) -> Option<(String, Vec<u8>)> {
 #[derive(Clone, Eq, PartialEq)]
 enum Hook {
     Configured,
+    ProviderPreview(String),
     Fixed(String),
     Unresolved,
 }
@@ -83,6 +84,38 @@ fn returned_t<'a>(file: &File, object: tree_sitter::Node<'a>) -> Option<tree_sit
     result
 }
 
+fn provider_guard(file: &File, mut node: tree_sitter::Node<'_>) -> Option<String> {
+    while let Some(parent) = node.parent() {
+        if parent.kind() == "if_statement" {
+            if field(parent, "consequence") != Some(node) {
+                return None;
+            }
+            let condition = unwrap_expr(field(parent, "condition")?);
+            if condition.kind() != "identifier" {
+                return None;
+            }
+            let bound = catalog::nearest_binding(file, condition, file.text(condition))?;
+            let callee = file.name(bound.init, "function")?;
+            if !import_is(file, callee, "react", "useContext") {
+                return None;
+            }
+            let args = children(field(bound.init, "arguments")?);
+            let [context] = args.as_slice() else {
+                return None;
+            };
+            return (context.kind() == "identifier").then(|| file.text(*context).to_owned());
+        }
+        if matches!(
+            parent.kind(),
+            "function_declaration" | "arrow_function" | "function_expression"
+        ) {
+            break;
+        }
+        node = parent;
+    }
+    None
+}
+
 fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> {
     let function = catalog::local_function(file, export)?;
     let body = field(function, "body")?;
@@ -99,10 +132,8 @@ fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> 
         ) {
             continue;
         }
-        if n.kind() == "return_statement"
-            && let Some(value) = crate::syntax::first(n)
-        {
-            returns.push(unwrap_expr(value))
+        if n.kind() == "return_statement" {
+            returns.push(crate::syntax::first(n).map(unwrap_expr).unwrap_or(n));
         }
         if n.kind() == "call_expression" {
             calls.push(n)
@@ -115,6 +146,9 @@ fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> 
     {
         return None;
     }
+    let count = returns.len();
+    let mut supported = 0;
+    let mut guarded = None;
     let mut found = None;
     for value in returns {
         let mut returned = returned_t(file, value);
@@ -233,7 +267,20 @@ fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> 
         if found.as_ref().is_some_and(|old| old != &candidate) {
             return Some(Hook::Unresolved);
         }
+        supported += 1;
+        if candidate == Hook::Configured && member_call(file, value, "get").is_some() {
+            guarded = provider_guard(file, value);
+        }
         found = Some(candidate);
+    }
+    if supported != count {
+        // Explicitly identify the source provider used by the static preview. Other reachable
+        // returns require runtime context; a plain conditional never fixes the translation.
+        return Some(if supported == 1 && count == 2 {
+            guarded.map_or(Hook::Unresolved, Hook::ProviderPreview)
+        } else {
+            Hook::Unresolved
+        });
     }
     Some(found.unwrap_or(Hook::Unresolved))
 }
@@ -424,6 +471,13 @@ impl Preview {
     ) {
         let mut pending = vec![f];
         while let Some(n) = pending.pop() {
+            if n.kind() == "call_expression"
+                && let Some(name) = file.name(n, "function")
+                && let Some(Hook::ProviderPreview(context)) =
+                    self.hooks.get(&(file.path.clone(), name.into()))
+            {
+                diagnostics.push(m::Diagnostic{code:"unresolved-translation".into(),message:format!("Static translation preview uses provider {context}; the alternate runtime translator is unresolved."),location:Some(file.loc(n))});
+            }
             if n.kind() == "call_expression"
                 && let Some(m::Expr::Opaque { text, .. }) = self.expr(file, n, slots)
             {

@@ -397,6 +397,11 @@ fn preview_uses_only_the_returned_translator_and_its_resource_coordinates() {
             None,
         ),
         (
+            "Competing",
+            "if (flag) return {t: custom};return {t: i.getFixedT('nl','library')};",
+            None,
+        ),
+        (
             "Unrelated",
             "const hidden={t: i.getFixedT('nl','library')};return {t: other};",
             None,
