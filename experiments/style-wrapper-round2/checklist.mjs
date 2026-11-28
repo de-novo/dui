@@ -46,6 +46,10 @@ function readLedger(language) {
 
 const ledger = readLedger('en');
 assert.deepEqual(readLedger('ko'), ledger, 'English and Korean ledger cells disagree');
+if (process.argv.includes('--evidence')) {
+  const {verifyEvidence} = await import('./ledger-evidence.mjs');
+  verifyEvidence(ledger);
+}
 for (const [index, platform] of Object.keys(platforms).entries()) {
   const counts = {P:0, L:0, C:0, '—':0};
   for (const outcomes of ledger.values()) counts[outcomes[index][0]]++;

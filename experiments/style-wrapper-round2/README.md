@@ -11,6 +11,8 @@ The owned-flag candidate lost 672 child pixels when the external root clipped. A
 
 ## Inspect the evidence
 
-Run `node experiments/style-wrapper-round2/checklist.mjs` from the repository root to verify the bilingual ledger against all four platforms and the frozen fixture IDs. P and L refer to adjudicated wrapper fixtures. C denotes a toolkit or card control where the specific neutral field did not reach drawing. The denominator stays at 64 when a row lacks evidence.
+Run `node experiments/style-wrapper-round2/checklist.mjs` from the repository root to verify the bilingual ledger against all four platforms and the frozen fixture IDs. P and L refer to adjudicated wrapper fixtures. C denotes a control. Reasons include a stock card draw, a surrogate toolkit operation, symbolic state checks or a missing independent reference for part of the meaning. The denominator stays at 64 when a row lacks evidence.
+
+Add `--evidence` to check the grades and whole-frame counts against the native and web measurement files. The check distinguishes a symbolic control and an empty reference from a qualifying native pair. Candidate-only mutation cases have separate assertions. Comparing both translated ledgers with the measurements catches a copied numerical error even when the two documents agree.
 
 For a fresh comparison of the Android negative twins, install the research-only PNG decoder with `npm ci --ignore-scripts --prefix experiments/style-wrapper-round2` and run `node experiments/style-wrapper-round2/android-pixel-check.mjs`. The command checks the reported positive and reference-repeat counts and writes the additional paired metrics to stdout. [Recorded counts](android-negative-results.json) · [Web raw-pixel audit](web-ledger/README.md)

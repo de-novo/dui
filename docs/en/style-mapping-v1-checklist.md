@@ -12,7 +12,7 @@ Astra 6.2 adjudicates. Grok 4.7 Fast collects sources and measurements. Completi
 
 ## Pixel evidence ledger
 
-P means a passing wrapper fixture, L a measured wrapper loss, C a captured control, and — pending paired evidence. A C value reports thresholded pixel differences but cannot establish neutral-field replay. Counts are whole-frame mismatches at 390/1440 with a maximum RGB-channel delta above 20. Both reference repeats have zero such pixels for the recorded web and Android pairs. Android uses Robolectric SDK 33 native Canvas. Its general fixture replay takes the operation name while its separate overlay experiment reads the clipping policy. On web the overlay pixel correction consumed a parent margin from length.resolve.
+P means a passing wrapper fixture, L a measured wrapper loss, C a captured control, and — pending paired evidence. A C can report measured pixel differences for a stock card, a substitute operation or a partial reference. The linked report names which condition applies. Counts are whole-frame mismatches at 390/1440 with a maximum RGB-channel delta above 20. Both reference repeats have zero such pixels for the recorded web and Android pairs. Android uses Robolectric SDK 33 native Canvas. Its general fixture replay takes the operation name while its separate overlay experiment reads the clipping policy. On web the overlay pixel correction consumed a parent margin from length.resolve.
 
 | ID | Web (390/1440) | iOS | Android | macOS |
 |---|---|---|---|---|
@@ -51,3 +51,5 @@ On macOS the reference read authored values and the AppKit candidate read the ne
 The iPhone 17 simulator ran iOS 26.5 on an M1 Pro. Both capture arms repeated exactly in all 72 case/viewport pairs. UIKit matched cover; contain differed at 24 edge pixels. The navigation numbers refer to the pushed destination. The 232-pixel inline sample used two run stacks for the operation declared as concatenated text, so it remains a control. In the independent source/plan checks, changing only the lowered defaulting policy moved 1,152 pixels and changing only the lowered length unit moved 640. These deliberate differences are excluded from the loss count. [iOS source, methods and 32 comparison plates](../../experiments/style-wrapper-round2/ios/README.md)
 
 The web input pilot rendered the stored value in the declared native box with zero whole-frame differences. Clearing that value changed 141 pixels. Its temporary field object bypassed the registry. A separate five-row web replay measured the crop only and repeated the candidate. Both provide controls for the next paired run. [Input](../../experiments/style-wrapper-round2/web-form/README.md) · [Layout](../../experiments/style-wrapper-round2/web-layout-controls/README.md)
+
+Run `node experiments/style-wrapper-round2/checklist.mjs --evidence` to verify the grades and whole-frame counts in both languages against the captured measurements.
