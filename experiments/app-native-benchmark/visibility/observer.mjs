@@ -155,8 +155,23 @@ function colorAlpha(color) {
   return Number.isFinite(alpha) ? alpha : null;
 }
 
-// DOM paint only. This is not a pixel sample: images, shadows, filters, masks,
-// and partial opacity stay unsupported so they cannot be called readable or painted.
+const REPLACED_TAGS = new Set(["IMG", "CANVAS", "SVG", "VIDEO", "IFRAME", "OBJECT", "EMBED"]);
+
+function pseudoPaints(element) {
+  for (const name of ["::before", "::after"]) {
+    const style = getComputedStyle(element, name);
+    const content = style.content;
+    if (!content || content === "none" || content === "normal") continue;
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    if (!(Number(style.opacity) > 0)) continue;
+    return true;
+  }
+  return false;
+}
+
+// DOM paint only. This is not a pixel sample. A transparent CSS background does
+// not make a replaced element or a painting pseudo transparent: those pixels are
+// unsupported, so they cannot clear the text and cannot be confirmed opaque.
 function paintFact(element) {
   const style = getComputedStyle(element);
   if (style.display === "none" || style.visibility === "hidden") return { kind: "suppressed", paints: false, opaque: false };
@@ -168,6 +183,8 @@ function paintFact(element) {
   }
   const mask = style.maskImage || style.webkitMaskImage;
   if (mask && mask !== "none") return { kind: "unsupported-mask", paints: null, opaque: null };
+  if (REPLACED_TAGS.has(element.tagName.toUpperCase())) return { kind: "replaced-element", paints: null, opaque: null };
+  if (pseudoPaints(element)) return { kind: "pseudo-element", paints: null, opaque: null };
   if (style.backgroundImage !== "none") return { kind: "background-image", paints: null, opaque: null };
   if (style.boxShadow !== "none") return { kind: "box-shadow", paints: null, opaque: null };
   const background = colorAlpha(style.backgroundColor);
@@ -211,29 +228,83 @@ function stackingZ(element) {
   return 0;
 }
 
+// Non-z-index stacking contexts. A second positioned z-index is counted separately.
+// Comparing those numbers, or a disconnected tree-order bit, is not paint order.
+function otherStackingContext(style) {
+  if (Number(style.opacity) < 1) return true;
+  if (style.transform && style.transform !== "none") return true;
+  if (style.filter && style.filter !== "none") return true;
+  if (style.perspective && style.perspective !== "none") return true;
+  if (style.mixBlendMode && style.mixBlendMode !== "normal") return true;
+  if (style.isolation === "isolate") return true;
+  const backdrop = style.backdropFilter || style.webkitBackdropFilter;
+  if (backdrop && backdrop !== "none") return true;
+  if (/(^|\s)(layout|paint|strict|content)(\s|$)/.test(style.contain || "")) return true;
+  if (/(^|[,\s])(transform|opacity|filter|perspective)([,\s]|$)/.test(style.willChange || "")) return true;
+  const mask = style.maskImage || style.webkitMaskImage;
+  if (mask && mask !== "none") return true;
+  return false;
+}
+
+function stackingFacts(element) {
+  let zCount = 0;
+  let other = false;
+  for (const node of flatAncestors(element)) {
+    if (node === document.documentElement) continue;
+    const style = getComputedStyle(node);
+    if (style.position !== "static" && style.zIndex !== "auto") zCount += 1;
+    if (otherStackingContext(style)) other = true;
+  }
+  return { zCount, other };
+}
+
+// One positioned z-index against auto, in a context this helper understands.
+// Nested z-index or a non-z-index context is not compared.
+function simpleStackingPair(candidate, textElement) {
+  const candidateFacts = stackingFacts(candidate);
+  const targetFacts = stackingFacts(textElement);
+  if (candidateFacts.other || targetFacts.other) return false;
+  if (candidateFacts.zCount > 1 || targetFacts.zCount > 1) return false;
+  return true;
+}
+
 function rootHost(node) {
   const root = node.getRootNode();
   return root instanceof ShadowRoot ? root.host : node;
+}
+
+// Host tree order is paint order only for two different hosts in one tree,
+// with no z-index and no other stacking context on the way to the root.
+function provenHostContext(hostA, hostB) {
+  if (!(hostA instanceof Element) || !(hostB instanceof Element) || hostA === hostB) return false;
+  if (hostA.compareDocumentPosition(hostB) & Node.DOCUMENT_POSITION_DISCONNECTED) return false;
+  const factsA = stackingFacts(hostA);
+  const factsB = stackingFacts(hostB);
+  if (factsA.other || factsB.other || factsA.zCount > 0 || factsB.zCount > 0) return false;
+  return true;
 }
 
 function paintsAfter(reference, candidate) {
   if (reference === candidate) return false;
   if (flatContains(reference, candidate)) return true;
   const position = reference.compareDocumentPosition(candidate);
-  if (position & Node.DOCUMENT_POSITION_FOLLOWING) return true;
-  if (position & Node.DOCUMENT_POSITION_PRECEDING) return false;
+  // Different shadow trees set DISCONNECTED together with PRECEDING or FOLLOWING.
+  // That order bit is implementation-specific. Do not read it.
   if (position & Node.DOCUMENT_POSITION_DISCONNECTED) {
     const hostA = rootHost(reference);
     const hostB = rootHost(candidate);
-    if (hostA === reference && hostB === candidate) return null;
-    if (hostA === hostB) return null;
+    if (hostA === hostB || (hostA === reference && hostB === candidate)) return null;
+    if (!provenHostContext(hostA, hostB)) return null;
     return paintsAfter(hostA, hostB);
   }
+  if (position & Node.DOCUMENT_POSITION_FOLLOWING) return true;
+  if (position & Node.DOCUMENT_POSITION_PRECEDING) return false;
   return null;
 }
 
 function aboveTarget(candidate, textElement) {
   if (candidate === textElement || flatContains(candidate, textElement)) return false;
+  if (!simpleStackingPair(candidate, textElement)) return null;
   const candidateZ = stackingZ(candidate);
   const targetZ = stackingZ(textElement);
   if (candidateZ === null || targetZ === null) return null;
@@ -575,6 +646,8 @@ function measureTarget(target) {
     const scrolledVisibility = clientRects.some((rect) => containers.some((container) => rectScrolledOut(rect, container)));
     const partiallyScrolled = clientRects.some((rect) => containers.some((container) => rectCrossesScrollport(rect, container)));
     const paintHidden = element ? paintSuppression(element) : { display: "missing" };
+    // A pseudo on the text or an ancestor is not a candidate box, and it can still paint.
+    const pseudoPaint = element ? flatAncestors(element).some((node) => pseudoPaints(node)) : false;
     matches.push({
       clientRects,
       clips,
@@ -582,6 +655,7 @@ function measureTarget(target) {
       hitTests,
       unsupportedTransforms,
       paintHidden,
+      pseudoPaint,
       totalArea,
       visibleArea,
       geometricFraction,
@@ -641,7 +715,7 @@ function measureTarget(target) {
   } else if (stackOpaque || coverSummary.confirmed) {
     readableTarget = false;
     readability = stackOpaque ? "hit-occluded" : "unhittable-opaque";
-  } else if (stackUnknown || coverSummary.unknown) {
+  } else if (stackUnknown || coverSummary.unknown || match.pseudoPaint) {
     readableTarget = null;
     readability = "withheld-unsupported-paint";
   } else if (emptyHitStack) {
@@ -653,7 +727,7 @@ function measureTarget(target) {
   }
   const paint = {
     confirmedOpaque: Boolean(stackOpaque || coverSummary.confirmed),
-    unsupportedPaint: Boolean(stackUnknown || coverSummary.unknown),
+    unsupportedPaint: Boolean(stackUnknown || coverSummary.unknown || match?.pseudoPaint),
     emptyHitStack,
     documentRetarget,
     ignoredTransparent: coverSummary.transparent,
@@ -684,7 +758,7 @@ function measureTarget(target) {
       minUnoccludedFraction: READABLE_MIN_FRACTION,
       minVisibleCssPx: READABLE_MIN_CSS_PX,
       withheldWhen:
-        "non-axis-aligned transform, suppressed paint, unsupported paint, or an empty elementsFromPoint stack when geometry would otherwise pass",
+        "non-axis-aligned transform, suppressed paint, unsupported paint (replaced elements, pseudos, nested stacking, unproven shadow order), or an empty elementsFromPoint stack when geometry would otherwise pass",
     },
     raw: {
       matchCount: matches.length,
@@ -702,10 +776,12 @@ function observeVisibility(request) {
     },
     limitations: [
       "hitTestCandidate is the previous hit-test positive. It is not readability. A positive hitTestCandidate can be a false clear.",
-      "readableTarget is true only when geometry and a supported paint stack agree. Opaque pointer-events:none and inert covers are not readable.",
+      "readableTarget true is a geometric and supported-stack candidate. It is not visual readability. A screenshot is the independent primary proof.",
+      "Opaque pointer-events:none and inert covers in a supported stack are not readable. Visible img, canvas, svg, video, iframe, object, and embed elements stay unsupported even when their CSS background is transparent.",
+      "compareDocumentPosition across shadow trees is disconnected and can include an implementation-specific order bit. That bit is not paint order. Host order counts only when both hosts share a tree and neither has a z-index or another stacking context. Nested stacking and painting ::before or ::after pseudos also withhold readableTarget. This helper does not simulate full CSS.",
       "An empty elementsFromPoint stack does not clear the text. Chrome also returns only html or body when every other box is inert or pointer-events:none. That fallback is the same as an empty stack: when geometry would otherwise pass, readableTarget is null.",
       "elementsFromPoint can retarget every shadow-internal paint to one document ancestor that contains the target. That retarget is not proof the glyphs are clear.",
-      "Fully transparent covers are not paint. Background images, shadows, filters, masks, partial opacity, and unresolved stacking withhold readableTarget. This is not a pixel proof.",
+      "Fully transparent CSS covers are not paint. Background images, shadows, filters, masks, partial opacity, and unresolved stacking withhold readableTarget.",
       "Clip intersection is axis-aligned. Rotated, skewed, and perspective transforms are recorded and readableTarget is null.",
       "Samples are up to nine interior points on each line box. A sliver between samples can be missed. Single-line and multiline text are sampled separately.",
       "Opacity 0, visibility hidden, and display none suppress readability but do not remove DOM existence.",

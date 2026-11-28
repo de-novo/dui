@@ -354,6 +354,150 @@ function buildCase(caseId) {
     return placement;
   }
 
+  if (caseId === "replaced-cover") {
+    const { title } = visibleCard();
+    const rect = textRangeRect(title);
+    const width = Math.max(rect.width, 1);
+    const height = Math.max(rect.height, 1);
+    const raster = document.createElement("canvas");
+    raster.width = Math.max(1, Math.ceil(width));
+    raster.height = Math.max(1, Math.ceil(height));
+    const context = raster.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, raster.width, raster.height);
+    const place = (element, id) => {
+      element.id = id;
+      element.style.position = "fixed";
+      element.style.left = `${rect.x}px`;
+      element.style.top = `${rect.y}px`;
+      element.style.width = `${width}px`;
+      element.style.height = `${height}px`;
+      element.style.margin = "0";
+      element.style.padding = "0";
+      element.style.border = "0";
+      element.style.backgroundColor = "transparent";
+      element.style.backgroundImage = "none";
+      element.style.boxShadow = "none";
+      element.style.pointerEvents = "none";
+      element.style.zIndex = "5";
+      document.body.append(element);
+    };
+    const image = document.createElement("img");
+    image.alt = "";
+    image.src = raster.toDataURL("image/png");
+    place(image, "image-cover");
+    const canvas = document.createElement("canvas");
+    canvas.width = raster.width;
+    canvas.height = raster.height;
+    const canvasContext = canvas.getContext("2d");
+    canvasContext.fillStyle = "#ffffff";
+    canvasContext.fillRect(0, 0, canvas.width, canvas.height);
+    place(canvas, "canvas-cover");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("width", String(raster.width));
+    svg.setAttribute("height", String(raster.height));
+    const painted = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    painted.setAttribute("width", "100%");
+    painted.setAttribute("height", "100%");
+    painted.setAttribute("fill", "#ffffff");
+    svg.append(painted);
+    place(svg, "svg-cover");
+    placement.cover = rectSnapshot(image);
+    return placement;
+  }
+
+  if (caseId === "cross-shadow-proven" || caseId === "cross-shadow-unproven") {
+    const root = stage();
+    const earlier = document.createElement("div");
+    earlier.id = "mounted-card";
+    earlier.style.pointerEvents = "none";
+    const earlierShadow = earlier.attachShadow({ mode: "open" });
+    const title = textElement("p", "card-title", CARD_TITLE);
+    title.style.position = "absolute";
+    title.style.left = "24px";
+    title.style.top = "24px";
+    earlierShadow.append(title);
+    const later = document.createElement("div");
+    later.id = "later-host";
+    later.style.pointerEvents = "none";
+    const laterShadow = later.attachShadow({ mode: "open" });
+    const button = nativeControl();
+    button.style.position = "absolute";
+    button.style.left = "24px";
+    button.style.top = "80px";
+    root.append(earlier, later, button);
+    document.body.append(root);
+    const rect = textRangeRect(title);
+    const cover = document.createElement("div");
+    cover.id = "cross-shadow-cover";
+    cover.style.position = "absolute";
+    cover.style.left = "24px";
+    cover.style.top = "24px";
+    cover.style.width = `${rect.width}px`;
+    cover.style.height = `${rect.height}px`;
+    cover.style.margin = "0";
+    cover.style.padding = "0";
+    cover.style.border = "0";
+    cover.style.backgroundColor = "#ffffff";
+    cover.style.backgroundImage = "none";
+    cover.style.boxShadow = "none";
+    cover.style.pointerEvents = "none";
+    cover.style.zIndex = "auto";
+    if (caseId === "cross-shadow-unproven") {
+      const inner = document.createElement("div");
+      inner.id = "inner-host";
+      inner.style.pointerEvents = "none";
+      const innerShadow = inner.attachShadow({ mode: "open" });
+      laterShadow.append(inner);
+      innerShadow.append(cover);
+    } else {
+      laterShadow.append(cover);
+    }
+    placement.cover = rectSnapshot(cover);
+    return placement;
+  }
+
+  if (caseId === "nested-stack-cover") {
+    const { title } = visibleCard();
+    const rect = textRangeRect(title);
+    const nest = document.createElement("div");
+    nest.id = "nest-context";
+    nest.style.position = "fixed";
+    nest.style.left = `${rect.x}px`;
+    nest.style.top = `${rect.y}px`;
+    nest.style.width = `${Math.max(rect.width, 1)}px`;
+    nest.style.height = `${Math.max(rect.height, 1)}px`;
+    nest.style.margin = "0";
+    nest.style.padding = "0";
+    nest.style.border = "0";
+    nest.style.background = "transparent";
+    nest.style.pointerEvents = "none";
+    nest.style.zIndex = "1";
+    const cover = document.createElement("div");
+    cover.id = "nested-cover";
+    cover.style.position = "absolute";
+    cover.style.inset = "0";
+    cover.style.background = "#ffffff";
+    cover.style.pointerEvents = "none";
+    cover.style.zIndex = "3";
+    nest.append(cover);
+    document.body.append(nest);
+    placement.cover = rectSnapshot(cover);
+    return placement;
+  }
+
+  if (caseId === "pseudo-cover") {
+    const { title } = visibleCard();
+    const cover = fixedCover("pseudo-cover", textRangeRect(title));
+    cover.style.backgroundColor = "transparent";
+    cover.style.pointerEvents = "none";
+    const style = document.createElement("style");
+    style.textContent = "#pseudo-cover::before{content:'';position:absolute;inset:0;background:#ffffff;}";
+    document.head.append(style);
+    placement.cover = rectSnapshot(cover);
+    return placement;
+  }
+
   if (caseId === "scaled") {
     const root = stage();
     const { host, shadow } = mountedCard();

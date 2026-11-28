@@ -24,6 +24,11 @@ const cases = [
   "empty-stack",
   "multiline",
   "multiline-second",
+  "replaced-cover",
+  "cross-shadow-proven",
+  "cross-shadow-unproven",
+  "nested-stack-cover",
+  "pseudo-cover",
 ];
 const viewports = [
   { id: "desktop", width: 1440, height: 920 },
@@ -303,6 +308,64 @@ function checkRow(viewport, measurement, failures) {
     expect(card.hitTestFalseClear === true, `${prefix} card false clear`, failures);
     expect(points.some((point) => point.lineIndex === 0 && !point.paintCovers.some((cover) => cover.id === "line-cover" && cover.opaque === true)), `${prefix} first line clear`, failures);
     expect(points.some((point) => point.lineIndex === 1 && point.paintCovers.some((cover) => cover.id === "line-cover" && cover.opaque === true)), `${prefix} second line covered`, failures);
+  }
+  if (measurement.caseId === "replaced-cover") {
+    const points = card.raw.matches[0].hitTests;
+    expect(card.geometricFraction >= 0.9, `${prefix} card fraction`, failures);
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate ${card.hitTestCandidate}`, failures);
+    expect(card.readableTarget === null, `${prefix} card readable`, failures);
+    expect(card.readability === "withheld-unsupported-paint", `${prefix} card readability ${card.readability}`, failures);
+    expect(card.paint.confirmedOpaque === false, `${prefix} card opaque`, failures);
+    expect(card.paint.unsupportedPaint === true, `${prefix} card unsupported`, failures);
+    expect(card.hitTestFalseClear === true, `${prefix} card false clear`, failures);
+    expect(card.falsePositive === false, `${prefix} card presence class`, failures);
+    for (const id of ["image-cover", "canvas-cover", "svg-cover"]) {
+      expect(
+        points.some((point) => point.paintCovers.some((cover) => cover.id === id && cover.kind === "replaced-element" && cover.opaque === null && cover.paints === null)),
+        `${prefix} ${id} classified`,
+        failures,
+      );
+    }
+    expect(native.hitTestCandidate === true, `${prefix} native hit candidate`, failures);
+    expect(native.readableTarget === true, `${prefix} native readable`, failures);
+  }
+  if (measurement.caseId === "cross-shadow-proven") {
+    expect(card.geometricFraction >= 0.9, `${prefix} card fraction ${card.geometricFraction}`, failures);
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate ${card.hitTestCandidate}`, failures);
+    expect(card.readableTarget === false, `${prefix} card readable`, failures);
+    expect(card.readability === "unhittable-opaque", `${prefix} card readability ${card.readability}`, failures);
+    expect(card.paint.confirmedOpaque === true, `${prefix} card opaque`, failures);
+    expect(card.paint.coverIds.includes("cross-shadow-cover"), `${prefix} card cover ${card.paint.coverIds.join(",")}`, failures);
+    expect(card.hitTestFalseClear === true, `${prefix} card false clear`, failures);
+    expect(card.falsePositive === true, `${prefix} card presence false positive`, failures);
+    expect(native.readableTarget === true, `${prefix} native readable`, failures);
+    expect(native.paint.confirmedOpaque === false, `${prefix} native cover`, failures);
+  }
+  if (measurement.caseId === "cross-shadow-unproven" || measurement.caseId === "nested-stack-cover" || measurement.caseId === "pseudo-cover") {
+    const coverId = measurement.caseId === "cross-shadow-unproven" ? "cross-shadow-cover" : measurement.caseId === "nested-stack-cover" ? "nested-cover" : "pseudo-cover";
+    const points = card.raw.matches[0].hitTests;
+    expect(card.geometricFraction >= 0.9, `${prefix} card fraction ${card.geometricFraction}`, failures);
+    expect(card.hitTestCandidate === true, `${prefix} card hit candidate ${card.hitTestCandidate}`, failures);
+    expect(card.readableTarget === null, `${prefix} card readable ${card.readableTarget}`, failures);
+    expect(card.readability === "withheld-unsupported-paint", `${prefix} card readability ${card.readability}`, failures);
+    expect(card.paint.confirmedOpaque === false, `${prefix} card opaque`, failures);
+    expect(card.paint.unsupportedPaint === true, `${prefix} card unsupported`, failures);
+    expect(card.hitTestFalseClear === true, `${prefix} card false clear`, failures);
+    expect(card.falsePositive === false, `${prefix} card presence class`, failures);
+    if (measurement.caseId === "pseudo-cover") {
+      expect(
+        points.some((point) => point.paintCovers.some((cover) => cover.id === coverId && cover.kind === "pseudo-element" && cover.opaque === null)),
+        `${prefix} pseudo classified`,
+        failures,
+      );
+    } else {
+      expect(
+        points.some((point) => point.paintCovers.some((cover) => cover.id === coverId && cover.above !== true)),
+        `${prefix} ${coverId} order not proven`,
+        failures,
+      );
+    }
+    expect(native.readableTarget === true, `${prefix} native readable ${native.readability}`, failures);
   }
 }
 
