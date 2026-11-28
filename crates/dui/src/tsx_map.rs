@@ -124,6 +124,52 @@ fn font_magic_matches(extension: &str, bytes: &[u8]) -> bool {
     }
 }
 
+/// Re-read one local font and accept it only when the path, magic, length, digest and
+/// `asset-<sha256>.<extension>` name all match. Callers write or retain the bytes themselves.
+pub(crate) fn read_verified_local_font(
+    project: &Path,
+    path: &str,
+    asset: &str,
+    sha256: &str,
+    bytes: u64,
+) -> Result<Vec<u8>, String> {
+    use sha2::{Digest, Sha256};
+    if path.is_empty()
+        || path.starts_with('/')
+        || path.contains('\\')
+        || path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+        || bytes == 0
+        || bytes > 4 * 1024 * 1024
+    {
+        return Err(format!("unsafe font asset path in source model: {path}"));
+    }
+    let project = project.canonicalize().map_err(|e| e.to_string())?;
+    let full = project
+        .join(path)
+        .canonicalize()
+        .map_err(|e| format!("{path}: {e}"))?;
+    if !full.starts_with(&project) || !full.is_file() {
+        return Err(format!("font asset escapes the project: {path}"));
+    }
+    let data = fs::read(&full).map_err(|e| format!("{path}: {e}"))?;
+    let extension = asset
+        .rsplit_once('.')
+        .map(|(_, ext)| ext)
+        .unwrap_or_default();
+    if data.len() as u64 != bytes
+        || format!("{:x}", Sha256::digest(&data)) != sha256
+        || format!("asset-{sha256}.{extension}") != asset
+        || !font_magic_matches(extension, &data)
+    {
+        return Err(format!(
+            "font asset does not match its source model metadata: {path}"
+        ));
+    }
+    Ok(data)
+}
+
 /// Copy only the bounded local font assets named by the model. The archive write re-checks
 /// path, type, byte length and digest instead of trusting the model JSON in memory.
 pub(crate) fn copy_font_assets(
@@ -133,7 +179,6 @@ pub(crate) fn copy_font_assets(
 ) -> Result<(), String> {
     use dui_core::source_model::FontSource;
     use sha2::{Digest, Sha256};
-    let project = project.canonicalize().map_err(|e| e.to_string())?;
     let mut total = 0u64;
     let mut copied = BTreeMap::new();
     for face in model
@@ -151,25 +196,7 @@ pub(crate) fn copy_font_assets(
                     bytes,
                     ..
                 } => {
-                    if path.is_empty()
-                        || path.starts_with('/')
-                        || path.contains('\\')
-                        || path
-                            .split('/')
-                            .any(|part| part.is_empty() || part == "." || part == "..")
-                        || *bytes == 0
-                        || *bytes > 4 * 1024 * 1024
-                    {
-                        return Err(format!("unsafe font asset path in source model: {path}"));
-                    }
-                    let full = project
-                        .join(path)
-                        .canonicalize()
-                        .map_err(|e| format!("{path}: {e}"))?;
-                    if !full.starts_with(&project) || !full.is_file() {
-                        return Err(format!("font asset escapes the project: {path}"));
-                    }
-                    let data = fs::read(&full).map_err(|e| format!("{path}: {e}"))?;
+                    let data = read_verified_local_font(project, path, asset, sha256, *bytes)?;
                     (asset, sha256, bytes, data, path.clone())
                 }
                 FontSource::External {

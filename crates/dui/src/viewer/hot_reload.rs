@@ -1,7 +1,9 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
+//! A changed local font is re-read once and kept in this session so the viewer can serve the
+//! new content hash; bytes already in the archive stay where they are.
 use crate::tsx_map;
-use dui_core::source_model::{Node, SourceModel};
+use dui_core::source_model::{FontSource, Node, SourceModel};
 use dui_lang_typescript::{ParseCache, extract_entries_watched, extract_incremental_watched};
 use serde_json::{Value, json};
 use std::{
@@ -49,6 +51,8 @@ struct HotState {
     discovery: Value,
     patch: Option<Value>,
     graph_patch: Option<Value>,
+    /// Local font bytes whose content hash is not in the immutable archive.
+    fonts: BTreeMap<String, Arc<[u8]>>,
 }
 
 fn json_key(value: &Value, field: &str) -> String {
@@ -517,6 +521,7 @@ impl HotSession {
                 discovery: archive_discovery,
                 patch: None,
                 graph_patch: None,
+                fonts: BTreeMap::new(),
             }),
             changed: Condvar::new(),
             client_active_until_ms: AtomicU64::new(0),
@@ -600,6 +605,17 @@ impl HotSession {
             body["graphPatch"] = patch.clone();
         }
         body
+    }
+
+    /// Bytes for a content-addressed font that the immutable archive does not contain.
+    pub(crate) fn font_asset(&self, name: &str) -> Option<Arc<[u8]>> {
+        self.inner
+            .state
+            .lock()
+            .ok()?
+            .fonts
+            .get(name)
+            .map(Arc::clone)
     }
 }
 
@@ -738,6 +754,145 @@ fn extract_current(
     }
 }
 
+struct HotFontPublish {
+    stored: Vec<(String, Arc<[u8]>)>,
+    reason: Option<String>,
+}
+
+fn font_asset_names(model: &SourceModel) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    let Some(document) = &model.document_style else {
+        return names;
+    };
+    for face in &document.font_faces {
+        for source in &face.sources {
+            let name = match source {
+                FontSource::Asset { asset, .. } => Some(asset.as_str()),
+                FontSource::External {
+                    asset: Some(asset), ..
+                } => Some(asset.as_str()),
+                FontSource::External { asset: None, .. } => None,
+            };
+            if let Some(name) = name {
+                names.insert(name.to_owned());
+            }
+        }
+    }
+    names
+}
+
+fn strip_unpublished_fonts(model: &mut SourceModel, failed: &BTreeSet<String>) {
+    let Some(document) = model.document_style.as_mut() else {
+        return;
+    };
+    for face in &mut document.font_faces {
+        face.sources.retain(|source| match source {
+            FontSource::Asset { asset, .. } => !failed.contains(asset),
+            _ => true,
+        });
+    }
+    document.font_faces.retain(|face| !face.sources.is_empty());
+}
+
+/// Read only local font assets whose content hash is not already in the archive or this
+/// session. A text edit whose font names are unchanged reads nothing. A failed re-check
+/// removes that hash from the model so the card does not request a missing URL.
+fn materialize_changed_fonts(
+    project: &Path,
+    archived: &BTreeSet<String>,
+    already: &BTreeSet<String>,
+    model: &mut SourceModel,
+) -> HotFontPublish {
+    let mut wanted: BTreeMap<String, (String, String, u64)> = BTreeMap::new();
+    if let Some(document) = &model.document_style {
+        for face in &document.font_faces {
+            for source in &face.sources {
+                let FontSource::Asset {
+                    path,
+                    asset,
+                    sha256,
+                    bytes,
+                    ..
+                } = source
+                else {
+                    continue;
+                };
+                if archived.contains(asset) || already.contains(asset) {
+                    continue;
+                }
+                wanted
+                    .entry(asset.clone())
+                    .or_insert_with(|| (path.clone(), sha256.clone(), *bytes));
+            }
+        }
+    }
+    if wanted.is_empty() {
+        return HotFontPublish {
+            stored: Vec::new(),
+            reason: None,
+        };
+    }
+    let mut stored = Vec::new();
+    let mut failed = BTreeSet::new();
+    let mut reason = None;
+    for (asset, (path, sha256, bytes)) in wanted {
+        match tsx_map::read_verified_local_font(project, &path, &asset, &sha256, bytes) {
+            Ok(data) => stored.push((asset, Arc::<[u8]>::from(data))),
+            Err(error) => {
+                if reason.is_none() {
+                    reason = Some(error);
+                }
+                failed.insert(asset);
+            }
+        }
+    }
+    if !failed.is_empty() {
+        strip_unpublished_fonts(model, &failed);
+    }
+    HotFontPublish { stored, reason }
+}
+
+fn take_hot_fonts(
+    inner: &Inner,
+    project: &Path,
+    archived: &BTreeSet<String>,
+    model: &mut SourceModel,
+) -> HotFontPublish {
+    let already = inner
+        .state
+        .lock()
+        .map(|state| state.fonts.keys().cloned().collect())
+        .unwrap_or_default();
+    materialize_changed_fonts(project, archived, &already, model)
+}
+
+fn store_hot_fonts(state: &mut HotState, publish: &HotFontPublish) {
+    for (name, bytes) in &publish.stored {
+        state
+            .fonts
+            .entry(name.clone())
+            .or_insert_with(|| Arc::clone(bytes));
+    }
+    state.reason.clone_from(&publish.reason);
+}
+
+/// A document-style change has no entity in the incremental patch. Drop the patch so the
+/// client replaces the model and sees the new font hash. Other publishes keep today's patch.
+fn retained_hot_patch(
+    existing: Option<Value>,
+    next: Value,
+    model_changed: bool,
+    style_changed: bool,
+) -> Option<Value> {
+    if style_changed {
+        None
+    } else if model_changed {
+        Some(next)
+    } else {
+        existing
+    }
+}
+
 fn watch_loop(
     inner: Arc<Inner>,
     project: PathBuf,
@@ -751,6 +906,7 @@ fn watch_loop(
     // A Next project can also archive an explicit component entry. Reuse its original
     // mapping mode so hot edits keep that component screen and its invalidation signal.
     let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
+    let archived_fonts = font_asset_names(&archive_model);
     let mut previous = archive_model;
     loop {
         match extract_current(
@@ -763,7 +919,9 @@ fn watch_loop(
             compose_next_routes,
             &mut astro_state,
         ) {
-            Ok((model, stats)) => {
+            Ok((mut model, stats)) => {
+                let fonts = take_hot_fonts(&inner, &project, &archived_fonts, &mut model);
+                let style_changed = previous.document_style != model.document_style;
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
@@ -789,23 +947,32 @@ fn watch_loop(
                         state.revision += 1;
                         state.status_revision += 1;
                         state.watch_status = "ready";
-                        state.reason = None;
                         state.model = Arc::clone(&model);
                         state.nodes = nodes;
                         state.edges = edges;
                         state.discovery = discovery;
-                        if model_changed {
-                            let mut patch = patch;
-                            patch["baseRevision"] = json!(state.revision - 1);
-                            state.patch = Some(patch);
-                        }
+                        let mut patch = patch;
+                        patch["baseRevision"] = json!(state.revision - 1);
+                        state.patch = retained_hot_patch(
+                            state.patch.clone(),
+                            patch,
+                            model_changed,
+                            style_changed,
+                        );
                         if patch_has_changes(&graph_patch) {
                             state.graph_patch = Some(graph_patch);
                         } else {
                             state.graph_patch = None;
                         }
+                        store_hot_fonts(state, &fonts);
                     });
                     previous = model;
+                } else if fonts.reason.is_some() {
+                    publish_state(&inner, |state| {
+                        state.status_revision += 1;
+                        state.watch_status = "ready";
+                        store_hot_fonts(state, &fonts);
+                    });
                 } else {
                     publish_state(&inner, |state| {
                         state.status_revision += 1;
@@ -855,7 +1022,9 @@ fn watch_loop(
                 compose_next_routes,
                 &mut astro_state,
             ) {
-                Ok((model, stats)) => {
+                Ok((mut model, stats)) => {
+                    let fonts = take_hot_fonts(&inner, &project, &archived_fonts, &mut model);
+                    let style_changed = previous.document_style != model.document_style;
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
                     let extraction_end_wall = hot_wall_ms();
@@ -863,7 +1032,15 @@ fn watch_loop(
                     let (patch, model_changed) =
                         diff_model(&previous, &model, 0, &changed, &stats.parsed);
                     let diff_ms = diff_started.elapsed().as_secs_f64() * 1000.0;
-                    if !model_changed {
+                    if model == previous && fonts.reason.is_none() && fonts.stored.is_empty() {
+                        continue;
+                    }
+                    if model == previous {
+                        publish_state(&inner, |state| {
+                            state.status_revision += 1;
+                            state.watch_status = "ready";
+                            store_hot_fonts(state, &fonts);
+                        });
                         continue;
                     }
                     let projection_started = Instant::now();
@@ -882,17 +1059,20 @@ fn watch_loop(
                         state.revision += 1;
                         state.status_revision += 1;
                         state.watch_status = "ready";
-                        state.reason = None;
                         state.model = Arc::clone(&model);
                         state.nodes = projection.nodes;
                         state.edges = projection.edges;
                         state.discovery = projection.discovery;
-                        if model_changed {
-                            let mut patch = patch;
-                            patch["baseRevision"] = json!(state.revision - 1);
-                            state.patch = Some(patch);
-                        }
+                        let mut patch = patch;
+                        patch["baseRevision"] = json!(state.revision - 1);
+                        state.patch = retained_hot_patch(
+                            state.patch.clone(),
+                            patch,
+                            model_changed,
+                            style_changed,
+                        );
                         state.graph_patch = patch_has_changes(&graph_patch).then_some(graph_patch);
+                        store_hot_fonts(state, &fonts);
                     });
                     let publish_ms = publish_started.elapsed().as_secs_f64() * 1000.0;
                     log_hot_timing(json!({
@@ -1131,5 +1311,165 @@ mod tests {
                 "src/child.tsx#Child".to_owned()
             ])
         );
+    }
+
+    fn digest(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(bytes))
+    }
+
+    fn font_bytes(fill: u8) -> Vec<u8> {
+        let mut bytes = b"wOF2".to_vec();
+        bytes.extend(std::iter::repeat(fill).take(32));
+        bytes
+    }
+
+    fn font_model(path: &str, bytes: &[u8]) -> SourceModel {
+        use dui_core::source_model::{DocumentStyle, FontFace, FontSource, Origin};
+        let sha256 = digest(bytes);
+        let mut model = model(vec![], vec![]);
+        model.document_style = Some(DocumentStyle {
+            font_faces: vec![FontFace {
+                id: format!("{path}#face"),
+                family: "Fixture".into(),
+                style: Some("normal".into()),
+                weight: Some("400".into()),
+                stretch: None,
+                display: None,
+                unicode_range: None,
+                stylesheet: Some("style.css".into()),
+                stylesheet_sha256: None,
+                sources: vec![FontSource::Asset {
+                    path: path.into(),
+                    asset: format!("asset-{sha256}.woff2"),
+                    sha256,
+                    bytes: bytes.len() as u64,
+                    format: Some("woff2".into()),
+                    license: None,
+                }],
+                origin: Origin::Syntax,
+                location: location(path),
+            }],
+            ..DocumentStyle::default()
+        });
+        model
+    }
+
+    #[test]
+    fn an_archived_font_is_not_reread_on_a_text_edit() {
+        let project = tempfile::tempdir().expect("project");
+        let archive = project.path().join("run-archive");
+        std::fs::create_dir(&archive).expect("archive");
+        let frozen = archive.join("kept.woff2");
+        std::fs::write(&frozen, b"wOF2frozen-stays").expect("frozen");
+        let mut model = font_model("mark.woff2", &font_bytes(1));
+        let archived = font_asset_names(&model);
+        let publish =
+            materialize_changed_fonts(project.path(), &archived, &BTreeSet::new(), &mut model);
+        assert!(publish.stored.is_empty());
+        assert!(publish.reason.is_none());
+        assert_eq!(model.document_style.expect("style").font_faces.len(), 1);
+        assert_eq!(std::fs::read(&frozen).expect("frozen"), b"wOF2frozen-stays");
+    }
+
+    #[test]
+    fn a_changed_font_hash_is_materialized_without_rewriting_archive_bytes() {
+        let project = tempfile::tempdir().expect("project");
+        let old = font_bytes(2);
+        let new = font_bytes(3);
+        std::fs::write(project.path().join("old.woff2"), &old).expect("old");
+        std::fs::write(project.path().join("mark.woff2"), &new).expect("new");
+        let archived = font_asset_names(&font_model("old.woff2", &old));
+        let archive = project.path().join("run-archive");
+        std::fs::create_dir(&archive).expect("archive");
+        let frozen_name = archived.iter().next().expect("old asset").clone();
+        let frozen = archive.join(&frozen_name);
+        std::fs::write(&frozen, &old).expect("frozen");
+        let mut model = font_model("mark.woff2", &new);
+        let publish =
+            materialize_changed_fonts(project.path(), &archived, &BTreeSet::new(), &mut model);
+        assert!(publish.reason.is_none());
+        assert_eq!(publish.stored.len(), 1);
+        assert_eq!(&publish.stored[0].1[..], &new[..]);
+        assert_eq!(std::fs::read(&frozen).expect("frozen"), old);
+        assert!(!archive.join(&publish.stored[0].0).exists());
+        let session = session_with_font(&publish.stored[0].0, &publish.stored[0].1);
+        assert_eq!(
+            session.font_asset(&publish.stored[0].0).unwrap().as_ref(),
+            &new[..]
+        );
+        assert!(session.font_asset(&frozen_name).is_none());
+    }
+
+    #[test]
+    fn a_failed_font_hash_is_omitted_until_a_valid_retry() {
+        let project = tempfile::tempdir().expect("project");
+        std::fs::write(project.path().join("mark.woff2"), b"wOF2stale").expect("stale");
+        let bytes = font_bytes(4);
+        let mut model = font_model("mark.woff2", &bytes);
+        let first = materialize_changed_fonts(
+            project.path(),
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            &mut model,
+        );
+        assert!(first.stored.is_empty());
+        assert!(first.reason.is_some());
+        assert!(model.document_style.expect("style").font_faces.is_empty());
+
+        std::fs::write(project.path().join("mark.woff2"), &bytes).expect("valid");
+        let mut retry = font_model("mark.woff2", &bytes);
+        let second = materialize_changed_fonts(
+            project.path(),
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            &mut retry,
+        );
+        assert!(second.reason.is_none());
+        assert_eq!(second.stored.len(), 1);
+        assert_eq!(&second.stored[0].1[..], &bytes[..]);
+        assert_eq!(retry.document_style.expect("style").font_faces.len(), 1);
+    }
+
+    #[test]
+    fn a_font_style_change_drops_the_incremental_entity_patch() {
+        let existing = Some(json!({"baseRevision": 1}));
+        let next = json!({"files":{"upsert":[1],"remove":[]}});
+        assert!(retained_hot_patch(existing.clone(), next.clone(), true, true).is_none());
+        assert!(retained_hot_patch(existing.clone(), next.clone(), false, true).is_none());
+        assert_eq!(
+            retained_hot_patch(existing.clone(), next.clone(), true, false).expect("patch")["files"]
+                ["upsert"],
+            json!([1])
+        );
+        assert_eq!(
+            retained_hot_patch(existing, next, false, false).expect("existing")["baseRevision"],
+            json!(1)
+        );
+    }
+
+    fn session_with_font(name: &str, bytes: &[u8]) -> HotSession {
+        use std::sync::{Arc, Condvar, Mutex, atomic::AtomicU64};
+        let mut fonts = BTreeMap::new();
+        fonts.insert(name.to_owned(), Arc::<[u8]>::from(bytes));
+        HotSession {
+            inner: Arc::new(Inner {
+                state: Mutex::new(HotState {
+                    revision: 1,
+                    status_revision: 1,
+                    watch_status: "ready",
+                    reason: None,
+                    model: Arc::new(model(vec![], vec![])),
+                    nodes: vec![],
+                    edges: vec![],
+                    discovery: Value::Null,
+                    patch: None,
+                    graph_patch: None,
+                    fonts,
+                }),
+                changed: Condvar::new(),
+                client_active_until_ms: AtomicU64::new(0),
+            }),
+        }
     }
 }

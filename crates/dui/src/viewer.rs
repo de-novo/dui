@@ -610,6 +610,15 @@ fn send_json(stream: &mut TcpStream, status: u16, body: &Value) {
     );
 }
 
+fn hot_font_overlay(state: &Mutex<ViewerState>, run_key: &str, name: &str) -> Option<Arc<[u8]>> {
+    state
+        .lock()
+        .ok()?
+        .hot_sessions
+        .get(run_key)?
+        .font_asset(name)
+}
+
 fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
@@ -1065,6 +1074,23 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     &bytes,
                 );
             }
+            return;
+        }
+        // A hot local font hash is not added to the immutable archive listing. Serve the
+        // session copy under the same content-addressed URL the card already requests.
+        if !images.contains(archive_name)
+            && let Some(media) = crate::snapshot_assets::media_type(archive_name)
+                .filter(|_| crate::snapshot_assets::is_asset_name(archive_name))
+            && let Some(bytes) = hot_font_overlay(&state, &run_key, archive_name)
+        {
+            send_response_with(
+                &mut stream,
+                200,
+                media,
+                "public, max-age=31536000, immutable",
+                "Access-Control-Allow-Origin: *\r\nX-Content-Type-Options: nosniff\r\n",
+                &bytes,
+            );
             return;
         }
         send_response(&mut stream, 404, "text/plain", "no-store", b"");
