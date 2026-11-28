@@ -55,6 +55,8 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
+      - name: Focused short-circuit guard tests
+        run: cargo test --locked -p dui-lang-typescript --test derived_guard
       - run: npm ci --prefix apps/canvas
       - run: npm run check:tsx-model
       - run: npm test --prefix apps/canvas

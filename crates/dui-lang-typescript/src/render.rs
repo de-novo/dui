@@ -632,11 +632,17 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
                 push_direct_reads(value, reads);
             }
         }
+        m::Expr::Opaque {
+            reads: recorded, ..
+        } => {
+            for read in recorded {
+                push_direct_reads(read, reads);
+            }
+        }
         m::Expr::ViewportMatches { .. }
         | m::Expr::Context { .. }
         | m::Expr::Literal { .. }
-        | m::Expr::Undefined
-        | m::Expr::Opaque { .. } => {}
+        | m::Expr::Undefined => {}
     }
 }
 

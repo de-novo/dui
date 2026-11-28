@@ -377,6 +377,143 @@ fn depth_bound_keeps_an_outer_false_and_leaves_the_tail_unresolved() {
     assert_eq!(settled.get(&guard.id), Some(&json!(false)));
 }
 
+/// Guard expression recorded for product f4a8e05. Pixel captures stay valid while this matches.
+const MEASURED_F4A8E05_GUARD: &str = r#"{
+  "kind": "binary",
+  "operator": "&&",
+  "left": {
+    "kind": "binary",
+    "operator": "!==",
+    "left": { "kind": "slot", "slot": "Access.tsx#Access.record" },
+    "right": { "kind": "literal", "value": null }
+  },
+  "right": {
+    "kind": "unary",
+    "operator": "!",
+    "value": {
+      "kind": "opaque",
+      "text": "needsReview(record)",
+      "reads": [{ "kind": "slot", "slot": "Access.tsx#Access.record" }]
+    }
+  }
+}"#;
+
+#[test]
+fn public_fixture_guard_matches_the_measured_f4a8e05_expression() {
+    let model = model_from(public_source());
+    let guard = slot(access(&model), "needsPrompt");
+    let initial = guard.initial.as_ref().expect("guard expression");
+    let measured: Value = serde_json::from_str(MEASURED_F4A8E05_GUARD).expect("recorded json");
+    let actual = serde_json::to_value(initial).expect("serialize guard");
+    assert_eq!(actual, measured, "public fixture guard expression changed");
+    let encoded = serde_json::to_string(&actual).expect("canonical");
+    assert_eq!(
+        sha256(encoded.as_bytes()),
+        "a8bc2479b72ab35593d77a5b204b4f6a4fce792967cbf6146cff8fce5baee49d",
+        "canonical guard encoding changed: {encoded}"
+    );
+}
+
+#[test]
+fn nested_guard_inside_an_opaque_call_keeps_the_inner_predicate_read() {
+    let source = props_guard("ready && needsReview(flag && hidden(record))");
+    let model = model_from(&source);
+    let component = access(&model);
+    let ready = slot(component, "ready");
+    let flag = slot(component, "flag");
+    let record = slot(component, "record");
+    let guard = slot(component, "needsPrompt");
+    let initial = guard.initial.as_ref().expect("outer guard");
+    let m::Expr::Binary {
+        operator,
+        left,
+        right,
+    } = initial
+    else {
+        panic!("outer guard dropped: {initial:#?}");
+    };
+    assert_eq!(operator, "&&");
+    assert!(is_slot(left, &ready.id), "{left:#?}");
+    let m::Expr::Opaque { text, reads } = right.as_ref() else {
+        panic!("the call stays opaque: {right:#?}");
+    };
+    assert_eq!(text, "needsReview(flag && hidden(record))");
+    assert!(
+        reads.iter().any(|read| is_slot(read, &flag.id)),
+        "the nested guard's flag is a direct read: {reads:#?}"
+    );
+    assert!(
+        reads.iter().any(|read| is_slot(read, &record.id)),
+        "the nested opaque predicate's record read must be carried: {reads:#?}"
+    );
+
+    let mut known = BTreeMap::new();
+    known.insert(ready.id.clone(), json!(true));
+    known.insert(flag.id.clone(), json!(false));
+    known.insert(record.id.clone(), json!({ "id": "person" }));
+    let unresolved = settle(component, &known, &BTreeMap::new());
+    assert!(
+        !unresolved.contains_key(&guard.id),
+        "a known-false flag inside the call does not decide the outer guard: {unresolved:#?}"
+    );
+
+    known.insert(ready.id.clone(), json!(false));
+    let mut expressions = BTreeMap::new();
+    expressions.insert(text.clone(), json!(true));
+    assert_eq!(
+        settle(component, &known, &expressions).get(&guard.id),
+        Some(&json!(false)),
+        "a known-false left operand still short-circuits before the opaque call"
+    );
+}
+
+#[test]
+fn depth_budget_records_a_slot_at_the_last_open_level_and_stops_at_the_cutoff() {
+    let open = wrap_call(22);
+    let open_model = model_from(&literal_guard(&open));
+    let open_guard = slot(access(&open_model), "needsPrompt");
+    let open_initial = open_guard.initial.as_ref().expect("in-budget guard");
+    let open_tail = spine_opaque(open_initial);
+    let m::Expr::Opaque { text, reads } = open_tail else {
+        panic!("in-budget tail is opaque: {open_tail:#?}");
+    };
+    assert_eq!(text, "needsReview(record)");
+    let record = slot(access(&open_model), "record");
+    assert!(
+        reads.iter().any(|read| is_slot(read, &record.id)),
+        "depth 22 still has budget for the call's record read: {reads:#?}"
+    );
+    assert_eq!(
+        settle(access(&open_model), &BTreeMap::new(), &BTreeMap::new()).get(&open_guard.id),
+        Some(&json!(false))
+    );
+
+    let closed = wrap_call(24);
+    let closed_model = model_from(&literal_guard(&closed));
+    let closed_guard = slot(access(&closed_model), "needsPrompt");
+    let closed_initial = closed_guard.initial.as_ref().expect("cutoff guard");
+    let closed_tail = spine_opaque(closed_initial);
+    let m::Expr::Opaque {
+        text: closed_text,
+        reads: closed_reads,
+    } = closed_tail
+    else {
+        panic!("cutoff tail is opaque: {closed_tail:#?}");
+    };
+    assert!(closed_text.contains("needsReview(record)"), "{closed_text}");
+    assert!(
+        closed_reads.is_empty(),
+        "a child cut off at depth 24 must not re-enter read collection: {closed_reads:#?}"
+    );
+    let mut tempting = BTreeMap::new();
+    tempting.insert("needsReview(record)".into(), json!(true));
+    assert_eq!(
+        settle(access(&closed_model), &BTreeMap::new(), &tempting).get(&closed_guard.id),
+        Some(&json!(false)),
+        "the outer false stays false when the cutoff tail is unknown"
+    );
+}
+
 #[test]
 fn warm_extract_matches_cold_after_a_marker_inside_the_branch() {
     let dir = tempfile::tempdir().expect("temp project");
@@ -426,6 +563,31 @@ fn literal_guard(guard_expr: &str) -> String {
     format!(
         "import {{ needsReview }} from 'outside-policy';\n\nexport default function Access({{ record }}: {{ record: object | null }}) {{\n  const needsPrompt = {guard_expr};\n  return <main>{{needsPrompt ? <p>Review profile</p> : <p>Form</p>}}</main>;\n}}\n"
     )
+}
+
+fn props_guard(guard_expr: &str) -> String {
+    format!(
+        "import {{ hidden, needsReview }} from 'outside-policy';\n\nexport default function Access({{ ready, flag, record }}: {{ ready: boolean, flag: boolean, record: object | null }}) {{\n  const needsPrompt = {guard_expr};\n  return <main>{{needsPrompt ? <p>Review profile</p> : <p>Form</p>}}</main>;\n}}\n"
+    )
+}
+
+fn wrap_call(binaries: usize) -> String {
+    let mut nested = "needsReview(record)".to_string();
+    for _ in 1..binaries {
+        nested = format!("true && ({nested})");
+    }
+    format!("false && ({nested})")
+}
+
+fn is_slot(expr: &m::Expr, id: &str) -> bool {
+    matches!(expr, m::Expr::Slot { slot, path } if slot == id && path.is_empty())
+}
+
+fn spine_opaque(expr: &m::Expr) -> &m::Expr {
+    match expr {
+        m::Expr::Binary { right, .. } => spine_opaque(right),
+        other => other,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

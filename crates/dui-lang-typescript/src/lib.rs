@@ -503,7 +503,7 @@ fn derived_or_unresolved(
     depth: usize,
 ) -> m::Expr {
     derived_expr(file, slots, props_object, node, depth)
-        .unwrap_or_else(|| unresolved_operand(file, slots, props_object, node))
+        .unwrap_or_else(|| unresolved_operand(file, slots, props_object, node, depth))
 }
 
 fn unresolved_operand(
@@ -511,10 +511,13 @@ fn unresolved_operand(
     slots: &[m::Slot],
     props_object: Option<&str>,
     node: Ast<'_>,
+    depth: usize,
 ) -> m::Expr {
     let node = unwrap_expr(node);
     let mut reads = Vec::new();
-    collect_unresolved_reads(file, slots, props_object, node, &mut reads, 0);
+    // Continue from the caller's remaining budget. Restarting at 0 lets a child
+    // already cut off at 24 re-enter derived_expr through this walk.
+    collect_unresolved_reads(file, slots, props_object, node, &mut reads, depth);
     m::Expr::Opaque {
         text: file.text(node).into(),
         reads,
