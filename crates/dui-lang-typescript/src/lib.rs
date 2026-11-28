@@ -2,6 +2,7 @@
 mod class_view;
 mod fonts;
 mod hash_routes;
+mod provider;
 mod query_samples;
 mod query_views;
 mod render;
@@ -797,6 +798,13 @@ fn slots(
         let arg = field(call, "arguments").and_then(first);
         let initial = if local {
             arg.map(|n| {
+                if n.kind() == "arrow_function"
+                    && field(n, "parameters").is_some_and(|p| children(p).is_empty())
+                    && let Some(value) =
+                        field(n, "body").and_then(|body| provider::initial(files, file, body, &out))
+                {
+                    return value;
+                }
                 render::static_literal(file, n)
                     .map(|value| m::Expr::Literal { value })
                     .unwrap_or_else(|| m::Expr::Opaque {
@@ -820,6 +828,7 @@ fn slots(
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
             derived_expr(file, &out, props_object, call, 0)
+                .or_else(|| provider::consumer(files, file, call, &out))
         };
         let sample = query
             .then(|| query_samples::for_call(files, file, f, call))
@@ -1071,6 +1080,7 @@ fn switch_root(cx: &mut render::Context<'_>, statement: Ast<'_>, id: String) -> 
         }
     }
     let mut otherwise = m::Node::Fragment(m::Fragment {
+        provides: None,
         children: fallback,
         id: format!("{id}.otherwise"),
         location: cx.file.loc(statement),

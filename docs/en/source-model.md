@@ -168,6 +168,8 @@ Slot keys are the exact stable slot ids in the extracted model; expression keys 
 
 In the viewer, an explicit `state` URL parameter selects that state exactly. When no state is selected, `defaultState` applies. An unknown explicit state selects no values. The renderer receives only the selected state's slot and expression maps; unsupplied slots keep their source-modeled initials or placeholders. Hot reload patches source facts only and reapplies the same immutable input state after every patch. No application code, browser route interception or network payload injection is part of this path.
 
+A fragment may supply a scoped value through `provides`. A `context` expression reads the nearest matching declaration, including inside projected children. A `record` expression preserves individually known fields of an initial store. In a fresh state the adapter can trace a lazy initializer, a deferred-hydration store and a field selector through local wrappers. Source inputs can supply persisted or mock state. Unresolved fields, selectors and effects stay unknown.
+
 ## 5. Nodes
 
 | Node `kind` | Fields | Meaning |
