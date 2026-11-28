@@ -1,0 +1,119 @@
+[
+  {
+    "route": "shadcn",
+    "url": "https://shadcn-admin.netlify.app/403",
+    "width": 390,
+    "height": 844,
+    "title": "Shadcn Admin",
+    "counts": {
+      "elements": 15,
+      "textNodes": 6,
+      "imageCount": 0,
+      "shadowHosts": 0,
+      "fontRules": 20,
+      "unreadableStylesheets": 0
+    },
+    "sha256": "be1e6e4df635bc81d33c09c46d8e61170d8483b551c8c0370fd17fd22c5dce10",
+    "chrome": "151.0.7922.108",
+    "results": {
+      "prior": {
+        "visible": 11,
+        "measured": 11,
+        "within1": 1,
+        "maxError": 109.640625,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 9669,
+        "pixels": 329160
+      },
+      "final": {
+        "visible": 11,
+        "measured": 11,
+        "within1": 1,
+        "maxError": 109.640625,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 9718,
+        "pixels": 329160
+      }
+    }
+  },
+  {
+    "route": "demo",
+    "url": "https://dui.sh/demo/",
+    "width": 390,
+    "height": 844,
+    "title": "dui \u00b7 Screen map",
+    "counts": {
+      "elements": 546,
+      "textNodes": 151,
+      "imageCount": 22,
+      "shadowHosts": 0,
+      "fontRules": 0,
+      "unreadableStylesheets": 0
+    },
+    "sha256": "ec12da8a7642140801086943a58c9feb3eb6e13b8639cc8cb8a8e38b7f98582b",
+    "chrome": "151.0.7922.108",
+    "results": {
+      "prior": {
+        "visible": 87,
+        "measured": 87,
+        "within1": 26,
+        "maxError": 145.81640625,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 40186,
+        "pixels": 329160
+      },
+      "final": {
+        "visible": 87,
+        "measured": 87,
+        "within1": 26,
+        "maxError": 145.81640625,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 36745,
+        "pixels": 329160
+      }
+    }
+  },
+  {
+    "route": "obora",
+    "url": "https://app.obora.me/login",
+    "width": 390,
+    "height": 844,
+    "title": "\uc624\ubcf4\ub77c",
+    "counts": {
+      "elements": 27,
+      "textNodes": 11,
+      "imageCount": 0,
+      "shadowHosts": 0,
+      "fontRules": 0,
+      "unreadableStylesheets": 0
+    },
+    "sha256": "bd6b4650c51127457b65cd23629c15ef5d530644df50f11d27a5845698f94f2d",
+    "chrome": "151.0.7922.108",
+    "results": {
+      "prior": {
+        "visible": 27,
+        "measured": 27,
+        "within1": 2,
+        "maxError": 260,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 28261,
+        "pixels": 329160
+      },
+      "final": {
+        "visible": 27,
+        "measured": 27,
+        "within1": 2,
+        "maxError": 260,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 28211,
+        "pixels": 329160
+      }
+    }
+  }
+]

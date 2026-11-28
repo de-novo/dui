@@ -1,0 +1,23 @@
+[
+  {
+    "name": "shadcn",
+    "url": "https://shadcn-admin.netlify.app/403",
+    "sha256": "f1187a276c1351da3082b4d5e912c5e0bab6eff510d826373630e3df13ea3459",
+    "elements": 2,
+    "textCharacters": 0
+  },
+  {
+    "name": "obora",
+    "url": "https://app.obora.me/login",
+    "sha256": "dc0859b1e19a41c88e72c1eeb8c8558cdf7bf34d9a934b7557717f3bd366491a",
+    "elements": 27,
+    "textCharacters": 76
+  },
+  {
+    "name": "demo",
+    "url": "https://dui.sh/demo/",
+    "sha256": "238af2136ce419fcd2f94d08e46a03181cec8f080ec1758acb10540ec7cf80c4",
+    "elements": 2,
+    "textCharacters": 0
+  }
+]

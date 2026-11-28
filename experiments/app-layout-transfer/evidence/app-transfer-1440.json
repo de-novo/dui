@@ -1,0 +1,119 @@
+[
+  {
+    "route": "shadcn",
+    "url": "https://shadcn-admin.netlify.app/403",
+    "width": 1440,
+    "height": 920,
+    "title": "Shadcn Admin",
+    "counts": {
+      "elements": 15,
+      "textNodes": 6,
+      "imageCount": 0,
+      "shadowHosts": 0,
+      "fontRules": 20,
+      "unreadableStylesheets": 0
+    },
+    "sha256": "d6a0f476ef674436438b38866b6f5675c4d5e37cc094e32db013350dcb07a098",
+    "chrome": "151.0.7922.108",
+    "results": {
+      "prior": {
+        "visible": 11,
+        "measured": 11,
+        "within1": 1,
+        "maxError": 159.88101196289062,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 21502,
+        "pixels": 1324800
+      },
+      "final": {
+        "visible": 11,
+        "measured": 11,
+        "within1": 1,
+        "maxError": 159.88101196289062,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 21501,
+        "pixels": 1324800
+      }
+    }
+  },
+  {
+    "route": "demo",
+    "url": "https://dui.sh/demo/",
+    "width": 1440,
+    "height": 920,
+    "title": "dui \u00b7 Screen map",
+    "counts": {
+      "elements": 461,
+      "textNodes": 80,
+      "imageCount": 22,
+      "shadowHosts": 0,
+      "fontRules": 0,
+      "unreadableStylesheets": 0
+    },
+    "sha256": "082978f3392a9d510f324428ef01ca506b63a9c8cb1d1d15665b80d28cae9bd4",
+    "chrome": "151.0.7922.108",
+    "results": {
+      "prior": {
+        "visible": 496,
+        "measured": 436,
+        "within1": 25,
+        "maxError": 5527.90087890625,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 13399,
+        "pixels": 1324800
+      },
+      "final": {
+        "visible": 496,
+        "measured": 436,
+        "within1": 25,
+        "maxError": 5527.90087890625,
+        "adjustedSelects": 3,
+        "normalLineHeights": 2,
+        "changed": 11561,
+        "pixels": 1324800
+      }
+    }
+  },
+  {
+    "route": "obora",
+    "url": "https://app.obora.me/login",
+    "width": 1440,
+    "height": 920,
+    "title": "\uc624\ubcf4\ub77c",
+    "counts": {
+      "elements": 27,
+      "textNodes": 11,
+      "imageCount": 0,
+      "shadowHosts": 0,
+      "fontRules": 0,
+      "unreadableStylesheets": 0
+    },
+    "sha256": "94cd0e261f1df92bc0e31cf691d34f04ab563e55d636253a785db4baf4cbba79",
+    "chrome": "151.0.7922.108",
+    "results": {
+      "prior": {
+        "visible": 27,
+        "measured": 27,
+        "within1": 2,
+        "maxError": 623.5023193359375,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 30000,
+        "pixels": 1324800
+      },
+      "final": {
+        "visible": 27,
+        "measured": 27,
+        "within1": 2,
+        "maxError": 623.5023193359375,
+        "adjustedSelects": 0,
+        "normalLineHeights": 0,
+        "changed": 30156,
+        "pixels": 1324800
+      }
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "run": "first",
+    "pixels": 1324800,
+    "prior": 13014,
+    "final": 3682,
+    "pass": true
+  },
+  {
+    "run": "repeat2",
+    "pixels": 1324800,
+    "prior": 13014,
+    "final": 3682,
+    "pass": true
+  },
+  {
+    "run": "repeat3",
+    "pixels": 1324800,
+    "prior": 13014,
+    "final": 3682,
+    "pass": true
+  }
+]

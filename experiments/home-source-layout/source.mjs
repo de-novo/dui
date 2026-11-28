@@ -206,8 +206,13 @@ function serialized(css) {
   const result = { ...css },
     fontSize = parseFloat(css["font-size"]);
   const line = css["line-height"];
-  if (!line.endsWith("px"))
-    result["line-height"] = (line === "normal" ? 1.2 : Number(line)) * fontSize + "px";
+  if (line === "normal") {
+    useFont(css);
+    const metrics = ctx.measureText("Hg");
+    result["line-height"] = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent + "px";
+  } else if (!line.endsWith("px")) {
+    result["line-height"] = Number(line) * fontSize + "px";
+  }
   return result;
 }
 function makeText(id, raw, style) {
@@ -233,9 +238,32 @@ function build(el, id, parent) {
   const style = makeStyle(el, parent);
   if (style.display === "none" || "hidden" in el.attribs) return null;
   const children = [];
+  let optionData;
   if (el.name === "select") {
     const options = selectAll("option", el),
       selected = options.find((o) => "selected" in o.attribs) ?? options[0];
+    optionData = options.map((option) => ({
+      text: option.children
+        .filter((c) => c.type === "text")
+        .map((c) => c.data)
+        .join("")
+        .trim(),
+      value: option.attribs.value,
+      selected: option === selected,
+    }));
+    if (!style.width || style.width === "auto") {
+      useFont(style);
+      // Linux dropdowns reserve an indicator and size to the widest option.
+      const widest = Math.max(0, ...optionData.map((o) => ctx.measureText(o.text).width));
+      const edges = [
+        "padding-left",
+        "padding-right",
+        "border-left-width",
+        "border-right-width",
+      ].reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0);
+      const indicator = style.appearance === "none" ? 0 : 20;
+      style.width = Math.ceil(widest + indicator + edges) + "px";
+    }
     const t = makeText(
       id + "/selected",
       selected?.children.find((c) => c.type === "text")?.data ?? "",
@@ -258,6 +286,7 @@ function build(el, id, parent) {
     id,
     tag: el.name,
     attrs: el.attribs,
+    ...(optionData ? { options: optionData } : {}),
     ...(el.name === "img" && intrinsicSizes.has(el.attribs.src)
       ? { intrinsic: intrinsicSizes.get(el.attribs.src) }
       : {}),

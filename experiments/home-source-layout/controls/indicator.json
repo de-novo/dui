@@ -1,0 +1,86 @@
+{
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "fontSize": 12,
+      "labels": [
+        ""
+      ],
+      "width": 20,
+      "appearanceNone": 0
+    },
+    {
+      "fontSize": 12,
+      "labels": [
+        "OK",
+        "Language"
+      ],
+      "width": 74,
+      "appearanceNone": 54
+    },
+    {
+      "fontSize": 12,
+      "labels": [
+        "EN",
+        "한국어",
+        "简体中文"
+      ],
+      "width": 68,
+      "appearanceNone": 48
+    },
+    {
+      "fontSize": 16,
+      "labels": [
+        ""
+      ],
+      "width": 20,
+      "appearanceNone": 0
+    },
+    {
+      "fontSize": 16,
+      "labels": [
+        "OK",
+        "Language"
+      ],
+      "width": 92,
+      "appearanceNone": 72
+    },
+    {
+      "fontSize": 16,
+      "labels": [
+        "EN",
+        "한국어",
+        "简体中文"
+      ],
+      "width": 84,
+      "appearanceNone": 64
+    },
+    {
+      "fontSize": 20,
+      "labels": [
+        ""
+      ],
+      "width": 20,
+      "appearanceNone": 0
+    },
+    {
+      "fontSize": 20,
+      "labels": [
+        "OK",
+        "Language"
+      ],
+      "width": 109,
+      "appearanceNone": 89
+    },
+    {
+      "fontSize": 20,
+      "labels": [
+        "EN",
+        "한국어",
+        "简体中文"
+      ],
+      "width": 100,
+      "appearanceNone": 80
+    }
+  ]
+}
