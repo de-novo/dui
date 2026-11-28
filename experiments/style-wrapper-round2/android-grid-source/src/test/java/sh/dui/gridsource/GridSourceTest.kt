@@ -1,0 +1,257 @@
+package sh.dui.gridsource
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "mdpi")
+class GridSourceTest {
+    @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun grid() {
+        val out = File(System.getProperty("gridsource.out") ?: "evidence")
+        out.mkdirs()
+        val plan = JSONObject(File(System.getProperty("gridsource.plan") ?: "evidence/plan.json").readText())
+        val report = JSONObject()
+        val errors = JSONArray()
+        report.put("arms", JSONArray())
+        try {
+            report.put("oracle", oracle())
+            report.put("nativeProbe", nativeProbe(out))
+            report.put("classpath", classpath())
+            report.put("pins", plan.getJSONObject("pins"))
+            val holder = GridHolder()
+            composeRule.setContent { ComposeGrid(holder) }
+            val visuals = plan.getJSONObject("visuals")
+            val arms = plan.getJSONArray("arms")
+            val viewports = plan.getJSONArray("viewports")
+            val plates = mutableListOf<Plate>()
+            val viewportNotes = JSONArray()
+            for (viewportIndex in 0 until viewports.length()) {
+                val viewport = viewports.getJSONObject(viewportIndex)
+                viewportNotes.put(measureViewport(out, viewport, arms, visuals, holder, plates, errors))
+            }
+            writePlates(out, plates)
+            report.put("viewports", viewportNotes)
+            report.put("errors", errors)
+            report.put("status", if (errors.length() == 0) "recorded" else "recorded-with-errors")
+            report.put("grade", grade(viewportNotes))
+        } catch (thrown: Throwable) {
+            report.put("status", "failed")
+            report.put("error", "${thrown.javaClass.name}: ${thrown.message}")
+            report.put("stack", thrown.stackTraceToString())
+            throw thrown
+        } finally {
+            File(out, "results.json").writeText(report.toString(2) + "\n")
+            println("grid-source status=${report.optString("status")} errors=${errors.length()}")
+        }
+    }
+}
+
+private fun classpath() = JSONObject()
+    .put("foundationGrid", loadable("androidx.compose.foundation.layout.GridKt"))
+    .put("lazyVerticalGrid", loadable("androidx.compose.foundation.lazy.grid.LazyGridDslKt"))
+    .put("lazyVerticalGridUsedAsReference", false)
+
+private fun GridSourceTest.measureViewport(
+    out: File,
+    viewport: JSONObject,
+    arms: JSONArray,
+    visuals: JSONObject,
+    holder: GridHolder,
+    plates: MutableList<Plate>,
+    errors: JSONArray,
+): JSONObject {
+    val width = viewport.getInt("width")
+    val height = viewport.getInt("height")
+    val density = composeRule.density.density
+    val widthPx = px(width.toDouble(), density)
+    val heightPx = px(height.toDouble(), density)
+    val note = JSONObject().put("width", width).put("height", height).put("density", density.toDouble()).put("widthPx", widthPx).put("heightPx", heightPx)
+    if (density != 1f) errors.put("density@$width was $density")
+    val armNotes = JSONArray()
+    val composeShots = linkedMapOf<String, Bitmap>()
+    val viewShots = linkedMapOf<String, Bitmap>()
+    val composeRects = linkedMapOf<String, JSONObject>()
+    val viewRects = linkedMapOf<String, JSONObject>()
+    var composeRepeat = Diff()
+    var viewRepeat = Diff()
+    for (index in 0 until arms.length()) {
+        val arm = arms.getJSONObject(index)
+        val name = arm.getString("name")
+        holder.placed.clear()
+        holder.fieldsJson = arm.getJSONObject("composeFields").toString()
+        holder.rowSpanJson = arm.getJSONObject("composeResidual").optJSONObject("rowSpan")?.toString() ?: "{}"
+        holder.visualsJson = visuals.toString()
+        holder.logicalW = width
+        holder.logicalH = height
+        holder.tick += 1
+        composeRule.waitForIdle()
+        val (composeA, kind) = capture(widthPx, heightPx)
+        holder.tick += 1
+        composeRule.waitForIdle()
+        val (composeB, _) = capture(widthPx, heightPx)
+        val viewA = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), visuals, widthPx, heightPx, density)
+        val viewB = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), visuals, widthPx, heightPx, density)
+        writePng(composeA, File(out, "compose-$name-$width-a.png"))
+        writePng(composeB, File(out, "compose-$name-$width-b.png"))
+        writePng(viewA.bitmap, File(out, "view-$name-$width-a.png"))
+        writePng(viewB.bitmap, File(out, "view-$name-$width-b.png"))
+        val composePair = compare(composeA, composeB)
+        val viewPair = compare(viewA.bitmap, viewB.bitmap)
+        if (name == "authored") {
+            composeRepeat = composePair
+            viewRepeat = viewPair
+        }
+        val paired = compare(composeA, viewA.bitmap)
+        val composeInk = nonblank(composeA)
+        val viewInk = nonblank(viewA.bitmap)
+        composeShots[name] = composeA
+        viewShots[name] = viewA.bitmap
+        composeRects[name] = placedJson(holder.placed)
+        viewRects[name] = viewA.meta.getJSONObject("rects")
+        armNotes.put(
+            JSONObject()
+                .put("name", name)
+                .put("composeKind", kind)
+                .put("composeUsed", JSONArray(holder.used))
+                .put("viewUsed", JSONArray(viewA.used))
+                .put("nonblank", JSONObject().put("compose", composeInk).put("view", viewInk))
+                .put("composeRepeat", diffJson(composePair))
+                .put("viewRepeat", diffJson(viewPair))
+                .put("viewAgainstCompose", diffJson(paired))
+                .put("withinComposeRepeat", withinRepeat(paired, composeRepeat))
+                .put("composeRects", composeRects[name])
+                .put("viewRects", viewRects[name])
+                .put("changedFields", arm.getJSONArray("changed")),
+        )
+        if (composeInk == 0 || viewInk == 0) errors.put("$name@$width blank compose=$composeInk view=$viewInk")
+        plates.add(
+            Plate(
+                width,
+                listOf(
+                    "compose-$name" to composeA,
+                    "view-$name" to viewA.bitmap,
+                    "delta-$name" to deltaBitmap(composeA, viewA.bitmap, 220, 130),
+                ),
+            ),
+        )
+    }
+    val authoredCompose = composeShots["authored"]
+    val authoredView = viewShots["authored"]
+    val negativeCompose = composeShots["negative"]
+    val negativeView = viewShots["negative"]
+    val candidateView = viewShots["candidate"]
+    val rowCompose = composeShots["rowSpan"]
+    val rowView = viewShots["rowSpan"]
+    if (authoredCompose != null && negativeCompose != null && authoredView != null && negativeView != null && candidateView != null && rowCompose != null && rowView != null) {
+        note.put(
+            "negative",
+            JSONObject()
+                .put("compose", diffJson(compare(authoredCompose, negativeCompose)))
+                .put("view", diffJson(compare(authoredView, negativeView))),
+        )
+        note.put(
+            "candidateSpan",
+            JSONObject()
+                .put("composeAgainstAuthored", diffJson(compare(authoredCompose, composeShots.getValue("candidate"))))
+                .put("viewAgainstAuthored", diffJson(compare(authoredView, candidateView)))
+                .put("pair", diffJson(compare(composeShots.getValue("candidate"), candidateView))),
+        )
+        note.put(
+            "rowSpan",
+            JSONObject()
+                .put("composeAgainstAuthored", diffJson(compare(authoredCompose, rowCompose)))
+                .put("viewAgainstAuthored", diffJson(compare(authoredView, rowView))),
+        )
+        note.put("authoredComposeRepeat", diffJson(composeRepeat))
+        note.put("authoredViewRepeat", diffJson(viewRepeat))
+    }
+    note.put("arms", armNotes)
+    return note
+}
+
+private fun grade(viewports: JSONArray): JSONObject {
+    val grade = JSONObject().put("candidate", false).put("reason", "no viewport")
+    if (viewports.length() == 0) return grade
+    var paired = true
+    var repeats = true
+    var negatives = true
+    var candidateMoves = true
+    var rowMovesCompose = true
+    var rowHoldsView = true
+    for (index in 0 until viewports.length()) {
+        val viewport = viewports.getJSONObject(index)
+        val arms = viewport.getJSONArray("arms")
+        val authored = (0 until arms.length()).map { arms.getJSONObject(it) }.first { it.getString("name") == "authored" }
+        if (authored.getJSONObject("nonblank").getInt("compose") == 0 || authored.getJSONObject("nonblank").getInt("view") == 0) {
+            return grade.put("reason", "authored frame was blank")
+        }
+        if (!authored.getBoolean("withinComposeRepeat")) paired = false
+        if (authored.getJSONObject("composeRepeat").getInt("deltaOver20") != 0 || authored.getJSONObject("viewRepeat").getInt("deltaOver20") != 0) repeats = false
+        val negative = viewport.getJSONObject("negative")
+        if (negative.getJSONObject("compose").getInt("deltaOver20") == 0 || negative.getJSONObject("view").getInt("deltaOver20") == 0) negatives = false
+        val candidate = viewport.getJSONObject("candidateSpan")
+        if (candidate.getJSONObject("viewAgainstAuthored").getInt("deltaOver20") == 0) candidateMoves = false
+        if (candidate.getJSONObject("composeAgainstAuthored").getInt("deltaOver20") != 0) candidateMoves = false
+        val row = viewport.getJSONObject("rowSpan")
+        if (row.getJSONObject("composeAgainstAuthored").getInt("deltaOver20") == 0) rowMovesCompose = false
+        if (row.getJSONObject("viewAgainstAuthored").getInt("deltaOver20") != 0) rowHoldsView = false
+    }
+    val columnPair = paired && repeats && negatives && candidateMoves
+    return grade
+        .put("columnSpanPair", columnPair)
+        .put("repeatsHeld", repeats)
+        .put("negativeSeparated", negatives)
+        .put("candidateOnlySpanMovedView", candidateMoves)
+        .put("rowSpanMovedCompose", rowMovesCompose)
+        .put("rowSpanLeftView", rowHoldsView)
+        .put("candidate", false)
+        .put(
+            "reason",
+            if (!columnPair) "column span pair is outside the repeat or did not separate"
+            else "column spans paired, and rowSpan stays outside the neutral spans field",
+        )
+}
+
+private fun GridSourceTest.capture(widthPx: Int, heightPx: Int): Pair<Bitmap, String> = try {
+    val image = composeRule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+    if (image.width == widthPx && image.height == heightPx) image to "compose-captureToImage"
+    else drawCompose(widthPx, heightPx) to "compose-view-draw-after-capture-${image.width}x${image.height}"
+} catch (thrown: Throwable) {
+    drawCompose(widthPx, heightPx) to "compose-view-draw-after-${thrown.javaClass.simpleName}"
+}
+
+private fun GridSourceTest.drawCompose(widthPx: Int, heightPx: Int): Bitmap {
+    val content = composeRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    val composeView = content.getChildAt(0)
+    composeView.measure(
+        View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+    )
+    composeView.layout(0, 0, widthPx, heightPx)
+    composeRule.waitForIdle()
+    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(AndroidColor.WHITE)
+    composeView.draw(canvas)
+    return bitmap
+}

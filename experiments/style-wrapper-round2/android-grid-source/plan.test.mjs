@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildPlan } from './plan.mjs';
+
+const root = new URL('./', import.meta.url);
+
+test('stable Grid plan lowers spans and keeps rowSpan out of the View fields', () => {
+  const plan = buildPlan();
+  assert.equal(plan.pins.composeBom, 'androidx.compose:compose-bom:2026.11.01');
+  assert.equal(plan.pins.foundationLayout, 'androidx.compose.foundation:foundation-layout:1.13.0');
+  assert.equal(plan.pins.rejectedSubstitute, 'LazyVerticalGrid');
+  assert.equal(plan.sources.experimentalInSource, false);
+  assert.equal(plan.arms.length, 5);
+  const authored = plan.arms[0];
+  const negative = plan.arms[1];
+  const unseen = plan.arms[2];
+  const candidate = plan.arms[3];
+  const rowSpan = plan.arms[4];
+  assert.equal(authored.name, 'authored');
+  assert.deepEqual(authored.changed, []);
+  assert.deepEqual(negative.changed, []);
+  assert.deepEqual(negative.composeFields.spans, { span: 1 });
+  assert.deepEqual(unseen.composeFields.spans, { c: 2 });
+  assert.deepEqual(candidate.composeFields, authored.composeFields);
+  assert.deepEqual(candidate.viewFields, negative.viewFields);
+  assert.deepEqual(candidate.changed, ['spans']);
+  assert.deepEqual(rowSpan.composeFields, authored.composeFields);
+  assert.deepEqual(rowSpan.viewFields, authored.viewFields);
+  assert.equal(rowSpan.composeResidual.rowSpan.span, 2);
+  assert.equal(rowSpan.composeDiagnostics.some((item) => item.field === 'rowSpan'), true);
+});
+
+test('authored Compose source calls stable gridItem spans and does not call a lazy grid', () => {
+  const compose = readFileSync(new URL('./src/test/java/sh/dui/gridsource/ComposeGrid.kt', root), 'utf8');
+  const view = readFileSync(new URL('./src/test/java/sh/dui/gridsource/ViewGrid.kt', root), 'utf8');
+  const gradle = readFileSync(new URL('./build.gradle.kts', root), 'utf8');
+  assert.match(compose, /fun Grid\(|\bGrid\(/);
+  assert.match(compose, /gridItem\(rowSpan = rowSpan, columnSpan = columnSpan\)/);
+  assert.doesNotMatch(compose, /LazyVerticalGrid|ExperimentalGridApi|OptIn/);
+  assert.doesNotMatch(view, /LazyVerticalGrid|androidx\.compose/);
+  assert.match(view, /GridLayout\.spec\(GridLayout\.UNDEFINED, span\)/);
+  assert.match(gradle, /compose-bom:2026\.11\.01/);
+  assert.match(gradle, /id\("com\.android\.application"\) version "9\.1\.1"/);
+  assert.match(gradle, /minorApiLevel = 1/);
+  assert.match(gradle, /sdkDownload is disabled in gradle.properties/);
+  assert.doesNotMatch(gradle, /2024\.10\.01|LazyVerticalGrid|version "9\.1\.2"/);
+});

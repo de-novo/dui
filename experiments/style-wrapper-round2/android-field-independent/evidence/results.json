@@ -1,0 +1,2753 @@
+{
+  "rows": [
+    {
+      "id": "flow.block",
+      "sourceOperation": "Column",
+      "viewOperation": "vertical-layout",
+      "varied": "spacing",
+      "sourceNegativeField": "spacing",
+      "assertion": "The gap between the two swatches equals spacing. Sizes and colors stay fixed.",
+      "cause": {
+        "reference": "Column reads the authored spacing 12 frozen before registry compile.",
+        "candidate": "Only the lowered vertical-layout plan.fields spacing is replaced with 28.",
+        "sourceNegative": "The authored Column spacing expression is 0. The View arm keeps the baseline plan."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "11310463bb5fda2c783b6969a72e8303f5f4cfbe8c0faa135e37af98ffe91332",
+        "sourceNegative": "45facf61cfc632ec5508195a2fc23758f4ff9e44744d06022f6beb58e10e663e",
+        "nativePlan": "11310463bb5fda2c783b6969a72e8303f5f4cfbe8c0faa135e37af98ffe91332",
+        "candidatePlan": "c5a9307d69aa0e3442cb01a281ae8dcb8fd142befe08dc0942ec6cf34ec4d377"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 1920,
+              "deltaOver20": 1920,
+              "maxDelta": 233
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 1440,
+              "deltaOver20": 1440,
+              "maxDelta": 233
+            }
+          },
+          "nonblank": {
+            "source": 2800,
+            "native": 2800,
+            "candidate": 2800,
+            "sourceNegative": 2800
+          },
+          "usedByReference": [
+            "spacing",
+            "children"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "spacing",
+            "children"
+          ],
+          "usedBySourceNegative": [
+            "spacing",
+            "children"
+          ],
+          "usedByNative": [
+            "spacing",
+            "children"
+          ],
+          "usedByCandidate": [
+            "spacing",
+            "children"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 1920,
+              "deltaOver20": 1920,
+              "maxDelta": 233
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 1440,
+              "deltaOver20": 1440,
+              "maxDelta": 233
+            }
+          },
+          "nonblank": {
+            "source": 2800,
+            "native": 2800,
+            "candidate": 2800,
+            "sourceNegative": 2800
+          },
+          "usedByReference": [
+            "spacing",
+            "children"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "spacing",
+            "children"
+          ],
+          "usedBySourceNegative": [
+            "spacing",
+            "children"
+          ],
+          "usedByNative": [
+            "spacing",
+            "children"
+          ],
+          "usedByCandidate": [
+            "spacing",
+            "children"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flow.inline",
+      "sourceOperation": "AnnotatedString",
+      "viewOperation": "styled-text",
+      "varied": "runs",
+      "sourceNegativeField": "runs",
+      "assertion": "Each run is painted in order. The icon token is an inline swatch, not a removed sibling.",
+      "cause": {
+        "reference": "AnnotatedString reads the authored runs, including one icon token.",
+        "candidate": "Only the lowered styled-text plan.fields runs gain a second icon token.",
+        "sourceNegative": "The authored runs drop the icon token. The View arm keeps the baseline plan."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "07a47d3ded3a91b57e04157aec2d12d9fcc5fc7da865e54d68872728db1602cf",
+        "sourceNegative": "52059c652af904a4da00dc3d87986a08e9a696a49b51f010989943e5c3293248",
+        "nativePlan": "07a47d3ded3a91b57e04157aec2d12d9fcc5fc7da865e54d68872728db1602cf",
+        "candidatePlan": "0555764b8fed32c0f8fa78998b0d1d7a3248de2af4a4bbf71d85007a53d840a9"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 24,
+              "deltaOver20": 24,
+              "maxDelta": 114
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 156,
+              "deltaOver20": 156,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 201,
+              "deltaOver20": 192,
+              "maxDelta": 229
+            }
+          },
+          "nonblank": {
+            "source": 329,
+            "native": 341,
+            "candidate": 497,
+            "sourceNegative": 185
+          },
+          "usedByReference": [
+            "runs",
+            "direction"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "runs",
+            "direction"
+          ],
+          "usedBySourceNegative": [
+            "runs",
+            "direction"
+          ],
+          "usedByNative": [
+            "runs",
+            "direction"
+          ],
+          "usedByCandidate": [
+            "runs",
+            "direction"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 24,
+              "deltaOver20": 24,
+              "maxDelta": 114
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 156,
+              "deltaOver20": 156,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 201,
+              "deltaOver20": 192,
+              "maxDelta": 229
+            }
+          },
+          "nonblank": {
+            "source": 329,
+            "native": 341,
+            "candidate": 497,
+            "sourceNegative": 185
+          },
+          "usedByReference": [
+            "runs",
+            "direction"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "runs",
+            "direction"
+          ],
+          "usedBySourceNegative": [
+            "runs",
+            "direction"
+          ],
+          "usedByNative": [
+            "runs",
+            "direction"
+          ],
+          "usedByCandidate": [
+            "runs",
+            "direction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "layout.axis",
+      "sourceOperation": "Row",
+      "viewOperation": "linear-layout",
+      "varied": "spacing",
+      "sourceNegativeField": "axis",
+      "assertion": "Axis and spacing are separate fields. The candidate changes only spacing. The source-negative changes only axis.",
+      "cause": {
+        "reference": "Row reads the authored horizontal axis and spacing 8.",
+        "candidate": "Only the lowered linear-layout plan.fields spacing is replaced with 28.",
+        "sourceNegative": "The authored Row axis expression is vertical. The View arm keeps the horizontal plan."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "de59f5de91b99e8b585ddd622ec5f8cf0dabc905b2ed76873df58e93185341f6",
+        "sourceNegative": "01606bee145b27d1bac94c805e7da90fdd4a61cfa64cbbd0b682d8fd18aa6569",
+        "nativePlan": "de59f5de91b99e8b585ddd622ec5f8cf0dabc905b2ed76873df58e93185341f6",
+        "candidatePlan": "d152f598f131ed516cb4aa14370d8099bc80fc983dccd1647066eae355ba1298"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 1475,
+              "deltaOver20": 1159,
+              "maxDelta": 229
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 960,
+              "deltaOver20": 960,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 1152,
+              "deltaOver20": 1152,
+              "maxDelta": 227
+            }
+          },
+          "nonblank": {
+            "source": 1818,
+            "native": 1612,
+            "candidate": 1612,
+            "sourceNegative": 1818
+          },
+          "usedByReference": [
+            "spacing",
+            "children",
+            "axis"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "spacing",
+            "children",
+            "axis"
+          ],
+          "usedBySourceNegative": [
+            "spacing",
+            "children",
+            "axis"
+          ],
+          "usedByNative": [
+            "axis",
+            "spacing",
+            "children"
+          ],
+          "usedByCandidate": [
+            "axis",
+            "spacing",
+            "children"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 1475,
+              "deltaOver20": 1159,
+              "maxDelta": 229
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 960,
+              "deltaOver20": 960,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 1152,
+              "deltaOver20": 1152,
+              "maxDelta": 227
+            }
+          },
+          "nonblank": {
+            "source": 1818,
+            "native": 1612,
+            "candidate": 1612,
+            "sourceNegative": 1818
+          },
+          "usedByReference": [
+            "spacing",
+            "children",
+            "axis"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "spacing",
+            "children",
+            "axis"
+          ],
+          "usedBySourceNegative": [
+            "spacing",
+            "children",
+            "axis"
+          ],
+          "usedByNative": [
+            "axis",
+            "spacing",
+            "children"
+          ],
+          "usedByCandidate": [
+            "axis",
+            "spacing",
+            "children"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text.run",
+      "sourceOperation": "Text",
+      "viewOperation": "layout-text",
+      "varied": "text",
+      "sourceNegativeField": "text",
+      "assertion": "The measure width stays 90. Only the text field changes.",
+      "cause": {
+        "reference": "Text reads the authored sentence frozen before registry compile.",
+        "candidate": "Only the lowered layout-text plan.fields text is replaced with the longer sentence.",
+        "sourceNegative": "The authored text expression is Wrap. The View arm keeps the baseline plan."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "b82aefc41110e87196d89aa36e64b3dabd9dd89a79192abe8d1e17cd6bcf6eb5",
+        "sourceNegative": "fb797885bfe6154197687c9a17487e6b2dadd37b9ae2afe62b35b51827a988aa",
+        "nativePlan": "b82aefc41110e87196d89aa36e64b3dabd9dd89a79192abe8d1e17cd6bcf6eb5",
+        "candidatePlan": "1aaff4aa7d81f299ca741f71fd534f81cbd266d1cb58e8daf1e91c0f2ca89386"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 1356,
+              "deltaOver20": 1120,
+              "maxDelta": 229
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 1914,
+              "deltaOver20": 1607,
+              "maxDelta": 229
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 935,
+              "deltaOver20": 805,
+              "maxDelta": 229
+            }
+          },
+          "nonblank": {
+            "source": 1135,
+            "native": 1135,
+            "candidate": 2961,
+            "sourceNegative": 237
+          },
+          "usedByReference": [
+            "font",
+            "direction",
+            "text",
+            "language"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "font",
+            "direction",
+            "text",
+            "language"
+          ],
+          "usedBySourceNegative": [
+            "font",
+            "direction",
+            "text",
+            "language"
+          ],
+          "usedByNative": [
+            "text",
+            "font",
+            "language",
+            "direction"
+          ],
+          "usedByCandidate": [
+            "text",
+            "font",
+            "language",
+            "direction"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 1356,
+              "deltaOver20": 1120,
+              "maxDelta": 229
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 1914,
+              "deltaOver20": 1607,
+              "maxDelta": 229
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 935,
+              "deltaOver20": 805,
+              "maxDelta": 229
+            }
+          },
+          "nonblank": {
+            "source": 1135,
+            "native": 1135,
+            "candidate": 2961,
+            "sourceNegative": 237
+          },
+          "usedByReference": [
+            "font",
+            "direction",
+            "text",
+            "language"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "font",
+            "direction",
+            "text",
+            "language"
+          ],
+          "usedBySourceNegative": [
+            "font",
+            "direction",
+            "text",
+            "language"
+          ],
+          "usedByNative": [
+            "text",
+            "font",
+            "language",
+            "direction"
+          ],
+          "usedByCandidate": [
+            "text",
+            "font",
+            "language",
+            "direction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "image.fit",
+      "sourceOperation": "Image",
+      "viewOperation": "scale-image",
+      "varied": "fit",
+      "sourceNegativeField": "fit",
+      "assertion": "crop, fit, and fill are read from the fit field. The frame stays 48 by 32.",
+      "cause": {
+        "reference": "Image reads the authored fit crop.",
+        "candidate": "Only the lowered scale-image plan.fields fit is replaced with fill.",
+        "sourceNegative": "The authored Image fit expression is fit. The View arm keeps crop."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "ce68ab5058c204e3bff6303f3df61a6234b9c8dbf094027704a6540e8e50345d",
+        "sourceNegative": "fb61062687b7b0051827bbd15f1854417be1259dd2d89b226d355ae008df3e78",
+        "nativePlan": "ce68ab5058c204e3bff6303f3df61a6234b9c8dbf094027704a6540e8e50345d",
+        "candidatePlan": "70b6f8966652f2e4fa8118ca3f4d359cd27935508321bfe87f7dabd9efaa427d"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 238,
+              "deltaOver20": 238,
+              "maxDelta": 255
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 207,
+              "deltaOver20": 207,
+              "maxDelta": 255
+            }
+          },
+          "nonblank": {
+            "source": 100,
+            "native": 100,
+            "candidate": 278,
+            "sourceNegative": 205
+          },
+          "usedByReference": [
+            "asset",
+            "intrinsicSize",
+            "fit"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "asset",
+            "intrinsicSize",
+            "fit"
+          ],
+          "usedBySourceNegative": [
+            "asset",
+            "intrinsicSize",
+            "fit"
+          ],
+          "usedByNative": [
+            "fit",
+            "asset",
+            "intrinsicSize"
+          ],
+          "usedByCandidate": [
+            "fit",
+            "asset",
+            "intrinsicSize"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 238,
+              "deltaOver20": 238,
+              "maxDelta": 255
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 207,
+              "deltaOver20": 207,
+              "maxDelta": 255
+            }
+          },
+          "nonblank": {
+            "source": 100,
+            "native": 100,
+            "candidate": 278,
+            "sourceNegative": 205
+          },
+          "usedByReference": [
+            "asset",
+            "intrinsicSize",
+            "fit"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "asset",
+            "intrinsicSize",
+            "fit"
+          ],
+          "usedBySourceNegative": [
+            "asset",
+            "intrinsicSize",
+            "fit"
+          ],
+          "usedByNative": [
+            "fit",
+            "asset",
+            "intrinsicSize"
+          ],
+          "usedByCandidate": [
+            "fit",
+            "asset",
+            "intrinsicSize"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "control.edit",
+      "sourceOperation": "TextField",
+      "viewOperation": "editable-text",
+      "varied": "value",
+      "sourceNegativeField": "value",
+      "assertion": "The value field is the text. Hint and enabled stay at the authored values.",
+      "cause": {
+        "reference": "TextField reads the authored value Ada.",
+        "candidate": "Only the lowered editable-text plan.fields value is replaced with Bea.",
+        "sourceNegative": "The authored TextField value expression is empty. The View arm keeps Ada."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "3da2477071333d099b681cad29a3f2db0059a095091da83cb2874c3ea51d4afd",
+        "sourceNegative": "b0360de16f3a0b137f36726173605562fa6b973470fe3f65644cea9d84a0d203",
+        "nativePlan": "3da2477071333d099b681cad29a3f2db0059a095091da83cb2874c3ea51d4afd",
+        "candidatePlan": "4d0fef34942d400c6ae3e4f8193adea8ce6d57620d83db7ff0a78144426499b9"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 15998,
+              "deltaOver20": 15769,
+              "maxDelta": 228
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 235,
+              "deltaOver20": 171,
+              "maxDelta": 222
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 369,
+              "deltaOver20": 305,
+              "maxDelta": 201
+            }
+          },
+          "nonblank": {
+            "source": 15998,
+            "native": 559,
+            "candidate": 567,
+            "sourceNegative": 15998
+          },
+          "usedByReference": [
+            "value",
+            "enabled"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "value",
+            "enabled"
+          ],
+          "usedBySourceNegative": [
+            "value",
+            "enabled"
+          ],
+          "usedByNative": [
+            "value",
+            "hint",
+            "enabled"
+          ],
+          "usedByCandidate": [
+            "value",
+            "hint",
+            "enabled"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 15998,
+              "deltaOver20": 15769,
+              "maxDelta": 228
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 235,
+              "deltaOver20": 171,
+              "maxDelta": 222
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 369,
+              "deltaOver20": 305,
+              "maxDelta": 201
+            }
+          },
+          "nonblank": {
+            "source": 15998,
+            "native": 559,
+            "candidate": 567,
+            "sourceNegative": 15998
+          },
+          "usedByReference": [
+            "value",
+            "enabled"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "value",
+            "enabled"
+          ],
+          "usedBySourceNegative": [
+            "value",
+            "enabled"
+          ],
+          "usedByNative": [
+            "value",
+            "hint",
+            "enabled"
+          ],
+          "usedByCandidate": [
+            "value",
+            "hint",
+            "enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "control.action",
+      "sourceOperation": "Button",
+      "viewOperation": "button",
+      "varied": "label",
+      "sourceNegativeField": "enabled",
+      "assertion": "The candidate changes only the lowered label. The source-negative flips enabled on the Button source operation.",
+      "cause": {
+        "reference": "Button reads the authored label Save and enabled false.",
+        "candidate": "Only the lowered button plan.fields label is replaced with Archive. enabled stays false.",
+        "sourceNegative": "The authored Button enabled expression is true. The View arm keeps the disabled Save plan."
+      },
+      "referenceControl": {
+        "operation": "Button",
+        "reason": "enabled is a Button source operation. The candidate mutation is the lowered label, so the enabled control stays on the reference."
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "fb36411f30e76ca1019f815c390abdc6abdd59f0e6c0bc1e790ac42d4fdb2bfc",
+        "sourceNegative": "3dc3328966e227ae4090b0419b06d530a1afacdcf33795a4445d83e09807f17e",
+        "nativePlan": "fb36411f30e76ca1019f815c390abdc6abdd59f0e6c0bc1e790ac42d4fdb2bfc",
+        "candidatePlan": "421a183ba6bb4d23ef1aa8d03f563cc771cfc8ef7610fa2ae7f852cdbbfa0169"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 2125,
+              "deltaOver20": 940,
+              "maxDelta": 95
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 226,
+              "deltaOver20": 160,
+              "maxDelta": 64
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 2132,
+              "deltaOver20": 2098,
+              "maxDelta": 147
+            }
+          },
+          "nonblank": {
+            "source": 2100,
+            "native": 1276,
+            "candidate": 1276,
+            "sourceNegative": 2092
+          },
+          "usedByReference": [
+            "label",
+            "action",
+            "enabled"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "label",
+            "action",
+            "enabled"
+          ],
+          "usedBySourceNegative": [
+            "label",
+            "action",
+            "enabled"
+          ],
+          "usedByNative": [
+            "label",
+            "enabled",
+            "action"
+          ],
+          "usedByCandidate": [
+            "label",
+            "enabled",
+            "action"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 2125,
+              "deltaOver20": 940,
+              "maxDelta": 95
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 226,
+              "deltaOver20": 160,
+              "maxDelta": 64
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 2132,
+              "deltaOver20": 2098,
+              "maxDelta": 147
+            }
+          },
+          "nonblank": {
+            "source": 2100,
+            "native": 1276,
+            "candidate": 1276,
+            "sourceNegative": 2092
+          },
+          "usedByReference": [
+            "label",
+            "action",
+            "enabled"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "label",
+            "action",
+            "enabled"
+          ],
+          "usedBySourceNegative": [
+            "label",
+            "action",
+            "enabled"
+          ],
+          "usedByNative": [
+            "label",
+            "enabled",
+            "action"
+          ],
+          "usedByCandidate": [
+            "label",
+            "enabled",
+            "action"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll.axis",
+      "sourceOperation": "verticalScroll",
+      "viewOperation": "scroll-container",
+      "varied": "offset",
+      "sourceNegativeField": "offset",
+      "assertion": "The scroll offset is the only change. Content height and stripe sizes stay fixed.",
+      "cause": {
+        "reference": "verticalScroll reads the authored offset 24.",
+        "candidate": "Only the lowered scroll-container plan.fields offset is replaced with 41.",
+        "sourceNegative": "The authored offset expression is 0. The View arm keeps offset 24."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "a24b276f1d2a1e7cd6eb673d1e3283ff660fd46009239419530115d254127559",
+        "sourceNegative": "69ab3e31fe8fada5c203dc14a4435beb1e06cf5e38c94507198d9138bac29275",
+        "nativePlan": "a24b276f1d2a1e7cd6eb673d1e3283ff660fd46009239419530115d254127559",
+        "candidatePlan": "31bfea54b9d975acce859bcfc34e51da8a862152ebd8f7971e40f83968517f3a"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 372,
+              "deltaOver20": 372,
+              "maxDelta": 124
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 1488,
+              "deltaOver20": 1488,
+              "maxDelta": 124
+            }
+          },
+          "nonblank": {
+            "source": 1860,
+            "native": 1860,
+            "candidate": 1860,
+            "sourceNegative": 1860
+          },
+          "usedByReference": [
+            "offset",
+            "axis",
+            "content"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "offset",
+            "axis",
+            "content"
+          ],
+          "usedBySourceNegative": [
+            "offset",
+            "axis",
+            "content"
+          ],
+          "usedByNative": [
+            "axis",
+            "offset",
+            "content"
+          ],
+          "usedByCandidate": [
+            "axis",
+            "offset",
+            "content"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 372,
+              "deltaOver20": 372,
+              "maxDelta": 124
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 1488,
+              "deltaOver20": 1488,
+              "maxDelta": 124
+            }
+          },
+          "nonblank": {
+            "source": 1860,
+            "native": 1860,
+            "candidate": 1860,
+            "sourceNegative": 1860
+          },
+          "usedByReference": [
+            "offset",
+            "axis",
+            "content"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "offset",
+            "axis",
+            "content"
+          ],
+          "usedBySourceNegative": [
+            "offset",
+            "axis",
+            "content"
+          ],
+          "usedByNative": [
+            "axis",
+            "offset",
+            "content"
+          ],
+          "usedByCandidate": [
+            "axis",
+            "offset",
+            "content"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style.winner",
+      "sourceOperation": "Modifier.chain",
+      "viewOperation": "resolve-attributes",
+      "varied": "declarations",
+      "sourceNegativeField": "declarations",
+      "assertion": "Declaration order is a Modifier.chain source operation. The candidate removes the background from the lowered plan instead of swapping order.",
+      "cause": {
+        "reference": "Modifier.chain reads authored order background then padding.",
+        "candidate": "Only the lowered resolve-attributes plan.fields declarations keep padding. The reference still has both declarations.",
+        "sourceNegative": "The authored modifier order is padding then background. That order stays on the reference and is not copied onto the View plan."
+      },
+      "referenceControl": {
+        "operation": "Modifier.chain",
+        "reason": "View setBackground and setPadding do not encode declaration order. The order swap is the reference source operation. The plan-only edit removes the background so the candidate pixels can move."
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "698acb11d042fff6464dcf41f3a27e7422f2a335ecc67fb81eb6dd19eb2e9927",
+        "sourceNegative": "55d12d9dd5c97e6ea6b7caef3e28637837077e18764197432c2925fd738e5f93",
+        "nativePlan": "698acb11d042fff6464dcf41f3a27e7422f2a335ecc67fb81eb6dd19eb2e9927",
+        "candidatePlan": "cb5cb961876a9fdb901d4b5ff96b8f175e0821d9506eb9955edc776f8d19f9eb"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 2640,
+              "deltaOver20": 2640,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 2448,
+              "deltaOver20": 2448,
+              "maxDelta": 227
+            }
+          },
+          "nonblank": {
+            "source": 2640,
+            "native": 2640,
+            "candidate": 0,
+            "sourceNegative": 192
+          },
+          "usedByReference": [
+            "declarations",
+            "scope"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "declarations",
+            "scope"
+          ],
+          "usedBySourceNegative": [
+            "declarations",
+            "scope"
+          ],
+          "usedByNative": [
+            "declarations",
+            "scope"
+          ],
+          "usedByCandidate": [
+            "declarations",
+            "scope"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 2640,
+              "deltaOver20": 2640,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 2448,
+              "deltaOver20": 2448,
+              "maxDelta": 227
+            }
+          },
+          "nonblank": {
+            "source": 2640,
+            "native": 2640,
+            "candidate": 0,
+            "sourceNegative": 192
+          },
+          "usedByReference": [
+            "declarations",
+            "scope"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "declarations",
+            "scope"
+          ],
+          "usedBySourceNegative": [
+            "declarations",
+            "scope"
+          ],
+          "usedByNative": [
+            "declarations",
+            "scope"
+          ],
+          "usedByCandidate": [
+            "declarations",
+            "scope"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style.default",
+      "sourceOperation": "CompositionLocal",
+      "viewOperation": "resolve-theme",
+      "varied": "policy",
+      "sourceNegativeField": "policy",
+      "assertion": "Policy decides who sees the inherited value and who sees the toolkit default.",
+      "cause": {
+        "reference": "CompositionLocal reads the authored policy provided-or-default.",
+        "candidate": "Only the lowered resolve-theme plan.fields policy is replaced with default.",
+        "sourceNegative": "The authored policy expression is provided. The View arm keeps provided-or-default."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "91105c208fba4b2aa40e6c796cff778b7789faae164024b3a100ca9aa01beff5",
+        "sourceNegative": "690e3e925080c4e2cf4843377871e4e63cf4ea92938a5613ef60b65ab41d0d8d",
+        "nativePlan": "91105c208fba4b2aa40e6c796cff778b7789faae164024b3a100ca9aa01beff5",
+        "candidatePlan": "40c4ea7145d91fc23f7efb6d83486959796ea06fdad810dbfa63d47cec2a5e46"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 320,
+              "deltaOver20": 320,
+              "maxDelta": 233
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 320,
+              "deltaOver20": 320,
+              "maxDelta": 222
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 320,
+              "deltaOver20": 320,
+              "maxDelta": 129
+            }
+          },
+          "nonblank": {
+            "source": 640,
+            "native": 320,
+            "candidate": 0,
+            "sourceNegative": 640
+          },
+          "usedByReference": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedBySourceNegative": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedByNative": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedByCandidate": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 320,
+              "deltaOver20": 320,
+              "maxDelta": 233
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 320,
+              "deltaOver20": 320,
+              "maxDelta": 222
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 320,
+              "deltaOver20": 320,
+              "maxDelta": 129
+            }
+          },
+          "nonblank": {
+            "source": 640,
+            "native": 320,
+            "candidate": 0,
+            "sourceNegative": 640
+          },
+          "usedByReference": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedBySourceNegative": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedByNative": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ],
+          "usedByCandidate": [
+            "property",
+            "policy",
+            "inheritedValue"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "length.resolve",
+      "sourceOperation": "Dp",
+      "viewOperation": "resolve-dimension",
+      "varied": "value",
+      "sourceNegativeField": "value",
+      "assertion": "Child width is the percent value of the named parent measure. The witness swatch stays 48.",
+      "cause": {
+        "reference": "Dp reads the authored value 50 percent.",
+        "candidate": "Only the lowered resolve-dimension plan.fields value is replaced with 80.",
+        "sourceNegative": "The authored value expression is 10. The View arm keeps 50."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "0cc5ae03a29ce73083c0ffbaff954ad8784ebebb630b033f893e8bb320ec9fc3",
+        "sourceNegative": "e51b245e0cad4e64c2c51f69ab2fcc6c11c59244d60cc8e63269a19375508630",
+        "nativePlan": "0cc5ae03a29ce73083c0ffbaff954ad8784ebebb630b033f893e8bb320ec9fc3",
+        "candidatePlan": "9dff3aa83857fe981419731dbd1f40a07ad1de59f86531ec37b5f632281902e8"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 960,
+              "deltaOver20": 960,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 1280,
+              "deltaOver20": 1280,
+              "maxDelta": 227
+            }
+          },
+          "nonblank": {
+            "source": 2368,
+            "native": 2368,
+            "candidate": 3328,
+            "sourceNegative": 1088
+          },
+          "usedByReference": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedBySourceNegative": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedByNative": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedByCandidate": [
+            "value",
+            "unit",
+            "reference"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 960,
+              "deltaOver20": 960,
+              "maxDelta": 227
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 1280,
+              "deltaOver20": 1280,
+              "maxDelta": 227
+            }
+          },
+          "nonblank": {
+            "source": 2368,
+            "native": 2368,
+            "candidate": 3328,
+            "sourceNegative": 1088
+          },
+          "usedByReference": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedBySourceNegative": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedByNative": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "usedByCandidate": [
+            "value",
+            "unit",
+            "reference"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paint.order",
+      "sourceOperation": "Modifier.zIndex",
+      "viewOperation": "order-by-z",
+      "varied": "depth",
+      "sourceNegativeField": "depth",
+      "assertion": "Overlap follows the numeric depth map. The candidate raises only the outer sibling.",
+      "cause": {
+        "reference": "Modifier.zIndex reads the authored depth map with group 2.",
+        "candidate": "Only the lowered order-by-z plan.fields depth raises outer to 6.",
+        "sourceNegative": "The authored group depth expression is 0. The View arm keeps group 2."
+      },
+      "referenceControl": null,
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      },
+      "fieldSha256": {
+        "source": "c8c1edce18b1296ed0a49070ed89b3fab891332939eb021f3f94d1a4b6c196d0",
+        "sourceNegative": "c30cd0619770c84eca354dbc88ff43f60ee77868d64bfc6f34537f7b57cab54c",
+        "nativePlan": "c8c1edce18b1296ed0a49070ed89b3fab891332939eb021f3f94d1a4b6c196d0",
+        "candidatePlan": "cefc72dae43381cda82ec3fc516805a26c6146e5d415f38128435a82bc9665f3"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 390,
+              "height": 844,
+              "pixels": 329160
+            },
+            "sourceRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 329160,
+              "deltaOver0": 440,
+              "deltaOver20": 440,
+              "maxDelta": 124
+            },
+            "sourceNegativeSource": {
+              "pixels": 329160,
+              "deltaOver0": 440,
+              "deltaOver20": 440,
+              "maxDelta": 124
+            }
+          },
+          "nonblank": {
+            "source": 3560,
+            "native": 3560,
+            "candidate": 3560,
+            "sourceNegative": 3560
+          },
+          "usedByReference": [
+            "children",
+            "depth"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "children",
+            "depth"
+          ],
+          "usedBySourceNegative": [
+            "children",
+            "depth"
+          ],
+          "usedByNative": [
+            "children",
+            "depth"
+          ],
+          "usedByCandidate": [
+            "children",
+            "depth"
+          ]
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "composeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "sourceNegativeKind": "compose-view-draw-after-ComposeTimeoutException",
+          "counts": {
+            "frame": {
+              "width": 1440,
+              "height": 920,
+              "pixels": 1324800
+            },
+            "sourceRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "nativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNegativeRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceStillRepeat": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "referenceAfterCandidate": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "sourceNative": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "candidateNative": {
+              "pixels": 1324800,
+              "deltaOver0": 440,
+              "deltaOver20": 440,
+              "maxDelta": 124
+            },
+            "sourceNegativeSource": {
+              "pixels": 1324800,
+              "deltaOver0": 440,
+              "deltaOver20": 440,
+              "maxDelta": 124
+            }
+          },
+          "nonblank": {
+            "source": 3560,
+            "native": 3560,
+            "candidate": 3560,
+            "sourceNegative": 3560
+          },
+          "usedByReference": [
+            "children",
+            "depth"
+          ],
+          "usedByReferenceAfterCandidate": [
+            "children",
+            "depth"
+          ],
+          "usedBySourceNegative": [
+            "children",
+            "depth"
+          ],
+          "usedByNative": [
+            "children",
+            "depth"
+          ],
+          "usedByCandidate": [
+            "children",
+            "depth"
+          ]
+        }
+      ]
+    }
+  ],
+  "oracle": {
+    "label": "org.robolectric:robolectric:unknown @GraphicsMode(NATIVE) @Config(sdk=33) android.graphics.Canvas. Compose pixels are captureToImage when that call returns, otherwise ComposeView.draw onto the same native Canvas. View pixels are View.draw. Not an emulator framebuffer. HardwareRenderer.syncAndDraw is not called.",
+    "robolectricPackageVersion": null,
+    "graphicsMode": "NATIVE",
+    "sdk": 33,
+    "java": "21.0.13.1",
+    "os": "Linux amd64 6.8.0-117-generic"
+  },
+  "nativeProbe": {
+    "pixel": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "matchesDrawnColor": true
+  },
+  "authoredBeforeCompile": true,
+  "omitted": {
+    "layout.grid": "Not included. The pinned Compose BOM 2024.10.01 has no non-lazy foundation Grid. LazyVerticalGrid is a different operation and is not drawn. Include this row only when androidx.compose.foundation.layout.GridKt loads. A separate task addresses it otherwise."
+  },
+  "classpath": {
+    "foundationGrid": false,
+    "lazyVerticalGrid": true,
+    "lazyVerticalGridUsedAsReference": false,
+    "material3TextField": true,
+    "material3Button": true
+  },
+  "status": "recorded",
+  "errors": [],
+  "rowCount": 12
+}

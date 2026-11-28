@@ -1,0 +1,37 @@
+{
+  "status": "unsupported",
+  "pixels": null,
+  "reason": "The stable Grid artifact cannot be compiled on the installed toolchain. No paired frames were captured. LazyVerticalGrid was not drawn.",
+  "declaration": "androidx.compose.foundation.layout.Grid",
+  "gridItem": "GridScope.Modifier.gridItem(row = GridIndexUnspecified, column = GridIndexUnspecified, rowSpan = 1, columnSpan = 1, alignment = Alignment.TopStart)",
+  "experimentalInFoundationLayout1130Sources": false,
+  "repository": "https://dl.google.com/dl/android/maven2/",
+  "bom": "androidx.compose:compose-bom:2026.11.01",
+  "foundationLayout": "1.13.0",
+  "aarMetadata": {
+    "minCompileSdk": 37,
+    "minCompileMinorSdk": 1,
+    "minAndroidGradlePluginVersion": "9.1.0"
+  },
+  "rejected": {
+    "composeBom": "2024.10.01",
+    "foundationLayout": "1.7.5",
+    "substitute": "LazyVerticalGrid"
+  },
+  "maven": {
+    "com.android.application.gradle.plugin:9.1.2": 404,
+    "com.android.tools.build:gradle:9.1.2": 404,
+    "published91": ["9.1.0", "9.1.1"]
+  },
+  "installed": {
+    "vm": "bx_8n7e9nby",
+    "scratch": "/tmp/android-grid-source",
+    "stopped": false,
+    "gradle": "8.12",
+    "launcherJvm": "11.0.31",
+    "platforms": ["android-34"],
+    "buildTools": ["34.0.0"],
+    "sdkDownload": false
+  },
+  "error": "Plugin [id: 'com.android.application', version: '9.1.2'] was not found in any of the following sources: Google, MavenRepo, Gradle Central Plugin Repository. BUILD FAILED in 20s. Exit 1."
+}

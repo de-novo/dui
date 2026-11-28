@@ -1,0 +1,74 @@
+{
+  "bundleIdentifier" : "sh.dui.ios-control-causes",
+  "event" : "tap",
+  "method" : "XCUITest",
+  "note" : "element.tap when hittable. coordinate tap when the element exists and is not hittable. This is not sendActions.",
+  "rows" : [
+    {
+      "after" : "1",
+      "before" : "0",
+      "enabled" : true,
+      "exists" : true,
+      "fired" : true,
+      "hittable" : true,
+      "id" : "swiftui-enabled",
+      "method" : "element-tap",
+      "query" : "button"
+    },
+    {
+      "after" : "0",
+      "before" : "0",
+      "enabled" : false,
+      "exists" : true,
+      "fired" : false,
+      "hittable" : true,
+      "id" : "swiftui-disabled",
+      "method" : "element-tap",
+      "query" : "button"
+    },
+    {
+      "after" : "1",
+      "before" : "0",
+      "enabled" : true,
+      "exists" : true,
+      "fired" : true,
+      "hittable" : true,
+      "id" : "uikit-default-enabled",
+      "method" : "element-tap",
+      "query" : "button"
+    },
+    {
+      "after" : "0",
+      "before" : "0",
+      "enabled" : false,
+      "exists" : true,
+      "fired" : false,
+      "hittable" : true,
+      "id" : "uikit-default-disabled",
+      "method" : "element-tap",
+      "query" : "button"
+    },
+    {
+      "after" : "1",
+      "before" : "0",
+      "enabled" : true,
+      "exists" : true,
+      "fired" : true,
+      "hittable" : true,
+      "id" : "uikit-config-enabled",
+      "method" : "element-tap",
+      "query" : "button"
+    },
+    {
+      "after" : "0",
+      "before" : "0",
+      "enabled" : false,
+      "exists" : true,
+      "fired" : false,
+      "hittable" : true,
+      "id" : "uikit-config-disabled",
+      "method" : "element-tap",
+      "query" : "button"
+    }
+  ]
+}

@@ -1,0 +1,1804 @@
+{
+  "boundaries" : [
+    {
+      "cause" : "Rest versus pressed crop deltaOver20 is SwiftUI 3531 and AppKit 3579. Full-frame 3531 and 3579. Pressed glyph pixels 238 and 238. Repeat stable. SwiftUI holds mouseDown across the capture. AppKit sets isHighlighted and does not send the action.",
+      "crop" : {
+        "appkit" : {
+          "deltaOver0" : 3940,
+          "deltaOver20" : 3579,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3924,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 3892,
+          "deltaOver20" : 3531,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 64000
+        }
+      },
+      "decision" : "pressed-differs",
+      "full" : {
+        "appkit" : {
+          "deltaOver0" : 3940,
+          "deltaOver20" : 3579,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3924,
+          "nonblankReference" : 3924,
+          "pixels" : 1316640
+        },
+        "swiftui" : {
+          "deltaOver0" : 3892,
+          "deltaOver20" : 3531,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 1316640
+        }
+      },
+      "id" : "pressed",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            212,
+            212,
+            212
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 389,
+          "glyph" : 238,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 3924
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            212,
+            212,
+            212
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 389,
+          "glyph" : 238,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "repeatStable" : true,
+      "width" : 390
+    },
+    {
+      "cause" : "Process appearance NSAppearanceNameDarkAqua. System-appearance glyph pixels are SwiftUI 0 and AppKit 0; nonblank inside the measured button is 0 and 0. Aqua rest glyphs are 222 and 222. Crop delta from aqua is 328 and 328. Clicks under the blank paint are 1.0 and 1.0. Repeat stable.",
+      "clicks" : {
+        "appkit" : 1,
+        "swiftui" : 1
+      },
+      "crop" : {
+        "appkit" : {
+          "deltaOver0" : 3940,
+          "deltaOver20" : 328,
+          "maxDelta" : 219,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 3892,
+          "deltaOver20" : 328,
+          "maxDelta" : 219,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 3876,
+          "pixels" : 64000
+        }
+      },
+      "decision" : "appearance-loss",
+      "effectiveAppearance" : {
+        "appkit" : "NSAppearanceNameDarkAqua",
+        "swiftui" : "NSAppearanceNameDarkAqua"
+      },
+      "id" : "system-appearance",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            255,
+            255,
+            255
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 0,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 0
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            255,
+            255,
+            255
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 0,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 0
+        }
+      },
+      "repeatStable" : true,
+      "width" : 390
+    },
+    {
+      "cause" : "NSCell.draw glyph 299 versus the same NSButton's cacheDisplay glyph 222. Crop deltaOver20 652. Full-frame deltaOver20 652. The cell was drawn before the button joined a window and composited at the fixed origin. Repeat stable.",
+      "crop" : {
+        "deltaOver0" : 924,
+        "deltaOver20" : 652,
+        "maxDelta" : 219,
+        "nonblankCandidate" : 3913,
+        "nonblankReference" : 3924,
+        "pixels" : 64000
+      },
+      "decision" : "cell-draw-loss",
+      "full" : {
+        "deltaOver0" : 924,
+        "deltaOver20" : 652,
+        "maxDelta" : 219,
+        "nonblankCandidate" : 3913,
+        "nonblankReference" : 3924,
+        "pixels" : 1316640
+      },
+      "id" : "cell-draw",
+      "ink" : {
+        "cell" : {
+          "area" : 4032,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 343,
+          "glyph" : 299,
+          "glyphBox" : {
+            "height" : 21,
+            "width" : 31,
+            "x" : 85,
+            "y" : 32
+          },
+          "nonblank" : 3913
+        },
+        "window" : {
+          "area" : 4032,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 3924
+        }
+      },
+      "repeatStable" : true,
+      "width" : 390
+    },
+    {
+      "cause" : "Rest versus pressed crop deltaOver20 is SwiftUI 3531 and AppKit 3579. Full-frame 3531 and 3579. Pressed glyph pixels 238 and 238. Repeat stable. SwiftUI holds mouseDown across the capture. AppKit sets isHighlighted and does not send the action.",
+      "crop" : {
+        "appkit" : {
+          "deltaOver0" : 3940,
+          "deltaOver20" : 3579,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3924,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 3892,
+          "deltaOver20" : 3531,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 64000
+        }
+      },
+      "decision" : "pressed-differs",
+      "full" : {
+        "appkit" : {
+          "deltaOver0" : 3940,
+          "deltaOver20" : 3579,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3924,
+          "nonblankReference" : 3924,
+          "pixels" : 5299200
+        },
+        "swiftui" : {
+          "deltaOver0" : 3892,
+          "deltaOver20" : 3531,
+          "maxDelta" : 23,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 5299200
+        }
+      },
+      "id" : "pressed",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            212,
+            212,
+            212
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 389,
+          "glyph" : 238,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 3924
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            212,
+            212,
+            212
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 389,
+          "glyph" : 238,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "repeatStable" : true,
+      "width" : 1440
+    },
+    {
+      "cause" : "Process appearance NSAppearanceNameDarkAqua. System-appearance glyph pixels are SwiftUI 0 and AppKit 0; nonblank inside the measured button is 0 and 0. Aqua rest glyphs are 222 and 222. Crop delta from aqua is 328 and 328. Clicks under the blank paint are 1.0 and 1.0. Repeat stable.",
+      "clicks" : {
+        "appkit" : 1,
+        "swiftui" : 1
+      },
+      "crop" : {
+        "appkit" : {
+          "deltaOver0" : 3940,
+          "deltaOver20" : 328,
+          "maxDelta" : 219,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 3892,
+          "deltaOver20" : 328,
+          "maxDelta" : 219,
+          "nonblankCandidate" : 0,
+          "nonblankReference" : 3876,
+          "pixels" : 64000
+        }
+      },
+      "decision" : "appearance-loss",
+      "effectiveAppearance" : {
+        "appkit" : "NSAppearanceNameDarkAqua",
+        "swiftui" : "NSAppearanceNameDarkAqua"
+      },
+      "id" : "system-appearance",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            255,
+            255,
+            255
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 0,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 0
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            255,
+            255,
+            255
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 0,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 0
+        }
+      },
+      "repeatStable" : true,
+      "width" : 1440
+    },
+    {
+      "cause" : "NSCell.draw glyph 299 versus the same NSButton's cacheDisplay glyph 222. Crop deltaOver20 652. Full-frame deltaOver20 652. The cell was drawn before the button joined a window and composited at the fixed origin. Repeat stable.",
+      "crop" : {
+        "deltaOver0" : 924,
+        "deltaOver20" : 652,
+        "maxDelta" : 219,
+        "nonblankCandidate" : 3913,
+        "nonblankReference" : 3924,
+        "pixels" : 64000
+      },
+      "decision" : "cell-draw-loss",
+      "full" : {
+        "deltaOver0" : 924,
+        "deltaOver20" : 652,
+        "maxDelta" : 219,
+        "nonblankCandidate" : 3913,
+        "nonblankReference" : 3924,
+        "pixels" : 5299200
+      },
+      "id" : "cell-draw",
+      "ink" : {
+        "cell" : {
+          "area" : 4032,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 343,
+          "glyph" : 299,
+          "glyphBox" : {
+            "height" : 21,
+            "width" : 31,
+            "x" : 85,
+            "y" : 32
+          },
+          "nonblank" : 3913
+        },
+        "window" : {
+          "area" : 4032,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 3924
+        }
+      },
+      "repeatStable" : true,
+      "width" : 1440
+    }
+  ],
+  "directory" : "experiments\/style-wrapper-round2\/macos-button-label",
+  "failures" : [
+
+  ],
+  "host" : {
+    "activation" : "accessory",
+    "appearance" : "NSAppearanceNameDarkAqua",
+    "arch" : "arm64",
+    "backingScaleFactor" : 2,
+    "bitmapRow0" : "top",
+    "brand" : "Apple M1 Pro",
+    "candidateInput" : "plan.fields",
+    "capture" : "NSView.cacheDisplay(in:to:) of an owned window whose frame does not intersect the desktop, then premultiplied alpha flattened onto white",
+    "desktopCapture" : false,
+    "fixedInput" : "fixed.origin",
+    "languages" : [
+      "ko-KR"
+    ],
+    "locale" : "ko-KR",
+    "orientationCheck" : {
+      "bottomOriginMatchesNavy" : false,
+      "rowZeroIsTop" : true,
+      "topPixelMatchesNavy" : true
+    },
+    "os" : "Version 26.5.2 (Build 25F84)",
+    "referenceInput" : "sourceDeclaration.values",
+    "screenCapture" : false,
+    "screenFrame" : {
+      "height" : 1117,
+      "width" : 1728,
+      "x" : 0,
+      "y" : 0
+    },
+    "windowsLeft" : 0,
+    "windowsLeftDetail" : [
+
+    ]
+  },
+  "rows" : [
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 1,
+          "enabled" : true,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 3924
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "expectedClicksIgnored" : 1,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3876
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "SwiftUI Button “Go” glyph 222 inside 41×24 at {{16, 16}, {41.5, 24}}. AppKit NSButton “Go” glyph 222 inside 42×24. Clicks 1.0 and 1.0 after the bitmap. Crop deltaOver20 230. Full-frame deltaOver20 230.",
+      "crop" : {
+        "deltaOver0" : 397,
+        "deltaOver20" : 230,
+        "maxDelta" : 192,
+        "nonblankCandidate" : 3924,
+        "nonblankReference" : 3876,
+        "pixels" : 64000
+      },
+      "decision" : "measured-behavior",
+      "full" : {
+        "deltaOver0" : 397,
+        "deltaOver20" : 230,
+        "maxDelta" : 192,
+        "nonblankCandidate" : 3924,
+        "nonblankReference" : 3876,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "id" : "positive",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 3924
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3924,
+          "nonblankReference" : 3924,
+          "pixels" : 1316640
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 1316640
+        }
+      },
+      "scale" : 2,
+      "sha256" : {
+        "appkit" : "2f65731367d761114e80c0e81781371e9bd5fa988c7d37a1545b882060f2ca16",
+        "appkitRepeat" : "2f65731367d761114e80c0e81781371e9bd5fa988c7d37a1545b882060f2ca16",
+        "swiftui" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "swiftuiRepeat" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34"
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 0,
+          "enabled" : false,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 0,
+          "label" : "Go",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 3904
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 0,
+          "enabled" : false,
+          "expectedClicksIgnored" : 0,
+          "glyph" : 0,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3856
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "Enabled clicks 1 and disabled clicks 0 on both engines. Disabled nonblank inside the button is SwiftUI 3856 and AppKit 3904; dark glyph pixels are 0 and 0. Contrast against the bezel sample is 223 and 223. Separation from the enabled button is 304 and 304.",
+      "crop" : {
+        "deltaOver0" : 380,
+        "deltaOver20" : 151,
+        "maxDelta" : 60,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3856,
+        "pixels" : 64000
+      },
+      "decision" : "measured-behavior",
+      "full" : {
+        "deltaOver0" : 380,
+        "deltaOver20" : 151,
+        "maxDelta" : 60,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3856,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "id" : "disabled",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            245,
+            245,
+            245
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 223,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 3904
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            245,
+            245,
+            245
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 223,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 3856
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3904,
+          "pixels" : 1316640
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3856,
+          "nonblankReference" : 3856,
+          "pixels" : 1316640
+        }
+      },
+      "scale" : 2,
+      "separatedFromPositive" : {
+        "appkit" : {
+          "deltaOver0" : 3924,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 3876,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3856,
+          "nonblankReference" : 3876,
+          "pixels" : 64000
+        }
+      },
+      "sha256" : {
+        "appkit" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "appkitRepeat" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "swiftui" : "6c352025bb930ab4fe5645ec79468d70412ed9c992fbe8ad2cd7b79bc0e05927",
+        "swiftuiRepeat" : "6c352025bb930ab4fe5645ec79468d70412ed9c992fbe8ad2cd7b79bc0e05927"
+      },
+      "width" : 390
+    },
+    {
+      "againstPositive" : {
+        "appkit" : {
+          "deltaOver0" : 1297,
+          "deltaOver20" : 501,
+          "maxDelta" : 199,
+          "nonblankCandidate" : 4596,
+          "nonblankReference" : 3924,
+          "pixels" : 1316640
+        },
+        "appkitCrop" : {
+          "deltaOver0" : 1297,
+          "deltaOver20" : 501,
+          "maxDelta" : 199,
+          "nonblankCandidate" : 4596,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 1316640
+        }
+      },
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 1,
+          "enabled" : true,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 313,
+          "label" : "Halt",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 4596
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "expectedClicksIgnored" : 1,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3876
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "Source stayed “Go” enabled true clicks 1.0, full-frame deltaOver20 0 against the positive source. Candidate became “Halt” enabled true clicks 1.0, crop deltaOver20 501 and full-frame deltaOver20 501 against the positive candidate.",
+      "crop" : {
+        "deltaOver0" : 1305,
+        "deltaOver20" : 457,
+        "maxDelta" : 199,
+        "nonblankCandidate" : 4596,
+        "nonblankReference" : 3876,
+        "pixels" : 64000
+      },
+      "decision" : "plan-only-diverged",
+      "full" : {
+        "deltaOver0" : 1305,
+        "deltaOver20" : 457,
+        "maxDelta" : 199,
+        "nonblankCandidate" : 4596,
+        "nonblankReference" : 3876,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "id" : "plan-label",
+      "ink" : {
+        "appkit" : {
+          "area" : 4704,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 49,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 404,
+          "glyph" : 313,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 46,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 4596
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4596,
+          "nonblankReference" : 4596,
+          "pixels" : 1316640
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 1316640
+        }
+      },
+      "scale" : 2,
+      "sha256" : {
+        "appkit" : "1f0a72e1ee1e0438a32342a76ce399921cac4f8889c48dd8a15c4c86dfc7eb40",
+        "appkitRepeat" : "1f0a72e1ee1e0438a32342a76ce399921cac4f8889c48dd8a15c4c86dfc7eb40",
+        "swiftui" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "swiftuiRepeat" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34"
+      },
+      "width" : 390
+    },
+    {
+      "againstPositive" : {
+        "appkit" : {
+          "deltaOver0" : 3924,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3924,
+          "pixels" : 1316640
+        },
+        "appkitCrop" : {
+          "deltaOver0" : 3924,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 1316640
+        }
+      },
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 0,
+          "enabled" : false,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 0,
+          "label" : "Go",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 3904
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "expectedClicksIgnored" : 1,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3876
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "Source stayed “Go” enabled true clicks 1.0, full-frame deltaOver20 0 against the positive source. Candidate became “Go” enabled false clicks 0.0, crop deltaOver20 304 and full-frame deltaOver20 304 against the positive candidate.",
+      "crop" : {
+        "deltaOver0" : 3928,
+        "deltaOver20" : 315,
+        "maxDelta" : 206,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3876,
+        "pixels" : 64000
+      },
+      "decision" : "plan-only-diverged",
+      "full" : {
+        "deltaOver0" : 3928,
+        "deltaOver20" : 315,
+        "maxDelta" : 206,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3876,
+        "pixels" : 1316640
+      },
+      "height" : 844,
+      "id" : "plan-enabled",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            245,
+            245,
+            245
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 223,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 3904
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3904,
+          "pixels" : 1316640
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 1316640
+        }
+      },
+      "scale" : 2,
+      "sha256" : {
+        "appkit" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "appkitRepeat" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "swiftui" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "swiftuiRepeat" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34"
+      },
+      "width" : 390
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 1,
+          "enabled" : true,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 3924
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "expectedClicksIgnored" : 1,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3876
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "SwiftUI Button “Go” glyph 222 inside 41×24 at {{16, 16}, {41.5, 24}}. AppKit NSButton “Go” glyph 222 inside 42×24. Clicks 1.0 and 1.0 after the bitmap. Crop deltaOver20 230. Full-frame deltaOver20 230.",
+      "crop" : {
+        "deltaOver0" : 397,
+        "deltaOver20" : 230,
+        "maxDelta" : 192,
+        "nonblankCandidate" : 3924,
+        "nonblankReference" : 3876,
+        "pixels" : 64000
+      },
+      "decision" : "measured-behavior",
+      "full" : {
+        "deltaOver0" : 397,
+        "deltaOver20" : 230,
+        "maxDelta" : 192,
+        "nonblankCandidate" : 3924,
+        "nonblankReference" : 3876,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "id" : "positive",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 3924
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3924,
+          "nonblankReference" : 3924,
+          "pixels" : 5299200
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 5299200
+        }
+      },
+      "scale" : 2,
+      "sha256" : {
+        "appkit" : "c17c32b85a1413d3e2312777e88eb3b4a5423f3fb1ff8db6a09ace562a3abe0c",
+        "appkitRepeat" : "c17c32b85a1413d3e2312777e88eb3b4a5423f3fb1ff8db6a09ace562a3abe0c",
+        "swiftui" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "swiftuiRepeat" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0"
+      },
+      "width" : 1440
+    },
+    {
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 0,
+          "enabled" : false,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 0,
+          "label" : "Go",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 3904
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 0,
+          "enabled" : false,
+          "expectedClicksIgnored" : 0,
+          "glyph" : 0,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3856
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "Enabled clicks 1 and disabled clicks 0 on both engines. Disabled nonblank inside the button is SwiftUI 3856 and AppKit 3904; dark glyph pixels are 0 and 0. Contrast against the bezel sample is 223 and 223. Separation from the enabled button is 304 and 304.",
+      "crop" : {
+        "deltaOver0" : 380,
+        "deltaOver20" : 151,
+        "maxDelta" : 60,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3856,
+        "pixels" : 64000
+      },
+      "decision" : "measured-behavior",
+      "full" : {
+        "deltaOver0" : 380,
+        "deltaOver20" : 151,
+        "maxDelta" : 60,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3856,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "id" : "disabled",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            245,
+            245,
+            245
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 223,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 3904
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            245,
+            245,
+            245
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 223,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 3856
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3904,
+          "pixels" : 5299200
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3856,
+          "nonblankReference" : 3856,
+          "pixels" : 5299200
+        }
+      },
+      "scale" : 2,
+      "separatedFromPositive" : {
+        "appkit" : {
+          "deltaOver0" : 3924,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 3876,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3856,
+          "nonblankReference" : 3876,
+          "pixels" : 64000
+        }
+      },
+      "sha256" : {
+        "appkit" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "appkitRepeat" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "swiftui" : "c939e1b32bf2d73e0c7387e855f0e28cbc423bd3ee7160d50e5251aff5804bab",
+        "swiftuiRepeat" : "c939e1b32bf2d73e0c7387e855f0e28cbc423bd3ee7160d50e5251aff5804bab"
+      },
+      "width" : 1440
+    },
+    {
+      "againstPositive" : {
+        "appkit" : {
+          "deltaOver0" : 1297,
+          "deltaOver20" : 501,
+          "maxDelta" : 199,
+          "nonblankCandidate" : 4596,
+          "nonblankReference" : 3924,
+          "pixels" : 5299200
+        },
+        "appkitCrop" : {
+          "deltaOver0" : 1297,
+          "deltaOver20" : 501,
+          "maxDelta" : 199,
+          "nonblankCandidate" : 4596,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 5299200
+        }
+      },
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 1,
+          "enabled" : true,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 313,
+          "label" : "Halt",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 4596
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "expectedClicksIgnored" : 1,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3876
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "Source stayed “Go” enabled true clicks 1.0, full-frame deltaOver20 0 against the positive source. Candidate became “Halt” enabled true clicks 1.0, crop deltaOver20 501 and full-frame deltaOver20 501 against the positive candidate.",
+      "crop" : {
+        "deltaOver0" : 1305,
+        "deltaOver20" : 457,
+        "maxDelta" : 199,
+        "nonblankCandidate" : 4596,
+        "nonblankReference" : 3876,
+        "pixels" : 64000
+      },
+      "decision" : "plan-only-diverged",
+      "full" : {
+        "deltaOver0" : 1305,
+        "deltaOver20" : 457,
+        "maxDelta" : 199,
+        "nonblankCandidate" : 4596,
+        "nonblankReference" : 3876,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "id" : "plan-label",
+      "ink" : {
+        "appkit" : {
+          "area" : 4704,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 49,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 404,
+          "glyph" : 313,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 46,
+            "x" : 58,
+            "y" : 47
+          },
+          "nonblank" : 4596
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 4596,
+          "nonblankReference" : 4596,
+          "pixels" : 5299200
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 5299200
+        }
+      },
+      "scale" : 2,
+      "sha256" : {
+        "appkit" : "0e2a7f8632def7c2a919d2c3435a70a58801ee13d39d9835f5fc5c6dbb3904a5",
+        "appkitRepeat" : "0e2a7f8632def7c2a919d2c3435a70a58801ee13d39d9835f5fc5c6dbb3904a5",
+        "swiftui" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "swiftuiRepeat" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0"
+      },
+      "width" : 1440
+    },
+    {
+      "againstPositive" : {
+        "appkit" : {
+          "deltaOver0" : 3924,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3924,
+          "pixels" : 5299200
+        },
+        "appkitCrop" : {
+          "deltaOver0" : 3924,
+          "deltaOver20" : 304,
+          "maxDelta" : 146,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3924,
+          "pixels" : 64000
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 5299200
+        }
+      },
+      "behavior" : {
+        "appkit" : [
+
+        ],
+        "appkitSummary" : {
+          "action" : "submit",
+          "bezelStyle" : 1,
+          "clicks" : 0,
+          "enabled" : false,
+          "font" : ".AppleSystemUIFont",
+          "fontSize" : 13,
+          "glyph" : 0,
+          "label" : "Go",
+          "method" : "NSButton.performClick after the bitmap",
+          "nonblank" : 3904
+        },
+        "swiftui" : [
+
+        ],
+        "swiftuiSummary" : {
+          "action" : "submit",
+          "clicks" : 1,
+          "enabled" : true,
+          "expectedClicksIgnored" : 1,
+          "glyph" : 222,
+          "label" : "Go",
+          "method" : "KeyViewProxy sendEvent after the bitmap",
+          "nonblank" : 3876
+        }
+      },
+      "buttonInsideCrop" : {
+        "appkit" : true,
+        "swiftui" : true
+      },
+      "cause" : "Source stayed “Go” enabled true clicks 1.0, full-frame deltaOver20 0 against the positive source. Candidate became “Go” enabled false clicks 0.0, crop deltaOver20 304 and full-frame deltaOver20 304 against the positive candidate.",
+      "crop" : {
+        "deltaOver0" : 3928,
+        "deltaOver20" : 315,
+        "maxDelta" : 206,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3876,
+        "pixels" : 64000
+      },
+      "decision" : "plan-only-diverged",
+      "full" : {
+        "deltaOver0" : 3928,
+        "deltaOver20" : 315,
+        "maxDelta" : 206,
+        "nonblankCandidate" : 3904,
+        "nonblankReference" : 3876,
+        "pixels" : 5299200
+      },
+      "height" : 920,
+      "id" : "plan-enabled",
+      "ink" : {
+        "appkit" : {
+          "area" : 4032,
+          "bezel" : [
+            245,
+            245,
+            245
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 223,
+          "glyph" : 0,
+          "glyphBox" : {
+            "height" : 0,
+            "width" : 0,
+            "x" : 0,
+            "y" : 0
+          },
+          "nonblank" : 3904
+        },
+        "swiftui" : {
+          "area" : 3984,
+          "bezel" : [
+            235,
+            235,
+            235
+          ],
+          "button" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "contrast" : 289,
+          "glyph" : 222,
+          "glyphBox" : {
+            "height" : 19,
+            "width" : 33,
+            "x" : 57,
+            "y" : 47
+          },
+          "nonblank" : 3876
+        }
+      },
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "orientation" : [
+        "png-row-0",
+        "png-row-0",
+        "png-row-0",
+        "png-row-0"
+      ],
+      "repeat" : {
+        "appkit" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3904,
+          "nonblankReference" : 3904,
+          "pixels" : 5299200
+        },
+        "swiftui" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "nonblankCandidate" : 3876,
+          "nonblankReference" : 3876,
+          "pixels" : 5299200
+        }
+      },
+      "scale" : 2,
+      "sha256" : {
+        "appkit" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "appkitRepeat" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "swiftui" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "swiftuiRepeat" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0"
+      },
+      "width" : 1440
+    }
+  ],
+  "thresholds" : {
+    "bezelInsetY" : 6,
+    "contrastAbove" : 30,
+    "crop" : {
+      "height" : 80,
+      "unit" : "logical points, origin top-left",
+      "width" : 200,
+      "x" : 0,
+      "y" : 0
+    },
+    "glyphBelow" : 140,
+    "mismatch" : "max channel absolute difference > 20",
+    "nonblankBelow" : 250
+  }
+}

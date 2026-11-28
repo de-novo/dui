@@ -46,6 +46,8 @@ export function verifyEvidence(ledger) {
   const inline = load('./ios-inline/evidence/results.json');
   const mac = load('./macos/evidence/results.json');
   const imageOrientation = load('./macos-image-orientation/evidence/results.json');
+  const buttonLabels = load('./macos-button-label/evidence/results.json');
+  const grid = load('./android-grid-source/evidence/blocker.json');
   const hosted = load('./macos-hosted/full-frame/results.json');
   const context = load('./macos-context/evidence/results.json');
   const web = load('./web-ledger/diagnostics.json');
@@ -55,6 +57,11 @@ export function verifyEvidence(ledger) {
   const actions = load('./web-registered-actions/evidence/results.json');
   const layout = load('./web-layout-plates/evidence/results.json');
   const android = load('./android-negative-results.json');
+  const independent = load('./android-field-independent/evidence/results.json');
+  const order = load('./android-field-replay/evidence/results.json').rows.find(row => row.id === 'style.winner');
+  assert.equal(independent.status, 'recorded');
+  assert.equal(independent.authoredBeforeCompile, true);
+  assert.deepEqual(independent.errors, []);
   const clip = load('./android-clip-isolation/evidence/results.json');
   const listNav = load('./android-list-nav-independent/evidence/results.json');
   for (const [meaning, displayed] of ledger) {
@@ -168,6 +175,33 @@ export function verifyEvidence(ledger) {
         return row.wrongArm.baseline[phase].whole.deltaOver20;
       });
       androidResult = `${counts.some(value => value > 0) ? 'L' : 'P'} ${counts.join('/')}`;
+    } else if (independent.rows.some(row => row.id === meaning)) {
+      const row = independent.rows.find(row => row.id === meaning);
+      assert.equal(row.inputs.samePlanFieldsPassedToBoth, false);
+      assert.equal(row.inputs.reference, 'source');
+      assert.equal(row.inputs.native, 'nativePlan.fields');
+      const counts = widths.map(width => {
+        const {counts, nonblank} = row.viewports.find(sample => sample.width === width);
+        assert.equal(counts.frame.pixels, width * (width === 390 ? 844 : 920));
+        assert.ok(nonblank.source > 20 && nonblank.native > 20);
+        for (const key of ['sourceRepeat', 'nativeRepeat', 'candidateRepeat', 'sourceNegativeRepeat', 'referenceAfterCandidate']) {
+          assert.equal(counts[key].maxDelta, 0);
+        }
+        assert.ok(counts.candidateNative.deltaOver20 > 30 && counts.sourceNegativeSource.deltaOver20 > 30);
+        if (meaning === 'style.winner') {
+          const arm = order.viewports.find(sample => sample.width === width);
+          assert.equal(arm.viewDrives.twin.deltaOver20, 0);
+          assert.ok(arm.composeDrives.twin.deltaOver20 > 0);
+        }
+        return counts.sourceNative.deltaOver20;
+      });
+      androidResult = ['style.winner', 'length.resolve'].includes(meaning)
+        ? `L ${counts.join('/')}` : verdict(counts);
+    } else if (meaning === 'layout.grid') {
+      assert.equal(grid.pixels, null);
+      assert.ok(grid.rowSpan);
+      // The historical Android row observed a different, lazily realized operation.
+      assert.ok(android.some(row => row.id === meaning && row.candidateError > 0));
     } else {
       const rows = android.filter(item => item.id === meaning);
       assert.ok(rows.length, `android/${meaning}`);
@@ -234,6 +268,25 @@ export function verifyEvidence(ledger) {
         return row.full.deltaOver20;
       });
       macResult = meaning === 'control.action' ? `C ${counts.join('/')}` : verdict(counts);
+    }
+    if (meaning === 'control.action') {
+      assert.deepEqual(buttonLabels.failures, []);
+      const counts = widths.map(width => {
+        const get = id => buttonLabels.rows.find(row => row.width === width && row.id === id);
+        const source = get('positive');
+        for (const toolkit of ['swiftui', 'appkit']) {
+          assert.ok(source.ink[toolkit].glyph > 20);
+          assert.equal(source.repeat[toolkit].maxDelta, 0);
+          assert.equal(source.behavior[toolkit + 'Summary'].clicks, 1);
+          assert.equal(get('disabled').behavior[toolkit + 'Summary'].clicks, 0);
+        }
+        for (const arm of ['plan-label', 'plan-enabled']) {
+          assert.equal(get(arm).sha256.swiftui, source.sha256.swiftui);
+          assert.notEqual(get(arm).sha256.appkit, source.sha256.appkit);
+        }
+        return source.full.deltaOver20;
+      });
+      macResult = verdict(counts);
     }
     assert.deepEqual(displayed, [webResult, iosResult, androidResult, macResult],
       `evidence disagrees with the published ledger at ${meaning}`);

@@ -65,3 +65,15 @@ iOS 이동 실험에서는 목적지 상태와 그리기를 분리했다. 정답
 [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)
 
 웹 아카이브 리더는 매핑할 수 없는 최종 선언·선택자·조건의 원본 스타일시트와 위치를 기록한다. 이미지의 플랫폼 전용 기하 정보로 남은 크기와 그리기 연산까지 도달하지 못한 크기도 구별한다. 기존 실측의 그리기 입력은 같다. [PostCSS](../../experiments/wrapper-followup/web/source-sheets.test.mjs)
+
+## 독립 입력으로 확인한 Android·Apple 컨트롤
+
+| 중립 의미 | 원인과 근거 | 실측 영향 | 수정 위치 |
+|---|---|---|---|
+| Android 인라인·축 배치·텍스트 | 두 그리기 경로가 선언된 텍스트 조각과 간격을 읽었다. View는 ReplacementSpan과 TextView를 쓴다. 좌표 대조군에서 줄의 라벨은 Compose 100×48, View 100×40이었고 너비 90px인 텍스트의 높이는 76·79px이었다. | 두 너비에서 전체 화면 차이는 각각 24·1,159·1,120픽셀이다. 글자 차이 전부를 단일 원인에 귀속할 근거는 아직 없다. | 인라인 자리표시자의 메트릭과 줄 상자를 검증한 뒤 글자 페인트를 조정한다. |
+| Android 입력 필드·버튼 | Material TextField와 EditText는 같은 200×80 상자에 서로 다른 장식을 그렸다. 버튼은 원본을 고정하고 중립 계획의 라벨만 바꿔도 그림이 달라졌다. | 필드 15,769픽셀, 버튼 940픽셀. 중립 계획의 입력값만 바꾸면 171픽셀, 버튼 라벨만 바꾸면 160픽셀이 변했다. | 툴킷 장식·최소 크기와 값·라벨·활성화 동작을 각각 검증한다. |
+| Android 수정자 순서·상속 색·길이 | 배경과 패딩의 순서를 바꾸면 Compose는 2,448픽셀이 달라졌고 View 설정 순서는 그림에 영향이 없었다. 미지정 CompositionLocal과 View 테마의 기본색이 달랐다. 길이 픽스처는 dp를 적용하기 전에 코드로 너비를 계산한다. | 기본 순서 0픽셀이지만 순서 정보 손실이 확인됐다. 기본색은 320픽셀, 고정 입력 길이는 0픽셀이며 부모 크기 변화를 따르는지는 미검증이다. | 장식 순서와 경계를 보존하고 선언된 기본값·길이의 기준을 추적한다. |
+| iOS 컨트롤 외형 | 새 호스트에서는 입력값·힌트·빈 필드의 그림이 양쪽 모두 일치했다. 둘 다 글꼴 17pt와 같은 인셋을 사용했다. 비활성 UIKit 버튼을 기존 구성에서 bordered 구성으로 바꾸자 차이가 1,710→325픽셀로 줄었고, 활성 버튼은 1,879→2,509픽셀로 늘었다. | 원래 필드의 167픽셀 차이는 호스트에 따라 달랐다. XCUITest 탭에서 활성 컨트롤은 각각 1번, 비활성 컨트롤은 0번 실행됐다. | 페인트 원인은 호스트·구성으로 좁히고 활성화는 실제 입력으로 따로 검증한다. |
+| macOS 버튼 | SwiftUI 41.5pt와 NSButton 42pt의 어두운 글자 픽셀 수는 각각 222개였다. AppKit의 등록 라벨만 바꿀 때 SwiftUI 그림이 유지됐다. | 각 너비에서 활성 230픽셀, 비활성 151픽셀이 달랐다. 이전 카운터 대조군에는 라벨 픽셀이 없었다. | 라벨·활성화 필드를 보존하고 베젤 크기·글자 배치를 네이티브 페인트로 기록한다. |
+
+[Android 소스와 계획](../../experiments/style-wrapper-round2/android-field-independent/README.md) · [iOS 컨트롤](../../experiments/style-wrapper-round2/ios-control-causes/README.md) · [macOS 라벨](../../experiments/style-wrapper-round2/macos-button-label/README.md)

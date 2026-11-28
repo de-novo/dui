@@ -1,0 +1,56 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.12/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :preBuild UP-TO-DATE
+> Task :preDebugBuild UP-TO-DATE
+> Task :generateDebugResValues
+> Task :checkDebugAarMetadata
+> Task :mapDebugSourceSetPaths
+> Task :generateDebugResources
+> Task :packageDebugResources
+> Task :mergeDebugResources
+> Task :createDebugCompatibleScreenManifests
+> Task :extractDeepLinksDebug
+> Task :parseDebugLocalResources
+> Task :processDebugMainManifest
+> Task :processDebugManifest
+> Task :processDebugManifestForPackage
+> Task :javaPreCompileDebug
+> Task :preDebugUnitTestBuild UP-TO-DATE
+> Task :javaPreCompileDebugUnitTest
+> Task :mergeDebugShaders
+> Task :compileDebugShaders NO-SOURCE
+> Task :generateDebugAssets UP-TO-DATE
+> Task :mergeDebugAssets
+> Task :processDebugResources
+> Task :compileDebugKotlin NO-SOURCE
+> Task :compileDebugJavaWithJavac NO-SOURCE
+> Task :bundleDebugClassesToCompileJar
+> Task :bundleDebugClassesToRuntimeJar
+> Task :packageDebugUnitTestForUnitTest
+> Task :generateDebugUnitTestConfig
+> Task :processDebugJavaRes NO-SOURCE
+> Task :compileDebugUnitTestKotlin
+> Task :compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :processDebugUnitTestJavaRes
+> Task :testDebugUnitTest
+
+IndependentTest > independentSources STANDARD_OUT
+    field-independent flow.block errors=0
+    field-independent flow.inline errors=0
+    field-independent layout.axis errors=0
+    field-independent text.run errors=0
+    field-independent image.fit errors=0
+    field-independent control.edit errors=0
+    field-independent control.action errors=0
+    field-independent scroll.axis errors=0
+    field-independent style.winner errors=0
+    field-independent style.default errors=0
+    field-independent length.resolve errors=0
+    field-independent paint.order errors=0
+    field-independent status=recorded rows=12 errors=0
+
+IndependentTest > independentSources PASSED
+
+BUILD SUCCESSFUL in 5m 21s
+24 actionable tasks: 24 executed

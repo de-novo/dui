@@ -1,0 +1,687 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj -scheme TapHost -destination "platform=iOS Simulator,id=8780C7CD-D113-4514-BF51-0B3D381FACE2" -derivedDataPath /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T//ios-control-causes.FLjhhg/dd "-only-testing:TapHostUITests/TapTests/testDispatch" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+warning: Building targets in manual order is deprecated - choose Dependency Order in scheme settings instead, or set DISABLE_MANUAL_TARGET_ORDER_BUILD_WARNING in any of the targets in the current scheme to suppress this warning
+note: Target dependency graph (2 targets)
+    Target 'TapHostUITests' in project 'TapHost'
+        ➜ Explicit dependency on target 'TapHost' in project 'TapHost'
+    Target 'TapHost' in project 'TapHost' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: e214a02a9a0e4947c7a4692e54a79f55
+Build description path: /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/XCBuildData/e214a02a9a0e4947c7a4692e54a79f55.xcbuilddata
+CreateBuildDirectory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    builtin-create-build-directory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products
+
+CreateBuildDirectory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    builtin-create-build-directory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache
+
+CreateBuildDirectory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    builtin-create-build-directory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    builtin-create-build-directory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    builtin-create-build-directory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    builtin-create-build-directory /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost-2892726ac66c50a3ec59d71bbb75c40d-VFS-iphonesimulator/all-product-headers.yaml
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost.xcodeproj
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost-2892726ac66c50a3ec59d71bbb75c40d-VFS-iphonesimulator/all-product-headers.yaml
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.hmap (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyStaticMetadataFileList (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-project-headers.hmap (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-project-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-own-target-headers.hmap (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-own-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-target-headers.hmap (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-generated-files.hmap (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-generated-files.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-non-framework-target-headers.hmap (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyMetadataFileList (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyMetadataFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/empty-TapHost.plist (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/empty-TapHost.plist
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_const_extract_protocols.json (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_const_extract_protocols.json
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftFileList (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftConstValuesFileList (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.LinkFileList (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.LinkFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-OutputFileMap.json (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-OutputFileMap.json
+
+MkDir /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /bin/mkdir -p /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app
+
+ProcessInfoPlistFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Info.plist /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/empty-TapHost.plist (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-infoPlistUtility /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/empty-TapHost.plist -producttype com.apple.product-type.application -genpkginfo /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Info.plist
+
+SwiftDriver TapHost normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TapHost -O @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -swift-version 5 -I /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -parse-as-library -emit-localized-strings -emit-localized-strings-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64 -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache -output-file-map /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftmodule -validate-clang-modules-once -clang-build-session-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-generated-files.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-own-target-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-project-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-Swift.h -working-directory ./experiments/style-wrapper-round2/ios-control-causes/uitest -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/SwiftShims-80NQXHVG2EZOVW3TIA4YFH0AM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_stddef-BOMEBOR4FJP2KTF8VR5Z4TJWJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_AvailabilityInternal-D19NMIL5VIUMKG464O76KS5S3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_SwiftConcurrencyShims-EWCISUIMXR8X3NP8Q2PY8RQ81.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/DeveloperToolsSupport-63QTE8Q7QGY1ZDRSA9089EELN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/ptrcheck-ZD7NP9KXEQ4BFVET78OJ1CR5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/ptrauth-5X7C2Z12RPX1K1SW4RSLS3UNE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_float-F56PDPY7XA0PKTJA41MQAD5U9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_stdarg-F2LKQVMCEA9Y9A6B1CT6R5TQP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_stdbool-4BKEKGT2O2XKQLURRMS95RPIK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_DarwinFoundation1-5VQWPNB9SMMDUBQ8TOU5XDNCI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_DarwinFoundation2-15CE9KN8BNOAAGDHYKZY3HW4H.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_limits-59UKLNDUPHQCYUNN2C325S38R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_stdint-2ECEUPAUGQYKZ8TUF82JAFHSO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_tgmath-4DX4J6NT2N9KR2INNKD6YF4ID.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/sys_types-4VV1KET4EGQW75PDYXM578Y86.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_intrinsics-4QPNE2A5S0PFGV8FXN3MD7FHR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_DarwinFoundation3-E9FZMP928KJO1GI1MKEN2B7LD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_stdatomic-4UG2A7HIQ6C8AXUKY4L58C1Z5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/_Builtin_inttypes-F0GQMHO2N9L6XR8MJSDLG7ZQ4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Darwin-ALHOO6DCNMF67EYC15UZUG5K5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/simd-3PJ4SKDMDM6AAQD81QSGBJJ3T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/ObjectiveC-E3SL9BWIRZ9UF944M0V0E42Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/MachO-5URLMD9U7X40OOD1UGZEYQ7CQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/os_object-17MOQB5K5NS7UP4ZIK3WJN1VU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/os_workgroup-D0Z163ESOIAIEZJHFWF6QX3SF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Spatial-D8Q6P2U95I5LWU9GHE2JXM4NA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Dispatch-COXBYXSWZSUPTB2BQCRB9M59U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/XPC-8WJR2PK2CLVFZWHNXH26BQ1O3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreFoundation-2LLCT7C7E56ML7EJ5AD120XMP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/os-5A95WPBFLQ46YHUG2LGC3VWUS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CFNetwork-2E6P9RCW9E9O8YNHOL80BFIUX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Security-7BRTJU8DBFGV4UURHXNKK4U7X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreGraphics-3EDDQBND43UF18QEIHM126SZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Foundation-WXN4AT15EJUQXZ56HY89URE1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/ImageIO-A0JOY968OEBY90IZF2YPD5ZRW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreText-DYVD5T4PPKRBWA4NLC9YLGOS8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/UIUtilities-ANU1Y749IBMSZUW90ZS8T7K6O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/FileProvider-5UT0RKPZB9ZP68HFDQZ6NAULO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/UniformTypeIdentifiers-93CEWZX7QMC3MX903F0Z0LRMR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/DataDetection-6AW2R5DMKJGI9RQ2LWWLW93BO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreData-7FFC43W206YFOO7XIHIHF6TA6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/UserNotifications-5HTYCJYXEUOEOHDXB3AO3TQ4W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Symbols-54E1HSTWG0IN11RUF48RMQ0TD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Accessibility-26DMK1CBD5KS3BGLKN11DHHX0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/OSLog-4MFR50SP1R7923TKOTE42NKEI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/IOSurface-C9VAGAZ2N0R4BKFUCAJX8WFSS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/OpenGLES-1KRSO4ORE0VXT16IQDXEQKAV9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreTransferable-AQAYP050AY9LY6733V9TKY0R7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Metal-2HAQZW56XENWCHVE2Z3QPMJEE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreVideo-89T99TOE10ATR6AXCLWF62L49.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/CoreImage-8YKQJWMOO8XHVTHG312WS2E6K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/QuartzCore-6BRPFC9X9DQR7G1S0TEQNONQO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/SwiftUICore-5B49U34QICB4I6V14AC2HJAQ2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/UIKit-7VG2XIYIBP8MFQ127XGPHUL3O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/SwiftUI-BK1VBM1ZZT6NV2XIOEONHC1JU.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ TapHost (in target 'TapHost' from project 'TapHost')
+
+SwiftCompile normal arm64 ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost/TapHostApp.swift (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+
+
+SwiftCompile normal arm64 Compiling\ TapHostApp.swift ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost/TapHostApp.swift (in target 'TapHost' from project 'TapHost')
+SwiftCompile normal arm64 ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHost/TapHostApp.swift (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for TapHost (in target 'TapHost' from project 'TapHost')
+
+SwiftDriver\ Compilation\ Requirements TapHost normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TapHost -O @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -swift-version 5 -I /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -parse-as-library -emit-localized-strings -emit-localized-strings-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64 -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache -output-file-map /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftmodule -validate-clang-modules-once -clang-build-session-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-generated-files.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-own-target-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-project-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-Swift.h -working-directory ./experiments/style-wrapper-round2/ios-control-causes/uitest -experimental-emit-module-separately -disable-cmo
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/arm64-apple-ios-simulator.abi.json /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.abi.json (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.abi.json /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/arm64-apple-ios-simulator.swiftmodule /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftmodule (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftmodule /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+SwiftMergeGeneratedHeaders /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources/TapHost-Swift.h /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-Swift.h (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-swiftHeaderTool -arch arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-Swift.h -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources/TapHost-Swift.h
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/arm64-apple-ios-simulator.swiftdoc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftdoc (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftdoc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftsourceinfo (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftsourceinfo /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling TapHostApp.swift (in target 'TapHost' from project 'TapHost')
+
+SwiftDriver\ Compilation TapHost normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TapHost -O @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -swift-version 5 -I /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -parse-as-library -emit-localized-strings -emit-localized-strings-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64 -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache -output-file-map /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftmodule -validate-clang-modules-once -clang-build-session-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-generated-files.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-own-target-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost-project-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-Swift.h -working-directory ./experiments/style-wrapper-round2/ios-control-causes/uitest -experimental-emit-module-separately -disable-cmo
+
+Ld /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/TapHost normal (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios18.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -Os -L/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -filelist /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_lto.o -rdynamic -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.swiftmodule @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost-linker-args.resp -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/TapHost
+
+ExtractAppIntentsMetadata (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.Pk38w1/Metal.xctoolchain --module-name TapHost --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 18.0 --bundle-identifier sh.dui.ios-control-causes --output /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app --target-triple arm64-apple-ios18.0-simulator --binary-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/TapHost --dependency-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost_dependency_info.dat --stringsdata-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftFileList --metadata-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyMetadataFileList --static-metadata-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyStaticMetadataFileList --swift-const-vals-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/Objects-normal/arm64/TapHost.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-11-29 04:59:38.293 appintentsmetadataprocessor[39256:6635296] Starting appintentsmetadataprocessor export
+2026-11-29 04:59:38.301 appintentsmetadataprocessor[39256:6635296] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/TapHost --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Frameworks --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/PlugIns --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/SystemExtensions --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.Pk38w1/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Info.plist --temp-dir-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/ssu --bundle-id sh.dui.ios-control-causes --product-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app --extracted-metadata-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Metadata.appintents --metadata-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHost.build/TapHost.DependencyMetadataFileList --source-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app/Info.plist --archive-ssu-assets
+2026-11-29 04:59:38.337 appintentsnltrainingprocessor[39258:6635349] Parsing options for appintentsnltrainingprocessor
+2026-11-29 04:59:38.337 appintentsnltrainingprocessor[39258:6635349] Starting AppIntents SSU YAML Generation
+2026-11-29 04:59:38.340 appintentsnltrainingprocessor[39258:6635349] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-RegisterExecutionPolicyException /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app
+
+Validate /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-validationUtility /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app (in target 'TapHost' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /usr/bin/touch -c /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHost.app
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/empty-TapHostUITests.plist (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/empty-TapHostUITests.plist
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyMetadataFileList (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-project-headers.hmap (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-project-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyStaticMetadataFileList (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-own-target-headers.hmap (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-own-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.hmap (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-target-headers.hmap (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-generated-files.hmap (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-generated-files.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/ProductTypeInfoPlistAdditions.plist (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-non-framework-target-headers.hmap (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftConstValuesFileList (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.LinkFileList (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.LinkFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-OutputFileMap.json (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-OutputFileMap.json
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftFileList (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftFileList
+
+WriteAuxiliaryFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_const_extract_protocols.json (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    write-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_const_extract_protocols.json
+
+MkDir /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /bin/mkdir -p /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest
+
+SwiftDriver TapHostUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TapHostUITests -O @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftFileList -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -swift-version 5 -I /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache -output-file-map /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-generated-files.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-own-target-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-project-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-Swift.h -working-directory ./experiments/style-wrapper-round2/ios-control-causes/uitest -experimental-emit-module-separately -disable-cmo
+
+ProcessInfoPlistFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Info.plist /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/empty-TapHostUITests.plist (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-infoPlistUtility /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/empty-TapHostUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/ProductTypeInfoPlistAdditions.plist -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Info.plist
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-BKVWR8QBZAG9HX7OT6U7T7TIQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-18CMC4GOVHGVXKBP0GZLPRV49.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-3DI3W49Z0MI5K.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-1XJETE4BPVAA8.swiftmodule
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ TapHostUITests (in target 'TapHostUITests' from project 'TapHost')
+
+SwiftCompile normal arm64 ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHostUITests/TapTests.swift (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+
+
+SwiftCompile normal arm64 Compiling\ TapTests.swift ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHostUITests/TapTests.swift (in target 'TapHostUITests' from project 'TapHost')
+SwiftCompile normal arm64 ./experiments/style-wrapper-round2/ios-control-causes/uitest/TapHostUITests/TapTests.swift (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for TapHostUITests (in target 'TapHostUITests' from project 'TapHost')
+
+SwiftDriver\ Compilation\ Requirements TapHostUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TapHostUITests -O @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftFileList -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -swift-version 5 -I /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache -output-file-map /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-generated-files.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-own-target-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-project-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-Swift.h -working-directory ./experiments/style-wrapper-round2/ios-control-causes/uitest -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources/TapHostUITests-Swift.h /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-Swift.h (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-swiftHeaderTool -arch arm64 /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-Swift.h -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources/TapHostUITests-Swift.h
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftdoc (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftdoc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftmodule (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftmodule /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftsourceinfo (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftsourceinfo /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/arm64-apple-ios-simulator.abi.json /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.abi.json (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.abi.json /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+SwiftDriverJobDiscovery normal arm64 Compiling TapTests.swift (in target 'TapHostUITests' from project 'TapHost')
+
+SwiftDriver\ Compilation TapHostUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TapHostUITests -O @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftFileList -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -swift-version 5 -I /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448f6cfe768891a92b912361537c460fe42b.sdkstatcache -output-file-map /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-generated-files.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-own-target-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests-project-headers.hmap -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources/arm64 -Xcc -I/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-Swift.h -working-directory ./experiments/style-wrapper-round2/ios-control-causes/uitest -experimental-emit-module-separately -disable-cmo
+
+Ld /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/TapHostUITests normal (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios18.0-simulator -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -Os -L/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -filelist /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_lto.o -rdynamic -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.swiftmodule @/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests-linker-args.resp -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -o /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/TapHostUITests
+
+ExtractAppIntentsMetadata (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.Pk38w1/Metal.xctoolchain --module-name TapHostUITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 18.0 --bundle-identifier sh.dui.ios-control-causes.uitests --output /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest --target-triple arm64-apple-ios18.0-simulator --binary-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/TapHostUITests --dependency-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests_dependency_info.dat --stringsdata-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftFileList --metadata-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyMetadataFileList --static-metadata-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyStaticMetadataFileList --swift-const-vals-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/Objects-normal/arm64/TapHostUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-11-29 04:59:46.301 appintentsmetadataprocessor[40633:6637529] Starting appintentsmetadataprocessor export
+2026-11-29 04:59:46.305 appintentsmetadataprocessor[40633:6637529] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/TapHostUITests --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Frameworks --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/PlugIns --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/SystemExtensions --scan-folder /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.Pk38w1/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Info.plist --temp-dir-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/ssu --bundle-id sh.dui.ios-control-causes.uitests --product-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest --extracted-metadata-path /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Metadata.appintents --metadata-file-list /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Intermediates.noindex/TapHost.build/Debug-iphonesimulator/TapHostUITests.build/TapHostUITests.DependencyMetadataFileList --source-file /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Info.plist --archive-ssu-assets
+2026-11-29 04:59:46.335 appintentsnltrainingprocessor[40635:6637533] Parsing options for appintentsnltrainingprocessor
+2026-11-29 04:59:46.335 appintentsnltrainingprocessor[40635:6637533] Starting AppIntents SSU YAML Generation
+2026-11-29 04:59:46.335 appintentsnltrainingprocessor[40635:6637533] No AppShortcuts found - Skipping.
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PkgInfo /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app
+
+CopyAndPreserveArchs /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/TapHostUITests-Runner (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/TapHostUITests-Runner -extract arm64
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/XCUIAutomation.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/libXCTestSwiftSupport.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/XCUnit.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+MkDir /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /bin/mkdir -p /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/XCTestSupport.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+CopyPlistFile /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Info.plist /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME TapHostUITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER sh.dui.ios-control-causes.uitests.xctrunner --macro-expansion TESTPRODUCTNAME TapHostUITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER sh.dui.ios-control-causes.uitests --copy-value UIDeviceFamily /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest/Info.plist --outdir /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app -- /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/XCTestCore.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/XCTest.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+Copy /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks/Testing.framework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/Frameworks
+
+RegisterExecutionPolicyException /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    builtin-RegisterExecutionPolicyException /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest
+
+Touch /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest (in target 'TapHostUITests' from project 'TapHost')
+    cd ./experiments/style-wrapper-round2/ios-control-causes/uitest
+    /usr/bin/touch -c /var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Build/Products/Debug-iphonesimulator/TapHostUITests-Runner.app/PlugIns/TapHostUITests.xctest
+
+2026-11-29 05:00:05.508137+0900 TapHostUITests-Runner[42021:6640564] [Default] Running tests...
+2026-11-29 05:00:05.586036+0900 TapHostUITests-Runner[42021:6640941] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-11-29 05:00:05.625417+0900 TapHostUITests-Runner[42021:6640941] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[42021]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a92c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1073a4398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-11-29 05:00:11.462.
+Test Suite 'TapHostUITests.xctest' started at 2026-11-29 05:00:11.465.
+Test Suite 'TapTests' started at 2026-11-29 05:00:11.466.
+Test Case '-[TapHostUITests.TapTests testDispatch]' started.
+    t =     0.00s Start Test at 2026-11-29 05:00:11.467
+    t =     0.36s Set Up
+    t =     0.36s Open sh.dui.ios-control-causes
+    t =     0.36s     Launch sh.dui.ios-control-causes
+2026-11-29 05:00:12.399 xcodebuild[37465:6629953] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-11-29 05:00:12.399 xcodebuild[37465:6629953] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.62s         Setting up automation session
+    t =     3.77s         Wait for sh.dui.ios-control-causes to idle
+    t =     5.26s Waiting 3.0s for "swiftui-enabled" Button to exist
+    t =     6.33s     Checking `Expect predicate `existsNoRetry == 1` for object "swiftui-enabled" Button`
+    t =     6.33s         Checking existence of `"swiftui-enabled" Button`
+    t =     6.40s Checking existence of `"swiftui-enabled-count" StaticText`
+    t =     6.41s Checking existence of `"swiftui-enabled-count" StaticText`
+    t =     6.42s Find the "swiftui-enabled-count" StaticText
+    t =     6.43s Find the "swiftui-enabled" Button
+    t =     6.47s Tap "swiftui-enabled" Button
+    t =     6.47s     Wait for sh.dui.ios-control-causes to idle
+    t =     6.47s     Find the "swiftui-enabled" Button
+    t =     6.48s     Check for interrupting elements affecting "swiftui-enabled" Button
+    t =     6.52s     Synthesize event
+    t =     6.92s     Wait for sh.dui.ios-control-causes to idle
+    t =     6.92s Find the "swiftui-enabled" Button
+    t =     6.94s Checking existence of `"swiftui-enabled-count" StaticText`
+    t =     6.95s Find the "swiftui-enabled-count" StaticText
+    t =     6.97s Find the "swiftui-enabled" Button
+    t =     6.99s Find the "swiftui-enabled" Button
+    t =     7.00s Waiting 3.0s for "swiftui-disabled" Button to exist
+    t =     8.00s     Checking `Expect predicate `existsNoRetry == 1` for object "swiftui-disabled" Button`
+    t =     8.00s         Checking existence of `"swiftui-disabled" Button`
+    t =     8.03s Checking existence of `"swiftui-disabled-count" StaticText`
+    t =     8.05s Checking existence of `"swiftui-disabled-count" StaticText`
+    t =     8.06s Find the "swiftui-disabled-count" StaticText
+    t =     8.11s Find the "swiftui-disabled" Button
+    t =     8.19s Tap "swiftui-disabled" Button
+    t =     8.19s     Wait for sh.dui.ios-control-causes to idle
+    t =     8.19s     Find the "swiftui-disabled" Button
+    t =     8.23s     Check for interrupting elements affecting "swiftui-disabled" Button
+    t =     8.25s     Synthesize event
+    t =     8.54s     Wait for sh.dui.ios-control-causes to idle
+    t =     8.55s Find the "swiftui-disabled" Button
+    t =     8.56s Checking existence of `"swiftui-disabled-count" StaticText`
+    t =     8.57s Find the "swiftui-disabled-count" StaticText
+    t =     8.68s Checking existence of `"swiftui-disabled-count" StaticText`
+    t =     8.69s Find the "swiftui-disabled-count" StaticText
+    t =     8.82s Checking existence of `"swiftui-disabled-count" StaticText`
+    t =     8.83s Find the "swiftui-disabled-count" StaticText
+    t =     8.97s Checking existence of `"swiftui-disabled-count" StaticText`
+    t =     8.99s Find the "swiftui-disabled-count" StaticText
+    t =     9.00s Find the "swiftui-disabled" Button
+    t =     9.04s Find the "swiftui-disabled" Button
+    t =     9.06s Waiting 3.0s for "uikit-default-enabled" Button to exist
+    t =    10.07s     Checking `Expect predicate `existsNoRetry == 1` for object "uikit-default-enabled" Button`
+    t =    10.07s         Checking existence of `"uikit-default-enabled" Button`
+    t =    10.08s Checking existence of `"uikit-default-enabled-count" StaticText`
+    t =    10.09s Checking existence of `"uikit-default-enabled-count" StaticText`
+    t =    10.10s Find the "uikit-default-enabled-count" StaticText
+    t =    10.11s Find the "uikit-default-enabled" Button
+    t =    10.14s Tap "uikit-default-enabled" Button
+    t =    10.14s     Wait for sh.dui.ios-control-causes to idle
+    t =    10.14s     Find the "uikit-default-enabled" Button
+    t =    10.15s     Check for interrupting elements affecting "uikit-default-enabled" Button
+    t =    10.17s     Synthesize event
+    t =    10.46s     Wait for sh.dui.ios-control-causes to idle
+    t =    10.74s Find the "uikit-default-enabled" Button
+    t =    10.77s Checking existence of `"uikit-default-enabled-count" StaticText`
+    t =    10.80s Find the "uikit-default-enabled-count" StaticText
+    t =    10.82s Find the "uikit-default-enabled" Button
+    t =    10.85s Find the "uikit-default-enabled" Button
+    t =    10.87s Waiting 3.0s for "uikit-default-disabled" Button to exist
+    t =    11.95s     Checking `Expect predicate `existsNoRetry == 1` for object "uikit-default-disabled" Button`
+    t =    11.95s         Checking existence of `"uikit-default-disabled" Button`
+    t =    11.97s Checking existence of `"uikit-default-disabled-count" StaticText`
+    t =    11.98s Checking existence of `"uikit-default-disabled-count" StaticText`
+    t =    11.99s Find the "uikit-default-disabled-count" StaticText
+    t =    12.00s Find the "uikit-default-disabled" Button
+    t =    12.02s Tap "uikit-default-disabled" Button
+    t =    12.02s     Wait for sh.dui.ios-control-causes to idle
+    t =    12.03s     Find the "uikit-default-disabled" Button
+    t =    12.04s     Check for interrupting elements affecting "uikit-default-disabled" Button
+    t =    12.06s     Synthesize event
+    t =    12.36s     Wait for sh.dui.ios-control-causes to idle
+    t =    12.36s Find the "uikit-default-disabled" Button
+    t =    12.39s Checking existence of `"uikit-default-disabled-count" StaticText`
+    t =    12.41s Find the "uikit-default-disabled-count" StaticText
+    t =    12.53s Checking existence of `"uikit-default-disabled-count" StaticText`
+    t =    12.54s Find the "uikit-default-disabled-count" StaticText
+    t =    12.66s Checking existence of `"uikit-default-disabled-count" StaticText`
+    t =    12.68s Find the "uikit-default-disabled-count" StaticText
+    t =    12.81s Checking existence of `"uikit-default-disabled-count" StaticText`
+    t =    12.83s Find the "uikit-default-disabled-count" StaticText
+    t =    12.85s Find the "uikit-default-disabled" Button
+    t =    12.88s Find the "uikit-default-disabled" Button
+    t =    12.89s Waiting 3.0s for "uikit-config-enabled" Button to exist
+    t =    13.97s     Checking `Expect predicate `existsNoRetry == 1` for object "uikit-config-enabled" Button`
+    t =    13.97s         Checking existence of `"uikit-config-enabled" Button`
+    t =    13.98s Checking existence of `"uikit-config-enabled-count" StaticText`
+    t =    13.99s Checking existence of `"uikit-config-enabled-count" StaticText`
+    t =    14.00s Find the "uikit-config-enabled-count" StaticText
+    t =    14.02s Find the "uikit-config-enabled" Button
+    t =    14.04s Tap "uikit-config-enabled" Button
+    t =    14.04s     Wait for sh.dui.ios-control-causes to idle
+    t =    14.04s     Find the "uikit-config-enabled" Button
+    t =    14.06s     Check for interrupting elements affecting "uikit-config-enabled" Button
+    t =    14.07s     Synthesize event
+    t =    14.36s     Wait for sh.dui.ios-control-causes to idle
+    t =    14.41s Find the "uikit-config-enabled" Button
+    t =    14.43s Checking existence of `"uikit-config-enabled-count" StaticText`
+    t =    14.44s Find the "uikit-config-enabled-count" StaticText
+    t =    14.46s Find the "uikit-config-enabled" Button
+    t =    14.51s Find the "uikit-config-enabled" Button
+    t =    14.54s Waiting 3.0s for "uikit-config-disabled" Button to exist
+    t =    15.61s     Checking `Expect predicate `existsNoRetry == 1` for object "uikit-config-disabled" Button`
+    t =    15.61s         Checking existence of `"uikit-config-disabled" Button`
+    t =    15.63s Checking existence of `"uikit-config-disabled-count" StaticText`
+    t =    15.64s Checking existence of `"uikit-config-disabled-count" StaticText`
+    t =    15.65s Find the "uikit-config-disabled-count" StaticText
+    t =    15.66s Find the "uikit-config-disabled" Button
+    t =    15.68s Tap "uikit-config-disabled" Button
+    t =    15.68s     Wait for sh.dui.ios-control-causes to idle
+    t =    15.68s     Find the "uikit-config-disabled" Button
+    t =    15.70s     Check for interrupting elements affecting "uikit-config-disabled" Button
+    t =    15.71s     Synthesize event
+    t =    16.01s     Wait for sh.dui.ios-control-causes to idle
+    t =    16.01s Find the "uikit-config-disabled" Button
+    t =    16.02s Checking existence of `"uikit-config-disabled-count" StaticText`
+    t =    16.04s Find the "uikit-config-disabled-count" StaticText
+    t =    16.15s Checking existence of `"uikit-config-disabled-count" StaticText`
+    t =    16.16s Find the "uikit-config-disabled-count" StaticText
+    t =    16.29s Checking existence of `"uikit-config-disabled-count" StaticText`
+    t =    16.30s Find the "uikit-config-disabled-count" StaticText
+    t =    16.42s Checking existence of `"uikit-config-disabled-count" StaticText`
+    t =    16.43s Find the "uikit-config-disabled-count" StaticText
+    t =    16.45s Find the "uikit-config-disabled" Button
+    t =    16.47s Find the "uikit-config-disabled" Button
+CAUSE_JSON {   "bundleIdentifier" : "sh.dui.ios-control-causes",   "event" : "tap",   "method" : "XCUITest",   "note" : "element.tap when hittable. coordinate tap when the element exists and is not hittable. This is not sendActions.",   "rows" : [     {       "after" : "1",       "before" : "0",       "enabled" : true,       "exists" : true,       "fired" : true,       "hittable" : true,       "id" : "swiftui-enabled",       "method" : "element-tap",       "query" : "button"     },     {       "after" : "0",       "before" : "0",       "enabled" : false,       "exists" : true,       "fired" : false,       "hittable" : true,       "id" : "swiftui-disabled",       "method" : "element-tap",       "query" : "button"     },     {       "after" : "1",       "before" : "0",       "enabled" : true,       "exists" : true,       "fired" : true,       "hittable" : true,       "id" : "uikit-default-enabled",       "method" : "element-tap",       "query" : "button"     },     {       "after" : "0",       "before" : "0",       "enabled" : false,       "exists" : true,       "fired" : false,       "hittable" : true,       "id" : "uikit-default-disabled",       "method" : "element-tap",       "query" : "button"     },     {       "after" : "1",       "before" : "0",       "enabled" : true,       "exists" : true,       "fired" : true,       "hittable" : true,       "id" : "uikit-config-enabled",       "method" : "element-tap",       "query" : "button"     },     {       "after" : "0",       "before" : "0",       "enabled" : false,       "exists" : true,       "fired" : false,       "hittable" : true,       "id" : "uikit-config-disabled",       "method" : "element-tap",       "query" : "button"     }   ] }
+    t =    16.49s Tear Down
+Test Case '-[TapHostUITests.TapTests testDispatch]' passed (16.750 seconds).
+Test Suite 'TapTests' passed at 2026-11-29 05:00:28.217.
+	 Executed 1 test, with 0 failures (0 unexpected) in 16.750 (16.751) seconds
+Test Suite 'TapHostUITests.xctest' passed at 2026-11-29 05:00:28.217.
+	 Executed 1 test, with 0 failures (0 unexpected) in 16.750 (16.751) seconds
+Test Suite 'Selected tests' passed at 2026-11-29 05:00:28.217.
+	 Executed 1 test, with 0 failures (0 unexpected) in 16.750 (16.755) seconds
+2026-11-29 05:00:28.569 xcodebuild[37465:6629953] [MT] IDETestOperationsObserverDebug: 42.082 elapsed -- Testing started completed.
+2026-11-29 05:00:28.569 xcodebuild[37465:6629953] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-29 05:00:28.569 xcodebuild[37465:6629953] [MT] IDETestOperationsObserverDebug: 42.082 sec, +42.082 sec -- end
+
+Test session results, code coverage, and logs:
+	/var/folders/j6/xf9vx6fd5tq18k9qgslyvnyh0000gn/T/ios-control-causes.FLjhhg/dd/Logs/Test/Test-TapHost-2026.11.29_04-59-26-+0900.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

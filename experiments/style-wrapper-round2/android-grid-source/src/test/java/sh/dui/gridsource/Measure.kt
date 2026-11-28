@@ -1,0 +1,202 @@
+package sh.dui.gridsource
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.os.Build
+import android.view.View
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal data class Diff(var area: Int = 0, var any: Int = 0, var over20: Int = 0, var maxDelta: Int = 0)
+
+internal data class Drawn(
+    val bitmap: Bitmap,
+    val meta: JSONObject,
+    val named: Map<String, View>,
+    val used: List<String>,
+)
+
+internal class Plate(val width: Int, val columns: List<Pair<String, Bitmap>>)
+
+internal fun px(dp: Double, density: Float) = (dp * density.toDouble()).roundToInt()
+
+internal fun androidColor(hex: String): Int = (0xFF000000L or hex.removePrefix("#").toLong(16)).toInt()
+
+internal fun rectJson(rect: IntArray) = JSONObject()
+    .put("x", rect[0]).put("y", rect[1]).put("width", rect[2]).put("height", rect[3])
+
+internal fun placedRect(bounds: androidx.compose.ui.geometry.Rect): IntArray {
+    val left = bounds.left.roundToInt()
+    val top = bounds.top.roundToInt()
+    val right = bounds.right.roundToInt()
+    val bottom = bounds.bottom.roundToInt()
+    return intArrayOf(left, top, right - left, bottom - top)
+}
+
+internal fun relativeTo(root: View, view: View): IntArray {
+    var x = 0
+    var y = 0
+    var current: View? = view
+    while (current != null && current !== root) {
+        x += current.left
+        y += current.top
+        current = current.parent as? View
+    }
+    return intArrayOf(x, y, view.width, view.height)
+}
+
+internal fun oracle(): JSONObject {
+    val version = org.robolectric.RobolectricTestRunner::class.java.`package`?.implementationVersion
+    return JSONObject()
+        .put(
+            "label",
+            "org.robolectric:robolectric:${version ?: "unknown"} @GraphicsMode(NATIVE) @Config(sdk=33,qualifiers=mdpi) " +
+                "android.graphics.Canvas. Compose pixels are captureToImage when that call returns, otherwise " +
+                "ComposeView.draw onto the same native Canvas. View pixels are View.draw. Not an emulator framebuffer. " +
+                "HardwareRenderer.syncAndDraw is not called.",
+        )
+        .put("robolectricPackageVersion", version ?: JSONObject.NULL)
+        .put("graphicsMode", "NATIVE")
+        .put("sdk", Build.VERSION.SDK_INT)
+        .put("java", System.getProperty("java.version"))
+        .put("os", "${System.getProperty("os.name")} ${System.getProperty("os.arch")} ${System.getProperty("os.version")}")
+}
+
+internal fun nativeProbe(out: File): JSONObject {
+    val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+    Canvas(bitmap).drawColor(AndroidColor.RED)
+    val pixel = bitmap.getPixel(1, 1)
+    writePng(bitmap, File(out, "native-probe.png"))
+    return JSONObject()
+        .put("pixel", JSONArray(listOf(AndroidColor.red(pixel), AndroidColor.green(pixel), AndroidColor.blue(pixel), AndroidColor.alpha(pixel))))
+        .put("matchesDrawnColor", pixel == AndroidColor.RED)
+}
+
+internal fun loadable(name: String): Boolean = try {
+    Class.forName(name)
+    true
+} catch (_: Throwable) {
+    false
+}
+
+internal fun nonblank(bitmap: Bitmap): Int {
+    val pixels = pixels(bitmap)
+    var count = 0
+    for (pixel in pixels) {
+        if (AndroidColor.red(pixel) < 250 || AndroidColor.green(pixel) < 250 || AndroidColor.blue(pixel) < 250) count += 1
+    }
+    return count
+}
+
+internal fun channelDelta(left: Int, right: Int): Int = max(
+    abs(AndroidColor.red(left) - AndroidColor.red(right)),
+    max(abs(AndroidColor.green(left) - AndroidColor.green(right)), abs(AndroidColor.blue(left) - AndroidColor.blue(right))),
+)
+
+internal fun compare(left: Bitmap, right: Bitmap): Diff {
+    val limit = Diff()
+    val width = min(left.width, right.width)
+    val height = min(left.height, right.height)
+    limit.area = width * height
+    val a = pixels(left)
+    val b = pixels(right)
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            val delta = channelDelta(a[y * left.width + x], b[y * right.width + x])
+            if (delta > 0) limit.any += 1
+            if (delta > 20) limit.over20 += 1
+            if (delta > limit.maxDelta) limit.maxDelta = delta
+        }
+    }
+    if (left.width != right.width || left.height != right.height) limit.over20 += abs(left.width * left.height - right.width * right.height)
+    return limit
+}
+
+internal fun diffJson(count: Diff) = JSONObject()
+    .put("pixels", count.area)
+    .put("deltaOver0", count.any)
+    .put("deltaOver20", count.over20)
+    .put("maxDelta", count.maxDelta)
+
+internal fun pixels(bitmap: Bitmap): IntArray {
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    return pixels
+}
+
+internal fun writePng(bitmap: Bitmap, file: File) {
+    file.parentFile?.mkdirs()
+    FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+}
+
+internal fun render(root: View, widthPx: Int, heightPx: Int): Bitmap {
+    root.measure(
+        View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+    )
+    root.layout(0, 0, widthPx, heightPx)
+    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(AndroidColor.WHITE)
+    root.draw(canvas)
+    return bitmap
+}
+
+internal fun withinRepeat(candidate: Diff, repeat: Diff) = candidate.over20 <= repeat.over20
+
+internal fun writePlates(out: File, plates: List<Plate>) {
+    for ((width, group) in plates.groupBy { it.width }) {
+        if (group.isEmpty()) continue
+        val columns = group.first().columns
+        val cellW = 220
+        val cellH = 130
+        val plate = Bitmap.createBitmap(columns.size * cellW, group.size * cellH, Bitmap.Config.ARGB_8888)
+        plate.eraseColor(AndroidColor.WHITE)
+        group.forEachIndexed { row, item ->
+            item.columns.forEachIndexed { column, (_, bitmap) ->
+                blit(plate, crop(bitmap, cellW, cellH), column * cellW, row * cellH)
+            }
+        }
+        writePng(plate, File(out, "plate-paired-$width.png"))
+    }
+}
+
+internal fun deltaBitmap(left: Bitmap, right: Bitmap, width: Int, height: Int): Bitmap {
+    val cropW = min(width, min(left.width, right.width))
+    val cropH = min(height, min(left.height, right.height))
+    val image = Bitmap.createBitmap(cropW, cropH, Bitmap.Config.ARGB_8888)
+    for (y in 0 until cropH) {
+        for (x in 0 until cropW) {
+            val delta = channelDelta(left.getPixel(x, y), right.getPixel(x, y))
+            image.setPixel(
+                x,
+                y,
+                when {
+                    delta > 20 -> AndroidColor.rgb(196, 32, 42)
+                    delta > 0 -> AndroidColor.rgb(176, 176, 255)
+                    else -> AndroidColor.WHITE
+                },
+            )
+        }
+    }
+    return image
+}
+
+internal fun placedJson(placed: Map<String, IntArray>): JSONObject {
+    val json = JSONObject()
+    for ((name, rect) in placed) json.put(name, rectJson(rect))
+    return json
+}
+
+private fun crop(bitmap: Bitmap, width: Int, height: Int) = Bitmap.createBitmap(bitmap, 0, 0, min(width, bitmap.width), min(height, bitmap.height))
+
+private fun blit(dest: Bitmap, source: Bitmap, left: Int, top: Int) {
+    Canvas(dest).drawBitmap(source, left.toFloat(), top.toFloat(), null)
+}

@@ -1,0 +1,967 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "authoredBeforeCompile": true,
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "wholeFrame": {
+    "mismatch": "A pixel differs when the maximum absolute RGB channel delta is greater than 0 for identity and greater than 20 for a moved arm.",
+    "pixels390": 329160,
+    "pixels1440": 1324800
+  },
+  "omitted": {
+    "layout.grid": "Not included. The pinned Compose BOM 2024.10.01 has no non-lazy foundation Grid. LazyVerticalGrid is a different operation and is not drawn. Include this row only when androidx.compose.foundation.layout.GridKt loads. A separate task addresses it otherwise."
+  },
+  "painters": {
+    "Adapter.kt": {
+      "sha256": "5c561dd7c065f610f5e928f7a6746da0f306d1f93640f401cc792abe323cf37a",
+      "priorSha256": null,
+      "matchesFieldReplay": false
+    },
+    "ComposeReplay.kt": {
+      "sha256": "0dc81f575cd9cd04ad9c0107ad55d367adf55d1a10a7acd2b4e529fe0cc4fc98",
+      "priorSha256": null,
+      "matchesFieldReplay": false
+    },
+    "Measure.kt": {
+      "sha256": "9b28a1bb54966ba82beda33ad4852c23bf74cdb27a5960599c97e18e7b2fea7b",
+      "priorSha256": null,
+      "matchesFieldReplay": false
+    },
+    "PlanFields.kt": {
+      "sha256": "6e5c718ed7fcdc3799fcaed1d79ce3b7c38f93396d00de01f97f0e4d8dce9208",
+      "priorSha256": null,
+      "matchesFieldReplay": false
+    }
+  },
+  "visuals": {
+    "vertical-layout": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "nodes": {
+        "a": {
+          "kind": "swatch",
+          "width": 80,
+          "height": 20,
+          "color": "#921c36"
+        },
+        "b": {
+          "kind": "swatch",
+          "width": 60,
+          "height": 20,
+          "color": "#16745c"
+        }
+      }
+    },
+    "styled-text": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "width": 220,
+      "textSizeSp": 16,
+      "color": "#1a1a1a",
+      "inlineToken": "icon",
+      "inline": {
+        "width": 12,
+        "height": 12,
+        "color": "#921c36"
+      }
+    },
+    "linear-layout": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "row": {
+        "width": 160
+      },
+      "nodes": {
+        "label": {
+          "kind": "text",
+          "text": "Flexible label under pressure wraps",
+          "sizeSp": 14,
+          "color": "#1a1a1a",
+          "width": 100,
+          "height": 40
+        },
+        "icon": {
+          "kind": "swatch",
+          "width": 24,
+          "height": 24,
+          "color": "#921c36"
+        }
+      }
+    },
+    "layout-text": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "measureWidth": 90,
+      "color": "#1a1a1a"
+    },
+    "scale-image": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 48,
+        "height": 32
+      },
+      "mark": {
+        "width": 80,
+        "height": 40,
+        "bars": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 40,
+            "color": "#ff0000"
+          },
+          {
+            "x": 30,
+            "y": 8,
+            "width": 12,
+            "height": 12,
+            "color": "#00aa00"
+          },
+          {
+            "x": 70,
+            "y": 0,
+            "width": 10,
+            "height": 10,
+            "color": "#0000ff"
+          }
+        ]
+      }
+    },
+    "editable-text": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 200,
+        "height": 80
+      },
+      "sizeSp": 16
+    },
+    "button": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 72,
+        "height": 32
+      }
+    },
+    "scroll-container": {
+      "outerOrigin": {
+        "x": 8,
+        "y": 8
+      },
+      "outer": {
+        "width": 70,
+        "height": 30
+      },
+      "port": {
+        "x": 8,
+        "y": 0,
+        "width": 80,
+        "height": 36
+      },
+      "head": {
+        "width": 80,
+        "height": 30,
+        "color": "#921c36"
+      },
+      "tail": {
+        "width": 80,
+        "height": 60,
+        "color": "#16745c"
+      }
+    },
+    "resolve-attributes": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 60,
+        "height": 44
+      },
+      "padding": 18,
+      "background": "#921c36"
+    },
+    "resolve-theme": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "swatch": {
+        "width": 20,
+        "height": 16
+      },
+      "siblingY": 28,
+      "composeDefault": "#111111",
+      "attribute": "android:colorBackground"
+    },
+    "resolve-dimension": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "measures": {
+        "parent-width-200": {
+          "width": 200,
+          "height": 16
+        }
+      },
+      "child": {
+        "height": 16,
+        "color": "#921c36"
+      },
+      "witness": {
+        "x": 8,
+        "y": 32,
+        "width": 48,
+        "height": 16,
+        "color": "#16745c"
+      }
+    },
+    "order-by-z": {
+      "stage": {
+        "x": 8,
+        "y": 8,
+        "width": 140,
+        "height": 90
+      },
+      "group": {
+        "x": 8,
+        "y": 8,
+        "width": 70,
+        "height": 60
+      },
+      "inner": {
+        "width": 50,
+        "height": 40,
+        "color": "#16745c"
+      },
+      "outer": {
+        "x": 36,
+        "y": 28,
+        "width": 50,
+        "height": 40,
+        "color": "#921c36"
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "flow.block",
+      "varied": "spacing",
+      "sourceOperation": "Column",
+      "viewOperation": "vertical-layout",
+      "assertion": "The gap between the two swatches equals spacing. Sizes and colors stay fixed.",
+      "cause": {
+        "reference": "Column reads the authored spacing 12 frozen before registry compile.",
+        "candidate": "Only the lowered vertical-layout plan.fields spacing is replaced with 28.",
+        "sourceNegative": "The authored Column spacing expression is 0. The View arm keeps the baseline plan."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "spacing",
+      "source": {
+        "children": [
+          "a",
+          "b"
+        ],
+        "spacing": 12
+      },
+      "sourceNegative": {
+        "children": [
+          "a",
+          "b"
+        ],
+        "spacing": 0
+      },
+      "nativePlan": {
+        "operation": "vertical-layout",
+        "fields": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 12
+        }
+      },
+      "candidatePlan": {
+        "operation": "vertical-layout",
+        "fields": {
+          "children": [
+            "a",
+            "b"
+          ],
+          "spacing": 28
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "flow.inline",
+      "varied": "runs",
+      "sourceOperation": "AnnotatedString",
+      "viewOperation": "styled-text",
+      "assertion": "Each run is painted in order. The icon token is an inline swatch, not a removed sibling.",
+      "cause": {
+        "reference": "AnnotatedString reads the authored runs, including one icon token.",
+        "candidate": "Only the lowered styled-text plan.fields runs gain a second icon token.",
+        "sourceNegative": "The authored runs drop the icon token. The View arm keeps the baseline plan."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "runs",
+      "source": {
+        "runs": [
+          "가 A ",
+          "icon",
+          " z"
+        ],
+        "direction": "ltr"
+      },
+      "sourceNegative": {
+        "runs": [
+          "가 A ",
+          " z"
+        ],
+        "direction": "ltr"
+      },
+      "nativePlan": {
+        "operation": "styled-text",
+        "fields": {
+          "runs": [
+            "가 A ",
+            "icon",
+            " z"
+          ],
+          "direction": "ltr"
+        }
+      },
+      "candidatePlan": {
+        "operation": "styled-text",
+        "fields": {
+          "runs": [
+            "가 A ",
+            "icon",
+            " z",
+            "icon"
+          ],
+          "direction": "ltr"
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "layout.axis",
+      "varied": "spacing",
+      "sourceOperation": "Row",
+      "viewOperation": "linear-layout",
+      "assertion": "Axis and spacing are separate fields. The candidate changes only spacing. The source-negative changes only axis.",
+      "cause": {
+        "reference": "Row reads the authored horizontal axis and spacing 8.",
+        "candidate": "Only the lowered linear-layout plan.fields spacing is replaced with 28.",
+        "sourceNegative": "The authored Row axis expression is vertical. The View arm keeps the horizontal plan."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "axis",
+      "source": {
+        "axis": "horizontal",
+        "children": [
+          "label",
+          "icon"
+        ],
+        "spacing": 8
+      },
+      "sourceNegative": {
+        "axis": "vertical",
+        "children": [
+          "label",
+          "icon"
+        ],
+        "spacing": 8
+      },
+      "nativePlan": {
+        "operation": "linear-layout",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "label",
+            "icon"
+          ],
+          "spacing": 8
+        }
+      },
+      "candidatePlan": {
+        "operation": "linear-layout",
+        "fields": {
+          "axis": "horizontal",
+          "children": [
+            "label",
+            "icon"
+          ],
+          "spacing": 28
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "text.run",
+      "varied": "text",
+      "sourceOperation": "Text",
+      "viewOperation": "layout-text",
+      "assertion": "The measure width stays 90. Only the text field changes.",
+      "cause": {
+        "reference": "Text reads the authored sentence frozen before registry compile.",
+        "candidate": "Only the lowered layout-text plan.fields text is replaced with the longer sentence.",
+        "sourceNegative": "The authored text expression is Wrap. The View arm keeps the baseline plan."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "text",
+      "source": {
+        "text": "Wrap boundary for glyph ink.",
+        "font": {
+          "family": "platform-default",
+          "sizeSp": 16
+        },
+        "language": "en",
+        "direction": "ltr"
+      },
+      "sourceNegative": {
+        "text": "Wrap",
+        "font": {
+          "family": "platform-default",
+          "sizeSp": 16
+        },
+        "language": "en",
+        "direction": "ltr"
+      },
+      "nativePlan": {
+        "operation": "layout-text",
+        "fields": {
+          "text": "Wrap boundary for glyph ink.",
+          "font": {
+            "family": "platform-default",
+            "sizeSp": 16
+          },
+          "language": "en",
+          "direction": "ltr"
+        }
+      },
+      "candidatePlan": {
+        "operation": "layout-text",
+        "fields": {
+          "text": "Wrap boundary for glyph ink. Unseen third sentence adds another line of ink.",
+          "font": {
+            "family": "platform-default",
+            "sizeSp": 16
+          },
+          "language": "en",
+          "direction": "ltr"
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "image.fit",
+      "varied": "fit",
+      "sourceOperation": "Image",
+      "viewOperation": "scale-image",
+      "assertion": "crop, fit, and fill are read from the fit field. The frame stays 48 by 32.",
+      "cause": {
+        "reference": "Image reads the authored fit crop.",
+        "candidate": "Only the lowered scale-image plan.fields fit is replaced with fill.",
+        "sourceNegative": "The authored Image fit expression is fit. The View arm keeps crop."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "fit",
+      "source": {
+        "asset": "mark",
+        "fit": "crop",
+        "intrinsicSize": {
+          "width": 80,
+          "height": 40
+        }
+      },
+      "sourceNegative": {
+        "asset": "mark",
+        "fit": "fit",
+        "intrinsicSize": {
+          "width": 80,
+          "height": 40
+        }
+      },
+      "nativePlan": {
+        "operation": "scale-image",
+        "fields": {
+          "asset": "mark",
+          "fit": "crop",
+          "intrinsicSize": {
+            "width": 80,
+            "height": 40
+          }
+        }
+      },
+      "candidatePlan": {
+        "operation": "scale-image",
+        "fields": {
+          "asset": "mark",
+          "fit": "fill",
+          "intrinsicSize": {
+            "width": 80,
+            "height": 40
+          }
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "control.edit",
+      "varied": "value",
+      "sourceOperation": "TextField",
+      "viewOperation": "editable-text",
+      "assertion": "The value field is the text. Hint and enabled stay at the authored values.",
+      "cause": {
+        "reference": "TextField reads the authored value Ada.",
+        "candidate": "Only the lowered editable-text plan.fields value is replaced with Bea.",
+        "sourceNegative": "The authored TextField value expression is empty. The View arm keeps Ada."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "value",
+      "source": {
+        "value": "Ada",
+        "hint": "Name",
+        "enabled": true
+      },
+      "sourceNegative": {
+        "value": "",
+        "hint": "Name",
+        "enabled": true
+      },
+      "nativePlan": {
+        "operation": "editable-text",
+        "fields": {
+          "value": "Ada",
+          "hint": "Name",
+          "enabled": true
+        }
+      },
+      "candidatePlan": {
+        "operation": "editable-text",
+        "fields": {
+          "value": "Bea",
+          "hint": "Name",
+          "enabled": true
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "control.action",
+      "varied": "label",
+      "sourceOperation": "Button",
+      "viewOperation": "button",
+      "assertion": "The candidate changes only the lowered label. The source-negative flips enabled on the Button source operation.",
+      "cause": {
+        "reference": "Button reads the authored label Save and enabled false.",
+        "candidate": "Only the lowered button plan.fields label is replaced with Archive. enabled stays false.",
+        "sourceNegative": "The authored Button enabled expression is true. The View arm keeps the disabled Save plan."
+      },
+      "referenceControl": {
+        "operation": "Button",
+        "reason": "enabled is a Button source operation. The candidate mutation is the lowered label, so the enabled control stays on the reference."
+      },
+      "sourceNegativeField": "enabled",
+      "source": {
+        "label": "Save",
+        "enabled": false,
+        "action": "save"
+      },
+      "sourceNegative": {
+        "label": "Save",
+        "enabled": true,
+        "action": "save"
+      },
+      "nativePlan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        }
+      },
+      "candidatePlan": {
+        "operation": "button",
+        "fields": {
+          "label": "Archive",
+          "enabled": false,
+          "action": "save"
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "scroll.axis",
+      "varied": "offset",
+      "sourceOperation": "verticalScroll",
+      "viewOperation": "scroll-container",
+      "assertion": "The scroll offset is the only change. Content height and stripe sizes stay fixed.",
+      "cause": {
+        "reference": "verticalScroll reads the authored offset 24.",
+        "candidate": "Only the lowered scroll-container plan.fields offset is replaced with 41.",
+        "sourceNegative": "The authored offset expression is 0. The View arm keeps offset 24."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "offset",
+      "source": {
+        "axis": "vertical",
+        "offset": 24,
+        "content": {
+          "height": 90
+        }
+      },
+      "sourceNegative": {
+        "axis": "vertical",
+        "offset": 0,
+        "content": {
+          "height": 90
+        }
+      },
+      "nativePlan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": 24,
+          "content": {
+            "height": 90
+          }
+        }
+      },
+      "candidatePlan": {
+        "operation": "scroll-container",
+        "fields": {
+          "axis": "vertical",
+          "offset": 41,
+          "content": {
+            "height": 90
+          }
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "style.winner",
+      "varied": "declarations",
+      "sourceOperation": "Modifier.chain",
+      "viewOperation": "resolve-attributes",
+      "assertion": "Declaration order is a Modifier.chain source operation. The candidate removes the background from the lowered plan instead of swapping order.",
+      "cause": {
+        "reference": "Modifier.chain reads authored order background then padding.",
+        "candidate": "Only the lowered resolve-attributes plan.fields declarations keep padding. The reference still has both declarations.",
+        "sourceNegative": "The authored modifier order is padding then background. That order stays on the reference and is not copied onto the View plan."
+      },
+      "referenceControl": {
+        "operation": "Modifier.chain",
+        "reason": "View setBackground and setPadding do not encode declaration order. The order swap is the reference source operation. The plan-only edit removes the background so the candidate pixels can move."
+      },
+      "sourceNegativeField": "declarations",
+      "source": {
+        "declarations": [
+          "background",
+          "padding"
+        ],
+        "scope": "element"
+      },
+      "sourceNegative": {
+        "declarations": [
+          "padding",
+          "background"
+        ],
+        "scope": "element"
+      },
+      "nativePlan": {
+        "operation": "resolve-attributes",
+        "fields": {
+          "declarations": [
+            "background",
+            "padding"
+          ],
+          "scope": "element"
+        }
+      },
+      "candidatePlan": {
+        "operation": "resolve-attributes",
+        "fields": {
+          "declarations": [
+            "padding"
+          ],
+          "scope": "element"
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "style.default",
+      "varied": "policy",
+      "sourceOperation": "CompositionLocal",
+      "viewOperation": "resolve-theme",
+      "assertion": "Policy decides who sees the inherited value and who sees the toolkit default.",
+      "cause": {
+        "reference": "CompositionLocal reads the authored policy provided-or-default.",
+        "candidate": "Only the lowered resolve-theme plan.fields policy is replaced with default.",
+        "sourceNegative": "The authored policy expression is provided. The View arm keeps provided-or-default."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "policy",
+      "source": {
+        "property": "ink",
+        "policy": "provided-or-default",
+        "inheritedValue": "#921c36"
+      },
+      "sourceNegative": {
+        "property": "ink",
+        "policy": "provided",
+        "inheritedValue": "#921c36"
+      },
+      "nativePlan": {
+        "operation": "resolve-theme",
+        "fields": {
+          "property": "ink",
+          "policy": "provided-or-default",
+          "inheritedValue": "#921c36"
+        }
+      },
+      "candidatePlan": {
+        "operation": "resolve-theme",
+        "fields": {
+          "property": "ink",
+          "policy": "default",
+          "inheritedValue": "#921c36"
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "length.resolve",
+      "varied": "value",
+      "sourceOperation": "Dp",
+      "viewOperation": "resolve-dimension",
+      "assertion": "Child width is the percent value of the named parent measure. The witness swatch stays 48.",
+      "cause": {
+        "reference": "Dp reads the authored value 50 percent.",
+        "candidate": "Only the lowered resolve-dimension plan.fields value is replaced with 80.",
+        "sourceNegative": "The authored value expression is 10. The View arm keeps 50."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "value",
+      "source": {
+        "value": 50,
+        "unit": "percent",
+        "reference": "parent-width-200"
+      },
+      "sourceNegative": {
+        "value": 10,
+        "unit": "percent",
+        "reference": "parent-width-200"
+      },
+      "nativePlan": {
+        "operation": "resolve-dimension",
+        "fields": {
+          "value": 50,
+          "unit": "percent",
+          "reference": "parent-width-200"
+        }
+      },
+      "candidatePlan": {
+        "operation": "resolve-dimension",
+        "fields": {
+          "value": 80,
+          "unit": "percent",
+          "reference": "parent-width-200"
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    },
+    {
+      "id": "paint.order",
+      "varied": "depth",
+      "sourceOperation": "Modifier.zIndex",
+      "viewOperation": "order-by-z",
+      "assertion": "Overlap follows the numeric depth map. The candidate raises only the outer sibling.",
+      "cause": {
+        "reference": "Modifier.zIndex reads the authored depth map with group 2.",
+        "candidate": "Only the lowered order-by-z plan.fields depth raises outer to 6.",
+        "sourceNegative": "The authored group depth expression is 0. The View arm keeps group 2."
+      },
+      "referenceControl": null,
+      "sourceNegativeField": "depth",
+      "source": {
+        "children": [
+          "group",
+          "outer"
+        ],
+        "depth": {
+          "group": 2,
+          "inner": 1,
+          "outer": 1
+        }
+      },
+      "sourceNegative": {
+        "children": [
+          "group",
+          "outer"
+        ],
+        "depth": {
+          "group": 0,
+          "inner": 1,
+          "outer": 1
+        }
+      },
+      "nativePlan": {
+        "operation": "order-by-z",
+        "fields": {
+          "children": [
+            "group",
+            "outer"
+          ],
+          "depth": {
+            "group": 2,
+            "inner": 1,
+            "outer": 1
+          }
+        }
+      },
+      "candidatePlan": {
+        "operation": "order-by-z",
+        "fields": {
+          "children": [
+            "group",
+            "outer"
+          ],
+          "depth": {
+            "group": 2,
+            "inner": 1,
+            "outer": 6
+          }
+        }
+      },
+      "inputs": {
+        "reference": "source",
+        "native": "nativePlan.fields",
+        "candidateReference": "source",
+        "candidate": "candidatePlan.fields",
+        "sourceNegativeReference": "sourceNegative",
+        "sourceNegativeNative": "nativePlan.fields",
+        "samePlanFieldsPassedToBoth": false
+      }
+    }
+  ]
+}

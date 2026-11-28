@@ -1,0 +1,43 @@
+date=2026-11-28T19:59:47Z
+Linux box-node-a419d49b899014c0 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+JAVA_HOME=/tmp/temurin21
+ANDROID_HOME=/home/user/android-sdk
+GRADLE_USER_HOME=/home/user/scratch/field-independent-gradle
+platforms=android-34
+emulator=
+kvm=crw-rw----+ 1 user kvm 10, 232 Nov 28 19:43 /dev/kvm
+v24.22.1
+✔ authored values are frozen before compile and stay off the lowered plan (2.105218ms)
+✔ the reused painters are the field-replay sources and do not take a negative flag (0.245917ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49.315019
+wrote /home/user/scratch/android-field-independent-tree/experiments/style-wrapper-round2/android-field-independent/evidence/plan.json rows=12
+
+------------------------------------------------------------
+Gradle 8.12
+------------------------------------------------------------
+
+Build time:    2024-12-20 15:46:53 UTC
+Revision:      a3cacb207fec727859be9354c1937da2e59004c1
+
+Kotlin:        2.0.21
+Groovy:        3.0.22
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  21.0.13.1 (Eclipse Adoptium 21.0.13.1+2-LTS)
+Daemon JVM:    /tmp/temurin21 (no JDK specified, using current Java home)
+OS:            Linux 6.8.0-117-generic amd64
+
+offline_exit=1
+gradle_mode=online-retry
+gradle_exit=0
+license_files_changed=no
+date_done=2026-11-28T20:05:21Z

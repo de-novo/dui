@@ -1,0 +1,308 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "columns": {
+    "macos-swiftui": {
+      "path": "experiments/platform-style-rules/platforms/macos-swiftui.json",
+      "sha256": "5b25642745d2639dfd33b8d3a9edd6c5fe11b920efc69fbb08a4d1c90d909b25",
+      "id": "macos-swiftui"
+    },
+    "appkit": {
+      "path": "experiments/platform-style-rules/platforms/appkit.json",
+      "sha256": "67065f066288023955815978fbd82f26ff22785797701123d3f53c99f0918d9f",
+      "id": "appkit"
+    }
+  },
+  "sourcePlatform": "macos-swiftui",
+  "targetPlatform": "appkit",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "passes": [
+    "a",
+    "b"
+  ],
+  "background": "#ffffff",
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "ink": {
+    "nonblankBelow": 250,
+    "glyphBelow": 140,
+    "contrastAbove": 30,
+    "bezelInsetY": 6
+  },
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 200,
+    "height": 80,
+    "unit": "logical points, origin top-left"
+  },
+  "referenceInput": "sourceDeclaration.values",
+  "candidateInput": "plan.fields",
+  "fixedInput": "fixed.origin",
+  "capture": "NSView.cacheDisplay of the owned offscreen window content view, flattened onto white. No screen, desktop, or other application is read.",
+  "cases": [
+    {
+      "meaning": "control.action",
+      "id": "positive",
+      "role": "positive",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [],
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/positive"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/positive"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+        "appkit": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      }
+    },
+    {
+      "meaning": "control.action",
+      "id": "disabled",
+      "role": "negative",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit"
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [],
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/disabled"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+        "appkit": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      }
+    }
+  ],
+  "independence": [
+    {
+      "meaning": "control.action",
+      "id": "plan-label",
+      "role": "plan-only",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [],
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Halt",
+          "enabled": true,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/plan-label"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/plan-label"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+        "appkit": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      }
+    },
+    {
+      "meaning": "control.action",
+      "id": "plan-enabled",
+      "role": "plan-only",
+      "sourceDeclaration": {
+        "platform": "macos-swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Go",
+          "enabled": true,
+          "action": "submit"
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [],
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Go",
+          "enabled": false,
+          "action": "submit"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "check-platform-semantics",
+            "platform": "macos-swiftui",
+            "detail": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/plan-enabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "appkit",
+            "detail": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+            "location": {
+              "file": "experiments/style-wrapper-round2/macos-button-label/plan.mjs",
+              "fixture": "control.action/plan-enabled"
+            }
+          }
+        ]
+      },
+      "loss": {
+        "macos-swiftui": "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size.",
+        "appkit": "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector."
+      },
+      "fixed": {
+        "origin": {
+          "x": 16,
+          "y": 16
+        }
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "pressed",
+      "appearance": "aqua",
+      "highlighted": true
+    },
+    {
+      "id": "system-appearance",
+      "appearance": "inherit",
+      "highlighted": false
+    },
+    {
+      "id": "cell-draw",
+      "appearance": "aqua",
+      "highlighted": false
+    }
+  ]
+}

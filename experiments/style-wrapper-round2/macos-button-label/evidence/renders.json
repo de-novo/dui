@@ -1,0 +1,5624 @@
+{
+  "boundaries" : [
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "NSButton.isHighlighted before cacheDisplay; action not sent",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-pressed-390-a.png",
+        "input" : "plan.fields",
+        "sha256" : "823f385d3bd264fa7ab27d98558e69e0ad46b6f9c1e8051c6e48a7ce1a45ac84",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "pressed",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=mouseDown sent, mouseUp not yet sent",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "mouseDown held for the bitmap; mouseUp after the capture",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-pressed-390-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "2557fead3f25f0bc2327f87615d80de1d580954e4c152e724debc87a4dd2e717",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "NSButton.isHighlighted before cacheDisplay; action not sent",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-pressed-390-b.png",
+        "input" : "plan.fields",
+        "sha256" : "823f385d3bd264fa7ab27d98558e69e0ad46b6f9c1e8051c6e48a7ce1a45ac84",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "pressed",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=mouseDown sent, mouseUp not yet sent",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "mouseDown held for the bitmap; mouseUp after the capture",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-pressed-390-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "2557fead3f25f0bc2327f87615d80de1d580954e4c152e724debc87a4dd2e717",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "NSButton.isHighlighted before cacheDisplay; action not sent",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-pressed-1440-a.png",
+        "input" : "plan.fields",
+        "sha256" : "c284d80720eb361f2a7aed132ad62fc695511aff0e2d38ffbf9bba8f3f179a7a",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "pressed",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=mouseDown sent, mouseUp not yet sent",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "mouseDown held for the bitmap; mouseUp after the capture",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-pressed-1440-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "633db3ba943853ca79e3f61a60d696b5d217c119d6fa510fc334fb8dffee92fb",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "NSButton.isHighlighted before cacheDisplay; action not sent",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-pressed-1440-b.png",
+        "input" : "plan.fields",
+        "sha256" : "c284d80720eb361f2a7aed132ad62fc695511aff0e2d38ffbf9bba8f3f179a7a",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "pressed",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=mouseDown sent, mouseUp not yet sent",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 238,
+            "label" : "Go",
+            "method" : "mouseDown held for the bitmap; mouseUp after the capture",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-pressed-1440-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "633db3ba943853ca79e3f61a60d696b5d217c119d6fa510fc334fb8dffee92fb",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              212,
+              212,
+              212
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "appkit-control.action-system-appearance-390-a.png",
+        "input" : "plan.fields",
+        "sha256" : "bd95bf56adc421a8f043cd639749e15c548aa5dbbb0a8698b973ecb4d9088e7e",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "system-appearance",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "swiftui-control.action-system-appearance-390-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "bd95bf56adc421a8f043cd639749e15c548aa5dbbb0a8698b973ecb4d9088e7e",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "appkit-control.action-system-appearance-390-b.png",
+        "input" : "plan.fields",
+        "sha256" : "bd95bf56adc421a8f043cd639749e15c548aa5dbbb0a8698b973ecb4d9088e7e",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "system-appearance",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "swiftui-control.action-system-appearance-390-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "bd95bf56adc421a8f043cd639749e15c548aa5dbbb0a8698b973ecb4d9088e7e",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "appkit-control.action-system-appearance-1440-a.png",
+        "input" : "plan.fields",
+        "sha256" : "bef7d2a516c95804124ec7092aa906ebd09f0e543c71a087c9dec7465f18cdbe",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "system-appearance",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "swiftui-control.action-system-appearance-1440-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "bef7d2a516c95804124ec7092aa906ebd09f0e543c71a087c9dec7465f18cdbe",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "appkit-control.action-system-appearance-1440-b.png",
+        "input" : "plan.fields",
+        "sha256" : "bef7d2a516c95804124ec7092aa906ebd09f0e543c71a087c9dec7465f18cdbe",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "system-appearance",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "boundary",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 0
+          }
+        },
+        "file" : "swiftui-control.action-system-appearance-1440-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "bef7d2a516c95804124ec7092aa906ebd09f0e543c71a087c9dec7465f18cdbe",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              255,
+              255,
+              255
+            ],
+            "x" : 0,
+            "y" : 0
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameDarkAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance unset",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "cell" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "The cell was drawn with the button's aqua appearance before it joined a window. The PNG of that bitmap is composited at fixed.origin. wantsLayer is set false only for the later window cache."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 299,
+            "label" : "Go",
+            "method" : "NSCell.draw(withFrame:in:) before the button joined a window",
+            "nonblank" : 3913
+          }
+        },
+        "file" : "cell-control.action-cell-draw-390-a.png",
+        "input" : "NSCell.draw(withFrame:in:)",
+        "sha256" : "3cb6038220ff185eaf1f544002a6c0cb9d0ca27af79b31314560f060baef88e6",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButtonCell",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cell.draw",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "cell-draw",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "boundary",
+      "width" : 390,
+      "window" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "Action was not sent. This frame is the window paint of the same NSButton the cell drew."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSView.cacheDisplay of the non-layer window",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "window-control.action-cell-draw-390-a.png",
+        "input" : "NSButton cacheDisplay",
+        "sha256" : "2f65731367d761114e80c0e81781371e9bd5fa988c7d37a1545b882060f2ca16",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cacheDisplay",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      }
+    },
+    {
+      "cell" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "The cell was drawn with the button's aqua appearance before it joined a window. The PNG of that bitmap is composited at fixed.origin. wantsLayer is set false only for the later window cache."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 299,
+            "label" : "Go",
+            "method" : "NSCell.draw(withFrame:in:) before the button joined a window",
+            "nonblank" : 3913
+          }
+        },
+        "file" : "cell-control.action-cell-draw-390-b.png",
+        "input" : "NSCell.draw(withFrame:in:)",
+        "sha256" : "3cb6038220ff185eaf1f544002a6c0cb9d0ca27af79b31314560f060baef88e6",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButtonCell",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cell.draw",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "cell-draw",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "boundary",
+      "width" : 390,
+      "window" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "Action was not sent. This frame is the window paint of the same NSButton the cell drew."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSView.cacheDisplay of the non-layer window",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "window-control.action-cell-draw-390-b.png",
+        "input" : "NSButton cacheDisplay",
+        "sha256" : "2f65731367d761114e80c0e81781371e9bd5fa988c7d37a1545b882060f2ca16",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cacheDisplay",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      }
+    },
+    {
+      "cell" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "The cell was drawn with the button's aqua appearance before it joined a window. The PNG of that bitmap is composited at fixed.origin. wantsLayer is set false only for the later window cache."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 299,
+            "label" : "Go",
+            "method" : "NSCell.draw(withFrame:in:) before the button joined a window",
+            "nonblank" : 3913
+          }
+        },
+        "file" : "cell-control.action-cell-draw-1440-a.png",
+        "input" : "NSCell.draw(withFrame:in:)",
+        "sha256" : "9bfa973353ee5598a3b00fd8c8155669a6cc7201da86e069271eb790503db037",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButtonCell",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cell.draw",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "cell-draw",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "boundary",
+      "width" : 1440,
+      "window" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "Action was not sent. This frame is the window paint of the same NSButton the cell drew."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSView.cacheDisplay of the non-layer window",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "window-control.action-cell-draw-1440-a.png",
+        "input" : "NSButton cacheDisplay",
+        "sha256" : "c17c32b85a1413d3e2312777e88eb3b4a5423f3fb1ff8db6a09ace562a3abe0c",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cacheDisplay",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      }
+    },
+    {
+      "cell" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "The cell was drawn with the button's aqua appearance before it joined a window. The PNG of that bitmap is composited at fixed.origin. wantsLayer is set false only for the later window cache."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 299,
+            "label" : "Go",
+            "method" : "NSCell.draw(withFrame:in:) before the button joined a window",
+            "nonblank" : 3913
+          }
+        },
+        "file" : "cell-control.action-cell-draw-1440-b.png",
+        "input" : "NSCell.draw(withFrame:in:)",
+        "sha256" : "9bfa973353ee5598a3b00fd8c8155669a6cc7201da86e069271eb790503db037",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButtonCell",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cell.draw",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "cell-draw",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "boundary",
+      "width" : 1440,
+      "window" : {
+        "behavior" : {
+          "checks" : [
+
+          ],
+          "notes" : [
+            "Action was not sent. This frame is the window paint of the same NSButton the cell drew."
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : true,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSView.cacheDisplay of the non-layer window",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "window-control.action-cell-draw-1440-b.png",
+        "input" : "NSButton cacheDisplay",
+        "sha256" : "c17c32b85a1413d3e2312777e88eb3b4a5423f3fb1ff8db6a09ace562a3abe0c",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "paint" : "cacheDisplay",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      }
+    }
+  ],
+  "host" : {
+    "activation" : "accessory",
+    "appearance" : "NSAppearanceNameDarkAqua",
+    "arch" : "arm64",
+    "backingScaleFactor" : 2,
+    "bitmapRow0" : "top",
+    "brand" : "Apple M1 Pro",
+    "candidateInput" : "plan.fields",
+    "capture" : "NSView.cacheDisplay(in:to:) of an owned window whose frame does not intersect the desktop, then premultiplied alpha flattened onto white",
+    "desktopCapture" : false,
+    "fixedInput" : "fixed.origin",
+    "languages" : [
+      "ko-KR"
+    ],
+    "locale" : "ko-KR",
+    "orientationCheck" : {
+      "bottomOriginMatchesNavy" : false,
+      "rowZeroIsTop" : true,
+      "topPixelMatchesNavy" : true
+    },
+    "os" : "Version 26.5.2 (Build 25F84)",
+    "referenceInput" : "sourceDeclaration.values",
+    "screenCapture" : false,
+    "screenFrame" : {
+      "height" : 1117,
+      "width" : 1728,
+      "x" : 0,
+      "y" : 0
+    },
+    "windowsLeft" : 0,
+    "windowsLeftDetail" : [
+
+    ]
+  },
+  "renders" : [
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-positive-390-a.png",
+        "input" : "plan.fields",
+        "sha256" : "2f65731367d761114e80c0e81781371e9bd5fa988c7d37a1545b882060f2ca16",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "positive",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "positive",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-positive-390-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-positive-390-b.png",
+        "input" : "plan.fields",
+        "sha256" : "2f65731367d761114e80c0e81781371e9bd5fa988c7d37a1545b882060f2ca16",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "positive",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "positive",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-positive-390-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-positive-1440-a.png",
+        "input" : "plan.fields",
+        "sha256" : "c17c32b85a1413d3e2312777e88eb3b4a5423f3fb1ff8db6a09ace562a3abe0c",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "positive",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "positive",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-positive-1440-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3924
+          }
+        },
+        "file" : "appkit-control.action-positive-1440-b.png",
+        "input" : "plan.fields",
+        "sha256" : "c17c32b85a1413d3e2312777e88eb3b4a5423f3fb1ff8db6a09ace562a3abe0c",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "positive",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "positive",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-positive-1440-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-disabled-390-a.png",
+        "input" : "plan.fields",
+        "sha256" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "disabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "negative",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "proxy",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : "_FocusRingView",
+              "name" : "control",
+              "observed" : "_FocusRingView",
+              "pass" : true
+            },
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "No KeyViewProxy. Disabled buttons stay out of the key view loop.",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : false,
+            "expectedClicksIgnored" : 0,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3856
+          }
+        },
+        "file" : "swiftui-control.action-disabled-390-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "6c352025bb930ab4fe5645ec79468d70412ed9c992fbe8ad2cd7b79bc0e05927",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-disabled-390-b.png",
+        "input" : "plan.fields",
+        "sha256" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "disabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "negative",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "proxy",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : "_FocusRingView",
+              "name" : "control",
+              "observed" : "_FocusRingView",
+              "pass" : true
+            },
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "No KeyViewProxy. Disabled buttons stay out of the key view loop.",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : false,
+            "expectedClicksIgnored" : 0,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3856
+          }
+        },
+        "file" : "swiftui-control.action-disabled-390-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "6c352025bb930ab4fe5645ec79468d70412ed9c992fbe8ad2cd7b79bc0e05927",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-disabled-1440-a.png",
+        "input" : "plan.fields",
+        "sha256" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "disabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "negative",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "proxy",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : "_FocusRingView",
+              "name" : "control",
+              "observed" : "_FocusRingView",
+              "pass" : true
+            },
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "No KeyViewProxy. Disabled buttons stay out of the key view loop.",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : false,
+            "expectedClicksIgnored" : 0,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3856
+          }
+        },
+        "file" : "swiftui-control.action-disabled-1440-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c939e1b32bf2d73e0c7387e855f0e28cbc423bd3ee7160d50e5251aff5804bab",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-disabled-1440-b.png",
+        "input" : "plan.fields",
+        "sha256" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "disabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "negative",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "proxy",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : "_FocusRingView",
+              "name" : "control",
+              "observed" : "_FocusRingView",
+              "pass" : true
+            },
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "No KeyViewProxy. Disabled buttons stay out of the key view loop.",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 0,
+            "enabled" : false,
+            "expectedClicksIgnored" : 0,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3856
+          }
+        },
+        "file" : "swiftui-control.action-disabled-1440-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c939e1b32bf2d73e0c7387e855f0e28cbc423bd3ee7160d50e5251aff5804bab",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Halt",
+              "name" : "label",
+              "observed" : "Halt",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 313,
+            "label" : "Halt",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 4596
+          }
+        },
+        "file" : "appkit-control.action-plan-label-390-a.png",
+        "input" : "plan.fields",
+        "sha256" : "1f0a72e1ee1e0438a32342a76ce399921cac4f8889c48dd8a15c4c86dfc7eb40",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 49,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "plan-label",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-label-390-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Halt",
+              "name" : "label",
+              "observed" : "Halt",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 313,
+            "label" : "Halt",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 4596
+          }
+        },
+        "file" : "appkit-control.action-plan-label-390-b.png",
+        "input" : "plan.fields",
+        "sha256" : "1f0a72e1ee1e0438a32342a76ce399921cac4f8889c48dd8a15c4c86dfc7eb40",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 49,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "plan-label",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-label-390-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Halt",
+              "name" : "label",
+              "observed" : "Halt",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 313,
+            "label" : "Halt",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 4596
+          }
+        },
+        "file" : "appkit-control.action-plan-label-1440-a.png",
+        "input" : "plan.fields",
+        "sha256" : "0e2a7f8632def7c2a919d2c3435a70a58801ee13d39d9835f5fc5c6dbb3904a5",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 49,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "plan-label",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-label-1440-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Halt",
+              "name" : "label",
+              "observed" : "Halt",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 1,
+            "enabled" : true,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 313,
+            "label" : "Halt",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 4596
+          }
+        },
+        "file" : "appkit-control.action-plan-label-1440-b.png",
+        "input" : "plan.fields",
+        "sha256" : "0e2a7f8632def7c2a919d2c3435a70a58801ee13d39d9835f5fc5c6dbb3904a5",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 49,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "plan-label",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-label-1440-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-plan-enabled-390-a.png",
+        "input" : "plan.fields",
+        "sha256" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "plan-enabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-enabled-390-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-plan-enabled-390-b.png",
+        "input" : "plan.fields",
+        "sha256" : "4e459f01b9c01e5087c26dec20810b8015cc379b0bb8563bce614bca2e504b11",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 844,
+      "id" : "plan-enabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-enabled-390-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "a1e7cbbfdd3e52a0fa42ec356f6802fdd3e6cc3dc9f86538f7cce597b54b3c34",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 42
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 844,
+          "logicalWidth" : 390,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1688,
+          "pixelsWide" : 780,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 844,
+            "width" : 390,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 390
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-plan-enabled-1440-a.png",
+        "input" : "plan.fields",
+        "sha256" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "plan-enabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "a",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-enabled-1440-a.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "appkit" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 0,
+              "name" : "clicks",
+              "observed" : 0,
+              "pass" : true
+            },
+            {
+              "expected" : false,
+              "name" : "enabled",
+              "observed" : false,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "NSButton title, isEnabled, and target\/selector. plan.fields.action is recorded and is not the selector.",
+            "wantsLayer button=false root=false"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "bezelStyle" : 1,
+            "clicks" : 0,
+            "enabled" : false,
+            "font" : ".AppleSystemUIFont",
+            "fontSize" : 13,
+            "glyph" : 0,
+            "label" : "Go",
+            "method" : "NSButton.performClick after the bitmap",
+            "nonblank" : 3904
+          }
+        },
+        "file" : "appkit-control.action-plan-enabled-1440-b.png",
+        "input" : "plan.fields",
+        "sha256" : "676ededc7bd2fd382e57248a46e3f5442d4cddc0873a6f6a741986c6aa97623d",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              245,
+              245,
+              245
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bezelStyle" : 1,
+          "bitmapRow0" : "top",
+          "control" : "NSButton",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 42,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "rootWantsLayer" : false,
+          "screenCapture" : false,
+          "wantsLayer" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "height" : 920,
+      "id" : "plan-enabled",
+      "loss" : {
+        "appkit" : "Bezel style, image position, and content insets change the hit bounds. The action is a target and selector.",
+        "macos-swiftui" : "Button label, role, and button style are separate from the action closure. A disabled button still occupies its proposed size."
+      },
+      "meaning" : "control.action",
+      "operation" : "button",
+      "pass" : "b",
+      "role" : "plan-only",
+      "swiftui" : {
+        "behavior" : {
+          "checks" : [
+            {
+              "expected" : 1,
+              "name" : "proxy",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : "KeyViewProxy",
+              "name" : "control",
+              "observed" : "KeyViewProxy",
+              "pass" : true
+            },
+            {
+              "expected" : 1,
+              "name" : "clicks",
+              "observed" : 1,
+              "pass" : true
+            },
+            {
+              "expected" : true,
+              "name" : "enabled",
+              "observed" : true,
+              "pass" : true
+            },
+            {
+              "expected" : "Go",
+              "name" : "label",
+              "observed" : "Go",
+              "pass" : true
+            },
+            {
+              "expected" : "submit",
+              "name" : "action",
+              "observed" : "submit",
+              "pass" : true
+            }
+          ],
+          "notes" : [
+            "Generic SwiftUI Button. No buttonStyle. No counter swatch.",
+            "pressed=rest",
+            "KeyViewProxy {{16, 16}, {41.5, 24}}",
+            "_FocusRingView {{16, 16}, {41.5, 24}}"
+          ],
+          "pass" : true,
+          "summary" : {
+            "action" : "submit",
+            "clicks" : 1,
+            "enabled" : true,
+            "expectedClicksIgnored" : 1,
+            "glyph" : 222,
+            "label" : "Go",
+            "method" : "KeyViewProxy sendEvent after the bitmap",
+            "nonblank" : 3876
+          }
+        },
+        "file" : "swiftui-control.action-plan-enabled-1440-b.png",
+        "input" : "sourceDeclaration.values",
+        "sha256" : "c095f0d8d77d70929748df4c228341a832bf4cb8fea1a31760c29dfebfd708b0",
+        "surface" : {
+          "anchor" : {
+            "alpha" : 255,
+            "rgb" : [
+              235,
+              235,
+              235
+            ],
+            "x" : 36,
+            "y" : 46
+          },
+          "backingScaleFactor" : 2,
+          "bitmapRow0" : "top",
+          "control" : "SwiftUI.Button",
+          "desktopCapture" : false,
+          "effectiveAppearance" : "NSAppearanceNameAqua",
+          "hostedClasses" : [
+            "NSHostingView<ActionRoot>",
+            "KeyViewProxy",
+            "_FocusRingView"
+          ],
+          "intersectsDesktop" : false,
+          "logicalHeight" : 920,
+          "logicalWidth" : 1440,
+          "measuredButton" : {
+            "height" : 24,
+            "width" : 41.5,
+            "x" : 16,
+            "y" : 16
+          },
+          "method" : "cacheDisplay with window.appearance aqua",
+          "nsButtonCount" : 0,
+          "pixelsHigh" : 1840,
+          "pixelsWide" : 2880,
+          "screenCapture" : false,
+          "windowFrame" : {
+            "height" : 920,
+            "width" : 1440,
+            "x" : -4000,
+            "y" : -4000
+          },
+          "windowKey" : false,
+          "windowVisible" : true
+        }
+      },
+      "width" : 1440
+    }
+  ]
+}

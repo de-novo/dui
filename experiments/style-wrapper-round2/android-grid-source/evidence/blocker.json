@@ -1,0 +1,94 @@
+{
+  "status": "pixel-unverified",
+  "pixels": null,
+  "reason": "AGP 9.1.1 resolved and applied. The build stopped because compile SDK platform android-37.1 is not installed. No frames were captured.",
+  "rowSpan": {
+    "status": "mapping-loss",
+    "source": "registry plan, not pixels",
+    "pixels": null,
+    "diagnostic": "platform-specific-field",
+    "composeResidual": { "rowSpan": { "span": 2 } },
+    "viewFieldsOmitRowSpan": true,
+    "viewRowSpec": 1
+  },
+  "declaration": "androidx.compose.foundation.layout.Grid",
+  "repository": "https://dl.google.com/dl/android/maven2/",
+  "bom": "androidx.compose:compose-bom:2026.11.01",
+  "foundationLayout": "1.13.0",
+  "aar": {
+    "file": "foundation-layout-android-1.13.0.aar",
+    "sha256": "32d2dd25683e8b18fd88370241072acab1cf275646e37cfb6b7677f52e107975",
+    "metadataSha256": "d040365c69fed8e5538bdbbd5044f942295b44c656f44f8123b0509b9bdaeb59",
+    "metadata": {
+      "aarFormatVersion": "1.0",
+      "aarMetadataVersion": "1.0",
+      "minCompileSdk": 37,
+      "minCompileMinorSdk": 1,
+      "minCompileSdkExtension": 0,
+      "minAndroidGradlePluginVersion": "9.1.0",
+      "coreLibraryDesugaringEnabled": false
+    }
+  },
+  "agp": {
+    "selected": "9.1.1",
+    "satisfiesAarMinimum": true,
+    "published91": ["9.1.0", "9.1.1"],
+    "rejectedUnpublished": "9.1.2",
+    "mavenHttp": {
+      "com.android.tools.build:gradle:9.1.0": 200,
+      "com.android.tools.build:gradle:9.1.1": 200,
+      "com.android.tools.build:gradle:9.1.2": 404,
+      "com.android.application.gradle.plugin:9.1.1": 200,
+      "com.android.application.gradle.plugin:9.1.2": 404
+    },
+    "resolvedJar": {
+      "path": "/tmp/android-grid-gradle-user/caches/modules-2/files-2.1/com.android.tools.build/gradle/9.1.1/62a383bdbf49b6fb5d4c63b0b2caf8798fd74328/gradle-9.1.1.jar",
+      "bytes": 12672006,
+      "sha256": "15faaba5c8ddf63e8d5972c98d9de691678d542fa5eca40e9b7e87e5e8e83e64"
+    },
+    "releaseNotes": "https://developer.android.com/build/releases/agp-9-1-0-release-notes",
+    "testedCompileSdk": "37.0",
+    "gradleMinimum": "9.3.1",
+    "jdkMinimum": "17",
+    "buildToolsMinimum": "36.0.0",
+    "apiTable": "https://developer.android.com/build/releases/about-agp",
+    "api370MinimumAgp": "9.1.1",
+    "api371Row": false
+  },
+  "layoutAarResolvedByGradle": false,
+  "rejected": {
+    "composeBom": "2024.10.01",
+    "foundationLayout": "1.7.5",
+    "substitute": "LazyVerticalGrid",
+    "unpublishedAgp": "9.1.2"
+  },
+  "installed": {
+    "vm": "bx_8n7e9nby",
+    "scratch": "/tmp/android-grid-source",
+    "stopped": false,
+    "startedThisRun": false,
+    "gradle": "9.3.1",
+    "gradleSha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
+    "previouslyInstalledGradle": "8.12",
+    "launcherJvm": "21.0.13.1",
+    "javaHome": "/tmp/temurin21",
+    "otherJdks": ["11.0.31"],
+    "platforms": ["android-34"],
+    "platform371Cache": false,
+    "buildTools": ["34.0.0"],
+    "sdkDownload": false,
+    "licensesWritten": false
+  },
+  "robolectricWithoutAgp": {
+    "feasible": false,
+    "ran": false,
+    "kotlinc": "2.1.0",
+    "kotlinRequiredByLayoutPom": "2.2.20",
+    "androidJar": "platforms/android-34/android.jar",
+    "androidJarApiLevel": 34,
+    "robolectricJarsPresent": false,
+    "reason": "The VM has no API 37.1 android.jar, no Robolectric android-all jar, and kotlinc 2.1.0 rather than the 2.2.20 stdlib the layout POM requires."
+  },
+  "error": "Could not determine the dependencies of task ':testDebugUnitTest'. Failed to find target with hash string 'android-37.1' in: /home/user/android-sdk. AGP 9.1.1 warned it was tested up to compile SDK 37.0. BUILD FAILED in 33s. Exit 1.",
+  "priorLog": "evidence/prior-agp-9.1.2/gradle.txt"
+}

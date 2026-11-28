@@ -1,0 +1,1898 @@
+{
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "plate": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 180
+  },
+  "plateNote": "The crop is the top-left 360×180, the same plate size as the inline text capture. It is not fitted to a measured delta. Whole plates use the full viewport.",
+  "scale": 1,
+  "background": "#ffffff",
+  "mismatch": "a pixel counts above 20 when the max absolute RGB channel difference is greater than 20",
+  "nonblank": "any channel below 250",
+  "referenceInput": "sourceDeclaration.values",
+  "candidateInput": "plan.fields plus fixed box and fontSize",
+  "construction": {
+    "swiftuiField": "TextField hint and constant text, system font, roundedBorder, disabled from enabled, frame width only, padding origin",
+    "swiftuiButton": "Button bordered, system font 17 on the label, disabled from enabled, padding origin, no frame size",
+    "uikitField": "UITextField roundedRect, plan value hint and enabled, fixed box frame and fontSize",
+    "uikitButtonDefault": "UIButton(type: .system), no configuration assigned, no inset or corner constants",
+    "uikitButtonConfiguration": "UIButton.Configuration.bordered(), title and system font transformer only"
+  },
+  "dispatch": {
+    "sendActions": "UIControl.sendActions(for: .touchUpInside) after the bitmap, in this process",
+    "simulatedUserTouch": "not sent; UITouch has no public initializer that sets a window, view, phase, or location",
+    "uiTestTap": "XCUITest element tap, or a coordinate tap when the element is not hittable, in a separate test runner"
+  },
+  "comparisons": [
+    {
+      "id": "clear-text",
+      "from": "field-value",
+      "to": "field-placeholder",
+      "isolates": "value Oak versus empty, hint Species held"
+    },
+    {
+      "id": "clear-placeholder",
+      "from": "field-placeholder",
+      "to": "field-empty",
+      "isolates": "hint Species versus empty, value held empty"
+    },
+    {
+      "id": "plan-value",
+      "from": "field-value",
+      "to": "field-plan-only-value",
+      "emptySibling": "field-placeholder",
+      "isolates": "plan value only"
+    },
+    {
+      "id": "enabled-default",
+      "from": "button-default-disabled",
+      "to": "button-default-enabled",
+      "holds": [
+        "fontSize",
+        "buttonModel"
+      ]
+    },
+    {
+      "id": "enabled-config",
+      "from": "button-config-disabled",
+      "to": "button-config-enabled",
+      "holds": [
+        "fontSize",
+        "buttonModel"
+      ]
+    },
+    {
+      "id": "configuration-disabled",
+      "from": "button-default-disabled",
+      "to": "button-config-disabled",
+      "holds": [
+        "enabled",
+        "fontSize",
+        "label"
+      ]
+    },
+    {
+      "id": "configuration-enabled",
+      "from": "button-default-enabled",
+      "to": "button-config-enabled",
+      "holds": [
+        "enabled",
+        "fontSize",
+        "label"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "field-value",
+      "meaning": "control.edit",
+      "role": "matrix",
+      "source": "TextField",
+      "buttonModel": null,
+      "referenceStyle": "roundedBorder",
+      "referenceIgnoresBoxHeight": true,
+      "candidateConstruction": "UITextField roundedRect from plan.fields",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true,
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 180,
+            "height": 34
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-value"
+          },
+          "residual": {
+            "fixture": "field-value",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 180,
+              "height": 34
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "native-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 34
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "TextField",
+          "draw": "text-field",
+          "loss": "environment-style"
+        },
+        "target": {
+          "read": "UITextField",
+          "draw": "text-field",
+          "loss": "native-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "environment-style",
+        "uikit": "native-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-value"
+          },
+          "kept": [
+            "value",
+            "hint",
+            "enabled"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "text-field",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-value"
+          },
+          "losses": {
+            "swiftui": "environment-style",
+            "uikit": "native-insets"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "field-placeholder",
+      "meaning": "control.edit",
+      "role": "empty-text",
+      "source": "TextField",
+      "buttonModel": null,
+      "referenceStyle": "roundedBorder",
+      "referenceIgnoresBoxHeight": true,
+      "candidateConstruction": "UITextField roundedRect from plan.fields",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "",
+          "hint": "Species",
+          "enabled": true,
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 180,
+            "height": 34
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "",
+          "hint": "Species",
+          "enabled": true
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 192,
+            "fixture": "control.edit/field-placeholder"
+          },
+          "residual": {
+            "fixture": "field-placeholder",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 180,
+              "height": 34
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "",
+          "hint": "Species",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "native-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 192,
+              "fixture": "control.edit/field-placeholder"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 34
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "TextField",
+          "draw": "text-field",
+          "loss": "environment-style"
+        },
+        "target": {
+          "read": "UITextField",
+          "draw": "text-field",
+          "loss": "native-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "environment-style",
+        "uikit": "native-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 192,
+            "fixture": "control.edit/field-placeholder"
+          },
+          "kept": [
+            "value",
+            "hint",
+            "enabled"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "text-field",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 192,
+            "fixture": "control.edit/field-placeholder"
+          },
+          "losses": {
+            "swiftui": "environment-style",
+            "uikit": "native-insets"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "field-empty",
+      "meaning": "control.edit",
+      "role": "empty-placeholder-and-text",
+      "source": "TextField",
+      "buttonModel": null,
+      "referenceStyle": "roundedBorder",
+      "referenceIgnoresBoxHeight": true,
+      "candidateConstruction": "UITextField roundedRect from plan.fields",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "",
+          "hint": "",
+          "enabled": true,
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 180,
+            "height": 34
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "",
+          "hint": "",
+          "enabled": true
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 193,
+            "fixture": "control.edit/field-empty"
+          },
+          "residual": {
+            "fixture": "field-empty",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 180,
+              "height": 34
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "",
+          "hint": "",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "native-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 193,
+              "fixture": "control.edit/field-empty"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 34
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "TextField",
+          "draw": "text-field",
+          "loss": "environment-style"
+        },
+        "target": {
+          "read": "UITextField",
+          "draw": "text-field",
+          "loss": "native-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "environment-style",
+        "uikit": "native-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 193,
+            "fixture": "control.edit/field-empty"
+          },
+          "kept": [
+            "value",
+            "hint",
+            "enabled"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "text-field",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 193,
+            "fixture": "control.edit/field-empty"
+          },
+          "losses": {
+            "swiftui": "environment-style",
+            "uikit": "native-insets"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "field-plan-only-value",
+      "meaning": "control.edit",
+      "role": "plan-only",
+      "source": "TextField",
+      "buttonModel": null,
+      "referenceStyle": "roundedBorder",
+      "referenceIgnoresBoxHeight": true,
+      "candidateConstruction": "UITextField roundedRect from plan.fields",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "TextField",
+        "values": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true,
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 180,
+            "height": 34
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "value",
+        "hint",
+        "enabled"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.edit",
+        "fields": {
+          "value": "Oak",
+          "hint": "Species",
+          "enabled": true
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-plan-only-value"
+          },
+          "residual": {
+            "fixture": "field-value",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 180,
+              "height": 34
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "text-field",
+        "fields": {
+          "value": "",
+          "hint": "Species",
+          "enabled": true
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "environment-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "native-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 191,
+              "fixture": "control.edit/field-value"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 180,
+          "height": 34
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "TextField",
+          "draw": "text-field",
+          "loss": "environment-style"
+        },
+        "target": {
+          "read": "UITextField",
+          "draw": "text-field",
+          "loss": "native-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "environment-style",
+        "uikit": "native-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "TextField",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-value"
+          },
+          "kept": [
+            "value",
+            "hint",
+            "enabled"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "text-field",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-value"
+          },
+          "losses": {
+            "swiftui": "environment-style",
+            "uikit": "native-insets"
+          }
+        },
+        {
+          "step": "plan-only-mutation",
+          "field": "value",
+          "isolates": "sourceDeclaration.values and fact.fields",
+          "referenceInput": "sourceDeclaration.values",
+          "candidateInput": "plan.fields",
+          "paintContext": "fixed copy of authored box and fontSize",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 191,
+            "fixture": "control.edit/field-plan-only-value"
+          }
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ],
+      "planOnly": {
+        "heldSource": true,
+        "sibling": "field-value",
+        "emptySibling": "field-placeholder",
+        "field": "value",
+        "mutation": "clear plan.fields.value after lower",
+        "sourceValue": "Oak",
+        "planValue": ""
+      }
+    },
+    {
+      "id": "button-default-disabled",
+      "meaning": "control.action",
+      "role": "matrix",
+      "source": "Button",
+      "buttonModel": "legacy-system",
+      "referenceStyle": "bordered",
+      "referenceIgnoresBoxSize": true,
+      "candidateConstruction": "UIButton(type: .system) with no assigned configuration",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save",
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 120,
+            "height": 36
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 199,
+            "fixture": "control.action/button-default-disabled"
+          },
+          "residual": {
+            "fixture": "button-default-disabled",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 120,
+              "height": 36
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "role-and-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "configuration-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 199,
+              "fixture": "control.action/button-default-disabled"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 120,
+          "height": 36
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "Button",
+          "draw": "button",
+          "loss": "role-and-style"
+        },
+        "target": {
+          "read": "UIButton",
+          "draw": "button",
+          "loss": "configuration-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "role-and-style",
+        "uikit": "configuration-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 199,
+            "fixture": "control.action/button-default-disabled"
+          },
+          "kept": [
+            "label",
+            "enabled",
+            "action"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 199,
+            "fixture": "control.action/button-default-disabled"
+          },
+          "losses": {
+            "swiftui": "role-and-style",
+            "uikit": "configuration-insets"
+          }
+        },
+        {
+          "step": "button-construction",
+          "reference": "SwiftUI Button .bordered, unchanged across candidate models",
+          "candidate": "legacy-system",
+          "assignedInsets": false,
+          "assignedCornerRadius": false
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "button-default-enabled",
+      "meaning": "control.action",
+      "role": "matrix",
+      "source": "Button",
+      "buttonModel": "legacy-system",
+      "referenceStyle": "bordered",
+      "referenceIgnoresBoxSize": true,
+      "candidateConstruction": "UIButton(type: .system) with no assigned configuration",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save",
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 120,
+            "height": 36
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 200,
+            "fixture": "control.action/button-default-enabled"
+          },
+          "residual": {
+            "fixture": "button-default-enabled",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 120,
+              "height": 36
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "role-and-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "configuration-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 200,
+              "fixture": "control.action/button-default-enabled"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 120,
+          "height": 36
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "Button",
+          "draw": "button",
+          "loss": "role-and-style"
+        },
+        "target": {
+          "read": "UIButton",
+          "draw": "button",
+          "loss": "configuration-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "role-and-style",
+        "uikit": "configuration-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 200,
+            "fixture": "control.action/button-default-enabled"
+          },
+          "kept": [
+            "label",
+            "enabled",
+            "action"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 200,
+            "fixture": "control.action/button-default-enabled"
+          },
+          "losses": {
+            "swiftui": "role-and-style",
+            "uikit": "configuration-insets"
+          }
+        },
+        {
+          "step": "button-construction",
+          "reference": "SwiftUI Button .bordered, unchanged across candidate models",
+          "candidate": "legacy-system",
+          "assignedInsets": false,
+          "assignedCornerRadius": false
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "button-config-disabled",
+      "meaning": "control.action",
+      "role": "configuration",
+      "source": "Button",
+      "buttonModel": "configuration-bordered",
+      "referenceStyle": "bordered",
+      "referenceIgnoresBoxSize": true,
+      "candidateConstruction": "UIButton(configuration: .bordered()) with title and font only",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save",
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 120,
+            "height": 36
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 201,
+            "fixture": "control.action/button-config-disabled"
+          },
+          "residual": {
+            "fixture": "button-config-disabled",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 120,
+              "height": 36
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": false,
+          "action": "save"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "role-and-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "configuration-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 201,
+              "fixture": "control.action/button-config-disabled"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 120,
+          "height": 36
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "Button",
+          "draw": "button",
+          "loss": "role-and-style"
+        },
+        "target": {
+          "read": "UIButton",
+          "draw": "button",
+          "loss": "configuration-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "role-and-style",
+        "uikit": "configuration-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 201,
+            "fixture": "control.action/button-config-disabled"
+          },
+          "kept": [
+            "label",
+            "enabled",
+            "action"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 201,
+            "fixture": "control.action/button-config-disabled"
+          },
+          "losses": {
+            "swiftui": "role-and-style",
+            "uikit": "configuration-insets"
+          }
+        },
+        {
+          "step": "button-construction",
+          "reference": "SwiftUI Button .bordered, unchanged across candidate models",
+          "candidate": "configuration-bordered",
+          "assignedInsets": false,
+          "assignedCornerRadius": false
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "button-config-enabled",
+      "meaning": "control.action",
+      "role": "configuration",
+      "source": "Button",
+      "buttonModel": "configuration-bordered",
+      "referenceStyle": "bordered",
+      "referenceIgnoresBoxSize": true,
+      "candidateConstruction": "UIButton(configuration: .bordered()) with title and font only",
+      "sourceDeclaration": {
+        "platform": "swiftui",
+        "operation": "Button",
+        "values": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save",
+          "box": {
+            "x": 16,
+            "y": 16,
+            "width": 120,
+            "height": 36
+          },
+          "fontSize": 17
+        }
+      },
+      "consumed": [
+        "label",
+        "enabled",
+        "action"
+      ],
+      "dropped": [
+        "box",
+        "fontSize"
+      ],
+      "fact": {
+        "meaning": "control.action",
+        "fields": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save"
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 202,
+            "fixture": "control.action/button-config-enabled"
+          },
+          "residual": {
+            "fixture": "button-config-enabled",
+            "box": {
+              "x": 16,
+              "y": 16,
+              "width": 120,
+              "height": 36
+            },
+            "fontSize": 17
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "button",
+        "fields": {
+          "label": "Save",
+          "enabled": true,
+          "action": "save"
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "fixture",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "box",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "fontSize",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "role-and-style",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "configuration-insets",
+            "location": {
+              "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+              "line": 202,
+              "fixture": "control.action/button-config-enabled"
+            }
+          }
+        ]
+      },
+      "fixed": {
+        "box": {
+          "x": 16,
+          "y": 16,
+          "width": 120,
+          "height": 36
+        },
+        "fontSize": 17
+      },
+      "column": {
+        "source": {
+          "read": "Button",
+          "draw": "button",
+          "loss": "role-and-style"
+        },
+        "target": {
+          "read": "UIButton",
+          "draw": "button",
+          "loss": "configuration-insets"
+        }
+      },
+      "losses": {
+        "swiftui": "role-and-style",
+        "uikit": "configuration-insets"
+      },
+      "trace": [
+        {
+          "step": "compile",
+          "registry": "experiments/platform-style-rules/registry.mjs",
+          "table": "experiments/platform-style-rules/table.mjs"
+        },
+        {
+          "step": "extract",
+          "platform": "swiftui",
+          "operation": "Button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 202,
+            "fixture": "control.action/button-config-enabled"
+          },
+          "kept": [
+            "label",
+            "enabled",
+            "action"
+          ],
+          "dropped": [
+            "box",
+            "fontSize"
+          ]
+        },
+        {
+          "step": "lower",
+          "target": "uikit",
+          "operation": "button",
+          "location": {
+            "file": "experiments/style-wrapper-round2/ios-control-causes/plan.mjs",
+            "line": 202,
+            "fixture": "control.action/button-config-enabled"
+          },
+          "losses": {
+            "swiftui": "role-and-style",
+            "uikit": "configuration-insets"
+          }
+        },
+        {
+          "step": "button-construction",
+          "reference": "SwiftUI Button .bordered, unchanged across candidate models",
+          "candidate": "configuration-bordered",
+          "assignedInsets": false,
+          "assignedCornerRadius": false
+        }
+      ],
+      "repeat": [
+        "a",
+        "b"
+      ]
+    }
+  ]
+}
