@@ -1,0 +1,499 @@
+{
+  "width": 390,
+  "height": 844,
+  "chrome": "151.0.7922.108",
+  "results": {
+    "prior": {
+      "viewport": {
+        "total": 35,
+        "measured": 35,
+        "within1": 6,
+        "maxError": 201.25
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 171.40673828125
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 37.459381103515625
+      },
+      "regions": {
+        "viewport": {
+          "changed": 116521,
+          "pixels": 329160
+        },
+        "header": {
+          "changed": 3346,
+          "pixels": 36660
+        },
+        "hero": {
+          "changed": 77505,
+          "pixels": 179000
+        },
+        "image": {
+          "changed": 27506,
+          "pixels": 43470
+        }
+      },
+      "boxes": {
+        "header": {
+          "chrome": [
+            0,
+            0,
+            390,
+            94.140625
+          ],
+          "projection": [
+            0.0,
+            0.0,
+            390.0,
+            131.60000610351562
+          ]
+        },
+        "hero": {
+          "chrome": [
+            16,
+            118.140625,
+            358,
+            499.5625
+          ],
+          "projection": [
+            16.0,
+            155.60000610351562,
+            358.0,
+            499.6121826171875
+          ]
+        },
+        "image": {
+          "chrome": [
+            34,
+            708.703125,
+            322,
+            201.25
+          ],
+          "projection": [
+            34.0,
+            746.8121337890625,
+            322.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "prior-block": {
+      "viewport": {
+        "total": 35,
+        "measured": 35,
+        "within1": 6,
+        "maxError": 471.03173828125
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 439.40673828125
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 63.9503173828125
+      },
+      "regions": {
+        "viewport": {
+          "changed": 113615,
+          "pixels": 329160
+        },
+        "header": {
+          "changed": 3346,
+          "pixels": 36660
+        },
+        "hero": {
+          "changed": 73529,
+          "pixels": 179000
+        },
+        "image": {
+          "changed": 25368,
+          "pixels": 43470
+        }
+      },
+      "boxes": {
+        "header": {
+          "chrome": [
+            0,
+            0,
+            390,
+            94.140625
+          ],
+          "projection": [
+            0.0,
+            0.0,
+            390.0,
+            131.60000610351562
+          ]
+        },
+        "hero": {
+          "chrome": [
+            16,
+            118.140625,
+            358,
+            499.5625
+          ],
+          "projection": [
+            16.0,
+            155.60000610351562,
+            358.0,
+            435.6121826171875
+          ]
+        },
+        "image": {
+          "chrome": [
+            34,
+            708.703125,
+            322,
+            201.25
+          ],
+          "projection": [
+            34.0,
+            682.8121337890625,
+            322.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "images": {
+      "viewport": {
+        "total": 35,
+        "measured": 35,
+        "within1": 6,
+        "maxError": 82.60000610351562
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 98.693603515625
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 37.459381103515625
+      },
+      "regions": {
+        "viewport": {
+          "changed": 107477,
+          "pixels": 329160
+        },
+        "header": {
+          "changed": 3346,
+          "pixels": 36660
+        },
+        "hero": {
+          "changed": 77505,
+          "pixels": 179000
+        },
+        "image": {
+          "changed": 18462,
+          "pixels": 43470
+        }
+      },
+      "boxes": {
+        "header": {
+          "chrome": [
+            0,
+            0,
+            390,
+            94.140625
+          ],
+          "projection": [
+            0.0,
+            0.0,
+            390.0,
+            131.60000610351562
+          ]
+        },
+        "hero": {
+          "chrome": [
+            16,
+            118.140625,
+            358,
+            499.5625
+          ],
+          "projection": [
+            16.0,
+            155.60000610351562,
+            358.0,
+            499.6121826171875
+          ]
+        },
+        "image": {
+          "chrome": [
+            34,
+            708.703125,
+            322,
+            201.25
+          ],
+          "projection": [
+            34.0,
+            746.8121337890625,
+            322.0,
+            201.25
+          ]
+        }
+      }
+    },
+    "order": {
+      "viewport": {
+        "total": 35,
+        "measured": 35,
+        "within1": 25,
+        "maxError": 201.25
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 1,
+        "maxError": 208.85693359375
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 1,
+        "maxError": 0.0496826171875
+      },
+      "regions": {
+        "viewport": {
+          "changed": 31779,
+          "pixels": 329160
+        },
+        "header": {
+          "changed": 2947,
+          "pixels": 36660
+        },
+        "hero": {
+          "changed": 3455,
+          "pixels": 179000
+        },
+        "image": {
+          "changed": 24952,
+          "pixels": 43470
+        }
+      },
+      "boxes": {
+        "header": {
+          "chrome": [
+            0,
+            0,
+            390,
+            94.140625
+          ],
+          "projection": [
+            0.0,
+            0.0,
+            390.0,
+            94.1500015258789
+          ]
+        },
+        "hero": {
+          "chrome": [
+            16,
+            118.140625,
+            358,
+            499.5625
+          ],
+          "projection": [
+            16.0,
+            118.1500015258789,
+            358.0,
+            499.6121826171875
+          ]
+        },
+        "image": {
+          "chrome": [
+            34,
+            708.703125,
+            322,
+            201.25
+          ],
+          "projection": [
+            34.0,
+            709.3621826171875,
+            322.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "block": {
+      "viewport": {
+        "total": 35,
+        "measured": 35,
+        "within1": 10,
+        "maxError": 269.78173828125
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 275.60693359375
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 63.9503173828125
+      },
+      "regions": {
+        "viewport": {
+          "changed": 117060,
+          "pixels": 329160
+        },
+        "header": {
+          "changed": 2947,
+          "pixels": 36660
+        },
+        "hero": {
+          "changed": 77665,
+          "pixels": 179000
+        },
+        "image": {
+          "changed": 22770,
+          "pixels": 43470
+        }
+      },
+      "boxes": {
+        "header": {
+          "chrome": [
+            0,
+            0,
+            390,
+            94.140625
+          ],
+          "projection": [
+            0.0,
+            0.0,
+            390.0,
+            94.1500015258789
+          ]
+        },
+        "hero": {
+          "chrome": [
+            16,
+            118.140625,
+            358,
+            499.5625
+          ],
+          "projection": [
+            16.0,
+            118.1500015258789,
+            358.0,
+            435.6121826171875
+          ]
+        },
+        "image": {
+          "chrome": [
+            34,
+            708.703125,
+            322,
+            201.25
+          ],
+          "projection": [
+            34.0,
+            645.3621826171875,
+            322.0,
+            201.25
+          ]
+        }
+      }
+    },
+    "repaired": {
+      "viewport": {
+        "total": 35,
+        "measured": 35,
+        "within1": 28,
+        "maxError": 51.33984375
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 8,
+        "maxError": 61.243408203125
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 1,
+        "maxError": 0.0496826171875
+      },
+      "regions": {
+        "viewport": {
+          "changed": 8463,
+          "pixels": 329160
+        },
+        "header": {
+          "changed": 2947,
+          "pixels": 36660
+        },
+        "hero": {
+          "changed": 3455,
+          "pixels": 179000
+        },
+        "image": {
+          "changed": 1754,
+          "pixels": 43470
+        }
+      },
+      "boxes": {
+        "header": {
+          "chrome": [
+            0,
+            0,
+            390,
+            94.140625
+          ],
+          "projection": [
+            0.0,
+            0.0,
+            390.0,
+            94.1500015258789
+          ]
+        },
+        "hero": {
+          "chrome": [
+            16,
+            118.140625,
+            358,
+            499.5625
+          ],
+          "projection": [
+            16.0,
+            118.1500015258789,
+            358.0,
+            499.6121826171875
+          ]
+        },
+        "image": {
+          "chrome": [
+            34,
+            708.703125,
+            322,
+            201.25
+          ],
+          "projection": [
+            34.0,
+            709.3621826171875,
+            322.0,
+            201.25
+          ]
+        }
+      }
+    }
+  }
+}

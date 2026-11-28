@@ -31,3 +31,14 @@ for columns in ["repeat(2, minmax(0, 1fr))", "repeat(auto-fit, minmax(140px, 1fr
     assert layout(grid)["b"] == [155, 0, 145, 20]
     assert layout(grid, "--no-grid", "--no-inline")["b"][:2] == [0, 20]
 print("Inline run, fixed repeat, auto-fit repeat, and disabled controls passed.")
+
+items = [
+    node("first", "block", css={"order": "2", "width": "25px"}),
+    node("second", "block", css={"order": "1", "width": "50px"}),
+    node("third", "block", css={"order": "2", "width": "75px"}),
+]
+ordered = node("header", "flex", items, css={"width": "300px"})
+positions = layout(ordered)
+assert [positions[n][0] for n in ("second", "first", "third")] == [0, 50, 75]
+assert layout(ordered, "--no-order")["second"][0] == 25
+print("CSS order and equal-order source stability passed.")

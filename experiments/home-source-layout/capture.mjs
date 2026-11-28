@@ -27,13 +27,14 @@ try {
     function visit(el, id) {
       const r = el.getBoundingClientRect();
       const display = getComputedStyle(el).display;
-      items[id] = {box:[r.x,r.y,r.width,r.height],display,tag:el.localName,
+      items[id] = {box:[r.x,r.y,r.width,r.height],display,tag:el.localName,classes:el.className,columns:getComputedStyle(el).gridTemplateColumns,
         visible:r.width>0 && r.height>0 && r.right>0 && r.bottom>0 && r.x<innerWidth && r.y<innerHeight && getComputedStyle(el).visibility==='visible'};
       [...el.children].forEach((child,i) => visit(child,id+'/'+i));
     }
     visit(document.body,'body');
     return items;
   });
+  await writeFile('oracle.json',JSON.stringify(oracle));
   await page.screenshot({path:'reference.png'});
   const results = {};
   for (const mode of modes) {

@@ -1,17 +1,31 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { createCanvas } from "@napi-rs/canvas";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { selectAll, selectOne } from "css-select";
 import * as csstree from "css-tree";
 import { parseDocument } from "htmlparser2";
 import { calculate } from "specificity";
 
-const [directory, widthArg, heightArg] = process.argv.slice(2);
+const [directory, widthArg, heightArg, ...flags] = process.argv.slice(2);
 const width = Number(widthArg),
   height = Number(heightArg);
 if (!directory || !(width > 0 && height > 0)) throw new Error("Expected SITE WIDTH HEIGHT");
 const doc = parseDocument(fs.readFileSync(path.join(directory, "index.html"), "utf8"));
+// Replaced-element dimensions come from the local asset, independent of HTML size hints.
+const intrinsicSizes = new Map();
+if (!flags.includes("--no-images")) {
+  const root = path.resolve(directory);
+  for (const el of selectAll("img[src]", doc)) {
+    const file = path.resolve(root, el.attribs.src);
+    if (!file.startsWith(root + path.sep))
+      throw new Error("Image outside fixture: " + el.attribs.src);
+    if (!intrinsicSizes.has(el.attribs.src)) {
+      const image = await loadImage(fs.readFileSync(file));
+      intrinsicSizes.set(el.attribs.src, { width: image.width, height: image.height });
+    }
+  }
+}
 const stylesheet = fs.readFileSync(path.join(directory, "style.css"), "utf8");
 const declarations = new Map(),
   skippedSelectors = new Set();
@@ -244,6 +258,9 @@ function build(el, id, parent) {
     id,
     tag: el.name,
     attrs: el.attribs,
+    ...(el.name === "img" && intrinsicSizes.has(el.attribs.src)
+      ? { intrinsic: intrinsicSizes.get(el.attribs.src) }
+      : {}),
     css: serialized(style),
     text: "",
     lines: [],

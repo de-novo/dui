@@ -1,3 +1,5 @@
+mod image;
+
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, error::Error, io};
 use taffy::prelude::*;
@@ -8,6 +10,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 struct Modes {
     inline: bool,
     grid: bool,
+    order: bool,
 }
 
 fn px(value: &str) -> f32 {
@@ -242,12 +245,23 @@ fn build(
         border: rect(&n["css"], "border", "-width", spacing),
         ..Default::default()
     };
+    image::apply(&mut style, n);
     if display == Display::Grid {
         apply_columns(&mut style, css("grid-template-columns"));
     }
     let mut children = Vec::new();
     let mut run = Vec::new();
-    for child in n["children"].as_array().ok_or("children")? {
+    let mut source_children: Vec<_> = n["children"].as_array().ok_or("children")?.iter().collect();
+    if modes.order && matches!(display, Display::Flex | Display::Grid) {
+        // CSS uses order-modified document order, preserving ties in source order.
+        source_children.sort_by_key(|c| {
+            c["css"]["order"]
+                .as_str()
+                .and_then(|s| s.parse::<i32>().ok())
+                .unwrap_or(0)
+        });
+    }
+    for child in source_children {
         let id = build(child, tree, ids, modes)?;
         if modes.inline && display == Display::Block && is_inline(child) {
             run.push(id);
@@ -290,6 +304,7 @@ fn main() -> Result<()> {
     let modes = Modes {
         inline: !std::env::args().any(|s| s == "--no-inline"),
         grid: !std::env::args().any(|s| s == "--no-grid"),
+        order: !std::env::args().any(|s| s == "--no-order"),
     };
     let mut tree = TaffyTree::new();
     tree.disable_rounding();
