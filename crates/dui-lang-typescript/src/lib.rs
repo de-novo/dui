@@ -527,6 +527,7 @@ fn slots(
     f: Ast<'_>,
     id: &str,
     sample_diagnostics: &mut Vec<m::Diagnostic>,
+    public_names: &mut BTreeMap<String, String>,
 ) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         return class_view::props(file, f, id);
@@ -600,9 +601,21 @@ fn slots(
                 continue;
             };
             let name = file.text(name_node);
-            let prop = props.iter().find(|p| p.name == name);
+            let public_name = if bind.kind() == "pair_pattern" {
+                let Some(key) = field(bind, "key").and_then(|key| render::object_key(file, key))
+                else {
+                    continue;
+                };
+                if key != name {
+                    public_names.insert(name.to_owned(), key.clone());
+                }
+                key
+            } else {
+                name.to_owned()
+            };
+            let prop = props.iter().find(|p| p.name == public_name);
             let mut ty = prop.map(|p| p.ty.clone()).unwrap_or_else(unknown);
-            if name == "children"
+            if public_name == "children"
                 && matches!(ty, m::TypeRef::Unknown { ref text, .. } if !text.as_deref().is_some_and(|text| text.contains("=>")))
             {
                 ty = m::TypeRef::Node;
@@ -1425,6 +1438,7 @@ fn materialize_tanstack_tables(
     files: &Files,
     model: &mut m::SourceModel,
     signatures: &BTreeMap<String, Vec<m::Slot>>,
+    binding_signatures: &BTreeMap<String, Vec<m::Slot>>,
     modules: &style::modules::Modules,
     tailwind: bool,
     built: Option<&style::built::Sheet<'_>>,
@@ -1519,10 +1533,13 @@ fn materialize_tanstack_tables(
             let Some(component_function) = component_function else {
                 continue;
             };
+            let local_slots = binding_signatures
+                .get(&component.id)
+                .unwrap_or(&component.slots);
             let owner = render::Context {
                 file,
                 files,
-                slots: &component.slots,
+                slots: local_slots,
                 props_object: props_object_name(file, component_function),
                 class_render: component_function.kind() == "method_definition",
                 tailwind,
@@ -1533,7 +1550,7 @@ fn materialize_tanstack_tables(
                 items: vec![],
                 table_template: false,
                 bindings: vec![],
-                constants: constant_env(file, component_function, &component.slots),
+                constants: constant_env(file, component_function, local_slots),
                 model,
             };
             let data = owner.expr(data_node);
@@ -2337,6 +2354,7 @@ fn extract_in_context_impl(
         .map(|(path, closure)| (path.clone(), dependency_content_hash(&files, closure)))
         .collect();
     let mut signatures = BTreeMap::new();
+    let mut binding_signatures = BTreeMap::new();
     for file in files.values() {
         let css = file.path.ends_with(".css");
         model.files.push(m::SourceFile {
@@ -2381,10 +2399,33 @@ fn extract_in_context_impl(
                 if file.path.ends_with(".tsx") {
                     for (name, f) in file.functions() {
                         let id = format!("{}#{name}", file.path);
-                        file_signatures.push((
-                            id.clone(),
-                            slots(&files, file, f, &id, &mut sample_diagnostics),
-                        ));
+                        let mut public_names = BTreeMap::new();
+                        let bindings = slots(
+                            &files,
+                            file,
+                            f,
+                            &id,
+                            &mut sample_diagnostics,
+                            &mut public_names,
+                        );
+                        if !public_names.is_empty() {
+                            let mut keys = std::collections::BTreeSet::new();
+                            let duplicate = bindings.iter().filter(|s| s.kind == m::SlotKind::Prop)
+                                .find(|s| !keys.insert(public_names.get(&s.name).unwrap_or(&s.name)));
+                            if let Some(slot) = duplicate {
+                                sample_diagnostics.push(m::Diagnostic {
+                                    code: "repeated-destructured-prop".into(),
+                                    message: "The same public property has multiple lexical bindings; its prop signature remains unresolved.".into(),
+                                    location: Some(slot.location.clone()),
+                                });
+                                public_names.clear();
+                            }
+                        }
+                        file_signatures.push(syntax::ComponentSignature {
+                            id,
+                            bindings,
+                            public_names,
+                        });
                     }
                 }
             }
@@ -2406,8 +2447,32 @@ fn extract_in_context_impl(
         model
             .item_schemas
             .extend(facts.item_schemas.iter().cloned());
-        for (id, slots) in &facts.signatures {
-            signatures.insert(id.clone(), slots.clone());
+        for signature in &facts.signatures {
+            let mut public = signature.bindings.clone();
+            if !signature.public_names.is_empty() {
+                binding_signatures.insert(signature.id.clone(), signature.bindings.clone());
+                let mut used = std::collections::BTreeSet::new();
+                for slot in public
+                    .iter_mut()
+                    .filter(|slot| slot.kind == m::SlotKind::Prop)
+                {
+                    if let Some(key) = signature.public_names.get(&slot.name) {
+                        slot.name.clone_from(key);
+                    }
+                    used.insert(slot.name.clone());
+                }
+                // A component may rename a prop to declare a local with the public name.
+                // Keep the lexical slot id intact and disambiguate only its display name.
+                for slot in public
+                    .iter_mut()
+                    .filter(|slot| slot.kind != m::SlotKind::Prop)
+                {
+                    while !used.insert(slot.name.clone()) {
+                        slot.name.insert_str(0, "local:");
+                    }
+                }
+            }
+            signatures.insert(signature.id.clone(), public);
         }
     }
     log_extract_phase("model_files_tokens_schemas_signatures", model_scan_start);
@@ -2455,7 +2520,10 @@ fn extract_in_context_impl(
         let diagnostic_start = model.diagnostics.len();
         for (name, f) in file.functions() {
             let id = format!("{}#{name}", file.path);
-            let mut slot_values = signatures[&id].clone();
+            let mut slot_values = binding_signatures
+                .get(&id)
+                .unwrap_or(&signatures[&id])
+                .clone();
             render::apply_variant_defaults(file, f, &mut slot_values);
             let slot = &slot_values;
             let mut cx = render::Context {
@@ -2480,6 +2548,11 @@ fn extract_in_context_impl(
             for slot in &mut slot_values {
                 if let Some(initial) = initials.remove(&slot.id) {
                     slot.initial = Some(initial);
+                }
+            }
+            if binding_signatures.contains_key(&id) {
+                for (slot, public) in slot_values.iter_mut().zip(&signatures[&id]) {
+                    slot.name.clone_from(&public.name);
                 }
             }
             model.components.push(m::Component {
@@ -2510,6 +2583,7 @@ fn extract_in_context_impl(
         &files,
         &mut model,
         &signatures,
+        &binding_signatures,
         &modules,
         tailwind,
         built,

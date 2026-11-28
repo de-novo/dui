@@ -1661,6 +1661,81 @@ fn optional_member_and_subscript_preserve_known_nullish_receivers() {
 }
 
 #[test]
+fn named_prop_aliases_preserve_public_calls_local_reads_and_defaults() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(dir.path().join("App.tsx"), r#"
+function Notice({tone: shade = "soft", heading: title = shade, ...rest}: { tone?: string; heading?: string }) {
+  const tone = shade;
+  return <section {...rest}><strong>{title}</strong><i>{shade}</i><small>{tone}</small></section>;
+}
+export default function App(){ return <main><Notice tone="loud" heading="Ready" /><Notice /></main>; }
+    "#).expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let notice = model
+        .components
+        .iter()
+        .find(|c| c.name == "Notice")
+        .expect("Notice");
+    let shade = notice
+        .slots
+        .iter()
+        .find(|s| s.name == "tone")
+        .expect("public tone");
+    let title = notice
+        .slots
+        .iter()
+        .find(|s| s.name == "heading")
+        .expect("public heading");
+    assert!(matches!(&shade.initial, Some(m::Expr::Literal{value}) if value=="soft"));
+    assert!(
+        matches!(&title.initial, Some(m::Expr::Slot{slot,path}) if slot==&shade.id && path.is_empty())
+    );
+    assert!(
+        notice
+            .slots
+            .iter()
+            .all(|s| s.name != "shade" && s.name != "title")
+    );
+    assert!(notice.slots.iter().any(|slot| slot.name == "local:tone"));
+    let tree = serde_json::to_string(&notice.root).expect("tree");
+    assert!(tree.contains(&shade.id) && tree.contains(&title.id));
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let m::Node::Element(root) = &app.root else {
+        panic!("main")
+    };
+    assert!(
+        matches!(&root.children[0],m::Node::Instance(call) if call.props.contains_key("tone") && call.props.contains_key("heading"))
+    );
+    assert!(matches!(&root.children[1], m::Node::Instance(_)));
+}
+
+#[test]
+fn repeated_destructured_prop_is_diagnosed_without_invalidating_the_model() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+function Note({ label: first = "One", label: second = "Two" }: { label?: string }) {
+    return <p>{first} {second}</p>;
+}
+export default function App() { return <Note label="Shared" />; }
+    "#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "repeated-destructured-prop")
+    );
+}
+
+#[test]
 fn empty_string_subscripts_use_index_expressions() {
     let dir = tempfile::tempdir().expect("temporary project");
     fs::write(

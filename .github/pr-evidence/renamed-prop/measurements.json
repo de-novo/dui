@@ -1,0 +1,232 @@
+{
+  "implementation": "a41dc0e0a5cc6eba9f6ed125dc6e1fb4e5081bbe",
+  "priorControl": "4cdfcefbe1d6481bff5a0c48d697f9be4a26a587",
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "platform": "Boat Linux x86_64 bx_fa33quej",
+  "binarySha256": "704967d29609214165c4430c63eaa9a90a5b0177d2c2f9df3459f8a6e29d57c2",
+  "query": {
+    "userIdEqual": true,
+    "sharedLocalUserSha256": "422ae8ee6a156ca96d99244d413df84dee29499bdf877c5cdcbe67b934693588",
+    "rowCount": 2,
+    "orderedTitles": [
+      "Benchmark Deep Dive",
+      "Benchmark Intro"
+    ],
+    "orderedRecordsDigest": "c0a7dcd0a0f1b4f7938b26a05c33246e818b2a740728e822f2ff5e36b1c71854",
+    "pageDigest": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc",
+    "emptyDigest": "a2b272569fda076ba313fc7219b67d89e0aaff38c088c1f47657f3a3a8e39b44",
+    "modelPageDigest": "a945f2d81c6ffd024352fa62772072a8713a444d80808bab39709067f81abafc"
+  },
+  "rows": [
+    {
+      "before": {
+        "headers": [],
+        "unchangedMarkup": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        },
+        "headingPresent": false,
+        "unsupportedProp": true,
+        "pixels": {
+          "width": 1440,
+          "height": 920,
+          "exact": 107162,
+          "within": 107480,
+          "total": 1324800
+        }
+      },
+      "after": {
+        "headers": [
+          "[headline]"
+        ],
+        "unchangedMarkup": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        },
+        "headingPresent": false,
+        "unsupportedProp": false,
+        "pixels": {
+          "width": 1440,
+          "height": 920,
+          "exact": 107168,
+          "within": 107510,
+          "total": 1324800
+        }
+      },
+      "localeControl": {
+        "headers": [
+          "Create your first event type"
+        ],
+        "unchangedMarkup": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 920,
+          "top": 0,
+          "right": 1440,
+          "bottom": 920,
+          "left": 0
+        },
+        "headingPresent": true,
+        "unsupportedProp": false,
+        "pixels": {
+          "width": 1440,
+          "height": 920,
+          "exact": 107172,
+          "within": 107602,
+          "total": 1324800
+        }
+      },
+      "synthetic": [
+        "Inventory ready",
+        "quiet",
+        "gentle"
+      ],
+      "populatedTitles": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "width": 1440
+    },
+    {
+      "before": {
+        "headers": [],
+        "unchangedMarkup": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "headingPresent": false,
+        "unsupportedProp": true,
+        "pixels": {
+          "width": 390,
+          "height": 844,
+          "exact": 0,
+          "within": 40,
+          "total": 329160
+        }
+      },
+      "after": {
+        "headers": [
+          "[headline]"
+        ],
+        "unchangedMarkup": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "headingPresent": false,
+        "unsupportedProp": false,
+        "pixels": {
+          "width": 390,
+          "height": 844,
+          "exact": 9,
+          "within": 107,
+          "total": 329160
+        }
+      },
+      "localeControl": {
+        "headers": [
+          "Create your first event type"
+        ],
+        "unchangedMarkup": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "headingPresent": true,
+        "unsupportedProp": false,
+        "pixels": {
+          "width": 390,
+          "height": 844,
+          "exact": 15,
+          "within": 187,
+          "total": 329160
+        }
+      },
+      "synthetic": [
+        "Inventory ready",
+        "quiet",
+        "gentle"
+      ],
+      "populatedTitles": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ],
+      "width": 390
+    }
+  ],
+  "saves": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        1771.353802,
+        1187.5731329999999,
+        1019.389478,
+        1243.5676090000006,
+        1135.9327780000003,
+        1017.9839950000005,
+        1309.0234170000003,
+        1364.1772720000008,
+        1248.807209999999,
+        1132.217106
+      ],
+      "deadline": 5000,
+      "medianMs": 1215.5703710000003,
+      "p95Ms": 1771.353802
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        1529.8075880000001,
+        2179.0905359999997,
+        1339.3854900000006,
+        1387.3688919999995,
+        738.9472340000011,
+        1093.4825,
+        1036.8205750000016,
+        1403.5978970000015,
+        986.9506559999991,
+        858.8241859999998
+      ],
+      "deadline": 5000,
+      "medianMs": 1216.4339950000003,
+      "p95Ms": 2179.0905359999997
+    }
+  ]
+}
