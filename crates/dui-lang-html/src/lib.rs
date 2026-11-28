@@ -1081,4 +1081,134 @@ mod tests {
         assert!(json.contains("\"table\""));
         assert!(json.contains("assetSrc"));
     }
+
+    #[test]
+    fn compiles_an_independent_layered_stylesheet() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        // A documentation page, not a product stylesheet: other class names, a green canvas
+        // and a blue ink. Layer order, not source order, decides the winners.
+        fs::write(
+            root.join("style.css"),
+            r#"@import "type.css";
+@layer base, theme;
+@layer theme {
+  :root { --pad: 0.5rem; --ink: oklch(40% 0.08 250); --canvas: oklch(62% 0.12 150); }
+  .docs-canvas { background-color: var(--canvas); color: var(--ink); min-height: 100dvh; letter-spacing: 9px; }
+  .cluster { place-items: center; }
+}
+@layer base {
+  :root { --pad: 9rem; --ink: #ffffff; --canvas: #ff00aa; }
+  .docs-canvas { background-color: #ffffff; color: #000000; letter-spacing: 3px !important; }
+  .cluster { place-items: start; }
+}
+.docs-canvas { color: #abcdef; letter-spacing: 1px !important; }
+@layer base, theme { .docs-canvas { top: 4px; } }
+.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: wavy; }
+.inset-\(--pad\) { min-height: var(--pad); border-top-style: solid; }
+"#,
+        )
+        .expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main class="docs-canvas cluster"><div class="measure"></div><div class="inset-(--pad)"></div></main></body>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let main = find_class(root_node, "docs-canvas").expect("main");
+        assert_eq!(
+            declaration(main, m::StyleProperty::Background),
+            Some(m::StyleValue::Color {
+                value: "#4a9a5e".into()
+            })
+        );
+        assert_eq!(
+            declaration(main, m::StyleProperty::Color),
+            Some(m::StyleValue::Color {
+                value: "#abcdef".into()
+            })
+        );
+        assert!(matches!(
+            declaration(main, m::StyleProperty::LetterSpacing),
+            Some(m::StyleValue::Length { value, unit: m::LengthUnit::Px }) if (value - 3.0).abs() < 1e-9
+        ));
+        assert!(declaration(main, m::StyleProperty::Top).is_none());
+        assert!(matches!(
+            declaration(main, m::StyleProperty::AlignItems),
+            Some(m::StyleValue::Keyword { value }) if value == "center"
+        ));
+        assert!(matches!(
+            declaration(main, m::StyleProperty::JustifyContent),
+            Some(m::StyleValue::Keyword { value }) if value == "center"
+        ));
+        let min_height = declaration(main, m::StyleProperty::MinHeight).expect("min height");
+        let m::StyleValue::Unresolved { refinement, .. } = min_height else {
+            panic!("viewport min-height should keep a typed refinement");
+        };
+        assert!(matches!(
+            refinement.as_deref(),
+            Some(m::StyleValue::Length { value, unit: m::LengthUnit::Dvh }) if (value - 100.0).abs() < 1e-9
+        ));
+        let measure = find_class(root_node, "measure").expect("measure");
+        assert!(matches!(
+            declaration(measure, m::StyleProperty::PaddingStart),
+            Some(m::StyleValue::Length { value, unit: m::LengthUnit::Rem }) if (value - 1.5).abs() < 1e-9
+        ));
+        assert!(matches!(
+            declaration(measure, m::StyleProperty::PaddingEnd),
+            Some(m::StyleValue::Length { value, unit: m::LengthUnit::Px }) if (value - 22.0).abs() < 1e-9
+        ));
+        assert!(declaration(measure, m::StyleProperty::BorderStyle).is_none());
+        let slot = find_class(root_node, "inset-(--pad)").expect("slot");
+        assert!(matches!(
+            declaration(slot, m::StyleProperty::MinHeight),
+            Some(m::StyleValue::Length { value, unit: m::LengthUnit::Rem }) if (value - 0.5).abs() < 1e-9
+        ));
+        assert!(matches!(
+            declaration(slot, m::StyleProperty::BorderTopStyle),
+            Some(m::StyleValue::Keyword { value }) if value == "solid"
+        ));
+        m::validate(&extraction.model).expect("synthetic model");
+    }
+
+    fn find_class<'a>(node: &'a m::Node, class_name: &str) -> Option<&'a m::Element> {
+        let m::Node::Element(element) = node else {
+            return None;
+        };
+        if class_list(element).iter().any(|class| class == class_name) {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_class(child, class_name))
+    }
+
+    fn class_list(element: &m::Element) -> Vec<String> {
+        let Some(m::Expr::Literal { value }) = element.props.get("class") else {
+            return Vec::new();
+        };
+        value
+            .as_str()
+            .unwrap_or_default()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn declaration(element: &m::Element, property: m::StyleProperty) -> Option<m::StyleValue> {
+        element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| declaration.value.clone())
+    }
 }

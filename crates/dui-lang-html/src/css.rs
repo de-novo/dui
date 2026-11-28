@@ -9,6 +9,9 @@ pub(crate) struct CssRule {
     pub declarations: Vec<(String, String, m::Location)>,
     pub condition: Option<m::Condition>,
     pub order: usize,
+    /// Cascade layer rank. `None` is an unlayered rule. Unlayered normal declarations outrank
+    /// every layer; `!important` reverses that order.
+    pub layer: Option<u32>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -192,15 +195,69 @@ fn parse_declarations(
     out
 }
 
+#[derive(Default)]
+struct LayerBook {
+    order: Vec<String>,
+}
+
+impl LayerBook {
+    fn rank(&mut self, name: &str) -> u32 {
+        if let Some(index) = self.order.iter().position(|existing| existing == name) {
+            return index as u32;
+        }
+        self.order.push(name.to_owned());
+        (self.order.len() - 1) as u32
+    }
+}
+
 fn parse_rules_in(
     file: &str,
     src: &str,
     mut at: usize,
     end: usize,
     inherited: Option<m::Condition>,
+    layer: Option<u32>,
+    layers: &mut LayerBook,
     rules: &mut Vec<CssRule>,
 ) {
     while at < end {
+        while at < end && src.as_bytes()[at].is_ascii_whitespace() {
+            at += 1;
+        }
+        if at >= end {
+            break;
+        }
+        // `@import` and other brace-less at-rules must not swallow the following block.
+        if src[at..end].starts_with('@')
+            && !src[at..end].starts_with("@layer")
+            && let Some(semi) = src[at..end].find(';')
+            && src[at..end].find('{').is_none_or(|brace| semi < brace)
+        {
+            at += semi + 1;
+            continue;
+        }
+        // `@layer a, b;` establishes order and does not wrap declarations.
+        if src[at..end].starts_with("@layer") {
+            let mut cursor = at + "@layer".len();
+            while cursor < end && src.as_bytes()[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if cursor < end && src.as_bytes()[cursor] != b'{' {
+                if let Some(rel) = src[cursor..end].find([';', '{']) {
+                    let stop = cursor + rel;
+                    if src.as_bytes()[stop] == b';' {
+                        for name in src[cursor..stop].split(',') {
+                            let name = name.trim();
+                            if !name.is_empty() {
+                                let _ = layers.rank(name);
+                            }
+                        }
+                        at = stop + 1;
+                        continue;
+                    }
+                }
+            }
+        }
         let Some(open_rel) = src[at..end].find('{') else {
             break;
         };
@@ -214,10 +271,38 @@ fn parse_rules_in(
         if prelude.starts_with("@media") {
             if let Some(condition) = width_condition(prelude.trim_start_matches("@media").trim()) {
                 let merged = merge_condition(inherited.as_ref(), condition);
-                parse_rules_in(file, src, body_start, close, merged, rules);
+                parse_rules_in(file, src, body_start, close, merged, layer, layers, rules);
+            }
+        } else if let Some(name) = prelude.strip_prefix("@layer") {
+            let name = name.trim();
+            let names: Vec<&str> = name
+                .split(',')
+                .map(str::trim)
+                .filter(|part| !part.is_empty())
+                .collect();
+            // A block names one layer. `@layer a, b { ... }` is invalid in CSS and applies nothing.
+            let nested = if names.is_empty() {
+                Some(layers.rank(&format!("anonymous-{}", layers.order.len())))
+            } else if names.len() == 1 {
+                Some(layers.rank(names[0]))
+            } else {
+                None
+            };
+            if let Some(nested) = nested {
+                parse_rules_in(
+                    file,
+                    src,
+                    body_start,
+                    close,
+                    inherited.clone(),
+                    Some(nested),
+                    layers,
+                    rules,
+                );
             }
         } else if prelude.starts_with('@') {
-            // Layers, supports, keyframes and font faces are outside this bounded static resolver.
+            // Supports, keyframes and font faces stay explicit gaps. A supports query is not
+            // assumed true, and a font face is not a painted element rule.
         } else if !prelude.is_empty() {
             let declarations = parse_declarations(file, src, body, body_start);
             if !declarations.is_empty() {
@@ -226,6 +311,7 @@ fn parse_rules_in(
                     declarations,
                     condition: inherited.clone(),
                     order: rules.len(),
+                    layer,
                 });
             }
         }
@@ -282,7 +368,17 @@ pub(crate) fn inline_declarations(
 pub(crate) fn parse_stylesheet(file: &str, src: &str) -> Vec<CssRule> {
     let clean = blank_comments(src);
     let mut rules = Vec::new();
-    parse_rules_in(file, &clean, 0, clean.len(), None, &mut rules);
+    let mut layers = LayerBook::default();
+    parse_rules_in(
+        file,
+        &clean,
+        0,
+        clean.len(),
+        None,
+        None,
+        &mut layers,
+        &mut rules,
+    );
     // Locations were computed against the comment-preserving byte layout. Because blanking is
     // byte-for-byte for ASCII CSS and whitespace-only otherwise, these are stable source facts.
     rules
@@ -307,6 +403,45 @@ struct SelectorPart {
     specificity: (u32, u32, u32),
 }
 
+/// Read one CSS identifier, turning escapes such as `\(` into the character they name.
+fn read_css_ident(raw: &str, mut at: usize) -> (String, usize) {
+    let bytes = raw.as_bytes();
+    let mut out = String::new();
+    while at < bytes.len() {
+        if bytes[at] == b'\\' {
+            at += 1;
+            if at >= bytes.len() {
+                break;
+            }
+            if bytes[at].is_ascii_hexdigit() {
+                let start = at;
+                while at < bytes.len() && at - start < 6 && bytes[at].is_ascii_hexdigit() {
+                    at += 1;
+                }
+                let code = u32::from_str_radix(&raw[start..at], 16).unwrap_or(0);
+                if let Some(ch) = char::from_u32(code) {
+                    out.push(ch);
+                }
+                if at < bytes.len() && bytes[at].is_ascii_whitespace() {
+                    at += 1;
+                }
+                continue;
+            }
+            let ch = raw[at..].chars().next().unwrap_or('\u{FFFD}');
+            out.push(ch);
+            at += ch.len_utf8();
+            continue;
+        }
+        let ch = raw[at..].chars().next().unwrap_or('\u{FFFD}');
+        if !(ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') {
+            break;
+        }
+        out.push(ch);
+        at += ch.len_utf8();
+    }
+    (out, at)
+}
+
 fn parse_simple(raw: &str) -> SimpleSelector {
     let mut out = SimpleSelector::default();
     let bytes = raw.as_bytes();
@@ -323,12 +458,13 @@ fn parse_simple(raw: &str) -> SimpleSelector {
     while at < raw.len() {
         let rest = &raw[at..];
         if rest.starts_with('.') {
-            let tail = &rest[1..];
-            let end = tail
-                .find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
-                .unwrap_or(tail.len());
-            out.classes.push(tail[..end].to_owned());
-            at += end + 1;
+            let (class, next) = read_css_ident(raw, at + 1);
+            if class.is_empty() {
+                out.unsupported = true;
+                break;
+            }
+            out.classes.push(class);
+            at = next;
         } else if rest.starts_with('#') {
             let tail = &rest[1..];
             let end = tail
@@ -553,6 +689,57 @@ fn selector_match<E: ElementFacts>(
     best
 }
 
+fn declaration_important(value: &str) -> bool {
+    let trimmed = value.trim();
+    let Some((body, flag)) = trimmed.rsplit_once('!') else {
+        return false;
+    };
+    flag.trim().eq_ignore_ascii_case("important") && !body.contains('"') && !body.contains('\'')
+}
+
+fn strip_importance(value: &str) -> &str {
+    let trimmed = value.trim();
+    if declaration_important(trimmed) {
+        trimmed
+            .rsplit_once('!')
+            .map(|(body, _)| body.trim())
+            .unwrap_or(trimmed)
+    } else {
+        trimmed
+    }
+}
+
+fn cascade_prefers(
+    new_layer: Option<u32>,
+    new_specificity: (u32, u32, u32),
+    new_order: usize,
+    new_important: bool,
+    old_layer: Option<u32>,
+    old_specificity: (u32, u32, u32),
+    old_order: usize,
+    old_important: bool,
+) -> bool {
+    if new_important != old_important {
+        return new_important;
+    }
+    // Unlayered styles sort after every declared layer. Importance reverses layer order, so an
+    // earlier layer's `!important` beats a later one, and a layered `!important` beats an
+    // unlayered one.
+    let rank = |layer: Option<u32>| {
+        let base = layer.map(|value| value as i64).unwrap_or(i64::MAX);
+        if new_important { -base } else { base }
+    };
+    let new_rank = rank(new_layer);
+    let old_rank = rank(old_layer);
+    if new_rank != old_rank {
+        return new_rank > old_rank;
+    }
+    if new_specificity != old_specificity {
+        return new_specificity > old_specificity;
+    }
+    new_order >= old_order
+}
+
 impl Cascade {
     pub(crate) fn new(rules: Vec<CssRule>) -> Self {
         let mut cascade = Self {
@@ -564,7 +751,49 @@ impl Cascade {
     }
 
     fn collect_vars(&mut self) {
-        for rule in self.rules.clone() {
+        #[derive(Clone)]
+        struct Winner {
+            value: String,
+            layer: Option<u32>,
+            specificity: (u32, u32, u32),
+            order: usize,
+            important: bool,
+        }
+        let mut vars = BTreeMap::<String, Winner>::new();
+        let mut light_vars = BTreeMap::<String, Winner>::new();
+        let mut dark_vars = BTreeMap::<String, Winner>::new();
+        let consider = |map: &mut BTreeMap<String, Winner>, name: &str, winner: Winner| {
+            let replace = map.get(name).is_none_or(|old| {
+                cascade_prefers(
+                    winner.layer,
+                    winner.specificity,
+                    winner.order,
+                    winner.important,
+                    old.layer,
+                    old.specificity,
+                    old.order,
+                    old.important,
+                )
+            });
+            if replace {
+                map.insert(name.to_owned(), winner);
+            }
+        };
+        for rule in &self.rules {
+            let specificity = split_top_level(&rule.selector, ',')
+                .into_iter()
+                .filter_map(|alternative| parse_selector(alternative.trim()))
+                .map(|parts| {
+                    parts.iter().fold((0, 0, 0), |acc, part| {
+                        (
+                            acc.0 + part.specificity.0,
+                            acc.1 + part.specificity.1,
+                            acc.2 + part.specificity.2,
+                        )
+                    })
+                })
+                .max()
+                .unwrap_or((0, 0, 0));
             let root = split_top_level(&rule.selector, ',').iter().any(|s| {
                 let s = s.trim();
                 s == ":root" || s == "html" || s.starts_with(":root")
@@ -577,17 +806,36 @@ impl Cascade {
                 if !name.starts_with("--") {
                     continue;
                 }
+                let winner = Winner {
+                    value: strip_importance(value).to_owned(),
+                    layer: rule.layer,
+                    specificity,
+                    order: rule.order,
+                    important: declaration_important(value),
+                };
                 if root {
-                    self.vars.insert(name.clone(), value.clone());
+                    consider(&mut vars, name, winner.clone());
                 }
                 if light {
-                    self.light_vars.insert(name.clone(), value.clone());
+                    consider(&mut light_vars, name, winner.clone());
                 }
                 if dark {
-                    self.dark_vars.insert(name.clone(), value.clone());
+                    consider(&mut dark_vars, name, winner);
                 }
             }
         }
+        self.vars = vars
+            .into_iter()
+            .map(|(name, winner)| (name, winner.value))
+            .collect();
+        self.light_vars = light_vars
+            .into_iter()
+            .map(|(name, winner)| (name, winner.value))
+            .collect();
+        self.dark_vars = dark_vars
+            .into_iter()
+            .map(|(name, winner)| (name, winner.value))
+            .collect();
     }
 
     pub(crate) fn resolve_vars(&self, raw: &str, dark: bool) -> Option<String> {
@@ -653,7 +901,18 @@ impl Cascade {
                 }
                 let replace = winners
                     .get(name)
-                    .is_none_or(|(_, _, old)| specificity >= *old);
+                    .is_none_or(|(old_rule, old_declaration, old)| {
+                        cascade_prefers(
+                            rule.layer,
+                            specificity,
+                            rule.order,
+                            declaration_important(&declaration.1),
+                            old_rule.layer,
+                            *old,
+                            old_rule.order,
+                            declaration_important(&old_declaration.1),
+                        )
+                    });
                 if replace {
                     winners.insert(name.clone(), (rule, declaration, specificity));
                 }
@@ -665,7 +924,15 @@ impl Cascade {
     }
 }
 
-pub(crate) fn parse_length(raw: &str) -> Option<m::Length> {
+fn parse_length(raw: &str) -> Option<m::Length> {
+    let raw = raw.trim();
+    if raw.starts_with("calc(") {
+        return eval_calc_length(raw);
+    }
+    parse_length_unit(raw)
+}
+
+fn parse_length_unit(raw: &str) -> Option<m::Length> {
     let raw = raw.trim();
     if raw == "0" {
         return Some(m::Length {
@@ -699,6 +966,55 @@ pub(crate) fn parse_length(raw: &str) -> Option<m::Length> {
         }
     }
     None
+}
+
+fn split_calc_op(raw: &str) -> Option<(&str, char, &str)> {
+    let mut depth = 0usize;
+    let bytes = raw.as_bytes();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b'*' | b'/' if depth == 0 => {
+                return Some((&raw[..index], bytes[index] as char, &raw[index + 1..]));
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    None
+}
+
+fn eval_calc_length(raw: &str) -> Option<m::Length> {
+    let inner = raw.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
+    let (left, op, right) = split_calc_op(inner)?;
+    let left = left.trim();
+    let right = right.trim();
+    let (length, number) = if op == '*' {
+        if let Ok(number) = right.parse::<f64>() {
+            (parse_length(left)?, number)
+        } else if let Ok(number) = left.parse::<f64>() {
+            (parse_length(right)?, number)
+        } else {
+            return None;
+        }
+    } else {
+        let number = right.parse::<f64>().ok()?;
+        if number == 0. {
+            return None;
+        }
+        (parse_length(left)?, number)
+    };
+    let value = if op == '*' {
+        length.value * number
+    } else {
+        length.value / number
+    };
+    value.is_finite().then_some(m::Length {
+        value,
+        unit: length.unit,
+    })
 }
 
 fn length_value(raw: &str) -> Option<m::StyleValue> {
@@ -815,7 +1131,112 @@ pub(crate) fn color(raw: &str) -> Option<m::StyleValue> {
             }
         }
     }
+    if let Some(value) = oklch_color(raw) {
+        return Some(value);
+    }
     None
+}
+
+fn oklch_color(raw: &str) -> Option<m::StyleValue> {
+    let raw = raw.trim();
+    if !raw.to_ascii_lowercase().starts_with("oklch(") || !raw.ends_with(')') {
+        return None;
+    }
+    let inner = raw[6..raw.len() - 1].trim();
+    let (body, alpha) = if let Some(slash) = inner.rfind('/') {
+        (
+            inner[..slash].trim(),
+            Some(parse_alpha(inner[slash + 1..].trim())?),
+        )
+    } else {
+        (inner, None)
+    };
+    let parts: Vec<_> = body.split_whitespace().collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let lightness = if let Some(percent) = parts[0].strip_suffix('%') {
+        percent.parse::<f64>().ok()? / 100.
+    } else {
+        parts[0].parse::<f64>().ok()?
+    };
+    let chroma = parts[1].parse::<f64>().ok()?;
+    let hue = parts[2].trim_end_matches("deg").parse::<f64>().ok()?;
+    if !lightness.is_finite() || !chroma.is_finite() || !hue.is_finite() || chroma < 0. {
+        return None;
+    }
+    let chroma = oklch_in_gamut_chroma(lightness, chroma, hue);
+    let (red, green, blue) = oklch_to_linear_srgb(lightness, chroma, hue);
+    let mut value = format!(
+        "#{:02x}{:02x}{:02x}",
+        srgb_byte(red),
+        srgb_byte(green),
+        srgb_byte(blue)
+    );
+    if let Some(alpha) = alpha {
+        value.push_str(&format!(
+            "{:02x}",
+            (alpha.clamp(0., 1.) * 255.).round() as u8
+        ));
+    }
+    Some(m::StyleValue::Color { value })
+}
+
+fn parse_alpha(raw: &str) -> Option<f64> {
+    let value = if let Some(percent) = raw.strip_suffix('%') {
+        percent.parse::<f64>().ok()? / 100.
+    } else {
+        raw.parse::<f64>().ok()?
+    };
+    value.is_finite().then_some(value.clamp(0., 1.))
+}
+
+fn oklch_to_linear_srgb(lightness: f64, chroma: f64, hue: f64) -> (f64, f64, f64) {
+    let hue = hue.to_radians();
+    let a = chroma * hue.cos();
+    let b = chroma * hue.sin();
+    let l = lightness + 0.3963377774 * a + 0.2158037573 * b;
+    let m = lightness - 0.1055613458 * a - 0.0638541728 * b;
+    let s = lightness - 0.0894841775 * a - 1.2914855480 * b;
+    let (l, m, s) = (l * l * l, m * m * m, s * s * s);
+    (
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    )
+}
+
+fn linear_in_gamut(channels: (f64, f64, f64)) -> bool {
+    [channels.0, channels.1, channels.2]
+        .into_iter()
+        .all(|channel| (-1e-6..=1.0 + 1e-6).contains(&channel))
+}
+
+fn oklch_in_gamut_chroma(lightness: f64, chroma: f64, hue: f64) -> f64 {
+    if linear_in_gamut(oklch_to_linear_srgb(lightness, chroma, hue)) {
+        return chroma;
+    }
+    let mut low = 0.;
+    let mut high = chroma;
+    for _ in 0..24 {
+        let mid = (low + high) / 2.;
+        if linear_in_gamut(oklch_to_linear_srgb(lightness, mid, hue)) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}
+
+fn srgb_byte(linear: f64) -> u8 {
+    let linear = linear.clamp(0., 1.);
+    let encoded = if linear <= 0.0031308 {
+        12.92 * linear
+    } else {
+        1.055 * linear.powf(1. / 2.4) - 0.055
+    };
+    (encoded.clamp(0., 1.) * 255.).round() as u8
 }
 
 fn export_value(value: m::StyleValue, text: &str) -> m::StyleValue {
@@ -847,6 +1268,24 @@ fn export_value(value: m::StyleValue, text: &str) -> m::StyleValue {
     }
 }
 
+fn border_style_value(raw: &str) -> Option<m::StyleValue> {
+    let value = raw.trim();
+    matches!(
+        value,
+        "none"
+            | "hidden"
+            | "dotted"
+            | "dashed"
+            | "solid"
+            | "double"
+            | "groove"
+            | "ridge"
+            | "inset"
+            | "outset"
+    )
+    .then(|| keyword(value))
+}
+
 fn keyword(raw: &str) -> m::StyleValue {
     let mapped = match raw.trim() {
         "flex-start" => "start",
@@ -870,7 +1309,27 @@ fn parse_numeric(raw: &str) -> Option<m::StyleValue> {
 }
 
 fn parse_sides(raw: &str) -> Option<Vec<String>> {
-    let parts: Vec<_> = raw.split_ascii_whitespace().map(str::to_owned).collect();
+    let mut parts = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    for (index, byte) in raw.as_bytes().iter().enumerate() {
+        match byte {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b' ' | b'\t' | b'\n' | b'\r' if depth == 0 => {
+                let part = raw[start..index].trim();
+                if !part.is_empty() {
+                    parts.push(part.to_owned());
+                }
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    let part = raw[start..].trim();
+    if !part.is_empty() {
+        parts.push(part.to_owned());
+    }
     match parts.len() {
         1..=4 => Some(parts),
         _ => None,
@@ -893,6 +1352,7 @@ pub(crate) fn declaration_values(
     dark: bool,
 ) -> Vec<(m::StyleProperty, m::StyleValue)> {
     use m::StyleProperty as P;
+    let raw_value = strip_importance(raw_value);
     let resolved = cascade
         .resolve_vars(raw_value, dark)
         .unwrap_or_else(|| raw_value.to_owned());
@@ -930,6 +1390,16 @@ pub(crate) fn declaration_values(
         "flex-direction" => out.push((P::Direction, keyword(raw))),
         "align-items" => out.push((P::AlignItems, keyword(raw))),
         "justify-content" => out.push((P::JustifyContent, keyword(raw))),
+        "place-items" => {
+            let axis = keyword(raw);
+            if matches!(
+                raw.trim(),
+                "center" | "start" | "end" | "stretch" | "flex-start" | "flex-end"
+            ) {
+                out.push((P::AlignItems, axis.clone()));
+                out.push((P::JustifyContent, axis));
+            }
+        }
         "flex-wrap" => out.push((P::Wrap, keyword(raw))),
         "overflow-x" => out.push((P::OverflowX, keyword(raw))),
         "overflow" => out.push((P::OverflowX, keyword(raw))),
@@ -983,11 +1453,31 @@ pub(crate) fn declaration_values(
         "border-top-right-radius" => length_prop!(P::BorderTopRightRadius, raw),
         "border-bottom-right-radius" => length_prop!(P::BorderBottomRightRadius, raw),
         "border-bottom-left-radius" => length_prop!(P::BorderBottomLeftRadius, raw),
-        "border-style" => out.push((P::BorderStyle, keyword(raw))),
-        "border-top-style" => out.push((P::BorderTopStyle, keyword(raw))),
-        "border-right-style" => out.push((P::BorderRightStyle, keyword(raw))),
-        "border-bottom-style" => out.push((P::BorderBottomStyle, keyword(raw))),
-        "border-left-style" => out.push((P::BorderLeftStyle, keyword(raw))),
+        "border-style" => {
+            if let Some(value) = border_style_value(raw) {
+                out.push((P::BorderStyle, value));
+            }
+        }
+        "border-top-style" => {
+            if let Some(value) = border_style_value(raw) {
+                out.push((P::BorderTopStyle, value));
+            }
+        }
+        "border-right-style" => {
+            if let Some(value) = border_style_value(raw) {
+                out.push((P::BorderRightStyle, value));
+            }
+        }
+        "border-bottom-style" => {
+            if let Some(value) = border_style_value(raw) {
+                out.push((P::BorderBottomStyle, value));
+            }
+        }
+        "border-left-style" => {
+            if let Some(value) = border_style_value(raw) {
+                out.push((P::BorderLeftStyle, value));
+            }
+        }
         "background" => {
             if raw.starts_with("radial-gradient(") {
                 let inner = raw
@@ -1092,8 +1582,9 @@ pub(crate) fn declaration_values(
                             &[P::MarginTop, P::MarginEnd, P::MarginBottom, P::MarginStart]
                         };
                         if name.ends_with("inline") {
-                            out.push((props[1], expanded[0].clone()));
-                            out.push((props[3], expanded[1].clone()));
+                            // The first value is inline-start and the second is inline-end.
+                            out.push((props[3], expanded[0].clone()));
+                            out.push((props[1], expanded[1].clone()));
                         } else if name.ends_with("block") {
                             out.push((props[0], expanded[0].clone()));
                             out.push((props[2], expanded[1].clone()));
