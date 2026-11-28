@@ -188,6 +188,9 @@
         "route": {
           "$ref": "#/$defs/route"
         },
+        "routeTemplate": {
+          "$ref": "#/$defs/route"
+        },
         "component": {
           "$ref": "#/$defs/id"
         },

@@ -783,6 +783,7 @@ fn extract_document(
         root,
     };
     let mut screens = vec![m::Screen {
+        route_template: None,
         id: format!("route:{route}"),
         name: component.name.clone(),
         route: Some(route.clone()),
@@ -806,6 +807,7 @@ fn extract_document(
                 root,
             });
             screens.push(m::Screen {
+                route_template: None,
                 id: format!("route:{route}#overlay:{slugged}"),
                 name: title,
                 route: Some(format!("{route}#overlay:{slugged}")),

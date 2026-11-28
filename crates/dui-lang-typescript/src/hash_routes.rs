@@ -104,6 +104,7 @@ pub fn apply(file: &File, model: &mut m::SourceModel) {
         routes.insert(
             path,
             m::Screen {
+                route_template: None,
                 id: format!("route:{route}"),
                 route: Some(route),
                 location: file.loc(key),

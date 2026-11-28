@@ -1,0 +1,51 @@
+{
+  "testedRevision": "cb570d6",
+  "binarySha256": "c92bb43e3afd911a9189f5fc96bd53c45ce9179e26176502b9d86175a3009fa3",
+  "route": {
+    "id": "route-template:/complexes/$code",
+    "name": "/complexes/$code",
+    "routeTemplate": "/complexes/$code",
+    "component": "src/routes/units.tsx#Page",
+    "origin": "syntax",
+    "location": {
+      "file": "src/tree.ts",
+      "line": 5,
+      "column": 31,
+      "start": 269,
+      "end": 311
+    }
+  },
+  "declared": 1,
+  "concrete": 0,
+  "templates": 1,
+  "states": {
+    "desktop-populated": "Unit inventory",
+    "mobile-populated": "Unit inventory"
+  },
+  "samples": {
+    "desktop": [
+      70.56566000000021,
+      113.77351999999973,
+      120.44363800000019,
+      74.02555400000028,
+      65.13446400000021,
+      63.390769999999975,
+      61.91424099999995,
+      88.8343460000001,
+      77.46783500000038,
+      75.12876099999994
+    ],
+    "mobile": [
+      50.904411999999866,
+      55.837418999999954,
+      145.5130680000002,
+      49.80896900000016,
+      78.30108300000029,
+      72.42242499999975,
+      40.767485999999735,
+      44.948387999999795,
+      40.648653000000195,
+      56.67907400000013
+    ]
+  }
+}

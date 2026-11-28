@@ -179,6 +179,7 @@ pub(crate) fn attach_route_model(
             root,
         });
         model.screens.push(sm::Screen {
+            route_template: None,
             id: format!("route:{}", route.path),
             name: page_name,
             route: Some(route.path.clone()),
