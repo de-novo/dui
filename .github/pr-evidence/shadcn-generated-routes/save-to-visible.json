@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-11-28T12:22:16.145Z",
+  "project": "/home/user/shadcn-task/shadcn-admin",
+  "runDir": "/home/user/shadcn-task/runs/fix5/home/.dui/projects/338891f25f151d0c6a5ed2ae30697a55d3229c5065f78fc1209592208a212a01/runs/0001795868452310-Mmvsd6",
+  "file": "src/features/errors/forbidden.tsx",
+  "iterations": 10,
+  "deadlineMs": 5000,
+  "method": "completion of writeFileSync until the second animation frame after the marker and users-table text are visible in the mounted source-model shadow DOM",
+  "viewports": {
+    "desktop": {
+      "initial": {
+        "found": true,
+        "selected": true,
+        "title": "/403",
+        "logicalWidth": "1440",
+        "logicalHeight": "920",
+        "visibleTextLength": 99,
+        "visibleText": "403Access Forbidden You don't have necessary permission to view this resource. Go Back Back to Home"
+      },
+      "samples": [
+        {
+          "iteration": 0,
+          "status": "reflected",
+          "ms": 133.9
+        },
+        {
+          "iteration": 1,
+          "status": "reflected",
+          "ms": 164.5
+        },
+        {
+          "iteration": 2,
+          "status": "reflected",
+          "ms": 182.2
+        },
+        {
+          "iteration": 3,
+          "status": "reflected",
+          "ms": 150.9
+        },
+        {
+          "iteration": 4,
+          "status": "reflected",
+          "ms": 165.6
+        },
+        {
+          "iteration": 5,
+          "status": "reflected",
+          "ms": 149.4
+        },
+        {
+          "iteration": 6,
+          "status": "reflected",
+          "ms": 184.4
+        },
+        {
+          "iteration": 7,
+          "status": "reflected",
+          "ms": 151.2
+        },
+        {
+          "iteration": 8,
+          "status": "reflected",
+          "ms": 148.1
+        },
+        {
+          "iteration": 9,
+          "status": "reflected",
+          "ms": 131.1
+        }
+      ],
+      "attempted": 10,
+      "reflectedCount": 10,
+      "missed": 0,
+      "medianMs": 150.9,
+      "p95Ms": 184.4,
+      "maxMs": 184.4
+    },
+    "mobile": {
+      "initial": {
+        "found": true,
+        "selected": true,
+        "title": "route:/403",
+        "logicalWidth": "390",
+        "logicalHeight": "844",
+        "visibleTextLength": 99,
+        "visibleText": "403Access Forbidden You don't have necessary permission to view this resource. Go Back Back to Home"
+      },
+      "samples": [
+        {
+          "iteration": 0,
+          "status": "reflected",
+          "ms": 82.2
+        },
+        {
+          "iteration": 1,
+          "status": "reflected",
+          "ms": 97.4
+        },
+        {
+          "iteration": 2,
+          "status": "reflected",
+          "ms": 82.9
+        },
+        {
+          "iteration": 3,
+          "status": "reflected",
+          "ms": 83.3
+        },
+        {
+          "iteration": 4,
+          "status": "reflected",
+          "ms": 82.6
+        },
+        {
+          "iteration": 5,
+          "status": "reflected",
+          "ms": 101.9
+        },
+        {
+          "iteration": 6,
+          "status": "reflected",
+          "ms": 105.4
+        },
+        {
+          "iteration": 7,
+          "status": "reflected",
+          "ms": 84.5
+        },
+        {
+          "iteration": 8,
+          "status": "reflected",
+          "ms": 97.8
+        },
+        {
+          "iteration": 9,
+          "status": "reflected",
+          "ms": 102.7
+        }
+      ],
+      "attempted": 10,
+      "reflectedCount": 10,
+      "missed": 0,
+      "medianMs": 84.5,
+      "p95Ms": 105.4,
+      "maxMs": 105.4
+    }
+  },
+  "artifacts": {
+    "videos": [
+      "videos/page@45f6e26d9cc8c981fa4d6b30f8c3ed95.webm",
+      "videos/page@68b6a086586550ab4b47df3dbc8109be.webm"
+    ]
+  }
+}
