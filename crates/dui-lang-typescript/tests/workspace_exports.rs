@@ -144,6 +144,57 @@ fn rest_forwarding_to_resolved_leaf_keeps_its_closed_prop_signature() {
 }
 
 #[test]
+fn self_subpath_requires_an_installed_link_to_the_same_package_without_exports() {
+    let dir = tempfile::tempdir().expect("temporary workspace");
+    let ws = dir.path();
+    let app = ws.join("apps/inventory");
+    let entry = Path::new("src/page.tsx");
+    write(&app, "package.json", r#"{"name":"@fixture/catalog"}"#);
+    write(
+        &app,
+        "src/page.tsx",
+        r#"import { Counter } from "@fixture/catalog/widgets/count"; export default function Page(){return <main><Counter/></main>}"#,
+    );
+    write(
+        &app,
+        "widgets/count/index.tsx",
+        "export function Counter(){return <p>Inventory pending</p>}",
+    );
+    let count = || extract(&app, entry).expect("app map").components.len();
+    assert_eq!(count(), 1);
+    let links = ws.join("node_modules/@fixture");
+    fs::create_dir_all(&links).expect("links");
+    symlink(&app, links.join("catalog")).expect("hoisted self link");
+    assert_eq!(count(), 2);
+    assert_eq!(
+        extract(ws, Path::new("apps/inventory/src/page.tsx"))
+            .expect("workspace map")
+            .components
+            .len(),
+        2
+    );
+    write(
+        &app,
+        "package.json",
+        r#"{"name":"@fixture/catalog","exports":{}}"#,
+    );
+    assert_eq!(count(), 1);
+    write(&app, "package.json", r#"{"name":"@fixture/catalog"}"#);
+    write(
+        ws,
+        "unrelated/package.json",
+        r#"{"name":"@fixture/catalog"}"#,
+    );
+    fs::create_dir_all(app.join("node_modules/@fixture")).expect("local links");
+    symlink(
+        ws.join("unrelated"),
+        app.join("node_modules/@fixture/catalog"),
+    )
+    .expect("shadow link");
+    assert_eq!(count(), 1);
+}
+
+#[test]
 fn path_aliases_follow_each_importer_and_refresh_after_config_changes() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path().join("project");

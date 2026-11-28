@@ -53,7 +53,7 @@ Component instances can carry ordered `propSources` when JSX spreads a named ext
 
 Generated route trees may declare a screen with a named path parameter but no known values. The adapter records that pattern as `routeTemplate` and links the leaf component. A template has no concrete `route`. Discovery reports template and concrete-route counts separately. Session, loader and parameter values remain unknown until supplied.
 
-For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages.
+For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages. A package without an exports map can import its own source subpath through a verified installation link, including a hoisted link pointing back into the selected package.
 
 Path aliases declared directly in a `tsconfig.json` or `jsconfig.json` are scoped to the nearest such file above the importing source, inside the selected root. Child projects may reuse an alias name. Editing a nested configuration refreshes the import graph. Extended configurations and compiler-inferred project membership remain outside this syntax-only rule.
 

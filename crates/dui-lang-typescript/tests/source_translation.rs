@@ -1659,3 +1659,28 @@ fn optional_member_and_subscript_preserve_known_nullish_receivers() {
             .contains("optionalIndex")
     );
 }
+
+#[test]
+fn empty_string_subscripts_use_index_expressions() {
+    let dir = tempfile::tempdir().expect("temporary project");
+    fs::write(
+        dir.path().join("Settings.tsx"),
+        r#"export default function Settings({fields}: {fields:any}) {
+        const fallback = fields[""]; return <main>{fallback}{fields[""]}</main>;
+    }"#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("Settings.tsx")).expect("valid source model");
+    let encoded = serde_json::to_value(&model.components).expect("model JSON");
+    let component = &encoded[0];
+    let fallback = component["slots"]
+        .as_array()
+        .expect("slots")
+        .iter()
+        .find(|slot| slot["name"] == "fallback")
+        .expect("derived binding");
+    assert_eq!(fallback["initial"]["kind"], "index");
+    assert_eq!(fallback["initial"]["key"]["value"], "");
+    let root = serde_json::to_string(&component["root"]).expect("render JSON");
+    assert!(root.contains(r#""kind":"index""#));
+}
