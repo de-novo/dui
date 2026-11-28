@@ -2626,6 +2626,11 @@ impl Context<'_> {
                 .map(|value| {
                     let value = unwrap_expr(*value);
                     if component.is_some() && !key.starts_with("on") {
+                        if let Some(input) =
+                            self.jsx_prop_template(value, format!("{id}.prop.{key}"))
+                        {
+                            return input;
+                        }
                         if let Some(input) = self.callback_input(value, &format!("{id}.prop.{key}"))
                         {
                             return input;

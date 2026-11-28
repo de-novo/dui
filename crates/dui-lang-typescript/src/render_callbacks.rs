@@ -298,4 +298,323 @@ impl Context<'_> {
         }
         result
     }
+
+    /// Lower `const base = defaults[kind]()` when `defaults` is a same-file module
+    /// const of zero-argument factories. Each returned field is independent: a
+    /// literal or closed intrinsic element is proven, a missing field is omitted,
+    /// and any other present field stays opaque. A spread or computed key rejects
+    /// that dictionary. A call with arguments, a `let` dictionary, or a key that
+    /// is not a slot or a string literal stays external.
+    pub(crate) fn factory_initials(&mut self, root: Ast<'_>) -> BTreeMap<String, m::Expr> {
+        let mut result = BTreeMap::new();
+        let Some(body) = field(root, "body") else {
+            return result;
+        };
+        for stmt in children(body)
+            .into_iter()
+            .filter(|statement| statement.kind() == "lexical_declaration")
+        {
+            if stmt.child(0).is_none_or(|token| token.kind() != "const") {
+                continue;
+            }
+            for var in children(stmt) {
+                let Some(name) = self.file.name(var, "name") else {
+                    continue;
+                };
+                let Some(slot_id) = self
+                    .slots
+                    .iter()
+                    .find(|candidate| candidate.name == name && candidate.initial.is_none())
+                    .map(|candidate| candidate.id.clone())
+                else {
+                    continue;
+                };
+                let Some(value) = field(var, "value") else {
+                    continue;
+                };
+                let Some((object, index)) = factory_call(value) else {
+                    continue;
+                };
+                let dict_name = self.file.text(object);
+                if self
+                    .slots
+                    .iter()
+                    .any(|candidate| candidate.name == dict_name)
+                    || self.file.bindings.contains_key(dict_name)
+                    || enclosing_const(self.file, value, dict_name).is_some()
+                    || body_declares(self.file, root, dict_name)
+                {
+                    continue;
+                }
+                let Some(dictionary) = module_const_object(self.file, dict_name) else {
+                    continue;
+                };
+                let Some(key) = self.factory_key(index) else {
+                    continue;
+                };
+                let Some(object) = self.indexed_factories(dictionary, &slot_id) else {
+                    continue;
+                };
+                result.insert(
+                    slot_id,
+                    m::Expr::Index {
+                        object: Box::new(object),
+                        key: Box::new(key),
+                    },
+                );
+            }
+        }
+        result
+    }
+
+    /// A closed intrinsic element passed as a component prop is a zero-argument template.
+    /// Anything else stays on the ordinary expression path.
+    pub(crate) fn jsx_prop_template(&mut self, value: Ast<'_>, id: String) -> Option<m::Expr> {
+        let value = unwrap_expr(value);
+        if !matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+            || !self.jsx_closed(value)
+        {
+            return None;
+        }
+        let rendered = self.node(value, format!("{id}.0"));
+        if matches!(rendered, m::Node::Placeholder(_)) {
+            return None;
+        }
+        Some(m::Expr::Template {
+            node: Box::new(m::Node::RenderFunction(m::RenderFunction {
+                id,
+                parameters: vec![],
+                children: vec![rendered],
+                location: self.file.loc(value),
+            })),
+        })
+    }
+
+    fn factory_key(&self, index: Ast<'_>) -> Option<m::Expr> {
+        let index = unwrap_expr(index);
+        if let Some(serde_json::Value::String(text)) = crate::literal(self.file, index) {
+            if text.is_empty() {
+                return None;
+            }
+            return Some(m::Expr::Literal { value: text.into() });
+        }
+        if matches!(index.kind(), "identifier" | "shorthand_property_identifier") {
+            let name = self.file.text(index);
+            let slot = self.slots.iter().find(|candidate| candidate.name == name)?;
+            return Some(m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            });
+        }
+        None
+    }
+
+    fn indexed_factories(&mut self, object: Ast<'_>, prefix: &str) -> Option<m::Expr> {
+        let mut properties = BTreeMap::new();
+        let mut proven = false;
+        for child in children(object) {
+            if child.kind() != "pair" {
+                return None;
+            }
+            let key = object_key(self.file, field(child, "key")?)?;
+            let value = unwrap_expr(field(child, "value")?);
+            let Some(returned) = factory_return(value) else {
+                continue;
+            };
+            let Some((fields, status_proven)) =
+                self.factory_fields(returned, &format!("{prefix}.{key}"))
+            else {
+                continue;
+            };
+            proven |= status_proven;
+            properties.insert(key, m::Expr::Object { properties: fields });
+        }
+        proven.then_some(m::Expr::Object { properties })
+    }
+
+    fn factory_fields(
+        &mut self,
+        object: Ast<'_>,
+        prefix: &str,
+    ) -> Option<(BTreeMap<String, m::Expr>, bool)> {
+        let mut properties = BTreeMap::new();
+        let mut proven = false;
+        for child in children(object) {
+            match child.kind() {
+                "pair" => {
+                    let key = object_key(self.file, field(child, "key")?)?;
+                    let value = field(child, "value")?;
+                    let expr = self.factory_field(value, format!("{prefix}.{key}"));
+                    proven |= matches!(expr, m::Expr::Literal { .. } | m::Expr::Template { .. });
+                    properties.insert(key, expr);
+                }
+                "shorthand_property_identifier" => {
+                    let key = self.file.text(child);
+                    properties.insert(
+                        key.to_owned(),
+                        m::Expr::Opaque {
+                            text: key.to_owned(),
+                            reads: vec![],
+                        },
+                    );
+                }
+                _ => return None,
+            }
+        }
+        Some((properties, proven))
+    }
+
+    fn factory_field(&mut self, value: Ast<'_>, id: String) -> m::Expr {
+        let value = unwrap_expr(value);
+        if let Some(literal_value) = crate::literal(self.file, value) {
+            return m::Expr::Literal {
+                value: literal_value,
+            };
+        }
+        if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+            && self.jsx_closed(value)
+        {
+            let rendered = self.node(value, format!("{id}.0"));
+            if !matches!(rendered, m::Node::Placeholder(_)) {
+                return m::Expr::Template {
+                    node: Box::new(m::Node::RenderFunction(m::RenderFunction {
+                        id,
+                        parameters: vec![],
+                        children: vec![rendered],
+                        location: self.file.loc(value),
+                    })),
+                };
+            }
+        }
+        m::Expr::Opaque {
+            text: self.file.text(value).into(),
+            reads: vec![],
+        }
+    }
+
+    fn jsx_closed(&self, node: Ast<'_>) -> bool {
+        let open = field(node, "open_tag").unwrap_or(node);
+        let Some(name) = self.file.name(open, "name") else {
+            return false;
+        };
+        if name.is_empty()
+            || !name.starts_with(|character: char| character.is_ascii_lowercase())
+            || !name
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        {
+            return false;
+        }
+        let mut walk = open.walk();
+        for attribute in open.children_by_field_name("attribute", &mut walk) {
+            if attribute.kind() != "jsx_attribute" {
+                return false;
+            }
+            let parts = children(attribute);
+            if let Some(value) = parts.get(1)
+                && crate::literal(self.file, unwrap_expr(*value)).is_none()
+            {
+                return false;
+            }
+        }
+        if node.kind() == "jsx_self_closing_element" {
+            return true;
+        }
+        children(node).into_iter().all(|child| match child.kind() {
+            "jsx_opening_element" | "jsx_closing_element" | "jsx_text" => true,
+            "jsx_element" | "jsx_self_closing_element" => self.jsx_closed(child),
+            _ => false,
+        })
+    }
+}
+
+fn factory_call(value: Ast<'_>) -> Option<(Ast<'_>, Ast<'_>)> {
+    let value = unwrap_expr(value);
+    if value.kind() != "call_expression" || field(value, "optional_chain").is_some() {
+        return None;
+    }
+    let arguments = field(value, "arguments")?;
+    if !children(arguments).is_empty() {
+        return None;
+    }
+    let callee = unwrap_expr(field(value, "function")?);
+    if callee.kind() != "subscript_expression" || field(callee, "optional_chain").is_some() {
+        return None;
+    }
+    let object = unwrap_expr(field(callee, "object")?);
+    if object.kind() != "identifier" {
+        return None;
+    }
+    Some((object, field(callee, "index")?))
+}
+
+fn factory_return(value: Ast<'_>) -> Option<Ast<'_>> {
+    if !zero_arg_function(value) {
+        return None;
+    }
+    let returned = unwrap_expr(crate::returned(value)?);
+    (returned.kind() == "object").then_some(returned)
+}
+
+fn zero_arg_function(node: Ast<'_>) -> bool {
+    if !matches!(node.kind(), "arrow_function" | "function_expression")
+        || field(node, "parameter").is_some()
+    {
+        return false;
+    }
+    field(node, "parameters").is_some_and(|parameters| children(parameters).is_empty())
+}
+
+fn body_declares(file: &File, function: Ast<'_>, name: &str) -> bool {
+    let Some(body) = field(function, "body") else {
+        return false;
+    };
+    let mut pending = vec![body];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "variable_declarator" && file.name(node, "name") == Some(name) {
+            return true;
+        }
+        pending.extend(children(node));
+    }
+    false
+}
+
+fn module_const_object<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
+    let mut found = None;
+    for statement in children(file.tree.root_node()) {
+        let declaration = if statement.kind() == "export_statement" {
+            let Some(inner) = field(statement, "declaration") else {
+                continue;
+            };
+            inner
+        } else {
+            statement
+        };
+        if declaration.kind() != "lexical_declaration" {
+            continue;
+        }
+        if declaration
+            .child(0)
+            .is_none_or(|token| token.kind() != "const")
+        {
+            continue;
+        }
+        for declarator in children(declaration) {
+            if file.name(declarator, "name") != Some(name) {
+                continue;
+            }
+            if found.is_some() {
+                return None;
+            }
+            let Some(value) = field(declarator, "value") else {
+                return None;
+            };
+            let value = unwrap_expr(value);
+            if value.kind() != "object" {
+                return None;
+            }
+            found = Some(value);
+        }
+    }
+    found
 }

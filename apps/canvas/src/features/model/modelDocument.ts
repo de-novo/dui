@@ -1509,6 +1509,19 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
               value.value.declarationStack,
               text,
             );
+          // A zero-argument render template is UI. An object would otherwise draw as a placeholder.
+          // A template that still has parameters stays unresolved.
+          else if (
+            value.known &&
+            isFunctionContent(value.value) &&
+            (value.value.parameters?.length ?? 0) === 0
+          )
+            drawChildren(
+              value.value.nodes,
+              { ...value.value.scope, contexts: scope.contexts },
+              stack,
+              text,
+            );
           else if (
             !value.known ||
             (typeof value.value === "object" && value.value !== null && value.value !== undefined)

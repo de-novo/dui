@@ -1995,6 +1995,9 @@ fn semantic_fingerprint(
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "semantic-v1");
+    // Indexed factory defaults change the extracted model for unchanged source text.
+    // A warm cache would otherwise replay the external slot and hide the repair.
+    hash_part(&mut hasher, "indexed-factory-defaults");
     hash_part(&mut hasher, entry);
     hash_part(&mut hasher, artifact.unwrap_or(""));
     hash_part(
@@ -2545,9 +2548,14 @@ fn extract_in_context_impl(
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
             let mut initials = cx.collection_initials(f);
+            let factories = cx.factory_initials(f);
             for slot in &mut slot_values {
                 if let Some(initial) = initials.remove(&slot.id) {
                     slot.initial = Some(initial);
+                }
+                if let Some(initial) = factories.remove(&slot.id) {
+                    slot.initial = Some(initial);
+                    slot.kind = m::SlotKind::Local;
                 }
             }
             if binding_signatures.contains_key(&id) {
