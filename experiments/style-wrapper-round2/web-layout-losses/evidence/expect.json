@@ -1,0 +1,96 @@
+{
+  "flow.block": {
+    "file": "flow-block",
+    "group": "loss",
+    "roles": [
+      "reference-a",
+      "reference-b",
+      "neutral",
+      "negative",
+      "margins",
+      "flex",
+      "overflow",
+      "combined",
+      "inverse"
+    ],
+    "colors": [
+      "#921c36",
+      "#16745c"
+    ],
+    "probeIds": []
+  },
+  "flow.inline": {
+    "file": "flow-inline",
+    "group": "regression-control",
+    "roles": [
+      "reference-a",
+      "reference-b",
+      "neutral",
+      "negative"
+    ],
+    "colors": [
+      "#921c36"
+    ],
+    "probeIds": []
+  },
+  "layout.axis": {
+    "file": "layout-axis",
+    "group": "loss",
+    "roles": [
+      "reference-a",
+      "reference-b",
+      "neutral",
+      "negative",
+      "margins",
+      "flex",
+      "overflow",
+      "combined",
+      "inverse"
+    ],
+    "colors": [
+      "#921c36"
+    ],
+    "probeIds": [
+      "src/layout-axis.tsx#Axis@0.0",
+      "src/layout-axis.tsx#Axis@0.1"
+    ]
+  },
+  "scroll.axis": {
+    "file": "scroll-axis",
+    "group": "loss",
+    "roles": [
+      "reference-a",
+      "reference-b",
+      "neutral",
+      "negative",
+      "margins",
+      "flex",
+      "overflow",
+      "combined",
+      "inverse"
+    ],
+    "colors": [
+      "#921c36",
+      "#16745c"
+    ],
+    "probeIds": [
+      "src/scroll-axis.tsx#Scroll@0.0",
+      "src/scroll-axis.tsx#Scroll@0.1"
+    ]
+  },
+  "paint.order": {
+    "file": "paint-order",
+    "group": "regression-control",
+    "roles": [
+      "reference-a",
+      "reference-b",
+      "neutral",
+      "negative"
+    ],
+    "colors": [
+      "#921c36",
+      "#16745c"
+    ],
+    "probeIds": []
+  }
+}

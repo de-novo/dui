@@ -1,0 +1,937 @@
+{
+  "regressions": [],
+  "losses": [
+    {
+      "meaning": "flow.block",
+      "width": 390,
+      "draw": "unextended-v1-table",
+      "full": 3200,
+      "crop": 3200,
+      "pixelsFull": 329160,
+      "pixelsCrop": 108000
+    },
+    {
+      "meaning": "flow.block",
+      "width": 1440,
+      "draw": "unextended-v1-table",
+      "full": 3200,
+      "crop": 3200,
+      "pixelsFull": 1324800,
+      "pixelsCrop": 108000
+    },
+    {
+      "meaning": "layout.axis",
+      "width": 390,
+      "draw": "unextended-v1-table",
+      "full": 386,
+      "crop": 0,
+      "pixelsFull": 329160,
+      "pixelsCrop": 108000
+    },
+    {
+      "meaning": "layout.axis",
+      "width": 1440,
+      "draw": "unextended-v1-table",
+      "full": 4557,
+      "crop": 2629,
+      "pixelsFull": 1324800,
+      "pixelsCrop": 108000
+    },
+    {
+      "meaning": "scroll.axis",
+      "width": 390,
+      "draw": "unextended-v1-table",
+      "full": 4320,
+      "crop": 4320,
+      "pixelsFull": 329160,
+      "pixelsCrop": 108000
+    },
+    {
+      "meaning": "scroll.axis",
+      "width": 1440,
+      "draw": "unextended-v1-table",
+      "full": 4320,
+      "crop": 4320,
+      "pixelsFull": 1324800,
+      "pixelsCrop": 108000
+    }
+  ],
+  "summary": {
+    "flow.block:390": {
+      "imageSize": [
+        390,
+        844
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "margins": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "flex": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "overflow": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "inverse": {
+          "fullA": 1280,
+          "cropA": 1280,
+          "fullB": 1280,
+          "cropB": 1280,
+          "fullNeutral": 2560,
+          "cropNeutral": 2560,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined-repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": 0,
+          "cropCombined": 0
+        }
+      }
+    },
+    "flow.block:1440": {
+      "imageSize": [
+        1440,
+        920
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "margins": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "flex": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "overflow": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "inverse": {
+          "fullA": 1280,
+          "cropA": 1280,
+          "fullB": 1280,
+          "cropB": 1280,
+          "fullNeutral": 2560,
+          "cropNeutral": 2560,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 3200,
+          "cropA": 3200,
+          "fullB": 3200,
+          "cropB": 3200,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined-repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 3200,
+          "cropNeutral": 3200,
+          "fullCombined": 0,
+          "cropCombined": 0
+        }
+      }
+    },
+    "flow.inline:390": {
+      "imageSize": [
+        390,
+        844
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 196,
+          "cropA": 196,
+          "fullB": 196,
+          "cropB": 196,
+          "fullNeutral": 196,
+          "cropNeutral": 196,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        }
+      }
+    },
+    "flow.inline:1440": {
+      "imageSize": [
+        1440,
+        920
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 196,
+          "cropA": 196,
+          "fullB": 196,
+          "cropB": 196,
+          "fullNeutral": 196,
+          "cropNeutral": 196,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        }
+      }
+    },
+    "layout.axis:390": {
+      "imageSize": [
+        390,
+        844
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": {
+        "rect": {
+          "x": 330,
+          "y": 0,
+          "width": 60,
+          "height": 48,
+          "showsX": 366
+        },
+        "fixedCropEndsAtX": 360,
+        "neutralVsA": {
+          "mismatch": 386,
+          "pixels": 2880,
+          "width": 60,
+          "height": 48
+        },
+        "combinedVsA": {
+          "mismatch": 0,
+          "pixels": 2880,
+          "width": 60,
+          "height": 48
+        },
+        "repeatVsNeutral": {
+          "mismatch": 0,
+          "pixels": 2880,
+          "width": 60,
+          "height": 48
+        },
+        "colors": {
+          "reference-a": {
+            "full": {
+              "count": 576,
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            },
+            "crop": {
+              "count": 0
+            },
+            "window": {
+              "count": 576,
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            }
+          },
+          "neutral": {
+            "full": {
+              "count": 456,
+              "x": 371,
+              "y": 0,
+              "width": 19,
+              "height": 24
+            },
+            "crop": {
+              "count": 0
+            },
+            "window": {
+              "count": 456,
+              "x": 371,
+              "y": 0,
+              "width": 19,
+              "height": 24
+            }
+          },
+          "combined": {
+            "full": {
+              "count": 576,
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            },
+            "crop": {
+              "count": 0
+            },
+            "window": {
+              "count": 576,
+              "x": 366,
+              "y": 7,
+              "width": 24,
+              "height": 24
+            }
+          }
+        }
+      },
+      "roles": {
+        "neutral": {
+          "fullA": 386,
+          "cropA": 0,
+          "fullB": 386,
+          "cropB": 0,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 2265,
+          "cropA": 1642,
+          "fullB": 2265,
+          "cropB": 1642,
+          "fullNeutral": 2164,
+          "cropNeutral": 1642,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "margins": {
+          "fullA": 386,
+          "cropA": 0,
+          "fullB": 386,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "flex": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 386,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "overflow": {
+          "fullA": 386,
+          "cropA": 0,
+          "fullB": 386,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 386,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "inverse": {
+          "fullA": 386,
+          "cropA": 0,
+          "fullB": 386,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 386,
+          "cropA": 0,
+          "fullB": 386,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined-repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 386,
+          "cropNeutral": 0,
+          "fullCombined": 0,
+          "cropCombined": 0
+        }
+      }
+    },
+    "layout.axis:1440": {
+      "imageSize": [
+        1440,
+        920
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 4557,
+          "cropA": 2629,
+          "fullB": 4557,
+          "cropB": 2629,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 4557,
+          "cropA": 3205,
+          "fullB": 4557,
+          "cropB": 3205,
+          "fullNeutral": 1152,
+          "cropNeutral": 576,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "margins": {
+          "fullA": 4557,
+          "cropA": 2629,
+          "fullB": 4557,
+          "cropB": 2629,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "flex": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4557,
+          "cropNeutral": 2629,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "overflow": {
+          "fullA": 4557,
+          "cropA": 2629,
+          "fullB": 4557,
+          "cropB": 2629,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4557,
+          "cropNeutral": 2629,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "inverse": {
+          "fullA": 3405,
+          "cropA": 2629,
+          "fullB": 3405,
+          "cropB": 2629,
+          "fullNeutral": 1152,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 4557,
+          "cropA": 2629,
+          "fullB": 4557,
+          "cropB": 2629,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined-repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4557,
+          "cropNeutral": 2629,
+          "fullCombined": 0,
+          "cropCombined": 0
+        }
+      }
+    },
+    "scroll.axis:390": {
+      "imageSize": [
+        390,
+        844
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 6720,
+          "cropA": 6720,
+          "fullB": 6720,
+          "cropB": 6720,
+          "fullNeutral": 2400,
+          "cropNeutral": 2400,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "margins": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": 1280,
+          "cropNeutral": 1280,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "flex": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "overflow": {
+          "fullA": 1280,
+          "cropA": 1280,
+          "fullB": 1280,
+          "cropB": 1280,
+          "fullNeutral": 4320,
+          "cropNeutral": 4320,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4320,
+          "cropNeutral": 4320,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "inverse": {
+          "fullA": 6720,
+          "cropA": 6720,
+          "fullB": 6720,
+          "cropB": 6720,
+          "fullNeutral": 3680,
+          "cropNeutral": 3680,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined-repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4320,
+          "cropNeutral": 4320,
+          "fullCombined": 0,
+          "cropCombined": 0
+        }
+      }
+    },
+    "scroll.axis:1440": {
+      "imageSize": [
+        1440,
+        920
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 6720,
+          "cropA": 6720,
+          "fullB": 6720,
+          "cropB": 6720,
+          "fullNeutral": 2400,
+          "cropNeutral": 2400,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "margins": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": 1280,
+          "cropNeutral": 1280,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "flex": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "overflow": {
+          "fullA": 1280,
+          "cropA": 1280,
+          "fullB": 1280,
+          "cropB": 1280,
+          "fullNeutral": 4320,
+          "cropNeutral": 4320,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4320,
+          "cropNeutral": 4320,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "inverse": {
+          "fullA": 6720,
+          "cropA": 6720,
+          "fullB": 6720,
+          "cropB": 6720,
+          "fullNeutral": 3680,
+          "cropNeutral": 3680,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 4320,
+          "cropA": 4320,
+          "fullB": 4320,
+          "cropB": 4320,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "combined-repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 4320,
+          "cropNeutral": 4320,
+          "fullCombined": 0,
+          "cropCombined": 0
+        }
+      }
+    },
+    "paint.order:390": {
+      "imageSize": [
+        390,
+        844
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 440,
+          "cropA": 440,
+          "fullB": 440,
+          "cropB": 440,
+          "fullNeutral": 440,
+          "cropNeutral": 440,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        }
+      }
+    },
+    "paint.order:1440": {
+      "imageSize": [
+        1440,
+        920
+      ],
+      "referenceBVsA": {
+        "full": 0,
+        "crop": 0
+      },
+      "iconWindow": null,
+      "roles": {
+        "neutral": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": null,
+          "cropNeutral": null,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "negative": {
+          "fullA": 440,
+          "cropA": 440,
+          "fullB": 440,
+          "cropB": 440,
+          "fullNeutral": 440,
+          "cropNeutral": 440,
+          "fullCombined": null,
+          "cropCombined": null
+        },
+        "repeat": {
+          "fullA": 0,
+          "cropA": 0,
+          "fullB": 0,
+          "cropB": 0,
+          "fullNeutral": 0,
+          "cropNeutral": 0,
+          "fullCombined": null,
+          "cropCombined": null
+        }
+      }
+    }
+  }
+}

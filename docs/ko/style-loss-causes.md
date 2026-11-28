@@ -6,6 +6,9 @@
 
 | 픽스처 | 단계와 원인 | 관측 근거 | 영향 | 수정 지점 또는 판별 실험 |
 |---|---|---|---|---|
+| 웹 블록 흐름 | 의미 매핑 → 배치. 간격 하나로 바꾸면서 두 블록의 인접 마진을 잃는다 | 녹색 상자는 y=20에 그려진다. 원본 마진 24px·16px를 복원하면 정답 y=44가 된다 | 두 너비 모두 3,200픽셀 | 배치 엔진에서 마진을 병합할 때까지 양쪽 선언을 유지 |
+| 웹 flex | 의미 매핑 → 배치. 자식의 basis·grow·shrink와 부모의 정렬을 잃는다 | 390에서 아이콘은 x=371에 너비 19px다. Chrome은 x=366, y=7에 너비 24px로 그린다 | 386 / 4,557픽셀. 390의 고정 크롭은 0 | 부모·자식 필드를 각각 유지하고 전체 화면으로 판정 |
+| 웹 스크롤 | 의미 매핑 → 배치. 축 하나로는 overflow 단축 선언의 두 축과 스크롤 영역의 마진을 잃는다 | 녹색 내용은 80×90으로 보이며 두 축과 마진을 복원하면 80×36으로 잘린다 | 두 너비 모두 4,320픽셀 | 양쪽 축의 overflow와 원본 마진을 보존 |
 | 웹 grid | 추출. 고정 트랙과 열 병합이 소실됨 | v1에 span이 없었고 재생 후 병합 상자 폭이 160→108px로 정답과 일치 | 두 너비 모두 래퍼 적용 뒤 오차 0 | 트랙·아이템 span을 출처와 함께 보존 |
 | 웹 overlay | 추출→layout. 부모의 물리적 왼쪽 마진이 미해결 | 부모 x=0/28, 자식 x=24/52. 로컬 간격은 양쪽 모두 24 | 잘못된 부모 원점이 자식 전체를 이동 | 부모 margin-left 보존. 자식 offset 유지 |
 | 웹 important | 추출·style. 우선순위가 표시된 값을 미해결로 저장 | 기존 카드의 유색 픽셀 0. 레이어·중요도 반영 뒤 배경색과 네 방향 18px 패딩 일치 | 기존 카드 내용이 보이지 않음 | 값과 우선순위를 분리하고 선언 승자를 선택 |
@@ -58,3 +61,5 @@ Android 근거는 Robolectric native Canvas 측정이다. 이미지 디코딩 �
 [Android 클리핑 대조군](../../experiments/style-wrapper-round2/android-clip-isolation/README.md) · [macOS 입력 경로·비교 PNG](../../experiments/style-wrapper-round2/macos/README.md) · [iOS 상태 추적·비교 PNG](../../experiments/style-wrapper-round2/ios/README.md)
 
 iOS 이동 실험에서는 목적지 상태와 그리기를 분리했다. 정답의 위 여백은 상태 영역 62pt와 막대 54pt를 더한 116pt였다. 아래 여백은 390에서 4pt, 1440에서 34pt였다. 이 경계로 정답의 흰 픽셀 46,800개와 216,000개가 모두 설명됐다. 막대만 숨기면 54 × 뷰포트 너비만큼 줄었다. 목적지 배경을 안전 영역 뒤까지 그리면 전체 화면 차이는 436픽셀이었다. 목적지·인수·실제 이동 순서는 고정했다. [두 너비와 역개입](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md)
+
+[390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)

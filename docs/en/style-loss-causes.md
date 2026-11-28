@@ -6,6 +6,9 @@ Each row identifies the earliest evidenced failure and its visible consequence. 
 
 | Fixture | Stage and cause | Evidence | Impact | Repair site or discriminating test |
 |---|---|---|---|---|
+| Web block flow | Semantic mapping → layout. Spacing discards the two authored adjacent block margins | The green box starts at y=20. Restoring 24px and 16px margins moves it to the reference y=44 | 3,200 pixels at both widths | Keep the declared edges until the layout engine collapses margins |
+| Web flex | Semantic mapping → layout. Child flex basis, grow, shrink and parent alignment are dropped | At 390 the icon shrinks to 19px at x=371. Chrome draws 24px at x=366, y=7 | 386 / 4,557 pixels. The fixed crop reports 0 at 390 | Carry the child and parent fields independently and score the whole frame |
+| Web scrolling | Semantic mapping → layout. A single axis loses the pair implied by the overflow shorthand and the port margin | The green content paints 80×90; restoring both axes and margin clips it to 80×36 | 4,320 pixels at both widths | Preserve both overflow policies and the authored margin |
 | Web grid | Extraction lost fixed tracks and column span | v1 omitted span. Replay changed span width from 160 to the reference 108px | Zero thresholded differences after replay at both widths | Preserve tracks and item span with provenance |
 | Web overlay | Extraction → layout. Physical parent margin unresolved | Parent x 0/28, child x 24/52, local offset 24 on both | Wrong containing-block origin moves both boxes | Preserve parent margin-left and retain child offsets |
 | Web important | Extraction and style. Important values became unresolved | Stock nonblank count zero. Restoring priority and layer ordering recovered the background and four 18px paddings | Missing visible card paint | Store priority separately and resolve winning declaration |
@@ -58,3 +61,5 @@ The 16-row companion harness recorded neutral fields in the report but passed on
 [Android clip controls](../../experiments/style-wrapper-round2/android-clip-isolation/README.md) · [macOS input provenance and paired PNGs](../../experiments/style-wrapper-round2/macos/README.md) · [iOS traces and paired PNGs](../../experiments/style-wrapper-round2/ios/README.md)
 
 The navigation intervention separated destination state from paint. The iOS reference measured a 62pt status inset and a 54pt bar, giving a 116pt white band. Its bottom inset added 4pt at 390 and 34pt at 1440. These bounds account for all 46,800 and 216,000 white reference pixels. Hiding only the bar removed 54 × viewport width. Painting the destination behind the safe area left a 436-pixel whole-frame difference. The registered destination, its arguments and the push trace stayed fixed. [Both widths and inverse controls](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md)
+
+[390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)

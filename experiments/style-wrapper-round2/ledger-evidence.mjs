@@ -49,6 +49,7 @@ export function verifyEvidence(ledger) {
   const webContext = load('./web-context-replay/evidence/results.json');
   const contextPlans = load('./web-context-replay/evidence/plan.json');
   const input = load('./web-registered-input/evidence/results.json');
+  const layout = load('./web-layout-plates/evidence/results.json');
   const android = load('./android-negative-results.json');
   const clip = load('./android-clip-isolation/evidence/results.json');
   const listNav = load('./android-list-navigation/evidence/results.json');
@@ -75,6 +76,23 @@ export function verifyEvidence(ledger) {
         assert.equal(em.fields.reference, 'containing');
         webResult = 'L 0/0'; // CSS replay preserved the paint but the neutral basis is wrong.
       }
+    }
+    if (Object.hasOwn(layout.summary, `${meaning}:390`)) {
+      const counts = widths.map(width => {
+        const row = layout.summary[`${meaning}:${width}`];
+        const {neutral, negative, repeat, combined} = row.roles;
+        assert.deepEqual(row.imageSize, [width, width === 390 ? 844 : 920]);
+        assert.equal(row.referenceBVsA.full, 0);
+        assert.equal(repeat.fullNeutral, 0);
+        assert.ok(negative.fullNeutral > row.referenceBVsA.full);
+        assert.equal(neutral.fullA, neutral.fullB);
+        if (combined) {
+          assert.equal(combined.fullA, 0);
+          assert.equal(row.roles['combined-repeat'].fullCombined, 0);
+        }
+        return neutral.fullA;
+      });
+      webResult = `${counts.some(value => value > 0) ? 'L' : 'P'} ${counts.join('/')}`;
     }
     if (meaning === 'control.edit') {
       for (const width of widths) {

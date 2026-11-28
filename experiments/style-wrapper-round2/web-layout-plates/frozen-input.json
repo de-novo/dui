@@ -1,0 +1,461 @@
+{
+  "source": "web-layout-losses recorded pages and plans; run39 models",
+  "modelHashes": {
+    "flow-block-390.json": "67cd0193ce1480f489f03f58b009acdc128d672e792ff719316f62dd825113ba",
+    "flow-block-1440.json": "67cd0193ce1480f489f03f58b009acdc128d672e792ff719316f62dd825113ba",
+    "flow-inline-390.json": "22d131ee3531b533df37df7b61ca05f731521b5be49af701ede7f9b722f3c717",
+    "flow-inline-1440.json": "22d131ee3531b533df37df7b61ca05f731521b5be49af701ede7f9b722f3c717",
+    "layout-axis-390.json": "2b8df2e10d182063206d09d2528ad42e80d8b90a5185838802c0bc075327a4aa",
+    "layout-axis-1440.json": "2b8df2e10d182063206d09d2528ad42e80d8b90a5185838802c0bc075327a4aa",
+    "scroll-axis-390.json": "2088a9c630cbfa1771b132d24e37d2fc4fa5385623a837760e1de83680b5231a",
+    "scroll-axis-1440.json": "2088a9c630cbfa1771b132d24e37d2fc4fa5385623a837760e1de83680b5231a",
+    "paint-order-390.json": "00a7a7b481fe8a0e1b307a3f1ee1047b56f11b89c19652eba7496a6cd13548c1",
+    "paint-order-1440.json": "00a7a7b481fe8a0e1b307a3f1ee1047b56f11b89c19652eba7496a6cd13548c1"
+  },
+  "pageHashes": {
+    "reference-flow-block.html": "7875c6b90a0541354306d507df728d5ec9fe0fba2a2d15ba1fdf078c9cb8d838",
+    "neutral-flow-block.html": "7ca2190027b8451fde80b453f45a0c6151d2cad54e7ae67b21c9f94a44de93b7",
+    "negative-flow-block.html": "9fe53be757eb3037d1c1cc429c438b3762756479f030134ac44692b10eb64c5d",
+    "margins-flow-block.html": "385df6be7e09bf60e081ccedfede9418e3da1f0b8cc36243094e43f56a156294",
+    "flex-flow-block.html": "4f2332cbb643ea401ea6c60807bb49db74b619ba1fcdba2a19e09ddd3d531442",
+    "overflow-flow-block.html": "0c2ee0041c4e496a4e5dd1304796aeb3bbf3aaa20611c9975ebe99e9a457e06e",
+    "combined-flow-block.html": "e68a41f25c1dace0abf5c244b308b47d821adfe46a0223e07e848dbf68ed5f68",
+    "inverse-flow-block.html": "9f66dfccc10f45fa2ea674fd3519ca20d4b0b822c0d530cdff7684debcfd386f",
+    "reference-flow-inline.html": "e3e4ca216bea4afc8167a8b8a0e45403a8858dac99519f0e7a2d895a6ead3df3",
+    "neutral-flow-inline.html": "ed781f989d6f68d0fc9064f73f29aa2d06358b680b67f0e73773e8cd38c94180",
+    "negative-flow-inline.html": "d7643ee32469e07ed830152956c5c0ab444ca8160757e1c2772b92c90dd6e74e",
+    "reference-layout-axis.html": "056134a4c61949d2cdb3e1cffe50665c95a574554cce4cfa83a034e79eec42f9",
+    "neutral-layout-axis.html": "9bdc37ae4baad65deff5151b7c069aba7c46b2c98a9c18e4bdaf95d4ef205a7a",
+    "negative-layout-axis.html": "dae3fdbd13f682c93e1bcbbf091ed1443bfa76cda67c90a59cb28d87d4d66622",
+    "margins-layout-axis.html": "5e5d2a25bee59bbee66d7472303dae321d000e370db60b5f529d2985d4b5f1c5",
+    "flex-layout-axis.html": "8d4b9203a7e5f111c6b23692de0d81b4b441a17acb9b759583fe5a351a97b86c",
+    "overflow-layout-axis.html": "5ec8bf9202e647f08324ffb0ac6e479ee06a0ece5899d8df6d772bc633d6a374",
+    "combined-layout-axis.html": "3dd7970724b8d83fd8dac064803bad8cdf4175044fc95ca177f88de1b556043d",
+    "inverse-layout-axis.html": "9c8b5c7d7095a82cce1999b0de9be44c2875d61e50049f561ad02f1f1b31cb43",
+    "reference-scroll-axis.html": "e50439497cf86c3c671b4c7ab579f3d0578909d34b0553ba4372cd87cd1cdc2e",
+    "neutral-scroll-axis.html": "e4f24f917ad0cdf797bc4c5158b86194a0da34ba5738c0c0f4bdf4a89f510bff",
+    "negative-scroll-axis.html": "87219a967adb64bbb15da9e724046cef88f122a2927ba4911dae087460159d6a",
+    "margins-scroll-axis.html": "fb0e858359a855c121f5cc1cbc1ece0ed6cb91b1a01c31c945edb4122cc21539",
+    "flex-scroll-axis.html": "03cccce9340a5006dbe2a6521c4cdeec11d231f2e6a7eb5bf1bb38020514bc36",
+    "overflow-scroll-axis.html": "4e1b5d59181832161fc99e7ff8ea1479297d2cc53ef6d39c471c41ec1f26256c",
+    "combined-scroll-axis.html": "cb69f0f7a065251d6d98f7b9c482ba50d460c7f786ce1fd1e04e419b3ff01363",
+    "inverse-scroll-axis.html": "4b842c4ff3b5431607c7b882a2ee3bb0740fd37f5b7de05d57a2aa0d9f7c2de5",
+    "reference-paint-order.html": "c4db4b3dd562e91f9ef5cf17fe2c77be77bf84515998231cd1ca0ec2da7a1cb0",
+    "neutral-paint-order.html": "d798683ef4904eac5ded69917c56c580efe594ca01035861127d1ffee8a3084f",
+    "negative-paint-order.html": "155c7d2895da019b1be22c981c6313a48514e4ff2cf332bbb2ad2baa7617e8b2"
+  },
+  "meanings": {
+    "flow.block": {
+      "file": "flow-block",
+      "group": "loss",
+      "modelSha256": "67cd0193ce1480f489f03f58b009acdc128d672e792ff719316f62dd825113ba",
+      "roles": [
+        "reference-a",
+        "reference-b",
+        "neutral",
+        "negative",
+        "margins",
+        "flex",
+        "overflow",
+        "combined",
+        "inverse"
+      ],
+      "colors": [
+        "#921c36",
+        "#16745c"
+      ]
+    },
+    "flow.inline": {
+      "file": "flow-inline",
+      "group": "regression-control",
+      "modelSha256": "22d131ee3531b533df37df7b61ca05f731521b5be49af701ede7f9b722f3c717",
+      "roles": [
+        "reference-a",
+        "reference-b",
+        "neutral",
+        "negative"
+      ],
+      "colors": [
+        "#921c36"
+      ]
+    },
+    "layout.axis": {
+      "file": "layout-axis",
+      "group": "loss",
+      "modelSha256": "2b8df2e10d182063206d09d2528ad42e80d8b90a5185838802c0bc075327a4aa",
+      "roles": [
+        "reference-a",
+        "reference-b",
+        "neutral",
+        "negative",
+        "margins",
+        "flex",
+        "overflow",
+        "combined",
+        "inverse"
+      ],
+      "colors": [
+        "#921c36"
+      ]
+    },
+    "scroll.axis": {
+      "file": "scroll-axis",
+      "group": "loss",
+      "modelSha256": "2088a9c630cbfa1771b132d24e37d2fc4fa5385623a837760e1de83680b5231a",
+      "roles": [
+        "reference-a",
+        "reference-b",
+        "neutral",
+        "negative",
+        "margins",
+        "flex",
+        "overflow",
+        "combined",
+        "inverse"
+      ],
+      "colors": [
+        "#921c36",
+        "#16745c"
+      ]
+    },
+    "paint.order": {
+      "file": "paint-order",
+      "group": "regression-control",
+      "modelSha256": "00a7a7b481fe8a0e1b307a3f1ee1047b56f11b89c19652eba7496a6cd13548c1",
+      "roles": [
+        "reference-a",
+        "reference-b",
+        "neutral",
+        "negative"
+      ],
+      "colors": [
+        "#921c36",
+        "#16745c"
+      ]
+    }
+  },
+  "table": [
+    {
+      "id": "flow.block",
+      "fields": [
+        "children",
+        "spacing"
+      ]
+    },
+    {
+      "id": "flow.inline",
+      "fields": [
+        "runs",
+        "direction"
+      ]
+    },
+    {
+      "id": "layout.axis",
+      "fields": [
+        "axis",
+        "children",
+        "spacing"
+      ]
+    },
+    {
+      "id": "layout.grid",
+      "fields": [
+        "tracks",
+        "items",
+        "spans"
+      ]
+    },
+    {
+      "id": "layout.overlay",
+      "fields": [
+        "children",
+        "alignment",
+        "offsets",
+        "childClip"
+      ]
+    },
+    {
+      "id": "text.run",
+      "fields": [
+        "text",
+        "font",
+        "language",
+        "direction"
+      ]
+    },
+    {
+      "id": "image.fit",
+      "fields": [
+        "asset",
+        "fit",
+        "intrinsicSize"
+      ]
+    },
+    {
+      "id": "control.edit",
+      "fields": [
+        "value",
+        "hint",
+        "enabled"
+      ]
+    },
+    {
+      "id": "control.action",
+      "fields": [
+        "label",
+        "enabled",
+        "action"
+      ]
+    },
+    {
+      "id": "list.items",
+      "fields": [
+        "items",
+        "keys"
+      ]
+    },
+    {
+      "id": "scroll.axis",
+      "fields": [
+        "axis",
+        "offset",
+        "content"
+      ]
+    },
+    {
+      "id": "navigation.destination",
+      "fields": [
+        "destination",
+        "arguments"
+      ]
+    },
+    {
+      "id": "style.winner",
+      "fields": [
+        "declarations",
+        "scope"
+      ]
+    },
+    {
+      "id": "style.default",
+      "fields": [
+        "property",
+        "policy",
+        "inheritedValue"
+      ]
+    },
+    {
+      "id": "length.resolve",
+      "fields": [
+        "value",
+        "unit",
+        "reference"
+      ]
+    },
+    {
+      "id": "paint.order",
+      "fields": [
+        "children",
+        "depth"
+      ]
+    }
+  ],
+  "registryDrop": {
+    "flex": {
+      "kept": [
+        "axis",
+        "children",
+        "spacing"
+      ],
+      "dropped": [
+        "alignItems",
+        "basis",
+        "grow",
+        "shrink"
+      ]
+    },
+    "block": {
+      "kept": [
+        "children"
+      ],
+      "dropped": [
+        "blockEnd",
+        "blockStart"
+      ]
+    },
+    "scroll": {
+      "kept": [
+        "axis",
+        "content"
+      ],
+      "dropped": [
+        "overflowX",
+        "overflowY"
+      ]
+    }
+  },
+  "provenance": {
+    "flow.block": [
+      {
+        "kind": "margin",
+        "id": "src/flow-block.tsx#Block@0.0",
+        "side": "block-end",
+        "property": "margin-bottom",
+        "css": "24px",
+        "text": "margin-bottom: 24px;",
+        "file": "src/flow-block.css",
+        "line": 1,
+        "column": 6
+      },
+      {
+        "kind": "margin",
+        "id": "src/flow-block.tsx#Block@0.1",
+        "side": "block-start",
+        "property": "margin-top",
+        "css": "16px",
+        "text": "margin-top: 16px;",
+        "file": "src/flow-block.css",
+        "line": 2,
+        "column": 6
+      }
+    ],
+    "flow.inline": [],
+    "layout.axis": [
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0",
+        "property": "align-items",
+        "css": "center",
+        "text": "align-items: center;",
+        "file": "src/layout-axis.css",
+        "line": 1,
+        "column": 44
+      },
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0.0",
+        "property": "flex-grow",
+        "css": "1",
+        "text": "flex-grow: 1;",
+        "file": "src/layout-axis.css",
+        "line": 2,
+        "column": 10
+      },
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0.0",
+        "property": "flex-shrink",
+        "css": "1",
+        "text": "flex-shrink: 1;",
+        "file": "src/layout-axis.css",
+        "line": 2,
+        "column": 24
+      },
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0.0",
+        "property": "flex-basis",
+        "css": "0%",
+        "text": "flex-basis: 0%;",
+        "file": "src/layout-axis.css",
+        "line": 2,
+        "column": 40
+      },
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0.1",
+        "property": "flex-grow",
+        "css": "0",
+        "text": "flex-grow: 0;",
+        "file": "src/layout-axis.css",
+        "line": 3,
+        "column": 63
+      },
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0.1",
+        "property": "flex-shrink",
+        "css": "0",
+        "text": "flex-shrink: 0;",
+        "file": "src/layout-axis.css",
+        "line": 3,
+        "column": 77
+      },
+      {
+        "kind": "flex",
+        "id": "src/layout-axis.tsx#Axis@0.1",
+        "property": "flex-basis",
+        "css": "24px",
+        "text": "flex-basis: 24px;",
+        "file": "src/layout-axis.css",
+        "line": 3,
+        "column": 93
+      }
+    ],
+    "scroll.axis": [
+      {
+        "kind": "margin",
+        "id": "src/scroll-axis.tsx#Scroll@0.1",
+        "side": "block-start",
+        "property": "margin-top",
+        "css": "8px",
+        "text": "margin-top: 8px;",
+        "file": "src/scroll-axis.css",
+        "line": 3,
+        "column": 53
+      },
+      {
+        "kind": "overflow",
+        "id": "src/scroll-axis.tsx#Scroll@0.0",
+        "axis": "horizontal",
+        "policy": "hidden",
+        "text": "overflow-x: hidden;",
+        "sourceKind": "longhand",
+        "file": "src/scroll-axis.css",
+        "line": 1,
+        "column": 37
+      },
+      {
+        "kind": "overflow",
+        "id": "src/scroll-axis.tsx#Scroll@0.1",
+        "axis": "horizontal",
+        "policy": "auto",
+        "text": "overflow: auto;",
+        "sourceKind": "shorthand",
+        "file": "src/scroll-axis.css",
+        "line": 3,
+        "column": 37
+      },
+      {
+        "kind": "overflow",
+        "id": "src/scroll-axis.tsx#Scroll@0.1",
+        "axis": "vertical",
+        "policy": "auto",
+        "text": "overflow: auto;",
+        "sourceKind": "shorthand",
+        "file": "src/scroll-axis.css",
+        "line": 3,
+        "column": 37
+      }
+    ],
+    "paint.order": []
+  },
+  "invalidControls": [
+    {
+      "id": "fixed-crop-360",
+      "reason": "The 360×300 crop starts at x=0. It cannot see x=366. A zero crop mismatch on layout.axis at 390 is not evidence about the icon."
+    },
+    {
+      "id": "noop-arms",
+      "reason": "Flex or overflow on the block, margins or overflow on the flex row, and flex on the scrollports add none of the dropped fields. Matching the table draw does not show those fields are unused."
+    },
+    {
+      "id": "dom-attributes",
+      "reason": "data-provenance, data-declared, and data-arm are annotations this candidate writes. They are not the source. Provenance is the model location of the declaration."
+    },
+    {
+      "id": "class-tokens",
+      "reason": "Class tokens stay in unresolvedStyle. They are counted and ignored. They are not a control for the dropped fields."
+    }
+  ]
+}

@@ -16,9 +16,9 @@ P means a passing wrapper fixture, L a measured or source-verified wrapper loss,
 
 | ID | Web (390/1440) | iOS | Android | macOS |
 |---|---|---|---|---|
-| flow.block | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
-| flow.inline | C 0/0 | L 3145/3145 | C 70/70 | L 381/381 |
-| layout.axis | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| flow.block | L 3200/3200 | P 0/0 | C 0/0 | P 0/0 |
+| flow.inline | P 0/0 | L 3145/3145 | C 70/70 | L 381/381 |
+| layout.axis | L 386/4557 | P 0/0 | C 0/0 | P 0/0 |
 | layout.grid | P 0/0 | P 0/0 | C 972/972 | P 0/0 |
 | layout.overlay | P 0/0 | P 0/0 | P 0/0 | P 0/0 |
 | text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
@@ -26,12 +26,12 @@ P means a passing wrapper fixture, L a measured or source-verified wrapper loss,
 | control.edit | P 0/0 | L 167/167 | C 249/249 | C |
 | control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
 | list.items | P 0/0 | L 1397/1397 | C | C |
-| scroll.axis | C 0/0 | P 0/0 | C 0/0 | — |
+| scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | — |
 | navigation.destination | C 623/623 | L 46951/216151 | C | C |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
 | style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
 | length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
-| paint.order | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| paint.order | P 0/0 | P 0/0 | C 0/0 | P 0/0 |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
 
@@ -59,3 +59,5 @@ The named-file web replay reached the registered text, list, overlay, default an
 A single iOS concatenated Text paired with UILabel.attributedText matched in the LTR order cases. The RTL case differed by 3,145 pixels and wrapping differed by 867. On macOS, changing only the default-color policy moved 720 pixels. Changing only a parent-relative multiplier to a point constant moved 800 pixels. Both references stayed fixed. A bare percentage without a parent relation emitted a diagnostic. [iOS inline](../../experiments/style-wrapper-round2/ios-inline/README.md) · [macOS scope and parent size](../../experiments/style-wrapper-round2/macos-context/README.md)
 
 AndroidX list identity and back-stack traces were exercised at both widths. Compose and View read the same lowered input in this control. The route-mark crops differed by 224 pixels. On the separate framebuffer trial, Boat provided KVM but sdkmanager skipped emulator installation because the SDK license had not been accepted there. [List and navigation](../../experiments/style-wrapper-round2/android-list-navigation/README.md) · [Emulator preflight](../../experiments/style-wrapper-round2/android-framebuffer/README.md)
+
+Five web layout rows now have full-frame evidence. The neutral table lost block margins, flex sizing and alignment, and per-axis overflow. At 390 the 360px crop missed the entire flex icon. The extended CSS candidate recovered all three rows at both widths. The ledger scores the registered fields. [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)

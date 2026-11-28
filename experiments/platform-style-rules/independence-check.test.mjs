@@ -156,6 +156,10 @@ test('the live inventory distinguishes fixtures from timing workloads', () => {
   }
   const byPath = new Map(inventory.map((item) => [item.path, item]));
   assert.equal(byPath.get('experiments/wrapper-followup/web/wrapper.mjs').role, 'reusable-mapping');
+  for (const file of ['read', 'drawer', 'box']) {
+    const input = byPath.get(`experiments/style-wrapper-round2/web-registered-input/${file}.mjs`);
+    assert.equal(input?.role, 'reusable-mapping', file);
+  }
   assert.equal(byPath.get('experiments/run39-rule-fixtures/score.mjs').role, 'oracle');
   assert.equal(byPath.get('experiments/style-wrapper-round2/fit/fit.mjs').role, 'generic-fixture');
   assert.equal(byPath.get('experiments/wrapper-followup/ios/plan.mjs').role, 'generic-fixture');

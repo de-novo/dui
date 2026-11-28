@@ -39,6 +39,22 @@ const rows = {
   length: load("length-resolve"),
 };
 
+test("the library parser preserves the captured drawing instructions and source declarations", () => {
+  const captured = JSON.parse(readFileSync(join(here, "evidence/plan.json"), "utf8"));
+  // The earlier parser located a declaration at its preceding whitespace.
+  // The library reports the column of the property itself.
+  const comparable = ({ source, ...rest }) => {
+    const { column, ...declaration } = source;
+    assert.ok(Number.isInteger(column) && column >= 1);
+    return { ...rest, source: declaration };
+  };
+  for (const row of captured.rows) {
+    const { plan } = load(row.file);
+    assert.deepEqual(plan.facts.map(comparable), row.facts.map(comparable), row.file);
+    assert.deepEqual(plan.visuals, row.visuals, row.file);
+  }
+});
+
 test("reader does not name sample classes, fixture files, or observed pixels", () => {
   const banned = ["stage", "badge", "Alpha", "Gamma", "10vw", "#921c36", "text-run", "list-items", "layout-overlay", "style-default", "length-resolve", "margin: revert", "p {", "ul {"];
   for (const token of banned) {

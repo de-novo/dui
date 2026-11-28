@@ -1,0 +1,19 @@
+{
+  "vm": "bx_32uctx97",
+  "method": "boat exec, base64 -w0 of 20480-byte chunks. JSON stdout used only when stdoutTruncated and stderrTruncated were false and exitCode was 0.",
+  "notUsed": ["scp", "boat push", "published port", "inbound change"],
+  "tarSha256": "2d3119c1c6f6812ac13c63e6e551db0a2a574c5b9eec0147de8d45cb1963b336",
+  "tarBytes": 402094,
+  "chunks": 20,
+  "chunkBytes": 20480,
+  "lastChunkBytes": 12974,
+  "pngs": 183,
+  "jsons": 3,
+  "files": 186,
+  "checks": [
+    "each decoded chunk sha256 matched the VM manifest before it was appended",
+    "assembled tar sha256 matched the VM tar",
+    "each extracted file sha256 and length matched the manifest",
+    "each PNG sha256 matched evidence/results.json files"
+  ]
+}

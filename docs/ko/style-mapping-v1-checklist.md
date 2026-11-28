@@ -16,9 +16,9 @@ P는 래퍼 픽스처 통과, L은 실측 또는 소스로 확인한 래퍼 손�
 
 | ID | Web (390/1440) | iOS | Android | macOS |
 |---|---|---|---|---|
-| flow.block | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
-| flow.inline | C 0/0 | L 3145/3145 | C 70/70 | L 381/381 |
-| layout.axis | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| flow.block | L 3200/3200 | P 0/0 | C 0/0 | P 0/0 |
+| flow.inline | P 0/0 | L 3145/3145 | C 70/70 | L 381/381 |
+| layout.axis | L 386/4557 | P 0/0 | C 0/0 | P 0/0 |
 | layout.grid | P 0/0 | P 0/0 | C 972/972 | P 0/0 |
 | layout.overlay | P 0/0 | P 0/0 | P 0/0 | P 0/0 |
 | text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
@@ -26,12 +26,12 @@ P는 래퍼 픽스처 통과, L은 실측 또는 소스로 확인한 래퍼 손�
 | control.edit | P 0/0 | L 167/167 | C 249/249 | C |
 | control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
 | list.items | P 0/0 | L 1397/1397 | C | C |
-| scroll.axis | C 0/0 | P 0/0 | C 0/0 | — |
+| scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | — |
 | navigation.destination | C 623/623 | L 46951/216151 | C | C |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
 | style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
 | length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
-| paint.order | C 0/0 | P 0/0 | C 0/0 | P 0/0 |
+| paint.order | P 0/0 | P 0/0 | C 0/0 | P 0/0 |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
 
@@ -59,3 +59,5 @@ M1 Pro의 iPhone 17 시뮬레이터(iOS 26.5)에서 72개 사례·뷰포트 쌍 
 iOS에서 실제 단일 SwiftUI Text와 UILabel.attributedText는 LTR 순서 사례에서 일치했고 RTL은 3,145픽셀, 줄바꿈은 867픽셀이 달랐다. macOS에서 기본색 정책만 바꾸면 720픽셀, 부모 비율 제약만 고정 포인트로 바꾸면 800픽셀이 달라졌다. 두 정답 이미지는 그대로였다. 부모와의 관계가 없는 백분율에는 미해결 진단이 남았다. [iOS 인라인](../../experiments/style-wrapper-round2/ios-inline/README.md) · [macOS 상속·부모 크기](../../experiments/style-wrapper-round2/macos-context/README.md)
 
 AndroidX 목록 식별자와 뒤로 가기 경로를 두 너비에서 확인했다. 이 대조군에서는 Compose와 View가 같은 하위 계획을 읽었다. 목적지 표식 영역은 224픽셀이 달랐다. 별도 프레임버퍼 실험에서는 Boat의 KVM이 열렸지만 해당 SDK의 라이선스가 수락되지 않아 sdkmanager가 에뮬레이터 설치를 건너뛰었다. [목록·이동](../../experiments/style-wrapper-round2/android-list-navigation/README.md) · [에뮬레이터 환경](../../experiments/style-wrapper-round2/android-framebuffer/README.md)
+
+웹 배치 다섯 행에서 전체 화면을 비교했다. 중립 표가 블록 마진, flex 크기·정렬, 축별 overflow를 잃었다. 390 화면에서 360px 크롭은 flex 아이콘 전체를 놓쳤다. 선언을 추가한 후보는 두 너비에서 세 행을 모두 복원했다. 표의 점수는 현재 등록된 필드로 그린 결과다. [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)

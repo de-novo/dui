@@ -1,0 +1,2997 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "pinned": {
+    "gradle": "8.12",
+    "agp": "8.7.3",
+    "kotlin": "2.0.21",
+    "composeBom": "2024.10.01",
+    "robolectric": "4.16.1",
+    "compileSdk": 34,
+    "sdk": 33,
+    "material3": "androidx.compose.material3:material3 from the BOM"
+  },
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "excluded": [
+    "layout.overlay",
+    "list.items",
+    "navigation.destination"
+  ],
+  "visuals": {
+    "vertical-layout": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "nodes": {
+        "a": {
+          "kind": "swatch",
+          "width": 80,
+          "height": 20,
+          "color": "#921c36"
+        },
+        "b": {
+          "kind": "swatch",
+          "width": 60,
+          "height": 20,
+          "color": "#16745c"
+        }
+      }
+    },
+    "styled-text": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "width": 220,
+      "textSizeSp": 16,
+      "color": "#1a1a1a",
+      "inlineToken": "icon",
+      "inline": {
+        "width": 12,
+        "height": 12,
+        "color": "#921c36"
+      }
+    },
+    "linear-layout": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "row": {
+        "width": 160
+      },
+      "nodes": {
+        "label": {
+          "kind": "text",
+          "text": "Flexible label under pressure wraps",
+          "sizeSp": 14,
+          "color": "#1a1a1a",
+          "width": 100,
+          "height": 40
+        },
+        "icon": {
+          "kind": "swatch",
+          "width": 24,
+          "height": 24,
+          "color": "#921c36"
+        }
+      }
+    },
+    "grid-layout": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "cell": {
+        "width": 54,
+        "height": 18
+      },
+      "frame": {
+        "width": 108,
+        "height": 72
+      },
+      "colors": {
+        "span": "#921c36",
+        "b": "#16745c",
+        "c": "#1d4e89"
+      }
+    },
+    "layout-text": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "measureWidth": 90,
+      "color": "#1a1a1a"
+    },
+    "scale-image": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 48,
+        "height": 32
+      },
+      "mark": {
+        "width": 80,
+        "height": 40,
+        "bars": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 40,
+            "color": "#ff0000"
+          },
+          {
+            "x": 30,
+            "y": 8,
+            "width": 12,
+            "height": 12,
+            "color": "#00aa00"
+          },
+          {
+            "x": 70,
+            "y": 0,
+            "width": 10,
+            "height": 10,
+            "color": "#0000ff"
+          }
+        ]
+      }
+    },
+    "editable-text": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 200,
+        "height": 80
+      },
+      "sizeSp": 16
+    },
+    "button": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 72,
+        "height": 32
+      }
+    },
+    "scroll-container": {
+      "outerOrigin": {
+        "x": 8,
+        "y": 8
+      },
+      "outer": {
+        "width": 70,
+        "height": 30
+      },
+      "port": {
+        "x": 8,
+        "y": 0,
+        "width": 80,
+        "height": 36
+      },
+      "head": {
+        "width": 80,
+        "height": 30,
+        "color": "#921c36"
+      },
+      "tail": {
+        "width": 80,
+        "height": 60,
+        "color": "#16745c"
+      }
+    },
+    "resolve-attributes": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "frame": {
+        "width": 60,
+        "height": 44
+      },
+      "padding": 18,
+      "background": "#921c36"
+    },
+    "resolve-theme": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "swatch": {
+        "width": 20,
+        "height": 16
+      },
+      "siblingY": 28,
+      "composeDefault": "#111111",
+      "attribute": "android:colorBackground"
+    },
+    "resolve-dimension": {
+      "origin": {
+        "x": 8,
+        "y": 8
+      },
+      "measures": {
+        "parent-width-200": {
+          "width": 200,
+          "height": 16
+        }
+      },
+      "child": {
+        "height": 16,
+        "color": "#921c36"
+      },
+      "witness": {
+        "x": 8,
+        "y": 32,
+        "width": 48,
+        "height": 16,
+        "color": "#16745c"
+      }
+    },
+    "order-by-z": {
+      "stage": {
+        "x": 8,
+        "y": 8,
+        "width": 140,
+        "height": 90
+      },
+      "group": {
+        "x": 8,
+        "y": 8,
+        "width": 70,
+        "height": 60
+      },
+      "inner": {
+        "width": 50,
+        "height": 40,
+        "color": "#16745c"
+      },
+      "outer": {
+        "x": 36,
+        "y": 28,
+        "width": 50,
+        "height": 40,
+        "color": "#921c36"
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "flow.block",
+      "varied": "spacing",
+      "sourceOperation": "Column",
+      "viewOperation": "vertical-layout",
+      "assertion": "The gap between the two swatches equals spacing. Sizes and colors stay fixed.",
+      "twinField": "spacing",
+      "unseenField": "spacing",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "children": [
+              "a",
+              "b"
+            ],
+            "spacing": 12
+          },
+          "fact": {
+            "meaning": "flow.block",
+            "fields": {
+              "children": [
+                "a",
+                "b"
+              ],
+              "spacing": 12
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Column",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 107,
+                "id": "flow.block"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "vertical-layout",
+            "fields": {
+              "children": [
+                "a",
+                "b"
+              ],
+              "spacing": 12
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 107,
+                  "id": "flow.block"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "weight-distribution",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 107,
+                  "id": "flow.block"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "children": [
+              "a",
+              "b"
+            ],
+            "spacing": 0
+          },
+          "fact": {
+            "meaning": "flow.block",
+            "fields": {
+              "children": [
+                "a",
+                "b"
+              ],
+              "spacing": 0
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Column",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 107,
+                "id": "flow.block"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "vertical-layout",
+            "fields": {
+              "children": [
+                "a",
+                "b"
+              ],
+              "spacing": 0
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 107,
+                  "id": "flow.block"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "weight-distribution",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 107,
+                  "id": "flow.block"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "children": [
+              "a",
+              "b"
+            ],
+            "spacing": 28
+          },
+          "fact": {
+            "meaning": "flow.block",
+            "fields": {
+              "children": [
+                "a",
+                "b"
+              ],
+              "spacing": 28
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Column",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 107,
+                "id": "flow.block"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "vertical-layout",
+            "fields": {
+              "children": [
+                "a",
+                "b"
+              ],
+              "spacing": 28
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-constraints",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 107,
+                  "id": "flow.block"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "weight-distribution",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 107,
+                  "id": "flow.block"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "flow.inline",
+      "varied": "runs",
+      "sourceOperation": "AnnotatedString",
+      "viewOperation": "styled-text",
+      "assertion": "Each run is painted in order. The icon token is an inline swatch, not a removed sibling.",
+      "twinField": "runs",
+      "unseenField": "runs",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "runs": [
+              "가 A ",
+              "icon",
+              " z"
+            ],
+            "direction": "ltr"
+          },
+          "fact": {
+            "meaning": "flow.inline",
+            "fields": {
+              "runs": [
+                "가 A ",
+                "icon",
+                " z"
+              ],
+              "direction": "ltr"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "AnnotatedString",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 108,
+                "id": "flow.inline"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "styled-text",
+            "fields": {
+              "runs": [
+                "가 A ",
+                "icon",
+                " z"
+              ],
+              "direction": "ltr"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "placeholder-size",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 108,
+                  "id": "flow.inline"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "replacement-span",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 108,
+                  "id": "flow.inline"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "runs": [
+              "가 A ",
+              " z"
+            ],
+            "direction": "ltr"
+          },
+          "fact": {
+            "meaning": "flow.inline",
+            "fields": {
+              "runs": [
+                "가 A ",
+                " z"
+              ],
+              "direction": "ltr"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "AnnotatedString",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 108,
+                "id": "flow.inline"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "styled-text",
+            "fields": {
+              "runs": [
+                "가 A ",
+                " z"
+              ],
+              "direction": "ltr"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "placeholder-size",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 108,
+                  "id": "flow.inline"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "replacement-span",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 108,
+                  "id": "flow.inline"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "runs": [
+              "가 A ",
+              "icon",
+              " z",
+              "icon"
+            ],
+            "direction": "ltr"
+          },
+          "fact": {
+            "meaning": "flow.inline",
+            "fields": {
+              "runs": [
+                "가 A ",
+                "icon",
+                " z",
+                "icon"
+              ],
+              "direction": "ltr"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "AnnotatedString",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 108,
+                "id": "flow.inline"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "styled-text",
+            "fields": {
+              "runs": [
+                "가 A ",
+                "icon",
+                " z",
+                "icon"
+              ],
+              "direction": "ltr"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "placeholder-size",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 108,
+                  "id": "flow.inline"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "replacement-span",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 108,
+                  "id": "flow.inline"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "layout.axis",
+      "varied": "axis",
+      "sourceOperation": "Row",
+      "viewOperation": "linear-layout",
+      "assertion": "Axis and spacing are separate fields. The third arm changes only spacing.",
+      "twinField": "axis",
+      "unseenField": "spacing",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "axis": "horizontal",
+            "children": [
+              "label",
+              "icon"
+            ],
+            "spacing": 8
+          },
+          "fact": {
+            "meaning": "layout.axis",
+            "fields": {
+              "axis": "horizontal",
+              "children": [
+                "label",
+                "icon"
+              ],
+              "spacing": 8
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Row",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 109,
+                "id": "layout.axis"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "linear-layout",
+            "fields": {
+              "axis": "horizontal",
+              "children": [
+                "label",
+                "icon"
+              ],
+              "spacing": 8
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-scoped-weight",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 109,
+                  "id": "layout.axis"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "weighted-measurement",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 109,
+                  "id": "layout.axis"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "axis": "vertical",
+            "children": [
+              "label",
+              "icon"
+            ],
+            "spacing": 8
+          },
+          "fact": {
+            "meaning": "layout.axis",
+            "fields": {
+              "axis": "vertical",
+              "children": [
+                "label",
+                "icon"
+              ],
+              "spacing": 8
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Row",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 109,
+                "id": "layout.axis"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "linear-layout",
+            "fields": {
+              "axis": "vertical",
+              "children": [
+                "label",
+                "icon"
+              ],
+              "spacing": 8
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-scoped-weight",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 109,
+                  "id": "layout.axis"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "weighted-measurement",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 109,
+                  "id": "layout.axis"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "axis": "horizontal",
+            "children": [
+              "label",
+              "icon"
+            ],
+            "spacing": 28
+          },
+          "fact": {
+            "meaning": "layout.axis",
+            "fields": {
+              "axis": "horizontal",
+              "children": [
+                "label",
+                "icon"
+              ],
+              "spacing": 28
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Row",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 109,
+                "id": "layout.axis"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "linear-layout",
+            "fields": {
+              "axis": "horizontal",
+              "children": [
+                "label",
+                "icon"
+              ],
+              "spacing": 28
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-scoped-weight",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 109,
+                  "id": "layout.axis"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "weighted-measurement",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 109,
+                  "id": "layout.axis"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "layout.grid",
+      "varied": "spans",
+      "sourceOperation": "Grid",
+      "viewOperation": "grid-layout",
+      "assertion": "Each item span is read from the spans map. Tracks stay 2.",
+      "twinField": "spans",
+      "unseenField": "spans",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "tracks": 2,
+            "items": [
+              "span",
+              "b",
+              "c"
+            ],
+            "spans": {
+              "span": 2
+            }
+          },
+          "fact": {
+            "meaning": "layout.grid",
+            "fields": {
+              "tracks": 2,
+              "items": [
+                "span",
+                "b",
+                "c"
+              ],
+              "spans": {
+                "span": 2
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Grid",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 110,
+                "id": "layout.grid"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "grid-layout",
+            "fields": {
+              "tracks": 2,
+              "items": [
+                "span",
+                "b",
+                "c"
+              ],
+              "spans": {
+                "span": 2
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "lazy-span-policy",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 110,
+                  "id": "layout.grid"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "row-column-specs",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 110,
+                  "id": "layout.grid"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "tracks": 2,
+            "items": [
+              "span",
+              "b",
+              "c"
+            ],
+            "spans": {
+              "span": 1
+            }
+          },
+          "fact": {
+            "meaning": "layout.grid",
+            "fields": {
+              "tracks": 2,
+              "items": [
+                "span",
+                "b",
+                "c"
+              ],
+              "spans": {
+                "span": 1
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Grid",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 110,
+                "id": "layout.grid"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "grid-layout",
+            "fields": {
+              "tracks": 2,
+              "items": [
+                "span",
+                "b",
+                "c"
+              ],
+              "spans": {
+                "span": 1
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "lazy-span-policy",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 110,
+                  "id": "layout.grid"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "row-column-specs",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 110,
+                  "id": "layout.grid"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "tracks": 2,
+            "items": [
+              "span",
+              "b",
+              "c"
+            ],
+            "spans": {
+              "c": 2
+            }
+          },
+          "fact": {
+            "meaning": "layout.grid",
+            "fields": {
+              "tracks": 2,
+              "items": [
+                "span",
+                "b",
+                "c"
+              ],
+              "spans": {
+                "c": 2
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Grid",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 110,
+                "id": "layout.grid"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "grid-layout",
+            "fields": {
+              "tracks": 2,
+              "items": [
+                "span",
+                "b",
+                "c"
+              ],
+              "spans": {
+                "c": 2
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "lazy-span-policy",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 110,
+                  "id": "layout.grid"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "row-column-specs",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 110,
+                  "id": "layout.grid"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "text.run",
+      "varied": "text",
+      "sourceOperation": "Text",
+      "viewOperation": "layout-text",
+      "assertion": "The measure width stays 90. Only the text field changes, so wrap height follows the string.",
+      "twinField": "text",
+      "unseenField": "text",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "text": "Wrap boundary for glyph ink.",
+            "font": {
+              "family": "platform-default",
+              "sizeSp": 16
+            },
+            "language": "en",
+            "direction": "ltr"
+          },
+          "fact": {
+            "meaning": "text.run",
+            "fields": {
+              "text": "Wrap boundary for glyph ink.",
+              "font": {
+                "family": "platform-default",
+                "sizeSp": 16
+              },
+              "language": "en",
+              "direction": "ltr"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Text",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 111,
+                "id": "text.run"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "layout-text",
+            "fields": {
+              "text": "Wrap boundary for glyph ink.",
+              "font": {
+                "family": "platform-default",
+                "sizeSp": 16
+              },
+              "language": "en",
+              "direction": "ltr"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "font-scale-and-fallback",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 111,
+                  "id": "text.run"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "font-padding-and-spans",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 111,
+                  "id": "text.run"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "text": "Wrap",
+            "font": {
+              "family": "platform-default",
+              "sizeSp": 16
+            },
+            "language": "en",
+            "direction": "ltr"
+          },
+          "fact": {
+            "meaning": "text.run",
+            "fields": {
+              "text": "Wrap",
+              "font": {
+                "family": "platform-default",
+                "sizeSp": 16
+              },
+              "language": "en",
+              "direction": "ltr"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Text",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 111,
+                "id": "text.run"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "layout-text",
+            "fields": {
+              "text": "Wrap",
+              "font": {
+                "family": "platform-default",
+                "sizeSp": 16
+              },
+              "language": "en",
+              "direction": "ltr"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "font-scale-and-fallback",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 111,
+                  "id": "text.run"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "font-padding-and-spans",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 111,
+                  "id": "text.run"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "text": "Wrap boundary for glyph ink. Unseen third sentence adds another line of ink.",
+            "font": {
+              "family": "platform-default",
+              "sizeSp": 16
+            },
+            "language": "en",
+            "direction": "ltr"
+          },
+          "fact": {
+            "meaning": "text.run",
+            "fields": {
+              "text": "Wrap boundary for glyph ink. Unseen third sentence adds another line of ink.",
+              "font": {
+                "family": "platform-default",
+                "sizeSp": 16
+              },
+              "language": "en",
+              "direction": "ltr"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Text",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 111,
+                "id": "text.run"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "layout-text",
+            "fields": {
+              "text": "Wrap boundary for glyph ink. Unseen third sentence adds another line of ink.",
+              "font": {
+                "family": "platform-default",
+                "sizeSp": 16
+              },
+              "language": "en",
+              "direction": "ltr"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "font-scale-and-fallback",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 111,
+                  "id": "text.run"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "font-padding-and-spans",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 111,
+                  "id": "text.run"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "image.fit",
+      "varied": "fit",
+      "sourceOperation": "Image",
+      "viewOperation": "scale-image",
+      "assertion": "crop, fit, and the unseen fill mode are read from the fit field. The frame stays 48 by 32.",
+      "twinField": "fit",
+      "unseenField": "fit",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "asset": "mark",
+            "fit": "crop",
+            "intrinsicSize": {
+              "width": 80,
+              "height": 40
+            }
+          },
+          "fact": {
+            "meaning": "image.fit",
+            "fields": {
+              "asset": "mark",
+              "fit": "crop",
+              "intrinsicSize": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Image",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 112,
+                "id": "image.fit"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "scale-image",
+            "fields": {
+              "asset": "mark",
+              "fit": "crop",
+              "intrinsicSize": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "painter-intrinsics",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 112,
+                  "id": "image.fit"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "adjust-view-bounds",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 112,
+                  "id": "image.fit"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "asset": "mark",
+            "fit": "fit",
+            "intrinsicSize": {
+              "width": 80,
+              "height": 40
+            }
+          },
+          "fact": {
+            "meaning": "image.fit",
+            "fields": {
+              "asset": "mark",
+              "fit": "fit",
+              "intrinsicSize": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Image",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 112,
+                "id": "image.fit"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "scale-image",
+            "fields": {
+              "asset": "mark",
+              "fit": "fit",
+              "intrinsicSize": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "painter-intrinsics",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 112,
+                  "id": "image.fit"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "adjust-view-bounds",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 112,
+                  "id": "image.fit"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "asset": "mark",
+            "fit": "fill",
+            "intrinsicSize": {
+              "width": 80,
+              "height": 40
+            }
+          },
+          "fact": {
+            "meaning": "image.fit",
+            "fields": {
+              "asset": "mark",
+              "fit": "fill",
+              "intrinsicSize": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Image",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 112,
+                "id": "image.fit"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "scale-image",
+            "fields": {
+              "asset": "mark",
+              "fit": "fill",
+              "intrinsicSize": {
+                "width": 80,
+                "height": 40
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "painter-intrinsics",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 112,
+                  "id": "image.fit"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "adjust-view-bounds",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 112,
+                  "id": "image.fit"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "control.edit",
+      "varied": "value",
+      "sourceOperation": "TextField",
+      "viewOperation": "editable-text",
+      "assertion": "The value field is the text. Hint and enabled stay at the authored values.",
+      "twinField": "value",
+      "unseenField": "value",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "value": "Ada",
+            "hint": "Name",
+            "enabled": true
+          },
+          "fact": {
+            "meaning": "control.edit",
+            "fields": {
+              "value": "Ada",
+              "hint": "Name",
+              "enabled": true
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "TextField",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 113,
+                "id": "control.edit"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "editable-text",
+            "fields": {
+              "value": "Ada",
+              "hint": "Name",
+              "enabled": true
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "decoration-and-ime",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 113,
+                  "id": "control.edit"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-and-ime",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 113,
+                  "id": "control.edit"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "value": "",
+            "hint": "Name",
+            "enabled": true
+          },
+          "fact": {
+            "meaning": "control.edit",
+            "fields": {
+              "value": "",
+              "hint": "Name",
+              "enabled": true
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "TextField",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 113,
+                "id": "control.edit"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "editable-text",
+            "fields": {
+              "value": "",
+              "hint": "Name",
+              "enabled": true
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "decoration-and-ime",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 113,
+                  "id": "control.edit"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-and-ime",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 113,
+                  "id": "control.edit"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "value": "Bea",
+            "hint": "Name",
+            "enabled": true
+          },
+          "fact": {
+            "meaning": "control.edit",
+            "fields": {
+              "value": "Bea",
+              "hint": "Name",
+              "enabled": true
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "TextField",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 113,
+                "id": "control.edit"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "editable-text",
+            "fields": {
+              "value": "Bea",
+              "hint": "Name",
+              "enabled": true
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "decoration-and-ime",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 113,
+                  "id": "control.edit"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-and-ime",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 113,
+                  "id": "control.edit"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "control.action",
+      "varied": "enabled",
+      "sourceOperation": "Button",
+      "viewOperation": "button",
+      "assertion": "Enabled is tested with touch and the accessibility enabled bit. The third arm changes only the label.",
+      "twinField": "enabled",
+      "unseenField": "label",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "label": "Save",
+            "enabled": false,
+            "action": "save"
+          },
+          "fact": {
+            "meaning": "control.action",
+            "fields": {
+              "label": "Save",
+              "enabled": false,
+              "action": "save"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Button",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 114,
+                "id": "control.action"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "button",
+            "fields": {
+              "label": "Save",
+              "enabled": false,
+              "action": "save"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "touch-target",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 114,
+                  "id": "control.action"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-minimum-size",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 114,
+                  "id": "control.action"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "label": "Save",
+            "enabled": true,
+            "action": "save"
+          },
+          "fact": {
+            "meaning": "control.action",
+            "fields": {
+              "label": "Save",
+              "enabled": true,
+              "action": "save"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Button",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 114,
+                "id": "control.action"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "button",
+            "fields": {
+              "label": "Save",
+              "enabled": true,
+              "action": "save"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "touch-target",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 114,
+                  "id": "control.action"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-minimum-size",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 114,
+                  "id": "control.action"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "label": "Archive",
+            "enabled": false,
+            "action": "save"
+          },
+          "fact": {
+            "meaning": "control.action",
+            "fields": {
+              "label": "Archive",
+              "enabled": false,
+              "action": "save"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Button",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 114,
+                "id": "control.action"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "button",
+            "fields": {
+              "label": "Archive",
+              "enabled": false,
+              "action": "save"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "touch-target",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 114,
+                  "id": "control.action"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-minimum-size",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 114,
+                  "id": "control.action"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scroll.axis",
+      "varied": "offset",
+      "sourceOperation": "verticalScroll",
+      "viewOperation": "scroll-container",
+      "assertion": "The scroll offset is the only change. Content height and stripe sizes stay fixed.",
+      "twinField": "offset",
+      "unseenField": "offset",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "axis": "vertical",
+            "offset": 24,
+            "content": {
+              "height": 90
+            }
+          },
+          "fact": {
+            "meaning": "scroll.axis",
+            "fields": {
+              "axis": "vertical",
+              "offset": 24,
+              "content": {
+                "height": 90
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "verticalScroll",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 115,
+                "id": "scroll.axis"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "scroll-container",
+            "fields": {
+              "axis": "vertical",
+              "offset": 24,
+              "content": {
+                "height": 90
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "bounded-viewport",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 115,
+                  "id": "scroll.axis"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "single-child-policy",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 115,
+                  "id": "scroll.axis"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "axis": "vertical",
+            "offset": 0,
+            "content": {
+              "height": 90
+            }
+          },
+          "fact": {
+            "meaning": "scroll.axis",
+            "fields": {
+              "axis": "vertical",
+              "offset": 0,
+              "content": {
+                "height": 90
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "verticalScroll",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 115,
+                "id": "scroll.axis"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "scroll-container",
+            "fields": {
+              "axis": "vertical",
+              "offset": 0,
+              "content": {
+                "height": 90
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "bounded-viewport",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 115,
+                  "id": "scroll.axis"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "single-child-policy",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 115,
+                  "id": "scroll.axis"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "axis": "vertical",
+            "offset": 41,
+            "content": {
+              "height": 90
+            }
+          },
+          "fact": {
+            "meaning": "scroll.axis",
+            "fields": {
+              "axis": "vertical",
+              "offset": 41,
+              "content": {
+                "height": 90
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "verticalScroll",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 115,
+                "id": "scroll.axis"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "scroll-container",
+            "fields": {
+              "axis": "vertical",
+              "offset": 41,
+              "content": {
+                "height": 90
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "bounded-viewport",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 115,
+                  "id": "scroll.axis"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "single-child-policy",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 115,
+                  "id": "scroll.axis"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "style.winner",
+      "varied": "declarations",
+      "sourceOperation": "Modifier.chain",
+      "viewOperation": "resolve-attributes",
+      "assertion": "Declaration order is applied as written on Compose. View attribute order is a separate question.",
+      "twinField": "declarations",
+      "unseenField": "declarations",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "declarations": [
+              "background",
+              "padding"
+            ],
+            "scope": "element"
+          },
+          "fact": {
+            "meaning": "style.winner",
+            "fields": {
+              "declarations": [
+                "background",
+                "padding"
+              ],
+              "scope": "element"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Modifier.chain",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 116,
+                "id": "style.winner"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-attributes",
+            "fields": {
+              "declarations": [
+                "background",
+                "padding"
+              ],
+              "scope": "element"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "modifier-order",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 116,
+                  "id": "style.winner"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-precedence",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 116,
+                  "id": "style.winner"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "declarations": [
+              "padding",
+              "background"
+            ],
+            "scope": "element"
+          },
+          "fact": {
+            "meaning": "style.winner",
+            "fields": {
+              "declarations": [
+                "padding",
+                "background"
+              ],
+              "scope": "element"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Modifier.chain",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 116,
+                "id": "style.winner"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-attributes",
+            "fields": {
+              "declarations": [
+                "padding",
+                "background"
+              ],
+              "scope": "element"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "modifier-order",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 116,
+                  "id": "style.winner"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-precedence",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 116,
+                  "id": "style.winner"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "declarations": [
+              "padding"
+            ],
+            "scope": "element"
+          },
+          "fact": {
+            "meaning": "style.winner",
+            "fields": {
+              "declarations": [
+                "padding"
+              ],
+              "scope": "element"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Modifier.chain",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 116,
+                "id": "style.winner"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-attributes",
+            "fields": {
+              "declarations": [
+                "padding"
+              ],
+              "scope": "element"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "modifier-order",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 116,
+                  "id": "style.winner"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-precedence",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 116,
+                  "id": "style.winner"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "style.default",
+      "varied": "policy",
+      "sourceOperation": "CompositionLocal",
+      "viewOperation": "resolve-theme",
+      "assertion": "Policy decides who sees the inherited value and who sees the toolkit default.",
+      "twinField": "policy",
+      "unseenField": "policy",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "property": "ink",
+            "policy": "provided-or-default",
+            "inheritedValue": "#921c36"
+          },
+          "fact": {
+            "meaning": "style.default",
+            "fields": {
+              "property": "ink",
+              "policy": "provided-or-default",
+              "inheritedValue": "#921c36"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "CompositionLocal",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 117,
+                "id": "style.default"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-theme",
+            "fields": {
+              "property": "ink",
+              "policy": "provided-or-default",
+              "inheritedValue": "#921c36"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "provider-scope",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 117,
+                  "id": "style.default"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-overlay",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 117,
+                  "id": "style.default"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "property": "ink",
+            "policy": "provided",
+            "inheritedValue": "#921c36"
+          },
+          "fact": {
+            "meaning": "style.default",
+            "fields": {
+              "property": "ink",
+              "policy": "provided",
+              "inheritedValue": "#921c36"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "CompositionLocal",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 117,
+                "id": "style.default"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-theme",
+            "fields": {
+              "property": "ink",
+              "policy": "provided",
+              "inheritedValue": "#921c36"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "provider-scope",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 117,
+                  "id": "style.default"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-overlay",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 117,
+                  "id": "style.default"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "property": "ink",
+            "policy": "default",
+            "inheritedValue": "#921c36"
+          },
+          "fact": {
+            "meaning": "style.default",
+            "fields": {
+              "property": "ink",
+              "policy": "default",
+              "inheritedValue": "#921c36"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "CompositionLocal",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 117,
+                "id": "style.default"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-theme",
+            "fields": {
+              "property": "ink",
+              "policy": "default",
+              "inheritedValue": "#921c36"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "provider-scope",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 117,
+                  "id": "style.default"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "theme-overlay",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 117,
+                  "id": "style.default"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "length.resolve",
+      "varied": "value",
+      "sourceOperation": "Dp",
+      "viewOperation": "resolve-dimension",
+      "assertion": "Child width is the percent value of the named parent measure. The witness swatch stays 48.",
+      "twinField": "value",
+      "unseenField": "value",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "value": 50,
+            "unit": "percent",
+            "reference": "parent-width-200"
+          },
+          "fact": {
+            "meaning": "length.resolve",
+            "fields": {
+              "value": 50,
+              "unit": "percent",
+              "reference": "parent-width-200"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Dp",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 118,
+                "id": "length.resolve"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-dimension",
+            "fields": {
+              "value": 50,
+              "unit": "percent",
+              "reference": "parent-width-200"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "density",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 118,
+                  "id": "length.resolve"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "density-and-font-scale",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 118,
+                  "id": "length.resolve"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "value": 10,
+            "unit": "percent",
+            "reference": "parent-width-200"
+          },
+          "fact": {
+            "meaning": "length.resolve",
+            "fields": {
+              "value": 10,
+              "unit": "percent",
+              "reference": "parent-width-200"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Dp",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 118,
+                "id": "length.resolve"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-dimension",
+            "fields": {
+              "value": 10,
+              "unit": "percent",
+              "reference": "parent-width-200"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "density",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 118,
+                  "id": "length.resolve"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "density-and-font-scale",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 118,
+                  "id": "length.resolve"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "value": 80,
+            "unit": "percent",
+            "reference": "parent-width-200"
+          },
+          "fact": {
+            "meaning": "length.resolve",
+            "fields": {
+              "value": 80,
+              "unit": "percent",
+              "reference": "parent-width-200"
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Dp",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 118,
+                "id": "length.resolve"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "resolve-dimension",
+            "fields": {
+              "value": 80,
+              "unit": "percent",
+              "reference": "parent-width-200"
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "density",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 118,
+                  "id": "length.resolve"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "density-and-font-scale",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 118,
+                  "id": "length.resolve"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "paint.order",
+      "varied": "depth",
+      "sourceOperation": "Modifier.zIndex",
+      "viewOperation": "order-by-z",
+      "assertion": "Overlap follows the numeric depth map. The third arm raises only the outer sibling.",
+      "twinField": "depth",
+      "unseenField": "depth",
+      "arms": [
+        {
+          "name": "authored",
+          "unseen": false,
+          "values": {
+            "children": [
+              "group",
+              "outer"
+            ],
+            "depth": {
+              "group": 2,
+              "inner": 1,
+              "outer": 1
+            }
+          },
+          "fact": {
+            "meaning": "paint.order",
+            "fields": {
+              "children": [
+                "group",
+                "outer"
+              ],
+              "depth": {
+                "group": 2,
+                "inner": 1,
+                "outer": 1
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Modifier.zIndex",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 119,
+                "id": "paint.order"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "order-by-z",
+            "fields": {
+              "children": [
+                "group",
+                "outer"
+              ],
+              "depth": {
+                "group": 2,
+                "inner": 1,
+                "outer": 1
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-scope",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 119,
+                  "id": "paint.order"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "translation-z-and-parent",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 119,
+                  "id": "paint.order"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "twin",
+          "unseen": false,
+          "values": {
+            "children": [
+              "group",
+              "outer"
+            ],
+            "depth": {
+              "group": 0,
+              "inner": 1,
+              "outer": 1
+            }
+          },
+          "fact": {
+            "meaning": "paint.order",
+            "fields": {
+              "children": [
+                "group",
+                "outer"
+              ],
+              "depth": {
+                "group": 0,
+                "inner": 1,
+                "outer": 1
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Modifier.zIndex",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 119,
+                "id": "paint.order"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "order-by-z",
+            "fields": {
+              "children": [
+                "group",
+                "outer"
+              ],
+              "depth": {
+                "group": 0,
+                "inner": 1,
+                "outer": 1
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-scope",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 119,
+                  "id": "paint.order"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "translation-z-and-parent",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 119,
+                  "id": "paint.order"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "unseen",
+          "unseen": true,
+          "values": {
+            "children": [
+              "group",
+              "outer"
+            ],
+            "depth": {
+              "group": 2,
+              "inner": 1,
+              "outer": 6
+            }
+          },
+          "fact": {
+            "meaning": "paint.order",
+            "fields": {
+              "children": [
+                "group",
+                "outer"
+              ],
+              "depth": {
+                "group": 2,
+                "inner": 1,
+                "outer": 6
+              }
+            },
+            "source": {
+              "platform": "compose",
+              "operation": "Modifier.zIndex",
+              "location": {
+                "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                "line": 119,
+                "id": "paint.order"
+              },
+              "residual": {}
+            },
+            "diagnostics": []
+          },
+          "plan": {
+            "operation": "order-by-z",
+            "fields": {
+              "children": [
+                "group",
+                "outer"
+              ],
+              "depth": {
+                "group": 2,
+                "inner": 1,
+                "outer": 6
+              }
+            },
+            "platformFields": {},
+            "diagnostics": [
+              {
+                "code": "check-platform-semantics",
+                "platform": "compose",
+                "detail": "parent-scope",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 119,
+                  "id": "paint.order"
+                }
+              },
+              {
+                "code": "check-platform-semantics",
+                "platform": "view",
+                "detail": "translation-z-and-parent",
+                "location": {
+                  "file": "experiments/style-wrapper-round2/android-field-replay/plan.mjs",
+                  "line": 119,
+                  "id": "paint.order"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1186 @@
+{
+  "registryDrop": {
+    "flex": {
+      "kept": [
+        "axis",
+        "children",
+        "spacing"
+      ],
+      "dropped": [
+        "alignItems",
+        "basis",
+        "grow",
+        "shrink"
+      ]
+    },
+    "block": {
+      "kept": [
+        "children"
+      ],
+      "dropped": [
+        "blockEnd",
+        "blockStart"
+      ]
+    },
+    "scroll": {
+      "kept": [
+        "axis",
+        "content"
+      ],
+      "dropped": [
+        "overflowX",
+        "overflowY"
+      ]
+    }
+  },
+  "meanings": {
+    "flow.block": {
+      "model": "flow-block-390.json",
+      "modelSha256": "67cd0193ce1480f489f03f58b009acdc128d672e792ff719316f62dd825113ba",
+      "sameAt1440": true,
+      "group": "loss",
+      "previousAlternate": "declared-spacing-48",
+      "neutral": [
+        {
+          "operation": "display:block",
+          "draw": "block-format",
+          "fields": {
+            "children": [
+              "src/flow-block.tsx#Block@0.0",
+              "src/flow-block.tsx#Block@0.1"
+            ]
+          },
+          "losses": [
+            {
+              "code": "spacing-not-declared",
+              "detail": "no single px gap or row-gap on the block container"
+            },
+            {
+              "code": "margin-collapse",
+              "detail": "adjacent margins are not rewritten into spacing",
+              "declarations": [
+                {
+                  "id": "src/flow-block.tsx#Block@0.0",
+                  "property": "marginBottom",
+                  "value": {
+                    "kind": "length",
+                    "value": 24,
+                    "unit": "px"
+                  },
+                  "provenance": {
+                    "text": "margin-bottom: 24px;",
+                    "file": "src/flow-block.css",
+                    "line": 1,
+                    "column": 6
+                  }
+                },
+                {
+                  "id": "src/flow-block.tsx#Block@0.1",
+                  "property": "marginTop",
+                  "value": {
+                    "kind": "length",
+                    "value": 16,
+                    "unit": "px"
+                  },
+                  "provenance": {
+                    "text": "margin-top: 16px;",
+                    "file": "src/flow-block.css",
+                    "line": 2,
+                    "column": 6
+                  }
+                }
+              ]
+            },
+            {
+              "code": "display-block-not-declared",
+              "detail": "tag section is a block element and no display keyword overrides it"
+            }
+          ],
+          "location": {
+            "file": "<model>",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "negative": [
+        {
+          "operation": "display:block",
+          "draw": "block-format",
+          "fields": {
+            "children": [
+              "src/flow-block.tsx#Block@0.0",
+              "src/flow-block.tsx#Block@0.1"
+            ],
+            "spacing": 48
+          },
+          "losses": [
+            {
+              "code": "spacing-not-declared",
+              "detail": "no single px gap or row-gap on the block container"
+            },
+            {
+              "code": "margin-collapse",
+              "detail": "adjacent margins are not rewritten into spacing",
+              "declarations": [
+                {
+                  "id": "src/flow-block.tsx#Block@0.0",
+                  "property": "marginBottom",
+                  "value": {
+                    "kind": "length",
+                    "value": 24,
+                    "unit": "px"
+                  },
+                  "provenance": {
+                    "text": "margin-bottom: 24px;",
+                    "file": "src/flow-block.css",
+                    "line": 1,
+                    "column": 6
+                  }
+                },
+                {
+                  "id": "src/flow-block.tsx#Block@0.1",
+                  "property": "marginTop",
+                  "value": {
+                    "kind": "length",
+                    "value": 16,
+                    "unit": "px"
+                  },
+                  "provenance": {
+                    "text": "margin-top: 16px;",
+                    "file": "src/flow-block.css",
+                    "line": 2,
+                    "column": 6
+                  }
+                }
+              ]
+            },
+            {
+              "code": "display-block-not-declared",
+              "detail": "tag section is a block element and no display keyword overrides it"
+            },
+            {
+              "code": "declared-alternate",
+              "detail": "spacing replaced on the plan only"
+            }
+          ],
+          "location": {
+            "file": "<model>",
+            "line": 1,
+            "column": 1
+          }
+        }
+      ],
+      "kept": {
+        "margins": {
+          "writingMode": "absent",
+          "physicalMap": "initial-horizontal-tb",
+          "ignoredClassTokens": 2,
+          "boxes": [
+            {
+              "id": "src/flow-block.tsx#Block@0.0",
+              "blockStart": null,
+              "blockEnd": {
+                "side": "block-end",
+                "property": "margin-bottom",
+                "sourceProperty": "marginBottom",
+                "css": "24px",
+                "provenance": {
+                  "text": "margin-bottom: 24px;",
+                  "file": "src/flow-block.css",
+                  "line": 1,
+                  "column": 6
+                }
+              }
+            },
+            {
+              "id": "src/flow-block.tsx#Block@0.1",
+              "blockStart": {
+                "side": "block-start",
+                "property": "margin-top",
+                "sourceProperty": "marginTop",
+                "css": "16px",
+                "provenance": {
+                  "text": "margin-top: 16px;",
+                  "file": "src/flow-block.css",
+                  "line": 2,
+                  "column": 6
+                }
+              },
+              "blockEnd": null
+            }
+          ],
+          "adjoining": [
+            {
+              "parentId": "src/flow-block.tsx#Block@0",
+              "formattingContext": "block",
+              "parentPaddingDeclared": false,
+              "parentBorderDeclared": false,
+              "parentGapDeclared": false,
+              "before": {
+                "id": "src/flow-block.tsx#Block@0.0",
+                "edge": "block-end"
+              },
+              "after": {
+                "id": "src/flow-block.tsx#Block@0.1",
+                "edge": "block-start"
+              }
+            }
+          ]
+        },
+        "flex": {
+          "containers": []
+        },
+        "overflow": {
+          "ports": []
+        }
+      },
+      "pageSha256": {
+        "reference": "7875c6b90a0541354306d507df728d5ec9fe0fba2a2d15ba1fdf078c9cb8d838",
+        "neutral": "7ca2190027b8451fde80b453f45a0c6151d2cad54e7ae67b21c9f94a44de93b7",
+        "negative": "9fe53be757eb3037d1c1cc429c438b3762756479f030134ac44692b10eb64c5d",
+        "margins": "385df6be7e09bf60e081ccedfede9418e3da1f0b8cc36243094e43f56a156294",
+        "flex": "4f2332cbb643ea401ea6c60807bb49db74b619ba1fcdba2a19e09ddd3d531442",
+        "overflow": "0c2ee0041c4e496a4e5dd1304796aeb3bbf3aaa20611c9975ebe99e9a457e06e",
+        "combined": "e68a41f25c1dace0abf5c244b308b47d821adfe46a0223e07e848dbf68ed5f68",
+        "inverse": "9f66dfccc10f45fa2ea674fd3519ca20d4b0b822c0d530cdff7684debcfd386f"
+      }
+    },
+    "flow.inline": {
+      "model": "flow-inline-390.json",
+      "modelSha256": "22d131ee3531b533df37df7b61ca05f731521b5be49af701ede7f9b722f3c717",
+      "sameAt1440": true,
+      "group": "regression-control",
+      "previousAlternate": "remove-source-declaration",
+      "neutral": [
+        {
+          "operation": "inline-formatting-context",
+          "draw": "inline-layout",
+          "fields": {
+            "runs": [
+              {
+                "kind": "text",
+                "id": "src/flow-inline.tsx#Inline@0.0",
+                "text": "가 A ",
+                "provenance": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 4,
+                  "column": 7,
+                  "start": 83,
+                  "end": 102
+                }
+              },
+              {
+                "kind": "mark",
+                "id": "src/flow-inline.tsx#Inline@0.1",
+                "width": 12,
+                "height": 12,
+                "background": "#921c36",
+                "provenance": {
+                  "text": "display: inline-block;",
+                  "file": "src/flow-inline.css",
+                  "line": 2,
+                  "column": 9
+                }
+              },
+              {
+                "kind": "text",
+                "id": "src/flow-inline.tsx#Inline@0.2",
+                "text": " z",
+                "provenance": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 6,
+                  "column": 7,
+                  "start": 141,
+                  "end": 156
+                }
+              }
+            ]
+          },
+          "losses": [
+            {
+              "code": "anonymous-boxes",
+              "detail": "text sits in wrapper elements; the runs flatten those wrappers"
+            },
+            {
+              "code": "direction-not-declared",
+              "detail": "no direction keyword on the inline container"
+            }
+          ],
+          "location": {
+            "text": "display: inline-block;",
+            "file": "src/flow-inline.css",
+            "line": 2,
+            "column": 9
+          }
+        }
+      ],
+      "negative": [
+        {
+          "operation": "inline-formatting-context",
+          "draw": "inline-layout",
+          "fields": {
+            "runs": [
+              {
+                "kind": "text",
+                "id": "src/flow-inline.tsx#Inline@0.0",
+                "text": "가 A ",
+                "provenance": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 4,
+                  "column": 7,
+                  "start": 83,
+                  "end": 102
+                }
+              },
+              {
+                "kind": "text",
+                "id": "src/flow-inline.tsx#Inline@0.2",
+                "text": " z",
+                "provenance": {
+                  "file": "src/flow-inline.tsx",
+                  "line": 6,
+                  "column": 7,
+                  "start": 141,
+                  "end": 156
+                }
+              }
+            ]
+          },
+          "losses": [
+            {
+              "code": "anonymous-boxes",
+              "detail": "text sits in wrapper elements; the runs flatten those wrappers"
+            },
+            {
+              "code": "direction-not-declared",
+              "detail": "no direction keyword on the inline container"
+            }
+          ],
+          "location": {
+            "file": "src/flow-inline.css",
+            "line": 1,
+            "column": 9
+          }
+        }
+      ],
+      "kept": null,
+      "pageSha256": {
+        "reference": "e3e4ca216bea4afc8167a8b8a0e45403a8858dac99519f0e7a2d895a6ead3df3",
+        "neutral": "ed781f989d6f68d0fc9064f73f29aa2d06358b680b67f0e73773e8cd38c94180",
+        "negative": "d7643ee32469e07ed830152956c5c0ab444ca8160757e1c2772b92c90dd6e74e"
+      }
+    },
+    "layout.axis": {
+      "model": "layout-axis-390.json",
+      "modelSha256": "2b8df2e10d182063206d09d2528ad42e80d8b90a5185838802c0bc075327a4aa",
+      "sameAt1440": true,
+      "group": "loss",
+      "previousAlternate": "plan-field-axis-vertical",
+      "neutral": [
+        {
+          "operation": "display:flex",
+          "draw": "flex-layout",
+          "fields": {
+            "children": [
+              "src/layout-axis.tsx#Axis@0.0",
+              "src/layout-axis.tsx#Axis@0.1"
+            ],
+            "axis": "horizontal",
+            "spacing": 8
+          },
+          "losses": [
+            {
+              "code": "flex-basis-and-shrink",
+              "detail": "grow, shrink, basis and alignment stay out of the neutral fields",
+              "declarations": [
+                {
+                  "id": "src/layout-axis.tsx#Axis@0",
+                  "property": "alignItems",
+                  "value": {
+                    "kind": "keyword",
+                    "value": "center"
+                  },
+                  "provenance": {
+                    "text": "align-items: center;",
+                    "file": "src/layout-axis.css",
+                    "line": 1,
+                    "column": 44
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "property": "grow",
+                  "value": {
+                    "kind": "number",
+                    "value": 1
+                  },
+                  "provenance": {
+                    "text": "flex-grow: 1;",
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 10
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "property": "shrink",
+                  "value": {
+                    "kind": "number",
+                    "value": 1
+                  },
+                  "provenance": {
+                    "text": "flex-shrink: 1;",
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 24
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "property": "flexBasis",
+                  "value": {
+                    "kind": "length",
+                    "value": 0,
+                    "unit": "percent"
+                  },
+                  "provenance": {
+                    "text": "flex-basis: 0%;",
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 40
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "property": "grow",
+                  "value": {
+                    "kind": "number",
+                    "value": 0
+                  },
+                  "provenance": {
+                    "text": "flex-grow: 0;",
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 63
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "property": "shrink",
+                  "value": {
+                    "kind": "number",
+                    "value": 0
+                  },
+                  "provenance": {
+                    "text": "flex-shrink: 0;",
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 77
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "property": "flexBasis",
+                  "value": {
+                    "kind": "length",
+                    "value": 24,
+                    "unit": "px"
+                  },
+                  "provenance": {
+                    "text": "flex-basis: 24px;",
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 93
+                  }
+                }
+              ]
+            }
+          ],
+          "location": {
+            "file": "src/layout-axis.css",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "negative": [
+        {
+          "operation": "display:flex",
+          "draw": "flex-layout",
+          "fields": {
+            "children": [
+              "src/layout-axis.tsx#Axis@0.0",
+              "src/layout-axis.tsx#Axis@0.1"
+            ],
+            "axis": "vertical",
+            "spacing": 8
+          },
+          "losses": [
+            {
+              "code": "flex-basis-and-shrink",
+              "detail": "grow, shrink, basis and alignment stay out of the neutral fields",
+              "declarations": [
+                {
+                  "id": "src/layout-axis.tsx#Axis@0",
+                  "property": "alignItems",
+                  "value": {
+                    "kind": "keyword",
+                    "value": "center"
+                  },
+                  "provenance": {
+                    "text": "align-items: center;",
+                    "file": "src/layout-axis.css",
+                    "line": 1,
+                    "column": 44
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "property": "grow",
+                  "value": {
+                    "kind": "number",
+                    "value": 1
+                  },
+                  "provenance": {
+                    "text": "flex-grow: 1;",
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 10
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "property": "shrink",
+                  "value": {
+                    "kind": "number",
+                    "value": 1
+                  },
+                  "provenance": {
+                    "text": "flex-shrink: 1;",
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 24
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "property": "flexBasis",
+                  "value": {
+                    "kind": "length",
+                    "value": 0,
+                    "unit": "percent"
+                  },
+                  "provenance": {
+                    "text": "flex-basis: 0%;",
+                    "file": "src/layout-axis.css",
+                    "line": 2,
+                    "column": 40
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "property": "grow",
+                  "value": {
+                    "kind": "number",
+                    "value": 0
+                  },
+                  "provenance": {
+                    "text": "flex-grow: 0;",
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 63
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "property": "shrink",
+                  "value": {
+                    "kind": "number",
+                    "value": 0
+                  },
+                  "provenance": {
+                    "text": "flex-shrink: 0;",
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 77
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "property": "flexBasis",
+                  "value": {
+                    "kind": "length",
+                    "value": 24,
+                    "unit": "px"
+                  },
+                  "provenance": {
+                    "text": "flex-basis: 24px;",
+                    "file": "src/layout-axis.css",
+                    "line": 3,
+                    "column": 93
+                  }
+                }
+              ]
+            },
+            {
+              "code": "declared-alternate",
+              "detail": "axis replaced on the plan only"
+            }
+          ],
+          "location": {
+            "file": "src/layout-axis.css",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "kept": {
+        "margins": {
+          "writingMode": "absent",
+          "physicalMap": "initial-horizontal-tb",
+          "ignoredClassTokens": 3,
+          "boxes": [],
+          "adjoining": []
+        },
+        "flex": {
+          "containers": [
+            {
+              "id": "src/layout-axis.tsx#Axis@0",
+              "alignItems": {
+                "css": "center",
+                "provenance": {
+                  "text": "align-items: center;",
+                  "file": "src/layout-axis.css",
+                  "line": 1,
+                  "column": 44
+                }
+              },
+              "items": [
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.0",
+                  "grow": {
+                    "css": "1",
+                    "provenance": {
+                      "text": "flex-grow: 1;",
+                      "file": "src/layout-axis.css",
+                      "line": 2,
+                      "column": 10
+                    }
+                  },
+                  "shrink": {
+                    "css": "1",
+                    "provenance": {
+                      "text": "flex-shrink: 1;",
+                      "file": "src/layout-axis.css",
+                      "line": 2,
+                      "column": 24
+                    }
+                  },
+                  "basis": {
+                    "css": "0%",
+                    "provenance": {
+                      "text": "flex-basis: 0%;",
+                      "file": "src/layout-axis.css",
+                      "line": 2,
+                      "column": 40
+                    }
+                  }
+                },
+                {
+                  "id": "src/layout-axis.tsx#Axis@0.1",
+                  "grow": {
+                    "css": "0",
+                    "provenance": {
+                      "text": "flex-grow: 0;",
+                      "file": "src/layout-axis.css",
+                      "line": 3,
+                      "column": 63
+                    }
+                  },
+                  "shrink": {
+                    "css": "0",
+                    "provenance": {
+                      "text": "flex-shrink: 0;",
+                      "file": "src/layout-axis.css",
+                      "line": 3,
+                      "column": 77
+                    }
+                  },
+                  "basis": {
+                    "css": "24px",
+                    "provenance": {
+                      "text": "flex-basis: 24px;",
+                      "file": "src/layout-axis.css",
+                      "line": 3,
+                      "column": 93
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "overflow": {
+          "ports": []
+        }
+      },
+      "pageSha256": {
+        "reference": "056134a4c61949d2cdb3e1cffe50665c95a574554cce4cfa83a034e79eec42f9",
+        "neutral": "9bdc37ae4baad65deff5151b7c069aba7c46b2c98a9c18e4bdaf95d4ef205a7a",
+        "negative": "dae3fdbd13f682c93e1bcbbf091ed1443bfa76cda67c90a59cb28d87d4d66622",
+        "margins": "5e5d2a25bee59bbee66d7472303dae321d000e370db60b5f529d2985d4b5f1c5",
+        "flex": "8d4b9203a7e5f111c6b23692de0d81b4b441a17acb9b759583fe5a351a97b86c",
+        "overflow": "5ec8bf9202e647f08324ffb0ac6e479ee06a0ece5899d8df6d772bc633d6a374",
+        "combined": "3dd7970724b8d83fd8dac064803bad8cdf4175044fc95ca177f88de1b556043d",
+        "inverse": "9c8b5c7d7095a82cce1999b0de9be44c2875d61e50049f561ad02f1f1b31cb43"
+      }
+    },
+    "scroll.axis": {
+      "model": "scroll-axis-390.json",
+      "modelSha256": "2088a9c630cbfa1771b132d24e37d2fc4fa5385623a837760e1de83680b5231a",
+      "sameAt1440": true,
+      "group": "loss",
+      "previousAlternate": "remove-plan-field-axis",
+      "neutral": [
+        {
+          "operation": "overflow:auto",
+          "draw": "scrollport",
+          "fields": {
+            "content": {
+              "width": 160,
+              "height": 30
+            },
+            "axis": "horizontal"
+          },
+          "losses": [
+            {
+              "code": "overflow-policy",
+              "detail": "longhand overflow-x: hidden; is read as overflow:auto; the keyword is not a neutral field",
+              "provenance": {
+                "text": "overflow-x: hidden;",
+                "file": "src/scroll-axis.css",
+                "line": 1,
+                "column": 37
+              }
+            },
+            {
+              "code": "offset-not-declared",
+              "detail": "the model has no scroll offset"
+            }
+          ],
+          "location": {
+            "file": "src/scroll-axis.css",
+            "line": 1,
+            "column": 37
+          }
+        },
+        {
+          "operation": "overflow:auto",
+          "draw": "scrollport",
+          "fields": {
+            "content": {
+              "width": 80,
+              "height": 90
+            }
+          },
+          "losses": [
+            {
+              "code": "overflow-policy",
+              "detail": "shorthand overflow: auto; names both axes, and the model kept only overflowX",
+              "provenance": {
+                "text": "overflow: auto;",
+                "file": "src/scroll-axis.css",
+                "line": 3,
+                "column": 37
+              }
+            },
+            {
+              "code": "axis-unresolved",
+              "detail": "one axis field cannot represent a two-axis shorthand"
+            },
+            {
+              "code": "offset-not-declared",
+              "detail": "the model has no scroll offset"
+            },
+            {
+              "code": "margin-not-a-scroll-field",
+              "detail": "port margin is not axis, offset or content",
+              "declaration": {
+                "property": "marginTop",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "provenance": {
+                  "text": "margin-top: 8px;",
+                  "file": "src/scroll-axis.css",
+                  "line": 3,
+                  "column": 53
+                }
+              }
+            }
+          ],
+          "location": {
+            "file": "src/scroll-axis.css",
+            "line": 3,
+            "column": 37
+          }
+        }
+      ],
+      "negative": [
+        {
+          "operation": "overflow:auto",
+          "draw": "scrollport",
+          "fields": {
+            "content": {
+              "width": 160,
+              "height": 30
+            }
+          },
+          "losses": [
+            {
+              "code": "overflow-policy",
+              "detail": "longhand overflow-x: hidden; is read as overflow:auto; the keyword is not a neutral field",
+              "provenance": {
+                "text": "overflow-x: hidden;",
+                "file": "src/scroll-axis.css",
+                "line": 1,
+                "column": 37
+              }
+            },
+            {
+              "code": "offset-not-declared",
+              "detail": "the model has no scroll offset"
+            },
+            {
+              "code": "removed-plan-field",
+              "detail": "axis"
+            }
+          ],
+          "location": {
+            "file": "src/scroll-axis.css",
+            "line": 1,
+            "column": 37
+          }
+        },
+        {
+          "operation": "overflow:auto",
+          "draw": "scrollport",
+          "fields": {
+            "content": {
+              "width": 80,
+              "height": 90
+            }
+          },
+          "losses": [
+            {
+              "code": "overflow-policy",
+              "detail": "shorthand overflow: auto; names both axes, and the model kept only overflowX",
+              "provenance": {
+                "text": "overflow: auto;",
+                "file": "src/scroll-axis.css",
+                "line": 3,
+                "column": 37
+              }
+            },
+            {
+              "code": "axis-unresolved",
+              "detail": "one axis field cannot represent a two-axis shorthand"
+            },
+            {
+              "code": "offset-not-declared",
+              "detail": "the model has no scroll offset"
+            },
+            {
+              "code": "margin-not-a-scroll-field",
+              "detail": "port margin is not axis, offset or content",
+              "declaration": {
+                "property": "marginTop",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "provenance": {
+                  "text": "margin-top: 8px;",
+                  "file": "src/scroll-axis.css",
+                  "line": 3,
+                  "column": 53
+                }
+              }
+            },
+            {
+              "code": "removed-plan-field",
+              "detail": "axis"
+            }
+          ],
+          "location": {
+            "file": "src/scroll-axis.css",
+            "line": 3,
+            "column": 37
+          }
+        }
+      ],
+      "kept": {
+        "margins": {
+          "writingMode": "absent",
+          "physicalMap": "initial-horizontal-tb",
+          "ignoredClassTokens": 4,
+          "boxes": [
+            {
+              "id": "src/scroll-axis.tsx#Scroll@0.1",
+              "blockStart": {
+                "side": "block-start",
+                "property": "margin-top",
+                "sourceProperty": "marginTop",
+                "css": "8px",
+                "provenance": {
+                  "text": "margin-top: 8px;",
+                  "file": "src/scroll-axis.css",
+                  "line": 3,
+                  "column": 53
+                }
+              },
+              "blockEnd": null
+            }
+          ],
+          "adjoining": [
+            {
+              "parentId": "src/scroll-axis.tsx#Scroll@0",
+              "formattingContext": "block",
+              "parentPaddingDeclared": false,
+              "parentBorderDeclared": false,
+              "parentGapDeclared": false,
+              "before": {
+                "id": "src/scroll-axis.tsx#Scroll@0.0",
+                "edge": "block-end"
+              },
+              "after": {
+                "id": "src/scroll-axis.tsx#Scroll@0.1",
+                "edge": "block-start"
+              }
+            }
+          ]
+        },
+        "flex": {
+          "containers": []
+        },
+        "overflow": {
+          "ports": [
+            {
+              "id": "src/scroll-axis.tsx#Scroll@0.0",
+              "axes": [
+                {
+                  "axis": "horizontal",
+                  "policy": "hidden",
+                  "provenance": {
+                    "kind": "longhand",
+                    "text": "overflow-x: hidden;",
+                    "modelProperties": [
+                      "overflowX"
+                    ],
+                    "appliesTo": [
+                      "horizontal"
+                    ],
+                    "file": "src/scroll-axis.css",
+                    "line": 1,
+                    "column": 37
+                  }
+                }
+              ]
+            },
+            {
+              "id": "src/scroll-axis.tsx#Scroll@0.1",
+              "axes": [
+                {
+                  "axis": "horizontal",
+                  "policy": "auto",
+                  "provenance": {
+                    "kind": "shorthand",
+                    "text": "overflow: auto;",
+                    "modelProperties": [
+                      "overflowX"
+                    ],
+                    "appliesTo": [
+                      "horizontal",
+                      "vertical"
+                    ],
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 37
+                  }
+                },
+                {
+                  "axis": "vertical",
+                  "policy": "auto",
+                  "provenance": {
+                    "kind": "shorthand",
+                    "text": "overflow: auto;",
+                    "modelProperties": [
+                      "overflowX"
+                    ],
+                    "appliesTo": [
+                      "horizontal",
+                      "vertical"
+                    ],
+                    "file": "src/scroll-axis.css",
+                    "line": 3,
+                    "column": 37
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "pageSha256": {
+        "reference": "e50439497cf86c3c671b4c7ab579f3d0578909d34b0553ba4372cd87cd1cdc2e",
+        "neutral": "e4f24f917ad0cdf797bc4c5158b86194a0da34ba5738c0c0f4bdf4a89f510bff",
+        "negative": "87219a967adb64bbb15da9e724046cef88f122a2927ba4911dae087460159d6a",
+        "margins": "fb0e858359a855c121f5cc1cbc1ece0ed6cb91b1a01c31c945edb4122cc21539",
+        "flex": "03cccce9340a5006dbe2a6521c4cdeec11d231f2e6a7eb5bf1bb38020514bc36",
+        "overflow": "4e1b5d59181832161fc99e7ff8ea1479297d2cc53ef6d39c471c41ec1f26256c",
+        "combined": "cb69f0f7a065251d6d98f7b9c482ba50d460c7f786ce1fd1e04e419b3ff01363",
+        "inverse": "4b842c4ff3b5431607c7b882a2ee3bb0740fd37f5b7de05d57a2aa0d9f7c2de5"
+      }
+    },
+    "paint.order": {
+      "model": "paint-order-390.json",
+      "modelSha256": "00a7a7b481fe8a0e1b307a3f1ee1047b56f11b89c19652eba7496a6cd13548c1",
+      "sameAt1440": true,
+      "group": "regression-control",
+      "previousAlternate": "remove-plan-field-depth",
+      "neutral": [
+        {
+          "operation": "z-index",
+          "draw": "paint-stacking-context",
+          "fields": {
+            "children": [
+              "src/paint-order.tsx#Paint@0.0",
+              "src/paint-order.tsx#Paint@0.0.0",
+              "src/paint-order.tsx#Paint@0.1"
+            ],
+            "depth": {
+              "src/paint-order.tsx#Paint@0.0": 2,
+              "src/paint-order.tsx#Paint@0.0.0": 1,
+              "src/paint-order.tsx#Paint@0.1": 1
+            }
+          },
+          "losses": [
+            {
+              "code": "context-isolation",
+              "detail": "depth has no separate context flag; the draw keeps the element tree so a parent depth can isolate its descendants",
+              "declarations": [
+                {
+                  "id": "src/paint-order.tsx#Paint@0.0",
+                  "z": 2,
+                  "provenance": {
+                    "text": "z-index: 2;",
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 30
+                  }
+                },
+                {
+                  "id": "src/paint-order.tsx#Paint@0.0.0",
+                  "z": 1,
+                  "provenance": {
+                    "text": "z-index: 1;",
+                    "file": "src/paint-order.css",
+                    "line": 3,
+                    "column": 30
+                  }
+                },
+                {
+                  "id": "src/paint-order.tsx#Paint@0.1",
+                  "z": 1,
+                  "provenance": {
+                    "text": "z-index: 1;",
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 30
+                  }
+                }
+              ]
+            }
+          ],
+          "location": {
+            "text": "z-index: 2;",
+            "file": "src/paint-order.css",
+            "line": 2,
+            "column": 30
+          }
+        }
+      ],
+      "negative": [
+        {
+          "operation": "z-index",
+          "draw": "paint-stacking-context",
+          "fields": {
+            "children": [
+              "src/paint-order.tsx#Paint@0.0",
+              "src/paint-order.tsx#Paint@0.0.0",
+              "src/paint-order.tsx#Paint@0.1"
+            ]
+          },
+          "losses": [
+            {
+              "code": "context-isolation",
+              "detail": "depth has no separate context flag; the draw keeps the element tree so a parent depth can isolate its descendants",
+              "declarations": [
+                {
+                  "id": "src/paint-order.tsx#Paint@0.0",
+                  "z": 2,
+                  "provenance": {
+                    "text": "z-index: 2;",
+                    "file": "src/paint-order.css",
+                    "line": 2,
+                    "column": 30
+                  }
+                },
+                {
+                  "id": "src/paint-order.tsx#Paint@0.0.0",
+                  "z": 1,
+                  "provenance": {
+                    "text": "z-index: 1;",
+                    "file": "src/paint-order.css",
+                    "line": 3,
+                    "column": 30
+                  }
+                },
+                {
+                  "id": "src/paint-order.tsx#Paint@0.1",
+                  "z": 1,
+                  "provenance": {
+                    "text": "z-index: 1;",
+                    "file": "src/paint-order.css",
+                    "line": 4,
+                    "column": 30
+                  }
+                }
+              ]
+            },
+            {
+              "code": "removed-plan-field",
+              "detail": "depth"
+            }
+          ],
+          "location": {
+            "text": "z-index: 2;",
+            "file": "src/paint-order.css",
+            "line": 2,
+            "column": 30
+          }
+        }
+      ],
+      "kept": null,
+      "pageSha256": {
+        "reference": "c4db4b3dd562e91f9ef5cf17fe2c77be77bf84515998231cd1ca0ec2da7a1cb0",
+        "neutral": "d798683ef4904eac5ded69917c56c580efe594ca01035861127d1ffee8a3084f",
+        "negative": "155c7d2895da019b1be22c981c6313a48514e4ff2cf332bbb2ad2baa7617e8b2"
+      }
+    }
+  }
+}

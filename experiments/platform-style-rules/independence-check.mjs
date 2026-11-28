@@ -223,8 +223,8 @@ export function loadInventory(checkout = root) {
     }
     for (const file of files) {
       const path = relative(checkout, file).split(sep).join('/');
-      const adapter = /(?:^|\/)(?:adapter|wrapper|read|draw|replay|clip-policy|provenance)\.(?:mjs|ts|kt|swift)$/i.test(path)
-        || /\/web-form\/(?:fields|box)\.mjs$/.test(path)
+      const adapter = /(?:^|\/)(?:adapter|wrapper|read|draw|drawer|replay|clip-policy|provenance)\.(?:mjs|ts|kt|swift)$/i.test(path)
+        || /\/(?:web-form|web-registered-input)\/(?:fields|box)\.mjs$/.test(path)
         || /\/web-layout-losses\/variant\.mjs$/.test(path);
       add(entry(path, adapter ? 'reusable-mapping' : role, scope, readFileSync(file, 'utf8')));
     }
