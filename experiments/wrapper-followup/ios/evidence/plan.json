@@ -1,0 +1,368 @@
+{
+  "registry": "experiments/platform-style-rules/registry.mjs",
+  "meaning": "layout.overlay",
+  "source": {
+    "platform": "swiftui",
+    "operation": "ZStack"
+  },
+  "target": {
+    "platform": "uikit",
+    "operation": "layered-views"
+  },
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 920
+    }
+  ],
+  "scale": 1,
+  "background": "#ffffff",
+  "mismatch": "max channel absolute difference > 20",
+  "nonblank": "any channel < 250",
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "cases": [
+    {
+      "id": "positive",
+      "authored": {
+        "alignment": "topLeading",
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "x": 24,
+          "y": 16,
+          "width": 36,
+          "height": 20,
+          "color": "#921c36"
+        }
+      },
+      "parentLocalVisual": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 52,
+          "y": 34,
+          "width": 36,
+          "height": 20
+        }
+      },
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/wrapper-followup/ios/plan.mjs",
+            "line": 16
+          },
+          "residual": {
+            "width": {
+              "parent": 160,
+              "child": 36
+            },
+            "height": {
+              "parent": 90,
+              "child": 20
+            },
+            "color": {
+              "parent": "#e7e1d6",
+              "child": "#921c36"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "height",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": 24,
+              "y": 16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "height",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "size-proposal",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraints",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 16
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-origin",
+      "authored": {
+        "alignment": "topLeading",
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90,
+          "color": "#e7e1d6"
+        },
+        "child": {
+          "x": -24,
+          "y": -16,
+          "width": 36,
+          "height": 20,
+          "color": "#921c36"
+        }
+      },
+      "parentLocalVisual": {
+        "parent": {
+          "x": 28,
+          "y": 18,
+          "width": 160,
+          "height": 90
+        },
+        "child": {
+          "x": 4,
+          "y": 2,
+          "width": 36,
+          "height": 20
+        }
+      },
+      "fact": {
+        "meaning": "layout.overlay",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "source": {
+          "platform": "swiftui",
+          "operation": "ZStack",
+          "location": {
+            "file": "experiments/wrapper-followup/ios/plan.mjs",
+            "line": 21
+          },
+          "residual": {
+            "width": {
+              "parent": 160,
+              "child": 36
+            },
+            "height": {
+              "parent": 90,
+              "child": 20
+            },
+            "color": {
+              "parent": "#e7e1d6",
+              "child": "#921c36"
+            }
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "height",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          }
+        ]
+      },
+      "plan": {
+        "operation": "layered-views",
+        "fields": {
+          "children": [
+            "parent",
+            "child"
+          ],
+          "alignment": "topLeading",
+          "offsets": {
+            "parent": {
+              "x": 28,
+              "y": 18
+            },
+            "child": {
+              "x": -24,
+              "y": -16
+            }
+          }
+        },
+        "platformFields": {},
+        "diagnostics": [
+          {
+            "code": "platform-specific-field",
+            "field": "width",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "height",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          },
+          {
+            "code": "platform-specific-field",
+            "field": "color",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "swiftui",
+            "detail": "size-proposal",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          },
+          {
+            "code": "check-platform-semantics",
+            "platform": "uikit",
+            "detail": "constraints",
+            "location": {
+              "file": "experiments/wrapper-followup/ios/plan.mjs",
+              "line": 21
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

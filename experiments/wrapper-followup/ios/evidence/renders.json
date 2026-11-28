@@ -1,0 +1,300 @@
+{
+  "renders" : [
+    {
+      "height" : 844,
+      "id" : "positive",
+      "pass" : "a",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "width" : 390
+    },
+    {
+      "height" : 844,
+      "id" : "positive",
+      "pass" : "b",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "width" : 390
+    },
+    {
+      "height" : 920,
+      "id" : "positive",
+      "pass" : "a",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "width" : 1440
+    },
+    {
+      "height" : 920,
+      "id" : "positive",
+      "pass" : "b",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "width" : 1440
+    },
+    {
+      "height" : 844,
+      "id" : "negative-origin",
+      "pass" : "a",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "width" : 390
+    },
+    {
+      "height" : 844,
+      "id" : "negative-origin",
+      "pass" : "b",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 844,
+        "pixelWidth" : 390,
+        "pointHeight" : 844,
+        "pointWidth" : 390,
+        "scale" : 1
+      },
+      "width" : 390
+    },
+    {
+      "height" : 920,
+      "id" : "negative-origin",
+      "pass" : "a",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "width" : 1440
+    },
+    {
+      "height" : 920,
+      "id" : "negative-origin",
+      "pass" : "b",
+      "swiftui" : {
+        "kind" : "swiftui-image-renderer",
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "uikit" : {
+        "kind" : "uikit-layer-render",
+        "layout" : {
+          "child" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          },
+          "clipsToBounds" : false,
+          "parent" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "pixelHeight" : 920,
+        "pixelWidth" : 1440,
+        "pointHeight" : 920,
+        "pointWidth" : 1440,
+        "scale" : 1
+      },
+      "width" : 1440
+    }
+  ]
+}

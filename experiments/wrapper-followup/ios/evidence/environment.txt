@@ -1,0 +1,9 @@
+device=iPhone 17
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+udid=A79796BD-A9AE-43F9-AE00-C9A97DF6590C
+ProductName:		macOS
+ProductVersion:		26.5.2
+BuildVersion:		25F84
+arm64
+Xcode 26.6
+Build version 17F113

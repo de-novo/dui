@@ -1,0 +1,742 @@
+{
+  "definition" : {
+    "candidateExceedsReferenceRepeat" : "whole-frame delta>20 count against SwiftUI pass a is greater than SwiftUI pass a against pass b",
+    "inkExact" : "pixels whose RGB equals the authored color",
+    "mismatch" : "max absolute RGB channel difference",
+    "nonblank" : "any channel < 250",
+    "over20" : "max channel absolute difference > 20",
+    "plate" : "top-left 220×130, red means channel delta > 20, blue means delta 1 through 20",
+    "region" : {
+      "height" : 300,
+      "width" : 360,
+      "x" : 0,
+      "y" : 0
+    }
+  },
+  "rows" : [
+    {
+      "candidateExceedsReferenceRepeat" : false,
+      "height" : 844,
+      "id" : "positive",
+      "ink" : {
+        "swiftuiChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "swiftuiChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "swiftuiParentExact" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "swiftuiParentWithin8" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "uikitChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "uikitParentExact" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitParentWithin8" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        }
+      },
+      "nonblank" : {
+        "swiftuiA" : 14400,
+        "swiftuiB" : 14400,
+        "uikitA" : 14400,
+        "uikitB" : 14400
+      },
+      "parentLocalVisual" : {
+        "child" : {
+          "height" : 20,
+          "width" : 36,
+          "x" : 52,
+          "y" : 34
+        },
+        "parent" : {
+          "height" : 90,
+          "width" : 160,
+          "x" : 28,
+          "y" : 18
+        }
+      },
+      "pixelSize" : {
+        "candidateA" : [
+          390,
+          844
+        ],
+        "referenceA" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "sample" : {
+        "expectedChildCenter" : [
+          70,
+          44
+        ],
+        "expectedParentInterior" : [
+          180,
+          100
+        ],
+        "swiftuiChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "swiftuiParentInterior" : [
+          231,
+          225,
+          214
+        ],
+        "uikitChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "uikitParentInterior" : [
+          231,
+          225,
+          214
+        ]
+      },
+      "uikitAgainstSwiftUI" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "candidateExceedsReferenceRepeat" : false,
+      "height" : 920,
+      "id" : "positive",
+      "ink" : {
+        "swiftuiChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "swiftuiChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "swiftuiParentExact" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "swiftuiParentWithin8" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "uikitChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 52,
+            "y" : 34
+          }
+        },
+        "uikitParentExact" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitParentWithin8" : {
+          "count" : 13680,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        }
+      },
+      "nonblank" : {
+        "swiftuiA" : 14400,
+        "swiftuiB" : 14400,
+        "uikitA" : 14400,
+        "uikitB" : 14400
+      },
+      "parentLocalVisual" : {
+        "child" : {
+          "height" : 20,
+          "width" : 36,
+          "x" : 52,
+          "y" : 34
+        },
+        "parent" : {
+          "height" : 90,
+          "width" : 160,
+          "x" : 28,
+          "y" : 18
+        }
+      },
+      "pixelSize" : {
+        "candidateA" : [
+          1440,
+          920
+        ],
+        "referenceA" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "sample" : {
+        "expectedChildCenter" : [
+          70,
+          44
+        ],
+        "expectedParentInterior" : [
+          180,
+          100
+        ],
+        "swiftuiChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "swiftuiParentInterior" : [
+          231,
+          225,
+          214
+        ],
+        "uikitChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "uikitParentInterior" : [
+          231,
+          225,
+          214
+        ]
+      },
+      "uikitAgainstSwiftUI" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    },
+    {
+      "candidateExceedsReferenceRepeat" : false,
+      "height" : 844,
+      "id" : "negative-origin",
+      "ink" : {
+        "swiftuiChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "swiftuiChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "swiftuiParentExact" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "swiftuiParentWithin8" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "uikitChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "uikitParentExact" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitParentWithin8" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        }
+      },
+      "nonblank" : {
+        "swiftuiA" : 15072,
+        "swiftuiB" : 15072,
+        "uikitA" : 15072,
+        "uikitB" : 15072
+      },
+      "parentLocalVisual" : {
+        "child" : {
+          "height" : 20,
+          "width" : 36,
+          "x" : 4,
+          "y" : 2
+        },
+        "parent" : {
+          "height" : 90,
+          "width" : 160,
+          "x" : 28,
+          "y" : 18
+        }
+      },
+      "pixelSize" : {
+        "candidateA" : [
+          390,
+          844
+        ],
+        "referenceA" : [
+          390,
+          844
+        ]
+      },
+      "referenceRepeat" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "sample" : {
+        "expectedChildCenter" : [
+          22,
+          12
+        ],
+        "expectedParentInterior" : [
+          180,
+          100
+        ],
+        "swiftuiChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "swiftuiParentInterior" : [
+          231,
+          225,
+          214
+        ],
+        "uikitChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "uikitParentInterior" : [
+          231,
+          225,
+          214
+        ]
+      },
+      "uikitAgainstSwiftUI" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 329160,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 390
+    },
+    {
+      "candidateExceedsReferenceRepeat" : false,
+      "height" : 920,
+      "id" : "negative-origin",
+      "ink" : {
+        "swiftuiChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "swiftuiChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "swiftuiParentExact" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "swiftuiParentWithin8" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitChildExact" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "uikitChildWithin8" : {
+          "count" : 720,
+          "rect" : {
+            "height" : 20,
+            "width" : 36,
+            "x" : 4,
+            "y" : 2
+          }
+        },
+        "uikitParentExact" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        },
+        "uikitParentWithin8" : {
+          "count" : 14352,
+          "rect" : {
+            "height" : 90,
+            "width" : 160,
+            "x" : 28,
+            "y" : 18
+          }
+        }
+      },
+      "nonblank" : {
+        "swiftuiA" : 15072,
+        "swiftuiB" : 15072,
+        "uikitA" : 15072,
+        "uikitB" : 15072
+      },
+      "parentLocalVisual" : {
+        "child" : {
+          "height" : 20,
+          "width" : 36,
+          "x" : 4,
+          "y" : 2
+        },
+        "parent" : {
+          "height" : 90,
+          "width" : 160,
+          "x" : 28,
+          "y" : 18
+        }
+      },
+      "pixelSize" : {
+        "candidateA" : [
+          1440,
+          920
+        ],
+        "referenceA" : [
+          1440,
+          920
+        ]
+      },
+      "referenceRepeat" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "sample" : {
+        "expectedChildCenter" : [
+          22,
+          12
+        ],
+        "expectedParentInterior" : [
+          180,
+          100
+        ],
+        "swiftuiChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "swiftuiParentInterior" : [
+          231,
+          225,
+          214
+        ],
+        "uikitChildCenter" : [
+          146,
+          28,
+          54
+        ],
+        "uikitParentInterior" : [
+          231,
+          225,
+          214
+        ]
+      },
+      "uikitAgainstSwiftUI" : {
+        "region360x300" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 108000,
+          "ratioOver20" : 0
+        },
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "uikitRepeat" : {
+        "whole" : {
+          "deltaOver0" : 0,
+          "deltaOver20" : 0,
+          "maxDelta" : 0,
+          "pixels" : 1324800,
+          "ratioOver20" : 0
+        }
+      },
+      "width" : 1440
+    }
+  ]
+}
