@@ -131,6 +131,7 @@ fn compose_instance(
         vec![]
     };
     sm::Node::Instance(sm::Instance {
+        prop_sources: Vec::new(),
         id,
         component: chain[index].clone(),
         props: BTreeMap::new(),

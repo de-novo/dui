@@ -49,6 +49,8 @@ Built CSS preserves physical edge border widths, colors and styles, table border
 
 Intrinsic JSX fragments preserve their children without a layout box. Built CSS supports positioning, stacking order, physical offsets and circular corner radii. Dot backgrounds with equal hard stops and two explicit tile dimensions are represented as model colors and lengths. A complete CSS `box-shadow` list is represented as `boxShadow`, a canonical serialized list after custom-property resolution; unsupported grammar or an unknown winning value remains unresolved rather than dropping layers.
 
+Component instances can carry ordered `propSources` when JSX spreads a named external input. The model applies each record in source order, then trailing named props, then authored children. An unknown record can override an earlier value or supply an optional prop.
+
 Generated route trees may declare a screen with a named path parameter but no known values. The adapter records that pattern as `routeTemplate` and links the leaf component. A template has no concrete `route`. Discovery reports template and concrete-route counts separately. Session, loader and parameter values remain unknown until supplied.
 
 For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages.

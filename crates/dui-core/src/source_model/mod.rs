@@ -346,6 +346,9 @@ pub struct Element {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Instance {
+    /// Records applied in source order before the trailing named props and JSX body.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prop_sources: Vec<Expr>,
     pub id: String,
     pub component: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
