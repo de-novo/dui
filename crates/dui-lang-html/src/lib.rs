@@ -635,11 +635,11 @@ fn document_files(dom: &Dom) -> Vec<String> {
             && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
             && let Some(path) = normalize_relative(&dom.path, href)
         {
-            out.push(path);
+            if !out.contains(&path) {
+                out.push(path);
+            }
         }
     }
-    out.sort();
-    out.dedup();
     out
 }
 
@@ -873,17 +873,23 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         doms.insert(path, dom);
     }
 
-    let mut css_paths = BTreeSet::new();
-    for dom in doms.values() {
-        css_paths.extend(document_files(dom));
+    // Link order across the breadth-first documents, not alphabetical path order.
+    let mut css_paths = Vec::new();
+    let mut seen_css = BTreeSet::new();
+    for path in &html_paths {
+        for css_path in document_files(&doms[path]) {
+            if seen_css.insert(css_path.clone()) {
+                css_paths.push(css_path);
+            }
+        }
     }
     let mut css_files = BTreeMap::new();
-    let mut rules = Vec::new();
-    for path in css_paths {
-        match fs::read_to_string(project.join(&path)) {
+    let mut session = css::StylesheetSession::default();
+    for path in &css_paths {
+        match fs::read_to_string(project.join(path)) {
             Ok(src) => {
-                rules.extend(css::parse_stylesheet(&path, &src));
-                css_files.insert(path, sha256(src.as_bytes()));
+                session.parse(path, &src);
+                css_files.insert(path.clone(), sha256(src.as_bytes()));
             }
             Err(error) => diagnostics.push(m::Diagnostic {
                 code: "missing-stylesheet".into(),
@@ -892,7 +898,7 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
             }),
         }
     }
-    let cascade = Cascade::new(rules);
+    let cascade = Cascade::new(session.finish());
 
     let mut assets = BTreeMap::new();
     let mut screens = Vec::new();
@@ -928,10 +934,13 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         .iter()
         .map(|path| {
             let dom = &doms[path];
-            let imports = document_files(dom)
+            let mut imports: Vec<String> = document_files(dom)
                 .into_iter()
                 .filter(|import| css_files.contains_key(import))
                 .collect();
+            // The source model stores imports in sorted order. Cascade order is the link order
+            // used while parsing, above.
+            imports.sort();
             m::SourceFile {
                 path: path.clone(),
                 language: m::Language::Html,
@@ -1176,6 +1185,96 @@ mod tests {
             Some(m::StyleValue::Keyword { value }) if value == "solid"
         ));
         m::validate(&extraction.model).expect("synthetic model");
+    }
+
+    #[test]
+    fn preserves_link_order_across_two_public_stylesheets() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        // A field-notes page. `z-notes.css` is linked first even though its name sorts last.
+        fs::write(
+            root.join("z-notes.css"),
+            r#"
+@layer ink { .note { color: #111111; } }
+@layer tools { .chip { background-color: #111111; } }
+.banner { background-color: #111111; }
+"#,
+        )
+        .expect("first sheet");
+        fs::write(
+            root.join("a-notes.css"),
+            r#"
+@layer ink { .note { color: #2255aa; } }
+@layer base { .chip { background-color: #2255aa; } }
+.banner { background-color: #2255aa; }
+@layer shelf {
+  @layer drawer { .drawer { color: #ff00aa; } }
+  .drawer { color: #135b3a; }
+}
+@layering { .banner { top: 9px; } }
+"#,
+        )
+        .expect("second sheet");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><head>
+<link rel="stylesheet" href="./z-notes.css">
+<link rel="stylesheet" href="./a-notes.css">
+</head><body><p class="note"></p><p class="chip"></p><p class="banner"></p><p class="drawer"></p></body>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let color = |class| {
+            declaration(
+                find_class(root_node, class).expect(class),
+                m::StyleProperty::Color,
+            )
+        };
+        let background = |class| {
+            declaration(
+                find_class(root_node, class).expect(class),
+                m::StyleProperty::Background,
+            )
+        };
+        assert_eq!(
+            color("note"),
+            Some(m::StyleValue::Color {
+                value: "#2255aa".into()
+            })
+        );
+        assert_eq!(
+            background("chip"),
+            Some(m::StyleValue::Color {
+                value: "#2255aa".into()
+            })
+        );
+        assert_eq!(
+            background("banner"),
+            Some(m::StyleValue::Color {
+                value: "#2255aa".into()
+            })
+        );
+        assert_eq!(
+            color("drawer"),
+            Some(m::StyleValue::Color {
+                value: "#135b3a".into()
+            })
+        );
+        assert!(
+            declaration(
+                find_class(root_node, "banner").expect("banner"),
+                m::StyleProperty::Top
+            )
+            .is_none()
+        );
+        m::validate(&extraction.model).expect("model");
     }
 
     fn find_class<'a>(node: &'a m::Node, class_name: &str) -> Option<&'a m::Element> {

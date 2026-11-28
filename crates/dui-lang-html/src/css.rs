@@ -210,6 +210,24 @@ impl LayerBook {
     }
 }
 
+fn at_layer(src: &str, at: usize, end: usize) -> bool {
+    let rest = &src[at..end];
+    let Some(rest) = rest.strip_prefix("@layer") else {
+        return false;
+    };
+    rest.is_empty() || rest.starts_with(|c: char| c.is_ascii_whitespace() || c == '{' || c == ';')
+}
+
+/// `@layer` or `@layer <names>`. `@layering` and other at-rules that only share the prefix are not layers.
+fn layer_prelude(prelude: &str) -> Option<&str> {
+    let rest = prelude.strip_prefix("@layer")?;
+    if rest.is_empty() || rest.starts_with(char::is_whitespace) {
+        Some(rest.trim())
+    } else {
+        None
+    }
+}
+
 fn parse_rules_in(
     file: &str,
     src: &str,
@@ -229,7 +247,7 @@ fn parse_rules_in(
         }
         // `@import` and other brace-less at-rules must not swallow the following block.
         if src[at..end].starts_with('@')
-            && !src[at..end].starts_with("@layer")
+            && !at_layer(src, at, end)
             && let Some(semi) = src[at..end].find(';')
             && src[at..end].find('{').is_none_or(|brace| semi < brace)
         {
@@ -237,7 +255,8 @@ fn parse_rules_in(
             continue;
         }
         // `@layer a, b;` establishes order and does not wrap declarations.
-        if src[at..end].starts_with("@layer") {
+        // A layer nested inside another layer is not a flat name. Leave it unresolved.
+        if at_layer(src, at, end) {
             let mut cursor = at + "@layer".len();
             while cursor < end && src.as_bytes()[cursor].is_ascii_whitespace() {
                 cursor += 1;
@@ -246,16 +265,29 @@ fn parse_rules_in(
                 if let Some(rel) = src[cursor..end].find([';', '{']) {
                     let stop = cursor + rel;
                     if src.as_bytes()[stop] == b';' {
-                        for name in src[cursor..stop].split(',') {
-                            let name = name.trim();
-                            if !name.is_empty() {
-                                let _ = layers.rank(name);
+                        if layer.is_none() {
+                            for name in src[cursor..stop].split(',') {
+                                let name = name.trim();
+                                if !name.is_empty() {
+                                    let _ = layers.rank(name);
+                                }
                             }
                         }
                         at = stop + 1;
                         continue;
                     }
                 }
+            }
+            if layer.is_some() {
+                let Some(open_rel) = src[at..end].find('{') else {
+                    break;
+                };
+                let open = at + open_rel;
+                let Some(close) = matching_brace(src, open).filter(|close| *close <= end) else {
+                    break;
+                };
+                at = close + 1;
+                continue;
             }
         }
         let Some(open_rel) = src[at..end].find('{') else {
@@ -273,7 +305,7 @@ fn parse_rules_in(
                 let merged = merge_condition(inherited.as_ref(), condition);
                 parse_rules_in(file, src, body_start, close, merged, layer, layers, rules);
             }
-        } else if let Some(name) = prelude.strip_prefix("@layer") {
+        } else if let Some(name) = layer_prelude(prelude) {
             let name = name.trim();
             let names: Vec<&str> = name
                 .split(',')
@@ -365,23 +397,40 @@ pub(crate) fn inline_declarations(
     out
 }
 
+/// One document's stylesheets. Layer ranks and source order continue across files so a later
+/// linked sheet cannot reuse rank 0 or restart `rule.order` at 0.
+#[derive(Default)]
+pub(crate) struct StylesheetSession {
+    layers: LayerBook,
+    rules: Vec<CssRule>,
+}
+
+impl StylesheetSession {
+    pub(crate) fn parse(&mut self, file: &str, src: &str) {
+        let clean = blank_comments(src);
+        parse_rules_in(
+            file,
+            &clean,
+            0,
+            clean.len(),
+            None,
+            None,
+            &mut self.layers,
+            &mut self.rules,
+        );
+    }
+
+    pub(crate) fn finish(self) -> Vec<CssRule> {
+        self.rules
+    }
+}
+
 pub(crate) fn parse_stylesheet(file: &str, src: &str) -> Vec<CssRule> {
-    let clean = blank_comments(src);
-    let mut rules = Vec::new();
-    let mut layers = LayerBook::default();
-    parse_rules_in(
-        file,
-        &clean,
-        0,
-        clean.len(),
-        None,
-        None,
-        &mut layers,
-        &mut rules,
-    );
+    let mut session = StylesheetSession::default();
+    session.parse(file, src);
     // Locations were computed against the comment-preserving byte layout. Because blanking is
     // byte-for-byte for ASCII CSS and whitespace-only otherwise, these are stable source facts.
-    rules
+    session.finish()
 }
 
 #[derive(Clone, Debug, Default)]
