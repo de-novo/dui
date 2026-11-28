@@ -72,7 +72,7 @@
     "navigation.destination": {
       "read": "NavigationService.Navigate",
       "draw": "navigate-journal",
-      "loss": "Navigate records a journal entry and an optional extra data object. The journal is not browser history."
+      "loss": "NavigationService records back and forward journal entries. ExtraData is delivered to the navigation event; persisting custom content state requires a separate journal operation."
     },
     "style.winner": {
       "read": "DependencyProperty precedence",
@@ -92,7 +92,7 @@
     "paint.order": {
       "read": "Panel.ZIndex",
       "draw": "order-siblings",
-      "loss": "Panel.ZIndex orders children of that panel. Equal values use child order. It does not isolate a stacking context."
+      "loss": "Panel.ZIndex orders siblings and defaults to zero. Higher values appear in front and ties keep Panel.Children order."
     }
   }
 }

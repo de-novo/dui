@@ -80,7 +80,7 @@
     "navigation.destination": {
       "read": "Gtk.Stack.visible-child",
       "draw": "unsupported",
-      "loss": "GtkStack shows one named child and keeps no back stack and no route arguments. GtkLinkButton opens a URI outside the widget tree."
+      "loss": "GtkStack selects one named GtkStackPage. The toolkit supplies no back stack or route arguments for this operation. GtkLinkButton launches a URI."
     },
     "style.winner": {
       "read": "Gtk.CssProvider",
@@ -100,7 +100,7 @@
     "paint.order": {
       "read": "Gtk.Overlay.order",
       "draw": "order-overlay-children",
-      "loss": "Overlay children paint above the main child in add order. GTK has no z-index property."
+      "loss": "GtkOverlay paints the main child below its overlays. Sibling order determines overlap. Clipping and measurement policies are separate."
     }
   }
 }

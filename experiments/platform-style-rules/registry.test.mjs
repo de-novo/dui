@@ -3,6 +3,22 @@ import {test} from 'node:test';
 import {rules} from './table.mjs';
 import {compile} from './registry.mjs';
 
+function checkLowered(registry, fact, target, cell) {
+  const plan = registry.lower(fact, target);
+  const location = fact.source.location;
+  assert.ok(plan.diagnostics.every(diagnostic => diagnostic.location === location));
+  if (cell.draw === 'unsupported') {
+    assert.equal(plan.operation, undefined);
+    assert.ok(plan.diagnostics.some(diagnostic =>
+      diagnostic.code === 'unsupported-target-operation' && diagnostic.target === target &&
+      diagnostic.meaning === fact.meaning && diagnostic.detail === cell.loss));
+    return;
+  }
+  assert.equal(plan.operation, cell.draw);
+  assert.deepEqual(plan.fields, fact.fields);
+  assert.deepEqual(plan.platformFields, fact.source.platform === target ? fact.source.residual : {});
+}
+
 test('every registered read maps to the same meaning in every target',()=>{
   const registry=compile();
   for(const row of rules) for(const [platform, cell] of Object.entries(row.platforms)){
@@ -11,11 +27,7 @@ test('every registered read maps to the same meaning in every target',()=>{
     const fact=registry.extract({platform,operation:cell.read,values,location});
     assert.equal(fact.meaning,row.id);
     for(const [target,destination] of Object.entries(row.platforms)){
-      const drawn=registry.lower(fact,target);
-      assert.equal(drawn.operation,destination.draw);
-      assert.deepEqual(drawn.fields,fact.fields);
-      assert.equal(drawn.platformFields.platformOnly,platform===target?'opaque':undefined);
-      assert.ok(drawn.diagnostics.every(d=>d.location===location));
+      checkLowered(registry, fact, target, destination);
     }
   }
 });
@@ -66,12 +78,14 @@ test('a platform column and a webview alias can be added with JSON alone', async
   const dir = mkdtempSync(join(tmpdir(),'mapping-data-'));
   try {
     const cells = Object.fromEntries(rules.map(row => [row.id,row.platforms.web]));
+    cells['image.fit'] = {...cells['image.fit'], draw: 'unsupported', loss: 'No image sampler'};
     writeFileSync(join(dir,'sample.json'), JSON.stringify({id:'sample', cells}));
     writeFileSync(join(dir,'sample-shell.json'), JSON.stringify({id:'sample-shell',reuse:'sample'}));
     const registry = compile(loadRules(pathToFileURL(dir+'/')));
     for (const cell of Object.values(cells)) {
-      const fact = registry.extract({platform:'sample-shell',operation:cell.read});
-      assert.equal(registry.lower(fact,'sample').operation,cell.draw);
+      const location = {file:'sample.ui',line:1};
+      const fact = registry.extract({platform:'sample-shell',operation:cell.read,location});
+      checkLowered(registry, fact, 'sample', cell);
     }
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
@@ -95,14 +109,7 @@ test('desktop proposals resolve webview aliases and retain the source of unsuppo
       const location = {file: 'sample.html', line: 1};
       const fact = registry.extract({platform:'web', operation:row.platforms.web.read, location});
       for (const [target, cell] of Object.entries(row.platforms)) {
-        const plan = registry.lower(fact, target);
-        if (cell.draw === 'unsupported') {
-          assert.equal(plan.operation, undefined);
-          assert.ok(plan.diagnostics.some(d => d.code === 'unsupported-target-operation'
-            && d.target === target && d.meaning === row.id && d.detail === cell.loss && d.location === location));
-        } else {
-          assert.equal(plan.operation, cell.draw);
-        }
+        checkLowered(registry, fact, target, cell);
       }
       for (const webview of ['electron', 'tauri']) assert.deepEqual(row.platforms[webview], row.platforms.web);
     }

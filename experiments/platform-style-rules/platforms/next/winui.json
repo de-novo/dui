@@ -75,7 +75,7 @@
     "navigation.destination": {
       "read": "Frame.Navigate",
       "draw": "navigate-page",
-      "loss": "Navigate takes a page type and an optional parameter object. The back stack is the frame journal, not browser history."
+      "loss": "Frame.Navigate accepts a page type and optional parameter. BackStack and ForwardStack contain PageStackEntry values when stack recording is enabled."
     },
     "style.winner": {
       "read": "DependencyProperty precedence",
@@ -95,7 +95,7 @@
     "paint.order": {
       "read": "Canvas.ZIndex",
       "draw": "order-canvas-children",
-      "loss": "Canvas.ZIndex orders children of that Canvas only. Equal values fall back to child order. Other panels do not use this property."
+      "loss": "The immediate Canvas orders children by Canvas.ZIndex. The unset value is -1 and equal depths use child order."
     }
   }
 }

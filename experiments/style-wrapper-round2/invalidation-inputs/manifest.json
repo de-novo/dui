@@ -1,0 +1,168 @@
+{
+  "role": "h3-invalidation-inputs",
+  "timingRun": false,
+  "percentile": "nearest-rank ceil(0.95*n)-1; n=10 is the maximum. Null totalMs is a miss and is excluded, so it does not support an all-attempt p95.",
+  "thresholdMs": 66,
+  "productRevision": "0234313be1325619abf88a34d38d9b38507963cc",
+  "edit": {
+    "marker": "Trace {width} {index:02d}",
+    "source": "original bytes on every save",
+    "restore": "after each width",
+    "mount": "one width at a time",
+    "clock": "synchronous write return to second animation frame after a visible text-range hit in the selected card",
+    "dpr": 1,
+    "chrome": "151.0.7922.108",
+    "edits": 10,
+    "deadlineMs": {"static": 7000, "tsx": 6000}
+  },
+  "projects": [
+    {
+      "id": "dui-site",
+      "revision": "0234313be1325619abf88a34d38d9b38507963cc",
+      "tree": "site",
+      "file": "index.html",
+      "kind": "html-document-text",
+      "screen": "route:/",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "archiveSha256": "a34ba41038ff459f0c8ddbe68e48b938c9f456898bb43ec9daf626bb416e5b16",
+      "archiveBytes": 4246536
+    },
+    {
+      "id": "astro-paper",
+      "revision": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+      "file": "src/pages/index.astro",
+      "kind": "astro-page-source",
+      "extractorInput": "prerendered dist HTML for the route shard",
+      "screen": "route:/",
+      "needle": "Mingalaba",
+      "display": "Mingalaba",
+      "archiveSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+      "archiveBytes": 15642613,
+      "recordedComponents": 45
+    },
+    {
+      "id": "shadcn-admin",
+      "revision": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+      "file": "src/features/errors/forbidden.tsx",
+      "kind": "tsx-jsx-text",
+      "mapArgs": ["--entry", "src/main.tsx"],
+      "screen": "route:/403",
+      "needle": ">Access Forbidden<",
+      "display": "Access Forbidden",
+      "archiveSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+      "archiveBytes": 3771971
+    },
+    {
+      "id": "shadcn-store",
+      "revision": "148234476980e909d85cd857f4e25ad3407c01bc",
+      "file": "features/users/users-page.tsx",
+      "kind": "tsx-quoted-title-attribute",
+      "screen": "route:/users",
+      "needle": "title=\"Users\"",
+      "display": "Users",
+      "archiveSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+      "archiveBytes": 7581348,
+      "recordedScreens": 32
+    }
+  ],
+  "widthGroups": [
+    {"id": "dui-site-1440", "project": "dui-site", "width": 1440, "height": 920},
+    {"id": "dui-site-390", "project": "dui-site", "width": 390, "height": 844},
+    {"id": "astro-paper-1440", "project": "astro-paper", "width": 1440, "height": 920},
+    {"id": "astro-paper-390", "project": "astro-paper", "width": 390, "height": 844},
+    {"id": "shadcn-admin-1440", "project": "shadcn-admin", "width": 1440, "height": 920},
+    {"id": "shadcn-admin-390", "project": "shadcn-admin", "width": 390, "height": 844},
+    {"id": "shadcn-store-1440", "project": "shadcn-store", "width": 1440, "height": 920},
+    {"id": "shadcn-store-390", "project": "shadcn-store", "width": 390, "height": 844}
+  ],
+  "lanes": {
+    "dui-site-1440": {
+      "best": {"lane": "deck", "file": "experiments/incremental-routes/static/evidence/dui-site-deck.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "missIndexes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "medianMs": 167.5316162109375, "p95Ms": 1099.74951171875, "firstMs": 1099.74951171875, "fullModelExact": 10, "fullModelKind": "model-and-graph-sha256-vs-full-lane", "renderCalls": 1, "renderRoots": ["index.html#document"]},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/static/evidence/dui-site-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 214.53466796875, "p95Ms": 1103.05029296875, "firstMs": 1103.05029296875, "firstIsP95": true, "fullModelExact": 10, "renderCalls": 5, "uniqueRoots": 5, "selectedRootIncluded": true}
+    },
+    "dui-site-390": {
+      "best": {"lane": "deck", "file": "experiments/incremental-routes/static/evidence/dui-site-deck.json", "n": 10, "visible": 10, "paired": 10, "within66": 1, "missIndexes": [1, 2, 3, 4, 5, 7, 8, 9, 10], "medianMs": 86.9554443359375, "p95Ms": 139.656005859375, "firstMs": 139.656005859375, "fullModelExact": 10, "fullModelKind": "model-and-graph-sha256-vs-full-lane", "renderCalls": 1, "renderRoots": ["index.html#document"]},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/static/evidence/dui-site-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 127.4537353515625, "p95Ms": 150.3408203125, "firstMs": 129.647705078125, "firstIsP95": false, "fullModelExact": 10, "renderCalls": 1, "renderRoots": ["index.html#document"]}
+    },
+    "astro-paper-1440": {
+      "best": {"lane": "deck", "file": "experiments/incremental-routes/static/evidence/astro-paper-deck.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "missIndexes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "medianMs": 348.1798095703125, "p95Ms": 2339.389892578125, "firstMs": 2339.389892578125, "fullModelExact": 10, "fullModelKind": "model-and-graph-sha256-vs-full-lane", "renderCalls": 1, "renderRoots": ["astro:/"]},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/static/evidence/astro-paper-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 865.5081787109375, "p95Ms": 2033.53466796875, "firstMs": 2033.53466796875, "firstIsP95": true, "fullModelExact": 10, "renderCalls": 45, "uniqueRoots": 45, "selectedRootIncluded": true}
+    },
+    "astro-paper-390": {
+      "best": {"lane": "deck", "file": "experiments/incremental-routes/static/evidence/astro-paper-deck.json", "n": 10, "visible": 10, "paired": 10, "within66": 9, "missIndexes": [1], "medianMs": 52.1422119140625, "p95Ms": 101.985595703125, "firstMs": 101.985595703125, "fullModelExact": 10, "fullModelKind": "model-and-graph-sha256-vs-full-lane", "renderCalls": 1, "renderRoots": ["astro:/"]},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/static/evidence/astro-paper-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 447.8992919921875, "p95Ms": 565.9853515625, "firstMs": 457.227783203125, "firstIsP95": false, "fullModelExact": 10, "renderCalls": 1, "renderRoots": ["astro:/"]}
+    },
+    "shadcn-admin-1440": {
+      "best": {"lane": "direct", "file": "experiments/incremental-routes/tsx/evidence/admin-direct.json", "n": 10, "visible": 10, "paired": 10, "within66": 9, "missIndexes": [1], "medianMs": 37.665771484375, "p95Ms": 436.087890625, "firstMs": 436.087890625, "fullModelExact": 10, "routeProjectionExact": 10, "fullModelKind": "post-loop-fresh-map", "affectedScreens": ["route:/403"], "expectedScreens": ["route:/403"], "changedComponents": ["src/features/errors/forbidden.tsx#ForbiddenError"], "renderCalls": 1, "renderRoots": ["src/features/errors/forbidden.tsx#ForbiddenError"]},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/tsx/evidence/admin-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 362.636474609375, "p95Ms": 483.774169921875, "firstMs": 483.774169921875, "firstIsP95": true, "fullModelExact": 10, "routeProjectionExact": 10, "affectedScreenCount": 6, "expectedScreenCount": 1, "renderCalls": 29, "uniqueRoots": 25, "selectedRootIncluded": true}
+    },
+    "shadcn-admin-390": {
+      "best": {"lane": "direct", "file": "experiments/incremental-routes/tsx/evidence/admin-direct.json", "n": 10, "visible": 10, "paired": 10, "within66": 9, "missIndexes": [1], "medianMs": 41.103271484375, "p95Ms": 75.233154296875, "firstMs": 75.233154296875, "fullModelExact": 10, "routeProjectionExact": 10, "fullModelKind": "post-loop-fresh-map", "affectedScreens": ["route:/403"], "expectedScreens": ["route:/403"], "changedComponents": ["src/features/errors/forbidden.tsx#ForbiddenError"], "renderCalls": 1, "renderRoots": ["src/features/errors/forbidden.tsx#ForbiddenError"]},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/tsx/evidence/admin-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 302.5625, "p95Ms": 311.28955078125, "firstMs": 302.679443359375, "firstIsP95": false, "fullModelExact": 10, "routeProjectionExact": 10, "affectedScreenCount": 6, "expectedScreenCount": 1, "renderCalls": 29, "uniqueRoots": 25, "selectedRootIncluded": true}
+    },
+    "shadcn-store-1440": {
+      "best": {"lane": "direct", "file": "experiments/incremental-routes/tsx/evidence/store-direct.json", "n": 10, "visible": 10, "paired": 10, "within66": 9, "missIndexes": [1], "medianMs": 55.01953125, "p95Ms": 93.515869140625, "firstMs": 93.515869140625, "fullModelExact": 10, "routeProjectionExact": 10, "fullModelKind": "post-loop-fresh-map", "affectedScreens": ["route:/users"], "expectedScreens": ["route:/users"], "changedComponents": ["features/users/users-page.tsx#UsersPage"], "renderCalls": 1, "renderRoots": ["next-app-router:/users#route"], "renderedRootEqualsChangedComponent": false},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/tsx/evidence/store-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 1870.0074462890625, "p95Ms": 1937.69970703125, "firstMs": 1827.581298828125, "firstIsP95": false, "fullModelExact": 10, "routeProjectionExact": 10, "affectedScreens": ["route:/users"], "renderCalls": 32, "uniqueRoots": 32, "selectedRootIncluded": true}
+    },
+    "shadcn-store-390": {
+      "best": {"lane": "direct", "file": "experiments/incremental-routes/tsx/evidence/store-direct.json", "n": 10, "visible": 10, "paired": 10, "within66": 8, "missIndexes": [1, 2], "secondMissMs": 66.513916015625, "medianMs": 55.663818359375, "p95Ms": 82.837646484375, "firstMs": 82.837646484375, "fullModelExact": 10, "routeProjectionExact": 10, "fullModelKind": "post-loop-fresh-map", "affectedScreens": ["route:/users"], "expectedScreens": ["route:/users"], "changedComponents": ["features/users/users-page.tsx#UsersPage"], "renderCalls": 1, "renderRoots": ["next-app-router:/users#route"], "renderedRootEqualsChangedComponent": false},
+      "full": {"lane": "full", "file": "experiments/incremental-routes/tsx/evidence/store-full.json", "n": 10, "visible": 10, "paired": 10, "within66": 0, "medianMs": 1750.15234375, "p95Ms": 1771.265625, "firstMs": 1771.265625, "firstIsP95": true, "fullModelExact": 10, "routeProjectionExact": 10, "affectedScreens": ["route:/users"], "renderCalls": 32, "uniqueRoots": 32, "selectedRootIncluded": true}
+    }
+  },
+  "historicalBest": {"saves": 80, "within66": 45, "thresholdMisses": 35, "visible": 80, "fullModelExact": 80, "note": "Threshold misses only. The static view control's missing markers are outside this 35."},
+  "unsupportedChecks": [
+    "model-efficiency traces have visible, paired, median, and p95 only. They have no per-edit full-model digest and no live render calls.",
+    "model-efficiency admin and store rows are warm one-file parses, not the forced full lanes.",
+    "astro/initial.json desktop is 4/5 visible. Its p95 is successful-only and was not pooled.",
+    "static view at 390 is 1/10 visible. Median and p95 are the single timed sample.",
+    "Archived TSX JSON has per-edit audit.exact and routeExact. It does not contain streamExact.",
+    "TSX full and shard release binary hash is absent.",
+    "Inherited, shared, and unrelated style edits are absent."
+  ],
+  "recordedBinarySha256": {
+    "staticFullRouteGraphView": "1d275623a3a12970eb9ae02cbe5c05134fb619b506ee1c47bc3149084877f0bf",
+    "staticDeck": "15149947c5738f16f85a3fce37486b3fe4a6566ada692ae10657f9aab1a65e21",
+    "tsxDirect": "185f8c172b3a05c88443f7aade35add482bb4c65307401704e5e8be001ced055",
+    "attributionInstrumented": "f926d4b1a7e6aa44bd0b27e47dc7ec40be54ef73b110c8959a41166980d8f2ec",
+    "tsxFullAndShard": null
+  },
+  "sameMachinePair": {
+    "historicalSandboxId": null,
+    "canPairAgainstTheseNumbers": false,
+    "required": [
+      "both arms on one machine",
+      "same edit order and a separate first save",
+      "one shared deadline",
+      "clean product tree at the pinned revision before overlays",
+      "binaries built in that session",
+      "four content trees at the revisions above",
+      "Astro dist produced from that pin",
+      "archive hashes matching the recorded pre-edit models before treating the fixture as the same one"
+    ]
+  },
+  "boatCache": {
+    "checked": true,
+    "sandboxId": "bx_8n7e9nby",
+    "name": "dui-render-web",
+    "action": "read-only on an already running research sandbox",
+    "started": false,
+    "resumed": false,
+    "stopped": false,
+    "otherSandboxesEntered": false,
+    "toolchain": {"node": "v24.22.1", "rustc": "1.97.1", "chrome": "151.0.7922.108"},
+    "astroPaper": {"present": true, "clean": true, "revision": "217c4e3362aa481951a6e1cc8ebde4a468f1074c", "distHtmlFiles": 45, "needle": true},
+    "duiClone": {
+      "pinnedCommitObject": true,
+      "pinnedSiteNeedle": true,
+      "head": "b0c4817e68d9964ebc19e0966b1effeda54b9420",
+      "cleanAtPin": false,
+      "dirty": ["modified crates/dui/src/viewer/hot_reload.rs", "untracked experiments/run39-rule-fixtures", "untracked experiments/style-wrapper-round2"],
+      "releaseBinarySha256": "c82cdc28565e339032dc6549efc360988311d62cf5ee364d4c93127ffd55de59",
+      "matchesRecordedBinary": false
+    },
+    "shadcnAdmin": {"present": false},
+    "shadcnStore": {"present": false},
+    "playwrightCore1651": "not checked"
+  }
+}

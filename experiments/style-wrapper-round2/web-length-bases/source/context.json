@@ -1,0 +1,9 @@
+{
+  "rootFontPx": 20,
+  "parentWidthPx": 200,
+  "parentFontPx": 16,
+  "childFontPx": 10,
+  "text": {
+    "em-font": "Ag"
+  }
+}

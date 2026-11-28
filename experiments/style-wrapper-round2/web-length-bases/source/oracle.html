@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>length bases</title>
+<style>
+/* Parent layout width, parent font size, and child font size are separate declarations. */
+html {
+  font-size: 20px;
+}
+body {
+  margin: 0;
+  background: #ffffff;
+  font-family: sans-serif;
+}
+.parent {
+  width: 200px;
+  font-size: 16px;
+  background: #e7e1d6;
+}
+.em-width {
+  font-size: 10px;
+  width: 2em;
+  height: 24px;
+  background: #921c36;
+}
+.em-font {
+  font-size: 2em;
+  line-height: 1;
+  width: 80px;
+  background: #1d4e89;
+  color: #1d4e89;
+}
+.pct {
+  width: 50%;
+  height: 24px;
+  background: #2f6f4e;
+}
+.rem {
+  font-size: 10px;
+  width: 2rem;
+  height: 24px;
+  background: #c4a35a;
+}
+.mixed {
+  font-size: 10px;
+  width: calc(1em + 50%);
+  height: 24px;
+  background: #5c4b8a;
+}
+.vw {
+  width: 10vw;
+  height: 24px;
+  background: #8a3d5c;
+}
+</style>
+<div class="parent" data-role="parent">
+<div class="em-width" data-case="em-width"></div>
+<div class="em-font" data-case="em-font">Ag</div>
+<div class="pct" data-case="pct"></div>
+<div class="rem" data-case="rem"></div>
+</div>

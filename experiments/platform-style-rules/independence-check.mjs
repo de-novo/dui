@@ -123,7 +123,8 @@ const REQUIRED_FILES = [
   ['experiments/model-efficiency/trace/evidence/dui-site.json', 'timing-workload', 'timing-result'],
 ];
 
-const FIXTURE_DIRS = [
+const INVENTORY_DIRS = [
+  ['experiments/style-wrapper-round2/invalidation-inputs', 'timing-workload', 'invalidation-inputs'],
   ['experiments/style-wrapper-round2/fit', 'generic-fixture', 'fit-sources'],
   ['experiments/wrapper-followup/image-recheck/fixtures', 'generic-fixture', 'fit-fixtures'],
   ['experiments/wrapper-followup/ios', 'generic-fixture', 'native-ios'],
@@ -203,7 +204,7 @@ export function loadInventory(checkout = root) {
       add(entry(path, 'reusable-mapping', 'platform-columns', readFileSync(join(checkout, path), 'utf8')));
     }
   }
-  const dirs = [...FIXTURE_DIRS];
+  const dirs = [...INVENTORY_DIRS];
   const round = 'experiments/style-wrapper-round2';
   for (const item of readdirSync(join(checkout, round), {withFileTypes:true})) {
     if (!item.isDirectory() || SKIP_DIRS.has(item.name)) continue;
