@@ -11,6 +11,8 @@ The local reference used an authenticated synthetic account with Europe/London a
 
 At both widths the mounted route displayed both benchmark titles in order. The empty route displayed the project catalog heading. The loading card did not expose Chrome’s skeleton classes. The error card incorrectly reused the empty heading. Its mobile frame was undersized, so it has no strict parity score. Native overlay state changes the scores substantially with the same binary.
 
+`beforeWorkspaceSelection` is an older sparse populated frame on this same London reference. It leaves 311,371 desktop and 96,791 mobile pixels outside tolerance 2, compared with 390,260 and 168,733 for the published full-route mounts above. The closer count is not an improvement. Its binary digest was not retained. The frame’s list actions are source tokens, and the full-route save trials do not name an edited control.
+
 Of ten file writes at each size, six completed within five seconds on desktop and seven on mobile. None completed within 66 ms, and all-trial p95 exceeded five seconds at both sizes. One additional desktop marker appeared at 5,415 ms. The timing includes write completion through selected-card visibility. Native Chrome, viewer, release build, mounted comparisons and timings ran on Boat. M1 coordinated the run and transferred evidence.
 
 | Viewport | Matched reference and card | Independent native controls |
