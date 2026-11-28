@@ -734,7 +734,7 @@ impl Context<'_> {
                     serde_json::Value::Number(value) => Some(value.to_string()),
                     _ => None,
                 });
-                if let Some(key) = static_key {
+                if let Some(key) = static_key.filter(|key| !key.is_empty()) {
                     segments.push(Segment::Static(key, optional));
                 } else {
                     segments.push(Segment::Key(index, optional));
