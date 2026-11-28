@@ -18,6 +18,9 @@ import {useQuery} from "@tanstack/react-query";
 export default function App() {
   const collection = useQuery({queryKey:["inventory"], queryFn:()=>sample});
   const remote = useQuery({queryKey:["inventory"], queryFn:()=>fetch("/inventory")});
+  const guarded = useQuery({queryKey:["inventory"], queryFn:()=>{if(window.redirect)return []; return sample;}});
+  const spread = useQuery({queryKey:["inventory"], queryFn:()=>sample, ...options});
+  const disabled = useQuery({queryKey:["inventory"], enabled:false, queryFn:()=>sample});
   return <p>{collection.data}</p>
 }"#,
     )
@@ -41,8 +44,16 @@ export default function App() {
     assert!(
         matches!(&collection.initial,Some(Expr::Literal{value}) if value["data"][1]["badge"]=="Pine")
     );
-    let remote = slots.iter().find(|s| s.name == "remote").expect("remote");
-    assert!(!matches!(remote.initial, Some(Expr::Literal { .. })));
+    for name in ["remote", "guarded", "spread", "disabled"] {
+        let slot = slots
+            .iter()
+            .find(|s| s.name == name)
+            .expect("external query");
+        assert!(
+            !matches!(slot.initial, Some(Expr::Literal { .. })),
+            "{name} must remain unknown"
+        );
+    }
     assert_eq!(
         model
             .diagnostics

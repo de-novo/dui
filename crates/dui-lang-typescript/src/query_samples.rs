@@ -426,21 +426,32 @@ fn response<'a>(
     }
     let (page_file, page_fn) = callee(files, target, expr)?;
     let object = tail(page_fn)?;
+    let input = field(page_fn, "parameters")
+        .and_then(first)
+        .and_then(|p| page_file.name(p, "pattern"))?;
     let mut page = Map::new();
     let mut has_rows = false;
     for (key, val) in object_property_nodes(page_file, object) {
-        if field(val, "function").is_some_and(|n| page_file.name(n, "property") == Some("slice")) {
-            page.insert(key, Value::Array(rows.to_vec()));
-            has_rows = true;
-        } else if page_file.name(val, "property") == Some("length") {
-            page.insert(key, rows.len().into());
-        } else if matches!(key.as_str(), "page" | "pageCount" | "pageSize") {
-            let n = if key == "pageSize" {
-                rows.len().max(1)
-            } else {
-                1
-            };
-            page.insert(key, n.into());
+        let access = field(val, "function").unwrap_or(val);
+        let Some(receiver) = field(access, "object") else {
+            continue;
+        };
+        let array = page_file.text(receiver);
+        let alias = local_value(page_file, receiver, array);
+        if array != input
+            && alias.is_none_or(|v| v.kind() != "identifier" || page_file.text(v) != input)
+        {
+            continue;
+        }
+        match page_file.name(access, "property") {
+            Some("slice") if val.kind() == "call_expression" => {
+                page.insert(key, Value::Array(rows.to_vec()));
+                has_rows = true;
+            }
+            Some("length") if val.kind() == "member_expression" => {
+                page.insert(key, rows.len().into());
+            }
+            _ => {}
         }
     }
     has_rows.then_some(Value::Object(page))
@@ -524,6 +535,11 @@ pub(super) fn for_call(
         .filter_map(|f| file.name(f, "object"))
         .filter(|name| file.bindings.contains_key(*name) || declaration(file, name).is_some())
         .collect();
+    let association = if fetch.adapter.is_some() {
+        "direct receiver"
+    } else {
+        "context adapter candidate referenced in the same component"
+    };
     let (adapter, binding) = match fetch.adapter {
         Some(binding) => binding,
         None if bindings.len() == 1 => symbol(files, file, bindings.first()?)?,
@@ -546,7 +562,7 @@ pub(super) fn for_call(
     Some(Sample {
         value: success_state(data),
         evidence: format!(
-            "Populated sample for query key {key:?}, through {}#{binding}; default populated preview with {} rows from {}:{}; fields without source-backed values: {}. The request was not executed.",
+            "Populated sample for query key {key:?}, through {}#{binding} ({association}); default populated preview with {} rows from {}:{}; fields without source-backed values: {}. The request was not executed.",
             adapter.path,
             if rows.generated {
                 "synthetic"
