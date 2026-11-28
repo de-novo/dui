@@ -109,6 +109,9 @@ pub struct Screen {
     /// Route path when a router declares the screen; absent for root views.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub route: Option<String>,
+    /// Source-declared path pattern. Parameter values and a concrete destination are unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route_template: Option<String>,
     pub component: String,
     pub origin: Origin,
     pub location: Location,

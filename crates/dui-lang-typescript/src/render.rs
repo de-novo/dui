@@ -2039,6 +2039,7 @@ impl Context<'_> {
                 })
             } else {
                 self.model.screens.push(m::Screen {
+                    route_template: None,
                     id: format!("route:{route}"),
                     name: target.into(),
                     route: Some(route),
