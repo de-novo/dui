@@ -127,6 +127,7 @@ type Slot = {
   initial?: Expr;
 };
 type Component = {
+  location?: { file: string; start: number; end: number };
   id: string;
   name: string;
   root: Node;
@@ -1166,6 +1167,18 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     doc.head.append(style);
     const components = new Map(model.components?.map((c) => [c.id, c]));
     const unresolved = new Set<string>();
+    const translationProblems = new Map<string, { start: number; message: string }[]>();
+    for (const diagnostic of model.diagnostics ?? []) {
+      const d = diagnostic as {
+        code?: string;
+        message?: string;
+        location?: { file: string; start: number };
+      } | null;
+      if (d?.code !== "unresolved-translation" || !d.location || !d.message) continue;
+      const entries = translationProblems.get(d.location.file) ?? [];
+      entries.push({ start: d.location.start, message: d.message });
+      translationProblems.set(d.location.file, entries);
+    }
     let budget = 10000;
     const note = (node: Node | undefined, text: string) => {
       unresolved.add((node ? node.id + " · " : "") + text);
@@ -1393,6 +1406,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       const c = components.get(id);
       if (!c || stack.includes(id) || stack.length >= 64)
         return placeholder("Unresolved component");
+      if (c.location) {
+        for (const diagnostic of translationProblems.get(c.location.file) ?? []) {
+          if (diagnostic.start >= c.location.start && diagnostic.start < c.location.end)
+            note(c.root, diagnostic.message);
+        }
+      }
       const slots = new Map<string, unknown>();
       const scope: Scope = {
         viewport: context.width ? { width, initialFontSize } : undefined,

@@ -23,7 +23,18 @@ pub struct File {
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
+    /// Static JSON objects keyed by a default-import alias or `require:<specifier>`.
+    /// A template specifier is never entered. The value is the file's object, not a fallback.
+    pub json_modules: BTreeMap<String, JsonModule>,
+    unresolved_json: bool,
     pub sha256: String,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct JsonModule {
+    pub path: String,
+    pub sha256: String,
+    pub value: serde_json::Value,
 }
 pub fn children(n: Ast<'_>) -> Vec<Ast<'_>> {
     n.named_children(&mut n.walk())
@@ -624,6 +635,94 @@ struct ImportScan {
     diagnostics: Vec<Diagnostic>,
     reexports: BTreeMap<String, String>,
     dynamic_imports: BTreeMap<String, String>,
+    json_modules: BTreeMap<String, JsonModule>,
+    unresolved_json: bool,
+}
+
+const JSON_MODULE_LIMIT: u64 = 1_048_576;
+
+/// A static `.json` module inside the project. Dynamic specifiers and files outside the root are absent.
+fn read_json_module(
+    root: &Path,
+    from: &str,
+    request: &str,
+    aliases: &[Alias],
+) -> Option<JsonModule> {
+    if !request.ends_with(".json")
+        || request.contains("${")
+        || request.contains('\0')
+        || request.is_empty()
+    {
+        return None;
+    }
+    let mut bases = Vec::new();
+    if request.starts_with('.') {
+        bases.push(root.join(Path::new(from).parent()?).join(request));
+    } else {
+        let mut aliased = false;
+        for alias in aliases {
+            let Some(matched) = alias_match(&alias.pattern, request) else {
+                continue;
+            };
+            aliased = true;
+            bases.extend(alias.replacements.iter().map(|target| {
+                let text = target.to_string_lossy();
+                if text.contains('*') {
+                    PathBuf::from(text.replacen('*', matched, 1))
+                } else {
+                    target.clone()
+                }
+            }));
+        }
+        if !aliased {
+            return None;
+        }
+    }
+    let root_canon = root.canonicalize().ok()?;
+    for base in bases {
+        if base.extension().and_then(|ext| ext.to_str()) != Some("json") {
+            continue;
+        }
+        let absolute = base.canonicalize().ok()?;
+        if !absolute.starts_with(&root_canon) {
+            continue;
+        }
+        let meta = fs::metadata(&absolute).ok()?;
+        if !meta.is_file() || meta.len() > JSON_MODULE_LIMIT {
+            continue;
+        }
+        let bytes = fs::read(&absolute).ok()?;
+        let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+        if !value.is_object() {
+            continue;
+        }
+        let path = absolute
+            .strip_prefix(&root_canon)
+            .ok()?
+            .to_str()?
+            .replace(std::path::MAIN_SEPARATOR, "/");
+        return Some(JsonModule {
+            path,
+            sha256: format!("{:x}", Sha256::digest(&bytes)),
+            value,
+        });
+    }
+    None
+}
+
+pub(crate) fn json_modules_current(root: &Path, file: &File) -> bool {
+    !file.unresolved_json
+        && file.json_modules.values().all(|module| {
+            let path = root.join(&module.path);
+            if !path.canonicalize().is_ok_and(|p| p.starts_with(root))
+                || !fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= JSON_MODULE_LIMIT)
+            {
+                return false;
+            }
+            fs::read(path)
+                .ok()
+                .is_some_and(|bytes| format!("{:x}", Sha256::digest(bytes)) == module.sha256)
+        })
 }
 
 fn may_contain_dynamic_import(src: &str) -> bool {
@@ -685,6 +784,8 @@ fn scan_imports(
     let mut diagnostics = Vec::new();
     let mut reexports = BTreeMap::new();
     let mut dynamic_imports = BTreeMap::new();
+    let mut json_modules = BTreeMap::new();
+    let mut unresolved_json = false;
     for stmt in children(file.tree.root_node())
         .into_iter()
         .filter(|n| n.kind() == "import_statement")
@@ -700,6 +801,53 @@ fn scan_imports(
         let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
             continue;
         };
+        if request.ends_with(".json") {
+            let loaded = read_json_module(root, &file.path, request, aliases);
+            unresolved_json |= loaded.is_none();
+            let mut imported = Vec::new();
+            for clause in children(stmt)
+                .into_iter()
+                .filter(|n| n.kind() == "import_clause")
+                .flat_map(children)
+            {
+                match clause.kind() {
+                    "identifier" => {
+                        imported.push((file.text(clause).to_owned(), "default".to_owned()))
+                    }
+                    "namespace_import" => {
+                        if let Some(alias) = first(clause) {
+                            imported.push((file.text(alias).into(), "*".into()));
+                        }
+                    }
+                    "named_imports" => {
+                        for spec in children(clause) {
+                            if let Some(name) = file.name(spec, "name") {
+                                imported.push((
+                                    file.name(spec, "alias").unwrap_or(name).to_owned(),
+                                    name.to_owned(),
+                                ));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(module) = loaded {
+                for (alias, name) in imported {
+                    if name == "default" {
+                        bindings.insert(alias.clone(), (module.path.clone(), name));
+                        json_modules.insert(alias, module.clone());
+                    }
+                }
+            } else if request.starts_with('.') || uses_alias(request, aliases) {
+                diagnostics.push(Diagnostic {
+                    code: "unresolved-import".into(),
+                    message: request.into(),
+                    location: Some(file.loc(source)),
+                });
+            }
+            continue;
+        }
         let mut module = request.to_owned();
         if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             module = resolved;
@@ -798,6 +946,30 @@ fn scan_imports(
         }
         pending_nodes.extend(children(node));
     }
+    if file.src.contains("require(") {
+        let mut pending = vec![file.tree.root_node()];
+        while let Some(node) = pending.pop() {
+            if node.kind() == "call_expression"
+                && field(node, "function").is_some_and(|function| {
+                    function.kind() == "identifier" && file.text(function) == "require"
+                })
+                && let Some(argument) = field(node, "arguments").and_then(first)
+                && argument.kind() == "string"
+            {
+                let raw = file.text(argument);
+                if let Some(request) = raw.get(1..raw.len().saturating_sub(1))
+                    && request.ends_with(".json")
+                {
+                    if let Some(module) = read_json_module(root, &file.path, request, aliases) {
+                        json_modules.insert(format!("require:{request}"), module);
+                    } else {
+                        unresolved_json = true;
+                    }
+                }
+            }
+            pending.extend(children(node));
+        }
+    }
     ImportScan {
         imports,
         ordered_imports,
@@ -805,6 +977,8 @@ fn scan_imports(
         diagnostics,
         reexports,
         dynamic_imports,
+        unresolved_json,
+        json_modules,
     }
 }
 
@@ -831,6 +1005,8 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         bindings: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
+        json_modules: BTreeMap::new(),
+        unresolved_json: false,
         sha256: String::new(),
     })
 }
@@ -1015,7 +1191,7 @@ fn load_inner(
                 location: Some(file.loc(file.tree.root_node())),
             });
         }
-        if refresh_imports || !reused_parse {
+        if refresh_imports || !reused_parse || !json_modules_current(&root, &file) {
             let aliases = importer_aliases(&root, &file.path, &mut alias_scopes);
             let mut scan = scan_imports(&root, &file, &aliases, &mut packages);
             if file.imports != scan.imports
@@ -1023,6 +1199,8 @@ fn load_inner(
                 || file.bindings != scan.bindings
                 || file.reexports != scan.reexports
                 || file.dynamic_imports != scan.dynamic_imports
+                || file.unresolved_json != scan.unresolved_json
+                || file.json_modules != scan.json_modules
             {
                 let mut updated = (*file).clone();
                 updated.imports = scan.imports;
@@ -1030,6 +1208,8 @@ fn load_inner(
                 updated.bindings = scan.bindings;
                 updated.reexports = scan.reexports;
                 updated.dynamic_imports = scan.dynamic_imports;
+                updated.unresolved_json = scan.unresolved_json;
+                updated.json_modules = scan.json_modules;
                 file = Arc::new(updated);
             }
             diagnostics.append(&mut scan.diagnostics);
