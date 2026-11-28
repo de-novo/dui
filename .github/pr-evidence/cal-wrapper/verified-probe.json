@@ -1,0 +1,60 @@
+[
+  {
+    "port": 19415,
+    "width": 1440,
+    "height": 920,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[session.user.id][MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "rect": {
+      "x": 239.82017517089844,
+      "y": 79.49952697753906,
+      "width": 1138.3597564697266,
+      "height": 727.2853851318359
+    },
+    "full": {
+      "same": true,
+      "logical": [
+        "1440",
+        "920"
+      ],
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      }
+    }
+  },
+  {
+    "port": 19415,
+    "width": 390,
+    "height": 844,
+    "text": "[IconSprites][Script][!isEmbed&&!isBookingPage][typeof window !== \"undefined\" && !isEmbed…]\n[Toaster]\n[TimezoneChangeDialog]\n[Logo]\n[UserIcon]\n[t]\n\n[t]\n\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[CheckIcon][t]\n[t][t]\n[banners]\n[status!==\"loading\"&&status!==\"authenticated\"]\n[TopNavContainerProp]\n[session.user.id][MobileNavigationContainerProp]\n[SearchIcon][KBarSearch]\n[results.length === 0 && searchQuery.trim(…]\n[ArrowUpIcon][ArrowDownIcon] [t][CornerDownLeftIcon][t][isMac]+ K [t]\n[scripts]",
+    "rect": {
+      "x": 19.59375,
+      "y": 16594.203125,
+      "width": 350.8125,
+      "height": 759.193359375
+    },
+    "full": {
+      "same": true,
+      "logical": [
+        "390",
+        "844"
+      ],
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      }
+    }
+  }
+]
