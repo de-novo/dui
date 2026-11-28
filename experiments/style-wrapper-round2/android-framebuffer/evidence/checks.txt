@@ -1,0 +1,89 @@
+Android framebuffer capability checks
+VM bx_b2433yv3 (dui-render-forms), resumed 2026-11-28T19:24:44Z
+No framebuffer was captured. No pixel score is in this file.
+
+Host
+  uname: Linux box-node-ef4c8f814b4dbb33 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May 5 19:26:24 UTC 2026 x86_64
+  systemd-detect-virt: kvm
+  id: uid=1000(user) gid=1000(user) groups=1000(user),986(ascii-streaming-audio),988(docker)
+  disk before SDK zip: /dev/vda1 79G, 21G used, 55G avail, 28%
+  disk after JDK and cmdline-tools: /dev/vda1 79G, 22G used, 54G avail, 29%
+  memory: 3.8Gi total, about 3.1Gi available at probe, swap 2.0Gi unused
+  CPU: AMD EPYC, flags include svm and npt, plus hypervisor
+
+KVM
+  ls -l /dev/kvm: crw-rw----+ 1 user kvm 10, 232 Nov 28 18:32 /dev/kvm
+  kvm_r=yes kvm_w=yes
+  python3 os.open("/dev/kvm", os.O_RDWR): kvm_open_rdwr=yes
+  getfacl: user::rw- user:user:rw- group::rw- other::---
+  lsmod: kvm_amd, kvm, irqbypass
+  The user is not in group kvm. The device ACL grants this user rw.
+
+Installed SDK before any download
+  ANDROID_HOME empty, ANDROID_SDK_ROOT empty
+  /usr/lib/android-sdk contains only platform-tools
+  /usr/lib/android-sdk/platform-tools/source.properties:
+    Pkg.UserSrc=false
+    Pkg.Revision=28.0.2
+    Debian=true
+  /usr/bin/adb version:
+    Android Debug Bridge version 1.0.41
+    Version 34.0.4-debian
+    Installed as /usr/lib/android-sdk/platform-tools/adb
+  dpkg: adb 1:34.0.4-1build3, android-sdk-platform-tools-common 28.0.2+9
+  No emulator directory, no platforms, no build-tools, no system-images, no cmdline-tools
+  No /usr/lib/android-sdk/licenses
+  No /home/user/android-sdk/licenses
+  No /home/user/.android
+  command -v sdkmanager: absent
+  command -v emulator: absent (which_exit=1)
+
+JDK
+  At probe, only OpenJDK 11.0.31 (Ubuntu). JAVA_HOME was empty.
+  sdkmanager 20.0 on that JDK:
+    This tool requires JDK 17 or later. Your version was detected as 11.0.31.
+    To override this check, set SKIP_JDK_VERSION_CHECK.
+    version_exit=1, list_exit=1, install_exit=1
+  SKIP_JDK_VERSION_CHECK was not set.
+  sudo -n true succeeded. apt-get update exited 100 because one PHP mirror index changed size. openjdk-17 still installed from Ubuntu noble-updates.
+  apt-get install -y openjdk-17-jdk-headless: apt_install_exit=0
+  Package: openjdk-17-jdk-headless 17.0.21.1+2-1~24.04.1 and openjdk-17-jre-headless, same version.
+  After that, java -version: openjdk version "17.0.21.1" 2026-11-17
+
+Official cmdline-tools
+  URL: https://dl.google.com/android/repository/commandlinetools-linux-14742923_latest.zip
+  HTTP 200, content-length 172789259, last-modified Tue, 20 Jan 2026 18:43:20 GMT
+  sha256: 04453066b540409d975c676d781da1477479dde3761310f1a7eb92a1dfb15af7
+  Unzipped to /home/user/android-sdk/cmdline-tools/latest
+  sdkmanager --version with JDK 17: 20.0, version_exit=0
+  sdkmanager --sdk_root=/home/user/android-sdk --list: list_exit=0
+  Installed-packages section of that list was empty. The tree after the refused install is only cmdline-tools/latest.
+
+License refusal
+  Command, stdin closed, no --licenses, no acceptance:
+    sdkmanager --sdk_root=/home/user/android-sdk --install emulator
+  Repeated once to record the exit code. Both runs printed the SDK license and then:
+    Accept? (y/N): Skipping following packages as the license is not accepted:
+    Android Emulator
+    The following packages can not be installed since their licenses or those of the packages they depend on were not accepted:
+      emulator
+  First run's shell exit was not separated from the license text in the captured stream.
+  Second run: install_exit=0, stderr 0 bytes, emulator still absent.
+  Exit 0 here means sdkmanager finished. It does not mean the package installed.
+  /home/user/android-sdk/licenses: No such file or directory after both attempts.
+  No android-sdk-license file was written. License hashes were not written.
+  /home/user/.android/cache received repository XML caches only.
+
+Emulator acceleration
+  /home/user/android-sdk/emulator/emulator -accel-check: No such file or directory, accel_exit=127
+  /usr/lib/android-sdk/emulator/emulator -accel-check: No such file or directory, sys_accel_exit=127
+  KVM is openable on this guest. The emulator binary that would run -accel-check was not installed, because its license was not accepted.
+
+Network
+  Resume flags: --no-env --ttl 1800 --no-wait. No --environment, no -e, no --type change.
+  After resume, boat info: state idle, type small, billingMultiplier 0.5, ttlSeconds 1800,
+  inbound boat-only, mode open, network status enforced, url null, desktopUrl null, ip set, holdsCreatorLogins false.
+  boat host was not called. Inbound was not opened.
+
+Not run
+  No AVD, no emulator process, no adb screencap, no APK, no Robolectric, no framebuffer PNG, no pixel count.

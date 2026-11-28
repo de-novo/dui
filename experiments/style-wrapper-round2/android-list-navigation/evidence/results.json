@@ -1,0 +1,3296 @@
+{
+  "rows": [
+    {
+      "id": "list.items",
+      "operation": "adapter-items",
+      "assertion": "key a is placed and key d is outside a 30px viewport",
+      "negativeTwin": "no items",
+      "source": {
+        "platform": "compose",
+        "operation": "LazyColumn",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android-list-navigation\/plan.mjs",
+          "line": 50,
+          "id": "list.items"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "items": [
+          "Alpha",
+          "Beta",
+          "Gamma",
+          "Delta"
+        ],
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "viewport-realization",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android-list-navigation\/plan.mjs",
+            "line": 50,
+            "id": "list.items"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "adapter-binding",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android-list-navigation\/plan.mjs",
+            "line": 50,
+            "id": "list.items"
+          }
+        }
+      ],
+      "negativePlan": {
+        "operation": "adapter-items",
+        "consumed": {
+          "items": [],
+          "keys": []
+        },
+        "assertion": "empty alternate realizes no keys"
+      },
+      "probe": {
+        "key": "e",
+        "item": "Epsilon",
+        "index": 1,
+        "inConsumedPlan": false
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "crop": {
+            "xDp": 8,
+            "yDp": 8,
+            "widthDp": 100,
+            "heightDp": 30
+          },
+          "compose": {
+            "phases": {
+              "before": {
+                "kind": "compose-view-draw-after-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "realized": [
+                  {
+                    "key": "a",
+                    "index": 0,
+                    "offset": 0,
+                    "size": 28
+                  },
+                  {
+                    "key": "b",
+                    "index": 1,
+                    "offset": 28,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "a": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "b": {
+                    "x": 8,
+                    "y": 36,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "repeat": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "realized": [
+                  {
+                    "key": "a",
+                    "index": 0,
+                    "offset": 0,
+                    "size": 28
+                  },
+                  {
+                    "key": "b",
+                    "index": 1,
+                    "offset": 28,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "a": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "b": {
+                    "x": 8,
+                    "y": 36,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input",
+                "againstBefore": {
+                  "pixels": 3000,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                }
+              },
+              "scrolled": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "realized": [
+                  {
+                    "key": "c",
+                    "index": 2,
+                    "offset": -26,
+                    "size": 28
+                  },
+                  {
+                    "key": "d",
+                    "index": 3,
+                    "offset": 2,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "d": {
+                    "x": 8,
+                    "y": 10,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "c": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "inserted": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "realized": [
+                  {
+                    "key": "a",
+                    "index": 0,
+                    "offset": 0,
+                    "size": 28
+                  },
+                  {
+                    "key": "e",
+                    "index": 1,
+                    "offset": 28,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "a": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "b": {
+                    "x": -27,
+                    "y": -151,
+                    "width": 100,
+                    "height": 2
+                  },
+                  "e": {
+                    "x": 8,
+                    "y": 36,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "e",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "insertedScrolled": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "realized": [
+                  {
+                    "key": "c",
+                    "index": 3,
+                    "offset": -26,
+                    "size": 28
+                  },
+                  {
+                    "key": "d",
+                    "index": 4,
+                    "offset": 2,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "d": {
+                    "x": 8,
+                    "y": 10,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "c": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "e",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "negative": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 0,
+                "center": [
+                  50,
+                  15,
+                  255,
+                  255,
+                  255
+                ],
+                "realized": [],
+                "placed": {},
+                "modelKeys": [],
+                "modelKeysRole": "input"
+              }
+            },
+            "kind": "compose-view-draw-after-ComposeTimeoutException"
+          },
+          "view": {
+            "phases": {
+              "before": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true,
+                    "top": 0,
+                    "height": 28,
+                    "holderIdentity": 1216646227
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true,
+                    "top": 28,
+                    "height": 28,
+                    "holderIdentity": 1344741384
+                  }
+                ],
+                "binds": [
+                  "a",
+                  "b"
+                ],
+                "recycled": [],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "a",
+                          "background": "#ff921c36"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "b",
+                          "background": "#ffc4a574"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "repeat": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true,
+                    "top": 0,
+                    "height": 28,
+                    "holderIdentity": 1216646227
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true,
+                    "top": 28,
+                    "height": 28,
+                    "holderIdentity": 1344741384
+                  }
+                ],
+                "binds": [],
+                "recycled": [],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "a",
+                          "background": "#ff921c36"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "b",
+                          "background": "#ffc4a574"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "againstBefore": {
+                  "pixels": 3000,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                }
+              },
+              "scrolled": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true,
+                    "top": -26,
+                    "height": 28,
+                    "holderIdentity": 2048378505
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true,
+                    "top": 2,
+                    "height": 28,
+                    "holderIdentity": 1216646227
+                  }
+                ],
+                "binds": [
+                  "c",
+                  "d"
+                ],
+                "recycled": [
+                  "a",
+                  "b"
+                ],
+                "scrollOffset": 82,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "c",
+                          "background": "#ff16745c"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "d",
+                          "background": "#ff1d4e89"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "inserted": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "e",
+                    "position": 1,
+                    "itemId": 34902897112120608,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 2,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 3,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 4,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true,
+                    "top": 0,
+                    "height": 28,
+                    "holderIdentity": 1216646227
+                  },
+                  {
+                    "key": "e",
+                    "position": 1,
+                    "itemId": 34902897112120608,
+                    "idMatchesKey": true,
+                    "top": 28,
+                    "height": 28,
+                    "holderIdentity": 2048378505
+                  }
+                ],
+                "binds": [
+                  "b",
+                  "a",
+                  "e"
+                ],
+                "recycled": [
+                  "a",
+                  "b",
+                  "d",
+                  "c",
+                  "b"
+                ],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "a",
+                          "background": "#ff921c36"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "e",
+                          "background": "#ffe07a1f"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "insertedScrolled": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "e",
+                    "position": 1,
+                    "itemId": 34902897112120608,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 2,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 3,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 4,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "c",
+                    "position": 3,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true,
+                    "top": -26,
+                    "height": 28,
+                    "holderIdentity": 1216646227
+                  },
+                  {
+                    "key": "d",
+                    "position": 4,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true,
+                    "top": 2,
+                    "height": 28,
+                    "holderIdentity": 2048378505
+                  }
+                ],
+                "binds": [
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "recycled": [
+                  "a",
+                  "e",
+                  "b"
+                ],
+                "scrollOffset": 110,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "c",
+                          "background": "#ff16745c"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "d",
+                          "background": "#ff1d4e89"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "negative": {
+                "kind": "view-canvas-draw",
+                "nonblank": 0,
+                "center": [
+                  50,
+                  15,
+                  255,
+                  255,
+                  255
+                ],
+                "hasStableIds": true,
+                "adapter": [],
+                "visible": [],
+                "binds": [],
+                "recycled": [
+                  "a",
+                  "e",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": []
+                    }
+                  ]
+                },
+                "removedFromNeutral": 5
+              }
+            }
+          },
+          "checks": {
+            "composeFirstRealizedBefore": true,
+            "composeLastUnrealizedBefore": true,
+            "composeLastRealizedAfterScroll": true,
+            "composeLastKeySurvivesInsert": true,
+            "composeNegativeEmpty": true,
+            "viewFirstVisibleBefore": true,
+            "viewLastNotVisibleBefore": true,
+            "viewLastIdKnownWhileOffscreen": true,
+            "viewLastVisibleAfterScroll": true,
+            "viewStableIdsUnchanged": true,
+            "viewLastPositionIncreases": true,
+            "viewInsertedKey": true,
+            "viewNegativeEmpty": true,
+            "composeRepeatDeltaOver20": 0,
+            "viewRepeatDeltaOver20": 0,
+            "identity": true,
+            "pixelsAreIdentity": false
+          }
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "crop": {
+            "xDp": 8,
+            "yDp": 8,
+            "widthDp": 100,
+            "heightDp": 30
+          },
+          "compose": {
+            "phases": {
+              "before": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "realized": [
+                  {
+                    "key": "a",
+                    "index": 0,
+                    "offset": 0,
+                    "size": 28
+                  },
+                  {
+                    "key": "b",
+                    "index": 1,
+                    "offset": 28,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "a": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "b": {
+                    "x": 8,
+                    "y": 36,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "repeat": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "realized": [
+                  {
+                    "key": "a",
+                    "index": 0,
+                    "offset": 0,
+                    "size": 28
+                  },
+                  {
+                    "key": "b",
+                    "index": 1,
+                    "offset": 28,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "a": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "b": {
+                    "x": 8,
+                    "y": 36,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input",
+                "againstBefore": {
+                  "pixels": 3000,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                }
+              },
+              "scrolled": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "realized": [
+                  {
+                    "key": "c",
+                    "index": 2,
+                    "offset": -26,
+                    "size": 28
+                  },
+                  {
+                    "key": "d",
+                    "index": 3,
+                    "offset": 2,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "d": {
+                    "x": 8,
+                    "y": 10,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "c": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "inserted": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "realized": [
+                  {
+                    "key": "a",
+                    "index": 0,
+                    "offset": 0,
+                    "size": 28
+                  },
+                  {
+                    "key": "e",
+                    "index": 1,
+                    "offset": 28,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "a": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "b": {
+                    "x": -552,
+                    "y": -189,
+                    "width": 100,
+                    "height": 2
+                  },
+                  "e": {
+                    "x": 8,
+                    "y": 36,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "e",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "insertedScrolled": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "realized": [
+                  {
+                    "key": "c",
+                    "index": 3,
+                    "offset": -26,
+                    "size": 28
+                  },
+                  {
+                    "key": "d",
+                    "index": 4,
+                    "offset": 2,
+                    "size": 28
+                  }
+                ],
+                "placed": {
+                  "d": {
+                    "x": 8,
+                    "y": 10,
+                    "width": 100,
+                    "height": 28
+                  },
+                  "c": {
+                    "x": 8,
+                    "y": 8,
+                    "width": 100,
+                    "height": 2
+                  }
+                },
+                "modelKeys": [
+                  "a",
+                  "e",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "modelKeysRole": "input"
+              },
+              "negative": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 0,
+                "center": [
+                  50,
+                  15,
+                  255,
+                  255,
+                  255
+                ],
+                "realized": [],
+                "placed": {},
+                "modelKeys": [],
+                "modelKeysRole": "input"
+              }
+            },
+            "kind": "compose-view-draw-after-prior-ComposeTimeoutException"
+          },
+          "view": {
+            "phases": {
+              "before": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true,
+                    "top": 0,
+                    "height": 28,
+                    "holderIdentity": 1173890071
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true,
+                    "top": 28,
+                    "height": 28,
+                    "holderIdentity": 321879340
+                  }
+                ],
+                "binds": [
+                  "a",
+                  "b"
+                ],
+                "recycled": [],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "a",
+                          "background": "#ff921c36"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "b",
+                          "background": "#ffc4a574"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "repeat": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true,
+                    "top": 0,
+                    "height": 28,
+                    "holderIdentity": 1173890071
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true,
+                    "top": 28,
+                    "height": 28,
+                    "holderIdentity": 321879340
+                  }
+                ],
+                "binds": [],
+                "recycled": [],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "a",
+                          "background": "#ff921c36"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "b",
+                          "background": "#ffc4a574"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "againstBefore": {
+                  "pixels": 3000,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                }
+              },
+              "scrolled": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 1,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "c",
+                    "position": 2,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true,
+                    "top": -26,
+                    "height": 28,
+                    "holderIdentity": 1413053245
+                  },
+                  {
+                    "key": "d",
+                    "position": 3,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true,
+                    "top": 2,
+                    "height": 28,
+                    "holderIdentity": 1173890071
+                  }
+                ],
+                "binds": [
+                  "c",
+                  "d"
+                ],
+                "recycled": [
+                  "a",
+                  "b"
+                ],
+                "scrollOffset": 82,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "c",
+                          "background": "#ff16745c"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "d",
+                          "background": "#ff1d4e89"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "inserted": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  146,
+                  28,
+                  54
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "e",
+                    "position": 1,
+                    "itemId": 34902897112120608,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 2,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 3,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 4,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true,
+                    "top": 0,
+                    "height": 28,
+                    "holderIdentity": 1173890071
+                  },
+                  {
+                    "key": "e",
+                    "position": 1,
+                    "itemId": 34902897112120608,
+                    "idMatchesKey": true,
+                    "top": 28,
+                    "height": 28,
+                    "holderIdentity": 1413053245
+                  }
+                ],
+                "binds": [
+                  "b",
+                  "a",
+                  "e"
+                ],
+                "recycled": [
+                  "a",
+                  "b",
+                  "d",
+                  "c",
+                  "b"
+                ],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "a",
+                          "background": "#ff921c36"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "e",
+                          "background": "#ffe07a1f"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "insertedScrolled": {
+                "kind": "view-canvas-draw",
+                "nonblank": 3000,
+                "center": [
+                  50,
+                  15,
+                  29,
+                  78,
+                  137
+                ],
+                "hasStableIds": true,
+                "adapter": [
+                  {
+                    "key": "a",
+                    "position": 0,
+                    "itemId": 34902897112120604,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "e",
+                    "position": 1,
+                    "itemId": 34902897112120608,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "b",
+                    "position": 2,
+                    "itemId": 34902897112120605,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "c",
+                    "position": 3,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true
+                  },
+                  {
+                    "key": "d",
+                    "position": 4,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true
+                  }
+                ],
+                "visible": [
+                  {
+                    "key": "c",
+                    "position": 3,
+                    "itemId": 34902897112120606,
+                    "idMatchesKey": true,
+                    "top": -26,
+                    "height": 28,
+                    "holderIdentity": 1173890071
+                  },
+                  {
+                    "key": "d",
+                    "position": 4,
+                    "itemId": 34902897112120607,
+                    "idMatchesKey": true,
+                    "top": 2,
+                    "height": 28,
+                    "holderIdentity": 1413053245
+                  }
+                ],
+                "binds": [
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "recycled": [
+                  "a",
+                  "e",
+                  "b"
+                ],
+                "scrollOffset": 110,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": [
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "c",
+                          "background": "#ff16745c"
+                        },
+                        {
+                          "class": "View",
+                          "width": 100,
+                          "height": 28,
+                          "itemKey": "d",
+                          "background": "#ff1d4e89"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "negative": {
+                "kind": "view-canvas-draw",
+                "nonblank": 0,
+                "center": [
+                  50,
+                  15,
+                  255,
+                  255,
+                  255
+                ],
+                "hasStableIds": true,
+                "adapter": [],
+                "visible": [],
+                "binds": [],
+                "recycled": [
+                  "a",
+                  "e",
+                  "b",
+                  "c",
+                  "d"
+                ],
+                "scrollOffset": 0,
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "RecyclerView",
+                      "width": 100,
+                      "height": 30,
+                      "background": "#ffffffff",
+                      "children": []
+                    }
+                  ]
+                },
+                "removedFromNeutral": 5
+              }
+            }
+          },
+          "checks": {
+            "composeFirstRealizedBefore": true,
+            "composeLastUnrealizedBefore": true,
+            "composeLastRealizedAfterScroll": true,
+            "composeLastKeySurvivesInsert": true,
+            "composeNegativeEmpty": true,
+            "viewFirstVisibleBefore": true,
+            "viewLastNotVisibleBefore": true,
+            "viewLastIdKnownWhileOffscreen": true,
+            "viewLastVisibleAfterScroll": true,
+            "viewStableIdsUnchanged": true,
+            "viewLastPositionIncreases": true,
+            "viewInsertedKey": true,
+            "viewNegativeEmpty": true,
+            "composeRepeatDeltaOver20": 0,
+            "viewRepeatDeltaOver20": 0,
+            "identity": true,
+            "pixelsAreIdentity": false
+          }
+        }
+      ],
+      "cropAcrossWidths": {
+        "compose": {
+          "pixels": 3000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "view": {
+          "pixels": 3000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "widths": [
+          390,
+          1440
+        ],
+        "viewAgainstCompose": {
+          "pixels": 3000,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        }
+      }
+    },
+    {
+      "id": "navigation.destination",
+      "operation": "navigate",
+      "assertion": "back stack visits archive and returns to inbox",
+      "negativeTwin": "no navigate call",
+      "source": {
+        "platform": "compose",
+        "operation": "NavController.navigate",
+        "location": {
+          "file": "experiments\/style-wrapper-round2\/android-list-navigation\/plan.mjs",
+          "line": 51,
+          "id": "navigation.destination"
+        },
+        "residual": {}
+      },
+      "consumed": {
+        "destination": "archive",
+        "arguments": {
+          "from": "inbox"
+        }
+      },
+      "loss": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "back-stack",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android-list-navigation\/plan.mjs",
+            "line": 51,
+            "id": "navigation.destination"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "runtime-arguments",
+          "location": {
+            "file": "experiments\/style-wrapper-round2\/android-list-navigation\/plan.mjs",
+            "line": 51,
+            "id": "navigation.destination"
+          }
+        }
+      ],
+      "negativePlan": {
+        "operation": "navigate",
+        "consumed": {
+          "destination": "other",
+          "arguments": {
+            "from": "spam"
+          }
+        },
+        "assertion": "alternate destination is other, not archive"
+      },
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "density": 1,
+          "crop": {
+            "xDp": 8,
+            "yDp": 8,
+            "widthDp": 160,
+            "heightDp": 90
+          },
+          "argumentDrawn": false,
+          "compose": {
+            "phases": {
+              "initial": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d076bf70-5883-4243-9685-090f919c9538",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "8d712222-ed96-48e4-b8c9-9c3d700ba711",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ]
+              },
+              "navigated": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d076bf70-5883-4243-9685-090f919c9538",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "8d712222-ed96-48e4-b8c9-9c3d700ba711",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "3863b201-1fdd-4741-b89e-281e79f29331",
+                    "destinationId": 1435375922,
+                    "graph": false,
+                    "route": "archive\/{from}",
+                    "label": null,
+                    "displayName": "1435375922",
+                    "arguments": {
+                      "android-support-nav:controller:deepLinkIntent": "Intent { dat=android-app:\/\/androidx.navigation\/... }",
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ]
+              },
+              "popped": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d076bf70-5883-4243-9685-090f919c9538",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "8d712222-ed96-48e4-b8c9-9c3d700ba711",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ]
+              },
+              "repeat": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d076bf70-5883-4243-9685-090f919c9538",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "8d712222-ed96-48e4-b8c9-9c3d700ba711",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "d097ace8-11b7-44b9-8395-6a481533e561",
+                    "destinationId": 1435375922,
+                    "graph": false,
+                    "route": "archive\/{from}",
+                    "label": null,
+                    "displayName": "1435375922",
+                    "arguments": {
+                      "android-support-nav:controller:deepLinkIntent": "Intent { dat=android-app:\/\/androidx.navigation\/... }",
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ],
+                "againstNavigated": {
+                  "pixels": 14400,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                },
+                "stackMatchesNavigated": true
+              },
+              "alternate": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  29,
+                  78,
+                  137
+                ],
+                "route": "other\/spam",
+                "backStack": [
+                  {
+                    "entryId": "7f0687ee-b299-4a9b-abcd-870819694c4d",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "b1e9fedd-98bf-4995-9d2b-4470ef5401af",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "793923bf-d899-44ad-8ceb-1cdebfddf6c0",
+                    "destinationId": 1795110500,
+                    "graph": false,
+                    "route": "other\/{from}",
+                    "label": null,
+                    "displayName": "1795110500",
+                    "arguments": {
+                      "android-support-nav:controller:deepLinkIntent": "Intent { dat=android-app:\/\/androidx.navigation\/... }",
+                      "from": "spam"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "other"
+                ]
+              }
+            }
+          },
+          "view": {
+            "phases": {
+              "initial": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d5032a15-0f52-45ac-853f-e6f92cd9f9fc",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "23d4f2de-c8fc-42f8-8b54-3839f6074c50",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "inbox",
+                    "arguments": {}
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "inbox",
+                              "background": "#ff921c36",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "navigated": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d5032a15-0f52-45ac-853f-e6f92cd9f9fc",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "23d4f2de-c8fc-42f8-8b54-3839f6074c50",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "75f3d461-8fe9-4f07-be9d-b8adbbb585ce",
+                    "destinationId": 2131165224,
+                    "graph": false,
+                    "route": null,
+                    "label": "archive",
+                    "displayName": "sh.dui.listnav:id\/archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "archive",
+                              "background": "#ff16745c",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "popped": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d5032a15-0f52-45ac-853f-e6f92cd9f9fc",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "23d4f2de-c8fc-42f8-8b54-3839f6074c50",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "inbox",
+                    "arguments": {}
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "inbox",
+                              "background": "#ff921c36",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "repeat": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "d5032a15-0f52-45ac-853f-e6f92cd9f9fc",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "23d4f2de-c8fc-42f8-8b54-3839f6074c50",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "e007af18-6659-47fa-b4f8-4c1b463e28ff",
+                    "destinationId": 2131165224,
+                    "graph": false,
+                    "route": null,
+                    "label": "archive",
+                    "displayName": "sh.dui.listnav:id\/archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "archive",
+                              "background": "#ff16745c",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "againstNavigated": {
+                  "pixels": 14400,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                },
+                "stackMatchesNavigated": true
+              },
+              "alternate": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  29,
+                  78,
+                  137
+                ],
+                "backStack": [
+                  {
+                    "entryId": "50d5bea4-0827-4b6e-87df-720ca3e092e5",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "897c70c0-7d15-4d41-b001-03640b69125e",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "317feca4-a2f0-4700-b957-b3a52cdf6b31",
+                    "destinationId": 2131165260,
+                    "graph": false,
+                    "route": null,
+                    "label": "other",
+                    "displayName": "sh.dui.listnav:id\/other",
+                    "arguments": {
+                      "from": "spam"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "other"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "other",
+                    "arguments": {
+                      "from": "spam"
+                    }
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 390,
+                  "height": 844,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "other",
+                              "background": "#ff1d4e89",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "checks": {
+            "composeInitial": "inbox",
+            "composeNavigated": "archive",
+            "composePopped": "inbox",
+            "composeArgument": "inbox",
+            "composeRepeatStack": true,
+            "composeAlternate": "other",
+            "composeAlternateArgument": "spam",
+            "viewInitial": "inbox",
+            "viewNavigated": "archive",
+            "viewPopped": "inbox",
+            "viewArgument": "inbox",
+            "viewRepeatStack": true,
+            "viewAlternate": "other",
+            "viewAlternateArgument": "spam",
+            "composeRepeatDeltaOver20": 0,
+            "viewRepeatDeltaOver20": 0,
+            "history": true,
+            "pixelsAreHistory": false
+          }
+        },
+        {
+          "width": 1440,
+          "height": 920,
+          "density": 1,
+          "crop": {
+            "xDp": 8,
+            "yDp": 8,
+            "widthDp": 160,
+            "heightDp": 90
+          },
+          "argumentDrawn": false,
+          "compose": {
+            "phases": {
+              "initial": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "8197e493-cba9-482c-8dcb-f8e616fc8155",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "4467e344-93b7-4ea0-9b5d-30cb1bf97d87",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ]
+              },
+              "navigated": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "8197e493-cba9-482c-8dcb-f8e616fc8155",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "4467e344-93b7-4ea0-9b5d-30cb1bf97d87",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "97c2beaa-74a1-4754-bae3-0596653d51e9",
+                    "destinationId": 1435375922,
+                    "graph": false,
+                    "route": "archive\/{from}",
+                    "label": null,
+                    "displayName": "1435375922",
+                    "arguments": {
+                      "android-support-nav:controller:deepLinkIntent": "Intent { dat=android-app:\/\/androidx.navigation\/... }",
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ]
+              },
+              "popped": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "8197e493-cba9-482c-8dcb-f8e616fc8155",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "4467e344-93b7-4ea0-9b5d-30cb1bf97d87",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ]
+              },
+              "repeat": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "8197e493-cba9-482c-8dcb-f8e616fc8155",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "4467e344-93b7-4ea0-9b5d-30cb1bf97d87",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "4fcae6f5-aee3-4960-8551-573986b2bc74",
+                    "destinationId": 1435375922,
+                    "graph": false,
+                    "route": "archive\/{from}",
+                    "label": null,
+                    "displayName": "1435375922",
+                    "arguments": {
+                      "android-support-nav:controller:deepLinkIntent": "Intent { dat=android-app:\/\/androidx.navigation\/... }",
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ],
+                "againstNavigated": {
+                  "pixels": 14400,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                },
+                "stackMatchesNavigated": true
+              },
+              "alternate": {
+                "kind": "compose-view-draw-after-prior-ComposeTimeoutException",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  29,
+                  78,
+                  137
+                ],
+                "route": "other\/spam",
+                "backStack": [
+                  {
+                    "entryId": "aba3d33d-1b1b-4f79-8856-4c6cfd5e7274",
+                    "destinationId": 0,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "the root navigation",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "2a1cb59f-93dc-451d-a9af-84f56854bc46",
+                    "destinationId": -1572998375,
+                    "graph": false,
+                    "route": "inbox",
+                    "label": null,
+                    "displayName": "-1572998375",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "5547750d-099b-44fb-ab0b-f9123af652a1",
+                    "destinationId": 1795110500,
+                    "graph": false,
+                    "route": "other\/{from}",
+                    "label": null,
+                    "displayName": "1795110500",
+                    "arguments": {
+                      "android-support-nav:controller:deepLinkIntent": "Intent { dat=android-app:\/\/androidx.navigation\/... }",
+                      "from": "spam"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "other"
+                ]
+              }
+            }
+          },
+          "view": {
+            "phases": {
+              "initial": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "e7d6e54b-3806-4e87-9f74-34420aaabd92",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "e8eb532b-0f3f-4243-89fd-7a3cd61c8286",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "inbox",
+                    "arguments": {}
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "inbox",
+                              "background": "#ff921c36",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "navigated": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "e7d6e54b-3806-4e87-9f74-34420aaabd92",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "e8eb532b-0f3f-4243-89fd-7a3cd61c8286",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "25ca4f86-26e9-4f87-a239-eca55d43411e",
+                    "destinationId": 2131165224,
+                    "graph": false,
+                    "route": null,
+                    "label": "archive",
+                    "displayName": "sh.dui.listnav:id\/archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "archive",
+                              "background": "#ff16745c",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "popped": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  146,
+                  28,
+                  54
+                ],
+                "backStack": [
+                  {
+                    "entryId": "e7d6e54b-3806-4e87-9f74-34420aaabd92",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "e8eb532b-0f3f-4243-89fd-7a3cd61c8286",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  }
+                ],
+                "destinations": [
+                  "inbox"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "inbox",
+                    "arguments": {}
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "inbox",
+                              "background": "#ff921c36",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "repeat": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  22,
+                  116,
+                  92
+                ],
+                "backStack": [
+                  {
+                    "entryId": "e7d6e54b-3806-4e87-9f74-34420aaabd92",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "e8eb532b-0f3f-4243-89fd-7a3cd61c8286",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "316015cd-a2b9-49e4-b3fd-6af91b01d842",
+                    "destinationId": 2131165224,
+                    "graph": false,
+                    "route": null,
+                    "label": "archive",
+                    "displayName": "sh.dui.listnav:id\/archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "archive"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "archive",
+                    "arguments": {
+                      "from": "inbox"
+                    }
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "archive",
+                              "background": "#ff16745c",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "againstNavigated": {
+                  "pixels": 14400,
+                  "deltaOver0": 0,
+                  "deltaOver20": 0,
+                  "maxDelta": 0
+                },
+                "stackMatchesNavigated": true
+              },
+              "alternate": {
+                "kind": "view-canvas-draw",
+                "nonblank": 14144,
+                "center": [
+                  80,
+                  45,
+                  29,
+                  78,
+                  137
+                ],
+                "backStack": [
+                  {
+                    "entryId": "4f4c2100-bb8b-48b7-81da-b0763d698f1c",
+                    "destinationId": 2131165250,
+                    "graph": true,
+                    "route": null,
+                    "label": null,
+                    "displayName": "sh.dui.listnav:id\/listnav_graph",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "555db0e8-f723-46d0-8c37-71f61c8c1572",
+                    "destinationId": 2131165241,
+                    "graph": false,
+                    "route": null,
+                    "label": "inbox",
+                    "displayName": "sh.dui.listnav:id\/inbox",
+                    "arguments": {}
+                  },
+                  {
+                    "entryId": "0d3de6ad-b51a-4a12-a66f-62de49d64eed",
+                    "destinationId": 2131165260,
+                    "graph": false,
+                    "route": null,
+                    "label": "other",
+                    "displayName": "sh.dui.listnav:id\/other",
+                    "arguments": {
+                      "from": "spam"
+                    }
+                  }
+                ],
+                "destinations": [
+                  "inbox",
+                  "other"
+                ],
+                "fragmentArguments": [
+                  {
+                    "class": "sh.dui.listnav.RouteFragment",
+                    "viewLabel": "other",
+                    "arguments": {
+                      "from": "spam"
+                    }
+                  }
+                ],
+                "hierarchy": {
+                  "class": "FrameLayout",
+                  "width": 1440,
+                  "height": 920,
+                  "background": "#ffffffff",
+                  "children": [
+                    {
+                      "class": "FrameLayout",
+                      "width": 160,
+                      "height": 90,
+                      "children": [
+                        {
+                          "class": "FragmentContainerView",
+                          "width": 160,
+                          "height": 90,
+                          "children": [
+                            {
+                              "class": "FrameLayout",
+                              "width": 160,
+                              "height": 90,
+                              "routeLabel": "other",
+                              "background": "#ff1d4e89",
+                              "children": [
+                                {
+                                  "class": "View",
+                                  "width": 16,
+                                  "height": 16,
+                                  "background": "#ffffffff"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "checks": {
+            "composeInitial": "inbox",
+            "composeNavigated": "archive",
+            "composePopped": "inbox",
+            "composeArgument": "inbox",
+            "composeRepeatStack": true,
+            "composeAlternate": "other",
+            "composeAlternateArgument": "spam",
+            "viewInitial": "inbox",
+            "viewNavigated": "archive",
+            "viewPopped": "inbox",
+            "viewArgument": "inbox",
+            "viewRepeatStack": true,
+            "viewAlternate": "other",
+            "viewAlternateArgument": "spam",
+            "composeRepeatDeltaOver20": 0,
+            "viewRepeatDeltaOver20": 0,
+            "history": true,
+            "pixelsAreHistory": false
+          }
+        }
+      ],
+      "cropAcrossWidths": {
+        "compose": {
+          "pixels": 14400,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "view": {
+          "pixels": 14400,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "widths": [
+          390,
+          1440
+        ],
+        "viewAgainstCompose": {
+          "pixels": 14400,
+          "deltaOver0": 224,
+          "deltaOver20": 224,
+          "maxDelta": 233
+        }
+      }
+    }
+  ],
+  "oracle": {
+    "label": "org.robolectric:robolectric:unknown @GraphicsMode(NATIVE) @Config(sdk=33) android.graphics.Canvas. Compose pixels are captureToImage when that call returns, otherwise ComposeView.draw onto the same native Canvas. View pixels are View.draw. List identity is LazyListItemInfo.key and RecyclerView stable item ids. Navigation history is NavController.currentBackStack. Not an emulator framebuffer.",
+    "robolectricPackageVersion": null,
+    "graphicsMode": "NATIVE",
+    "sdk": 33,
+    "java": "21.0.13.1",
+    "os": "Linux amd64 6.8.0-117-generic",
+    "qualifiers": "en-rUS-ldltr-sw320dp-w320dp-h470dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keyssoft-nokeys-navhidden-nonav"
+  },
+  "pins": {
+    "composeBom": "androidx.compose:compose-bom:2024.10.01",
+    "composeUi": "1.7.5",
+    "composeFoundation": "1.7.5",
+    "composeAnimation": "1.7.5",
+    "composeUiTest": "1.7.5",
+    "activityCompose": "androidx.activity:activity-compose:1.9.3",
+    "navigationCompose": "androidx.navigation:navigation-compose:2.8.5",
+    "navigationFragment": "androidx.navigation:navigation-fragment:2.8.5",
+    "fragmentKtx": "androidx.fragment:fragment-ktx:1.6.2",
+    "recyclerview": "androidx.recyclerview:recyclerview:1.3.2",
+    "robolectric": "org.robolectric:robolectric:4.16.1",
+    "sources": [
+      "https:\/\/dl.google.com\/dl\/android\/maven2\/androidx\/compose\/compose-bom\/2024.10.01\/compose-bom-2024.10.01.pom",
+      "https:\/\/dl.google.com\/dl\/android\/maven2\/androidx\/navigation\/navigation-compose\/2.8.5\/navigation-compose-2.8.5.pom",
+      "https:\/\/dl.google.com\/dl\/android\/maven2\/androidx\/navigation\/navigation-fragment\/2.8.5\/navigation-fragment-2.8.5.pom",
+      "https:\/\/dl.google.com\/dl\/android\/maven2\/androidx\/recyclerview\/recyclerview\/1.3.2\/recyclerview-1.3.2.pom"
+    ]
+  },
+  "registry": "experiments\/platform-style-rules\/registry.mjs",
+  "classpath": {
+    "recyclerView": {
+      "loadable": true,
+      "class": "androidx.recyclerview.widget.RecyclerView",
+      "jar": null
+    },
+    "navController": {
+      "loadable": true,
+      "class": "androidx.navigation.NavController",
+      "jar": null
+    },
+    "navHostFragment": {
+      "loadable": true,
+      "class": "androidx.navigation.fragment.NavHostFragment",
+      "jar": null
+    },
+    "composeNavigator": {
+      "loadable": true,
+      "class": "androidx.navigation.compose.ComposeNavigator",
+      "jar": null
+    }
+  },
+  "identityOracle": "LazyListItemInfo.key and RecyclerView.Adapter.getItemId. Crops are not key identity.",
+  "historyOracle": "NavController.currentBackStack route, label, and arguments. Crops are not a back stack.",
+  "status": "recorded"
+}

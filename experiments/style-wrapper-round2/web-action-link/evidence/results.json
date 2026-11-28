@@ -1,0 +1,2309 @@
+{
+  "method": {
+    "vm": "bx_aej8h4ec",
+    "chrome": "Chrome/151.0.7922.108",
+    "node": "v24.22.1",
+    "widths": [
+      [
+        390,
+        844
+      ],
+      [
+        1440,
+        920
+      ]
+    ],
+    "crop": {
+      "w": 360,
+      "h": 300
+    },
+    "channelDelta": 20,
+    "measurementFrame": "*{box-sizing:border-box}html,body{margin:0;background:#fff}body{font:16px system-ui,sans-serif}",
+    "product": "apps/canvas/src/features/model/modelDocument.ts drawModel via bundle.js",
+    "reference": "frozen oracle html, two fresh targets",
+    "construction": "typed label/enabled and destination/argument facts, measurement frame, physical margin text, UA hyperlink underline. No computed style was read while building HTML.",
+    "bundleSha256": "0207a1dc4d9a510c895b66a1bebc992b9d840103a1530b7c4f2e9d4ab8ac6a96"
+  },
+  "provenance": {
+    "sheets": [
+      "early.css",
+      "late.css"
+    ],
+    "sourceOrder": "early.css then late.css",
+    "neutral": {
+      "status": "located",
+      "winners": [
+        {
+          "property": "color",
+          "value": "#222222",
+          "file": "late.css",
+          "important": false
+        }
+      ]
+    },
+    "reversedNeutral": {
+      "status": "located",
+      "winners": [
+        {
+          "property": "color",
+          "value": "#222222",
+          "file": "late.css",
+          "important": false
+        }
+      ]
+    },
+    "orders": [
+      {
+        "nodeStyleOrder": [
+          "early.css",
+          "late.css"
+        ],
+        "wrapper": {
+          "file": "early.css",
+          "property": "color",
+          "value": "#222222"
+        },
+        "neutral": {
+          "status": "located",
+          "winners": [
+            {
+              "property": "color",
+              "value": "#222222",
+              "file": "late.css",
+              "important": false
+            }
+          ]
+        },
+        "wrapperFileFollowsNodeStyleOrder": true,
+        "neutralIgnoresNodeStyleOrder": true
+      },
+      {
+        "nodeStyleOrder": [
+          "late.css",
+          "early.css"
+        ],
+        "wrapper": {
+          "file": "late.css",
+          "property": "color",
+          "value": "#222222"
+        },
+        "neutral": {
+          "status": "located",
+          "winners": [
+            {
+              "property": "color",
+              "value": "#222222",
+              "file": "late.css",
+              "important": false
+            }
+          ]
+        },
+        "wrapperFileFollowsNodeStyleOrder": true,
+        "neutralIgnoresNodeStyleOrder": true
+      }
+    ],
+    "unknown": {
+      "supplied": [
+        "other.css"
+      ],
+      "nodeStyleOrder": [
+        "late.css"
+      ],
+      "neutral": {
+        "status": "unknown-origin",
+        "reason": "no supplied stylesheet contains the winning declaration",
+        "winners": []
+      },
+      "wrapper": {
+        "file": "late.css",
+        "property": "color",
+        "value": "#222222"
+      }
+    }
+  },
+  "rows": [
+    {
+      "stem": "control-action",
+      "controls": [
+        {
+          "id": "src/control-action.tsx#Action@0.0",
+          "label": "Save",
+          "enabled": false,
+          "action": null
+        }
+      ],
+      "links": [],
+      "losses": [
+        {
+          "code": "action-not-authored",
+          "node": "src/control-action.tsx#Action@0.0"
+        },
+        {
+          "code": "selector-unresolved",
+          "node": "src/control-action.tsx#Action@0",
+          "text": "tight"
+        }
+      ],
+      "recovered": [],
+      "widths": {
+        "390": {
+          "geometry": {
+            "chrome": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "chrome-repeat": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "negative": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "stock": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "neutral": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "neutral-repeat": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "ua-disabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "ua-enabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "inherit-disabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "inherit-enabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            }
+          },
+          "clicks": {
+            "chrome": 0,
+            "chrome-repeat": 0,
+            "negative": 1,
+            "stock": 1,
+            "neutral": 0,
+            "neutral-repeat": 0,
+            "ua-disabled": 0,
+            "ua-enabled": 1,
+            "inherit-disabled": 0,
+            "inherit-enabled": 1
+          },
+          "unresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ],
+          "inheritRule": "button{font:inherit}",
+          "counts": {
+            "repeat": 0,
+            "neutralRepeat": 0,
+            "stock": 960,
+            "neutral": 0,
+            "negative": 252,
+            "uaDisabled": 0,
+            "uaEnabled": 252,
+            "inheritDisabled": 836,
+            "inheritEnabled": 960,
+            "uaEnabledVsNegative": 0,
+            "inheritEnabledVsStock": 0,
+            "neutralVsUaDisabled": 0
+          },
+          "nonblank": {
+            "chrome": 955,
+            "chrome-repeat": 955,
+            "stock": 1349,
+            "neutral": 955,
+            "neutral-repeat": 955,
+            "negative": 955,
+            "ua-disabled": 955,
+            "ua-enabled": 955,
+            "inherit-disabled": 1349,
+            "inherit-enabled": 1349
+          },
+          "size": {
+            "chrome": [
+              390,
+              844
+            ],
+            "chrome-repeat": [
+              390,
+              844
+            ],
+            "stock": [
+              390,
+              844
+            ],
+            "neutral": [
+              390,
+              844
+            ],
+            "neutral-repeat": [
+              390,
+              844
+            ],
+            "negative": [
+              390,
+              844
+            ],
+            "ua-disabled": [
+              390,
+              844
+            ],
+            "ua-enabled": [
+              390,
+              844
+            ],
+            "inherit-disabled": [
+              390,
+              844
+            ],
+            "inherit-enabled": [
+              390,
+              844
+            ]
+          },
+          "behavior": {},
+          "causes": [
+            {
+              "code": "repeat-stable"
+            },
+            {
+              "code": "ua-font-reduces-mismatch",
+              "uaDisabled": 0,
+              "inheritDisabled": 836
+            },
+            {
+              "code": "disabled-attribute-reduces-mismatch",
+              "uaDisabled": 0,
+              "uaEnabled": 252
+            },
+            {
+              "code": "enabled-cell-matches-negative-pixels"
+            },
+            {
+              "code": "inherit-enabled-matches-stock-pixels"
+            },
+            {
+              "code": "neutral-repeat-matches"
+            },
+            {
+              "code": "neutral-residual",
+              "mismatch": 0
+            },
+            {
+              "code": "activation-follows-disabled-attribute",
+              "presentQuiet": true,
+              "absentFire": true,
+              "stockClicks": 1
+            }
+          ]
+        },
+        "1440": {
+          "geometry": {
+            "chrome": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "chrome-repeat": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "negative": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "stock": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "neutral": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "neutral-repeat": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "ua-disabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "ua-enabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "fontSize": "13.3333px",
+                  "fontFamily": "Arial",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "inherit-disabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "inherit-enabled": {
+              "buttons": [
+                {
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgb(146, 28, 54)",
+                  "textDecorationLine": "none",
+                  "borderTopWidth": "2px",
+                  "paddingTop": "1px",
+                  "paddingLeft": "6px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": []
+            }
+          },
+          "clicks": {
+            "chrome": 0,
+            "chrome-repeat": 0,
+            "negative": 1,
+            "stock": 1,
+            "neutral": 0,
+            "neutral-repeat": 0,
+            "ua-disabled": 0,
+            "ua-enabled": 1,
+            "inherit-disabled": 0,
+            "inherit-enabled": 1
+          },
+          "unresolved": [
+            "src/control-action.tsx#Action@0 · tight"
+          ],
+          "inheritRule": "button{font:inherit}",
+          "counts": {
+            "repeat": 0,
+            "neutralRepeat": 0,
+            "stock": 960,
+            "neutral": 0,
+            "negative": 252,
+            "uaDisabled": 0,
+            "uaEnabled": 252,
+            "inheritDisabled": 836,
+            "inheritEnabled": 960,
+            "uaEnabledVsNegative": 0,
+            "inheritEnabledVsStock": 0,
+            "neutralVsUaDisabled": 0
+          },
+          "nonblank": {
+            "chrome": 955,
+            "chrome-repeat": 955,
+            "stock": 1349,
+            "neutral": 955,
+            "neutral-repeat": 955,
+            "negative": 955,
+            "ua-disabled": 955,
+            "ua-enabled": 955,
+            "inherit-disabled": 1349,
+            "inherit-enabled": 1349
+          },
+          "size": {
+            "chrome": [
+              1440,
+              920
+            ],
+            "chrome-repeat": [
+              1440,
+              920
+            ],
+            "stock": [
+              1440,
+              920
+            ],
+            "neutral": [
+              1440,
+              920
+            ],
+            "neutral-repeat": [
+              1440,
+              920
+            ],
+            "negative": [
+              1440,
+              920
+            ],
+            "ua-disabled": [
+              1440,
+              920
+            ],
+            "ua-enabled": [
+              1440,
+              920
+            ],
+            "inherit-disabled": [
+              1440,
+              920
+            ],
+            "inherit-enabled": [
+              1440,
+              920
+            ]
+          },
+          "behavior": {},
+          "causes": [
+            {
+              "code": "repeat-stable"
+            },
+            {
+              "code": "ua-font-reduces-mismatch",
+              "uaDisabled": 0,
+              "inheritDisabled": 836
+            },
+            {
+              "code": "disabled-attribute-reduces-mismatch",
+              "uaDisabled": 0,
+              "uaEnabled": 252
+            },
+            {
+              "code": "enabled-cell-matches-negative-pixels"
+            },
+            {
+              "code": "inherit-enabled-matches-stock-pixels"
+            },
+            {
+              "code": "neutral-repeat-matches"
+            },
+            {
+              "code": "neutral-residual",
+              "mismatch": 0
+            },
+            {
+              "code": "activation-follows-disabled-attribute",
+              "presentQuiet": true,
+              "absentFire": true,
+              "stockClicks": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "stem": "navigation-destination",
+      "controls": [],
+      "links": [
+        {
+          "id": "src/navigation-destination.tsx#Destination@0.0",
+          "label": "Inbox",
+          "destination": "/inbox",
+          "arguments": null,
+          "argumentsStatus": "absent",
+          "local": true
+        },
+        {
+          "id": "src/navigation-destination.tsx#Destination@0.1",
+          "label": "Archive",
+          "destination": "/archive",
+          "arguments": null,
+          "argumentsStatus": "absent",
+          "local": true
+        }
+      ],
+      "losses": [
+        {
+          "code": "arguments-not-authored",
+          "node": "src/navigation-destination.tsx#Destination@0.0"
+        },
+        {
+          "code": "arguments-not-authored",
+          "node": "src/navigation-destination.tsx#Destination@0.1"
+        }
+      ],
+      "recovered": [
+        {
+          "node": "src/navigation-destination.tsx#Destination@0.0",
+          "property": "margin-right",
+          "value": "12px",
+          "text": "margin-right: 12px;"
+        },
+        {
+          "node": "src/navigation-destination.tsx#Destination@0.1",
+          "property": "margin-right",
+          "value": "12px",
+          "text": "margin-right: 12px;"
+        }
+      ],
+      "widths": {
+        "390": {
+          "geometry": {
+            "chrome": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "chrome-repeat": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "negative": {
+              "buttons": [],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "stock": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "neutral": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "neutral-repeat": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            }
+          },
+          "clicks": {
+            "chrome": null,
+            "chrome-repeat": null,
+            "negative": null,
+            "stock": null,
+            "neutral": null,
+            "neutral-repeat": null
+          },
+          "unresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ],
+          "inheritRule": "button{font:inherit}",
+          "counts": {
+            "repeat": 0,
+            "neutralRepeat": 0,
+            "stock": 623,
+            "neutral": 0,
+            "negative": 950,
+            "uaDisabled": null,
+            "uaEnabled": null,
+            "inheritDisabled": null,
+            "inheritEnabled": null,
+            "uaEnabledVsNegative": null,
+            "inheritEnabledVsStock": null,
+            "neutralVsUaDisabled": null
+          },
+          "nonblank": {
+            "chrome": 855,
+            "chrome-repeat": 855,
+            "stock": 853,
+            "neutral": 855,
+            "neutral-repeat": 855,
+            "negative": 782
+          },
+          "size": {
+            "chrome": [
+              390,
+              844
+            ],
+            "chrome-repeat": [
+              390,
+              844
+            ],
+            "stock": [
+              390,
+              844
+            ],
+            "neutral": [
+              390,
+              844
+            ],
+            "neutral-repeat": [
+              390,
+              844
+            ],
+            "negative": [
+              390,
+              844
+            ]
+          },
+          "behavior": {
+            "navigation-destination:390:authored-captions": {
+              "declared": [
+                "/inbox",
+                "/archive"
+              ],
+              "localSimulation": {
+                "steps": [
+                  {
+                    "op": "dispatch",
+                    "text": "Inbox",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2,
+                    "href": null
+                  },
+                  {
+                    "op": "dispatch",
+                    "text": "Archive",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "depth": 3,
+                    "href": null
+                  },
+                  {
+                    "op": "back",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2
+                  }
+                ],
+                "stack": [
+                  {
+                    "destination": null,
+                    "arguments": null
+                  },
+                  {
+                    "destination": "/inbox",
+                    "arguments": null
+                  }
+                ],
+                "historyBefore": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "historyAfter": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "resources": [
+                  "http://127.0.0.1:33037/bundle.js"
+                ]
+              },
+              "browserHistory": {
+                "before": {
+                  "length": 2,
+                  "state": null,
+                  "href": "http://127.0.0.1:33037/history.html"
+                },
+                "steps": [
+                  {
+                    "op": "push",
+                    "length": 3,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "push",
+                    "length": 4,
+                    "state": {
+                      "destination": "/archive",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "back",
+                    "signal": "pop",
+                    "length": 4,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  }
+                ],
+                "resources": []
+              },
+              "localDispatched": [
+                "/inbox",
+                "/archive"
+              ],
+              "historyStates": [
+                "/inbox",
+                "/archive",
+                "/inbox"
+              ],
+              "localHistoryUnchanged": true,
+              "captionsEqual": false,
+              "destinationsDiffer": true,
+              "captionsEqualDestinationsDiffer": false,
+              "declaredMatched": true,
+              "hrefsAbsent": true,
+              "destinationRequests": []
+            },
+            "navigation-destination:390:equal-captions": {
+              "declared": [
+                "/inbox",
+                "/archive"
+              ],
+              "localSimulation": {
+                "steps": [
+                  {
+                    "op": "dispatch",
+                    "text": "Same",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2,
+                    "href": null
+                  },
+                  {
+                    "op": "dispatch",
+                    "text": "Same",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "depth": 3,
+                    "href": null
+                  },
+                  {
+                    "op": "back",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2
+                  }
+                ],
+                "stack": [
+                  {
+                    "destination": null,
+                    "arguments": null
+                  },
+                  {
+                    "destination": "/inbox",
+                    "arguments": null
+                  }
+                ],
+                "historyBefore": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "historyAfter": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "resources": [
+                  "http://127.0.0.1:33037/bundle.js"
+                ]
+              },
+              "browserHistory": {
+                "before": {
+                  "length": 2,
+                  "state": null,
+                  "href": "http://127.0.0.1:33037/history.html"
+                },
+                "steps": [
+                  {
+                    "op": "push",
+                    "length": 3,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "push",
+                    "length": 4,
+                    "state": {
+                      "destination": "/archive",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "back",
+                    "signal": "pop",
+                    "length": 4,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  }
+                ],
+                "resources": []
+              },
+              "localDispatched": [
+                "/inbox",
+                "/archive"
+              ],
+              "historyStates": [
+                "/inbox",
+                "/archive",
+                "/inbox"
+              ],
+              "localHistoryUnchanged": true,
+              "captionsEqual": true,
+              "destinationsDiffer": true,
+              "captionsEqualDestinationsDiffer": true,
+              "declaredMatched": true,
+              "hrefsAbsent": true,
+              "destinationRequests": []
+            }
+          },
+          "causes": [
+            {
+              "code": "repeat-stable"
+            },
+            {
+              "code": "physical-margin-reduces-mismatch",
+              "neutral": 0,
+              "stock": 623
+            },
+            {
+              "code": "visual-residual",
+              "mismatch": 0
+            },
+            {
+              "code": "channels-separated",
+              "visualMismatch": 0,
+              "localDispatched": [
+                "/inbox",
+                "/archive"
+              ],
+              "historyStates": [
+                "/inbox",
+                "/archive",
+                "/inbox"
+              ],
+              "localHistoryUnchanged": true,
+              "destinationRequests": [],
+              "captionsEqualDestinationsDiffer": true
+            }
+          ]
+        },
+        "1440": {
+          "geometry": {
+            "chrome": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "chrome-repeat": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "negative": {
+              "buttons": [],
+              "links": [],
+              "supportsDisagreements": []
+            },
+            "stock": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "0px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "neutral": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            },
+            "neutral-repeat": {
+              "buttons": [],
+              "links": [
+                {
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                },
+                {
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "fontSize": "16px",
+                  "fontFamily": "system-ui, sans-serif",
+                  "marginRight": "12px",
+                  "marginLeft": "0px",
+                  "color": "rgb(29, 78, 137)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "textDecorationLine": "underline",
+                  "borderTopWidth": "0px",
+                  "paddingTop": "0px",
+                  "paddingLeft": "0px",
+                  "display": "inline-block",
+                  "opacity": "1"
+                }
+              ],
+              "supportsDisagreements": []
+            }
+          },
+          "clicks": {
+            "chrome": null,
+            "chrome-repeat": null,
+            "negative": null,
+            "stock": null,
+            "neutral": null,
+            "neutral-repeat": null
+          },
+          "unresolved": [
+            "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+            "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+          ],
+          "inheritRule": "button{font:inherit}",
+          "counts": {
+            "repeat": 0,
+            "neutralRepeat": 0,
+            "stock": 623,
+            "neutral": 0,
+            "negative": 950,
+            "uaDisabled": null,
+            "uaEnabled": null,
+            "inheritDisabled": null,
+            "inheritEnabled": null,
+            "uaEnabledVsNegative": null,
+            "inheritEnabledVsStock": null,
+            "neutralVsUaDisabled": null
+          },
+          "nonblank": {
+            "chrome": 855,
+            "chrome-repeat": 855,
+            "stock": 853,
+            "neutral": 855,
+            "neutral-repeat": 855,
+            "negative": 782
+          },
+          "size": {
+            "chrome": [
+              1440,
+              920
+            ],
+            "chrome-repeat": [
+              1440,
+              920
+            ],
+            "stock": [
+              1440,
+              920
+            ],
+            "neutral": [
+              1440,
+              920
+            ],
+            "neutral-repeat": [
+              1440,
+              920
+            ],
+            "negative": [
+              1440,
+              920
+            ]
+          },
+          "behavior": {
+            "navigation-destination:1440:authored-captions": {
+              "declared": [
+                "/inbox",
+                "/archive"
+              ],
+              "localSimulation": {
+                "steps": [
+                  {
+                    "op": "dispatch",
+                    "text": "Inbox",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2,
+                    "href": null
+                  },
+                  {
+                    "op": "dispatch",
+                    "text": "Archive",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "depth": 3,
+                    "href": null
+                  },
+                  {
+                    "op": "back",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2
+                  }
+                ],
+                "stack": [
+                  {
+                    "destination": null,
+                    "arguments": null
+                  },
+                  {
+                    "destination": "/inbox",
+                    "arguments": null
+                  }
+                ],
+                "historyBefore": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "historyAfter": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "resources": [
+                  "http://127.0.0.1:33037/bundle.js"
+                ]
+              },
+              "browserHistory": {
+                "before": {
+                  "length": 2,
+                  "state": null,
+                  "href": "http://127.0.0.1:33037/history.html"
+                },
+                "steps": [
+                  {
+                    "op": "push",
+                    "length": 3,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "push",
+                    "length": 4,
+                    "state": {
+                      "destination": "/archive",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "back",
+                    "signal": "pop",
+                    "length": 4,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  }
+                ],
+                "resources": []
+              },
+              "localDispatched": [
+                "/inbox",
+                "/archive"
+              ],
+              "historyStates": [
+                "/inbox",
+                "/archive",
+                "/inbox"
+              ],
+              "localHistoryUnchanged": true,
+              "captionsEqual": false,
+              "destinationsDiffer": true,
+              "captionsEqualDestinationsDiffer": false,
+              "declaredMatched": true,
+              "hrefsAbsent": true,
+              "destinationRequests": []
+            },
+            "navigation-destination:1440:equal-captions": {
+              "declared": [
+                "/inbox",
+                "/archive"
+              ],
+              "localSimulation": {
+                "steps": [
+                  {
+                    "op": "dispatch",
+                    "text": "Same",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2,
+                    "href": null
+                  },
+                  {
+                    "op": "dispatch",
+                    "text": "Same",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "depth": 3,
+                    "href": null
+                  },
+                  {
+                    "op": "back",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "depth": 2
+                  }
+                ],
+                "stack": [
+                  {
+                    "destination": null,
+                    "arguments": null
+                  },
+                  {
+                    "destination": "/inbox",
+                    "arguments": null
+                  }
+                ],
+                "historyBefore": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "historyAfter": {
+                  "top": 2,
+                  "frame": 2
+                },
+                "resources": [
+                  "http://127.0.0.1:33037/bundle.js"
+                ]
+              },
+              "browserHistory": {
+                "before": {
+                  "length": 2,
+                  "state": null,
+                  "href": "http://127.0.0.1:33037/history.html"
+                },
+                "steps": [
+                  {
+                    "op": "push",
+                    "length": 3,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "push",
+                    "length": 4,
+                    "state": {
+                      "destination": "/archive",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  },
+                  {
+                    "op": "back",
+                    "signal": "pop",
+                    "length": 4,
+                    "state": {
+                      "destination": "/inbox",
+                      "arguments": null,
+                      "via": "history"
+                    },
+                    "href": "http://127.0.0.1:33037/history.html"
+                  }
+                ],
+                "resources": []
+              },
+              "localDispatched": [
+                "/inbox",
+                "/archive"
+              ],
+              "historyStates": [
+                "/inbox",
+                "/archive",
+                "/inbox"
+              ],
+              "localHistoryUnchanged": true,
+              "captionsEqual": true,
+              "destinationsDiffer": true,
+              "captionsEqualDestinationsDiffer": true,
+              "declaredMatched": true,
+              "hrefsAbsent": true,
+              "destinationRequests": []
+            }
+          },
+          "causes": [
+            {
+              "code": "repeat-stable"
+            },
+            {
+              "code": "physical-margin-reduces-mismatch",
+              "neutral": 0,
+              "stock": 623
+            },
+            {
+              "code": "visual-residual",
+              "mismatch": 0
+            },
+            {
+              "code": "channels-separated",
+              "visualMismatch": 0,
+              "localDispatched": [
+                "/inbox",
+                "/archive"
+              ],
+              "historyStates": [
+                "/inbox",
+                "/archive",
+                "/inbox"
+              ],
+              "localHistoryUnchanged": true,
+              "destinationRequests": [],
+              "captionsEqualDestinationsDiffer": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "hashes": {
+    "control-action-390-chrome.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-chrome-repeat.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-negative.png": "d3773da0c632e299856796e12186ba05ef2a302680970da3950a8bd07edf3e63",
+    "control-action-390-stock.png": "4e8558e0e046f4fd122b8ced070a7f04af4a001ec29ef057fccea5b317f5ccd0",
+    "control-action-390-neutral.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-neutral-repeat.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-ua-disabled.png": "f4103ce17fe1fcebc8976ce19092fdc7f1f7000a19643d43af9c721b891eb078",
+    "control-action-390-ua-enabled.png": "d3773da0c632e299856796e12186ba05ef2a302680970da3950a8bd07edf3e63",
+    "control-action-390-inherit-disabled.png": "e48cb02c2495ed65d10b6ebcd904f954d5cfff673c7d42bb4436fffd95a0d39b",
+    "control-action-390-inherit-enabled.png": "4e8558e0e046f4fd122b8ced070a7f04af4a001ec29ef057fccea5b317f5ccd0",
+    "navigation-destination-390-chrome.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "navigation-destination-390-chrome-repeat.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "navigation-destination-390-negative.png": "5387c80edf6a652430492f3a05bba6ce2ee57f2331dc2af36aa35f1962699ea4",
+    "navigation-destination-390-stock.png": "fdd6fce4b332ab1d79b3ebee83afc97c204dd2e104aa7c61fe0efe5f0b709e0d",
+    "navigation-destination-390-neutral.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "navigation-destination-390-neutral-repeat.png": "6cb2a695842de6aaacc69be1e18bb395c57fecee580977474db7c4037f7be06d",
+    "control-action-1440-chrome.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-chrome-repeat.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-negative.png": "d95db436abe8f23ac5632edc22b2a1ea0b15abbd1135dd64204cd85a1a18ad09",
+    "control-action-1440-stock.png": "1c2db9957774fff492a4f5858c57643f06e0767087411ea9147decdbda800aae",
+    "control-action-1440-neutral.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-neutral-repeat.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-ua-disabled.png": "d46df2e9d8797470b14d9a4e268d867265a4a2349971b613ba5592079c4fd031",
+    "control-action-1440-ua-enabled.png": "d95db436abe8f23ac5632edc22b2a1ea0b15abbd1135dd64204cd85a1a18ad09",
+    "control-action-1440-inherit-disabled.png": "3240e11de23d3be29cde6a584395d2b6001ec780afefdd9dee167c18ca4bc281",
+    "control-action-1440-inherit-enabled.png": "1c2db9957774fff492a4f5858c57643f06e0767087411ea9147decdbda800aae",
+    "navigation-destination-1440-chrome.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "navigation-destination-1440-chrome-repeat.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "navigation-destination-1440-negative.png": "07407f3475b4c8245ac39910819d2e3c985c63eb54ed6ede1903986058b498d9",
+    "navigation-destination-1440-stock.png": "470e86817f343e59188d6e380aa963394bf5bc58789301e3886436e60d916485",
+    "navigation-destination-1440-neutral.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "navigation-destination-1440-neutral-repeat.png": "192abe0a75f052d1b3482eb93bfd80217498bc56f4c488023b865db82092bfd0",
+    "plate-390.png": "2b5a5dbe2ea9da293db2ace01f502853b6ffbdfe92f6c5824f21293bc637aa59",
+    "plate-button-390.png": "73a71599228e79a080ac28a1afe2b3f1e6b0dcbea9773e831da422850c69784d",
+    "plate-1440.png": "b52d19364bd1891cdccb6b4ab55f2b87c7554bd438871feb4481b493e54da5cc",
+    "plate-button-1440.png": "cbe367b8ab3e6742f938d90c6e6438b0de1bcacbcaad736fefe1f9dfe6fdc733"
+  }
+}

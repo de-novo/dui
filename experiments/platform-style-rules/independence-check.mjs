@@ -108,6 +108,7 @@ const REQUIRED_FILES = [
   ['experiments/platform-style-rules/meanings.json', 'reusable-mapping', 'registry-runtime'],
   ['experiments/wrapper-followup/web/wrapper.mjs', 'reusable-mapping', 'web-adapter'],
   ['experiments/wrapper-followup/web/archive-document.mjs', 'reusable-mapping', 'web-adapter'],
+  ['experiments/wrapper-followup/web/source-sheets.mjs', 'reusable-mapping', 'web-adapter'],
   ['experiments/run39-rule-fixtures/fixtures.mjs', 'oracle', 'oracle'],
   ['experiments/run39-rule-fixtures/score.mjs', 'oracle', 'oracle'],
   ['experiments/run39-rule-fixtures/capture.mjs', 'oracle', 'oracle'],

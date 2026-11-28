@@ -1,0 +1,15 @@
+date=2026-11-28T19:23:35Z
+Linux box-node-3a686c52f524503b 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+JAVA_HOME=/tmp/temurin21
+ANDROID_HOME=/home/user/android-sdk
+GRADLE_USER_HOME=/tmp/android-list-navigation-gradle
+platforms=android-34
+emulator=
+kvm=crw-rw----+ 1 user kvm 10, 232 Nov 28 19:05 /dev/kvm
+node=/home/user/.nvm/versions/node/v24.22.1/bin/node
+wrote /home/user/listnav-stage/experiments/style-wrapper-round2/android-list-navigation/evidence/plan.json neutral=2 negative=2
+gradle_exit=0
+date_done=2026-11-28T19:23:54Z

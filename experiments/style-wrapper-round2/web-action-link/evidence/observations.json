@@ -1,0 +1,2256 @@
+{
+  "rows": {
+    "control-action": {
+      "390": {
+        "arms": {
+          "chrome": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "chrome-repeat": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "negative": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            }
+          },
+          "stock": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            },
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "inheritRule": "button{font:inherit}"
+          },
+          "neutral": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "neutral-repeat": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "ua-disabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "ua-enabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            }
+          },
+          "inherit-disabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "inherit-enabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            }
+          }
+        }
+      },
+      "1440": {
+        "arms": {
+          "chrome": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "chrome-repeat": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "negative": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            }
+          },
+          "stock": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            },
+            "unresolved": [
+              "src/control-action.tsx#Action@0 · tight"
+            ],
+            "inheritRule": "button{font:inherit}"
+          },
+          "neutral": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "neutral-repeat": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "ua-disabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "ua-enabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 46.390625,
+                    "height": 21
+                  },
+                  "style": {
+                    "fontFamily": "Arial",
+                    "fontSize": "13.3333px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            }
+          },
+          "inherit-disabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": 0,
+              "disabled": true,
+              "attr": ""
+            }
+          },
+          "inherit-enabled": {
+            "reading": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(255, 255, 255)",
+                    "backgroundColor": "rgb(146, 28, 54)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "none",
+                    "paddingTop": "1px",
+                    "paddingRight": "6px",
+                    "paddingBottom": "1px",
+                    "paddingLeft": "6px",
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "outset",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": 1,
+              "disabled": false,
+              "attr": null
+            }
+          }
+        }
+      }
+    },
+    "navigation-destination": {
+      "390": {
+        "arms": {
+          "chrome": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "chrome-repeat": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "negative": {
+            "reading": {
+              "buttons": [],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "stock": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            },
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "inheritRule": "button{font:inherit}"
+          },
+          "neutral": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "neutral-repeat": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          }
+        }
+      },
+      "1440": {
+        "arms": {
+          "chrome": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "chrome-repeat": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/inbox",
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": "/archive",
+                  "destination": null,
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "negative": {
+            "reading": {
+              "buttons": [],
+              "links": [],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "stock": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": null,
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "0px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": "button{font:inherit}"
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            },
+            "unresolved": [
+              "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+              "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+            ],
+            "inheritRule": "button{font:inherit}"
+          },
+          "neutral": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          },
+          "neutral-repeat": {
+            "reading": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/inbox",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "href": null,
+                  "destination": "/archive",
+                  "rect": {
+                    "x": 55.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  },
+                  "style": {
+                    "fontFamily": "system-ui, sans-serif",
+                    "fontSize": "16px",
+                    "fontWeight": "400",
+                    "color": "rgb(29, 78, 137)",
+                    "backgroundColor": "rgba(0, 0, 0, 0)",
+                    "marginRight": "12px",
+                    "marginLeft": "0px",
+                    "marginTop": "0px",
+                    "textDecorationLine": "underline",
+                    "paddingTop": "0px",
+                    "paddingRight": "0px",
+                    "paddingBottom": "0px",
+                    "paddingLeft": "0px",
+                    "borderTopWidth": "0px",
+                    "borderTopStyle": "none",
+                    "display": "inline-block",
+                    "opacity": "1"
+                  }
+                }
+              ],
+              "supportsDisagreements": [],
+              "inheritRule": null
+            },
+            "activation": {
+              "clicks": null,
+              "disabled": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "behavior": {
+    "navigation-destination:390:authored-captions": {
+      "declared": [
+        "/inbox",
+        "/archive"
+      ],
+      "localSimulation": {
+        "steps": [
+          {
+            "op": "dispatch",
+            "text": "Inbox",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2,
+            "href": null
+          },
+          {
+            "op": "dispatch",
+            "text": "Archive",
+            "destination": "/archive",
+            "arguments": null,
+            "depth": 3,
+            "href": null
+          },
+          {
+            "op": "back",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2
+          }
+        ],
+        "stack": [
+          {
+            "destination": null,
+            "arguments": null
+          },
+          {
+            "destination": "/inbox",
+            "arguments": null
+          }
+        ],
+        "historyBefore": {
+          "top": 2,
+          "frame": 2
+        },
+        "historyAfter": {
+          "top": 2,
+          "frame": 2
+        },
+        "resources": [
+          "http://127.0.0.1:33037/bundle.js"
+        ]
+      },
+      "browserHistory": {
+        "before": {
+          "length": 2,
+          "state": null,
+          "href": "http://127.0.0.1:33037/history.html"
+        },
+        "steps": [
+          {
+            "op": "push",
+            "length": 3,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "push",
+            "length": 4,
+            "state": {
+              "destination": "/archive",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "back",
+            "signal": "pop",
+            "length": 4,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          }
+        ],
+        "resources": []
+      },
+      "localDispatched": [
+        "/inbox",
+        "/archive"
+      ],
+      "historyStates": [
+        "/inbox",
+        "/archive",
+        "/inbox"
+      ],
+      "localHistoryUnchanged": true,
+      "captionsEqual": false,
+      "destinationsDiffer": true,
+      "captionsEqualDestinationsDiffer": false,
+      "declaredMatched": true,
+      "hrefsAbsent": true,
+      "destinationRequests": []
+    },
+    "navigation-destination:390:equal-captions": {
+      "declared": [
+        "/inbox",
+        "/archive"
+      ],
+      "localSimulation": {
+        "steps": [
+          {
+            "op": "dispatch",
+            "text": "Same",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2,
+            "href": null
+          },
+          {
+            "op": "dispatch",
+            "text": "Same",
+            "destination": "/archive",
+            "arguments": null,
+            "depth": 3,
+            "href": null
+          },
+          {
+            "op": "back",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2
+          }
+        ],
+        "stack": [
+          {
+            "destination": null,
+            "arguments": null
+          },
+          {
+            "destination": "/inbox",
+            "arguments": null
+          }
+        ],
+        "historyBefore": {
+          "top": 2,
+          "frame": 2
+        },
+        "historyAfter": {
+          "top": 2,
+          "frame": 2
+        },
+        "resources": [
+          "http://127.0.0.1:33037/bundle.js"
+        ]
+      },
+      "browserHistory": {
+        "before": {
+          "length": 2,
+          "state": null,
+          "href": "http://127.0.0.1:33037/history.html"
+        },
+        "steps": [
+          {
+            "op": "push",
+            "length": 3,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "push",
+            "length": 4,
+            "state": {
+              "destination": "/archive",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "back",
+            "signal": "pop",
+            "length": 4,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          }
+        ],
+        "resources": []
+      },
+      "localDispatched": [
+        "/inbox",
+        "/archive"
+      ],
+      "historyStates": [
+        "/inbox",
+        "/archive",
+        "/inbox"
+      ],
+      "localHistoryUnchanged": true,
+      "captionsEqual": true,
+      "destinationsDiffer": true,
+      "captionsEqualDestinationsDiffer": true,
+      "declaredMatched": true,
+      "hrefsAbsent": true,
+      "destinationRequests": []
+    },
+    "navigation-destination:1440:authored-captions": {
+      "declared": [
+        "/inbox",
+        "/archive"
+      ],
+      "localSimulation": {
+        "steps": [
+          {
+            "op": "dispatch",
+            "text": "Inbox",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2,
+            "href": null
+          },
+          {
+            "op": "dispatch",
+            "text": "Archive",
+            "destination": "/archive",
+            "arguments": null,
+            "depth": 3,
+            "href": null
+          },
+          {
+            "op": "back",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2
+          }
+        ],
+        "stack": [
+          {
+            "destination": null,
+            "arguments": null
+          },
+          {
+            "destination": "/inbox",
+            "arguments": null
+          }
+        ],
+        "historyBefore": {
+          "top": 2,
+          "frame": 2
+        },
+        "historyAfter": {
+          "top": 2,
+          "frame": 2
+        },
+        "resources": [
+          "http://127.0.0.1:33037/bundle.js"
+        ]
+      },
+      "browserHistory": {
+        "before": {
+          "length": 2,
+          "state": null,
+          "href": "http://127.0.0.1:33037/history.html"
+        },
+        "steps": [
+          {
+            "op": "push",
+            "length": 3,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "push",
+            "length": 4,
+            "state": {
+              "destination": "/archive",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "back",
+            "signal": "pop",
+            "length": 4,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          }
+        ],
+        "resources": []
+      },
+      "localDispatched": [
+        "/inbox",
+        "/archive"
+      ],
+      "historyStates": [
+        "/inbox",
+        "/archive",
+        "/inbox"
+      ],
+      "localHistoryUnchanged": true,
+      "captionsEqual": false,
+      "destinationsDiffer": true,
+      "captionsEqualDestinationsDiffer": false,
+      "declaredMatched": true,
+      "hrefsAbsent": true,
+      "destinationRequests": []
+    },
+    "navigation-destination:1440:equal-captions": {
+      "declared": [
+        "/inbox",
+        "/archive"
+      ],
+      "localSimulation": {
+        "steps": [
+          {
+            "op": "dispatch",
+            "text": "Same",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2,
+            "href": null
+          },
+          {
+            "op": "dispatch",
+            "text": "Same",
+            "destination": "/archive",
+            "arguments": null,
+            "depth": 3,
+            "href": null
+          },
+          {
+            "op": "back",
+            "destination": "/inbox",
+            "arguments": null,
+            "depth": 2
+          }
+        ],
+        "stack": [
+          {
+            "destination": null,
+            "arguments": null
+          },
+          {
+            "destination": "/inbox",
+            "arguments": null
+          }
+        ],
+        "historyBefore": {
+          "top": 2,
+          "frame": 2
+        },
+        "historyAfter": {
+          "top": 2,
+          "frame": 2
+        },
+        "resources": [
+          "http://127.0.0.1:33037/bundle.js"
+        ]
+      },
+      "browserHistory": {
+        "before": {
+          "length": 2,
+          "state": null,
+          "href": "http://127.0.0.1:33037/history.html"
+        },
+        "steps": [
+          {
+            "op": "push",
+            "length": 3,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "push",
+            "length": 4,
+            "state": {
+              "destination": "/archive",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          },
+          {
+            "op": "back",
+            "signal": "pop",
+            "length": 4,
+            "state": {
+              "destination": "/inbox",
+              "arguments": null,
+              "via": "history"
+            },
+            "href": "http://127.0.0.1:33037/history.html"
+          }
+        ],
+        "resources": []
+      },
+      "localDispatched": [
+        "/inbox",
+        "/archive"
+      ],
+      "historyStates": [
+        "/inbox",
+        "/archive",
+        "/inbox"
+      ],
+      "localHistoryUnchanged": true,
+      "captionsEqual": true,
+      "destinationsDiffer": true,
+      "captionsEqualDestinationsDiffer": true,
+      "declaredMatched": true,
+      "hrefsAbsent": true,
+      "destinationRequests": []
+    }
+  },
+  "requests": [
+    "http://127.0.0.1:33037/harness.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/history.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/harness.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/history.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/harness.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/history.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/harness.html",
+    "http://127.0.0.1:33037/bundle.js",
+    "http://127.0.0.1:33037/history.html",
+    "http://127.0.0.1:33037/bundle.js"
+  ]
+}

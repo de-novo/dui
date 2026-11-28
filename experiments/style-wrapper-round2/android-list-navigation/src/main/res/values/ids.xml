@@ -1,0 +1,5 @@
+<resources>
+    <item name="nav_slot" type="id" />
+    <item name="item_key" type="id" />
+    <item name="route_label" type="id" />
+</resources>

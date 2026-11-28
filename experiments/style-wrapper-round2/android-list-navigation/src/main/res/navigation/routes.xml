@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/listnav_graph"
+    app:startDestination="@id/inbox">
+    <fragment
+        android:id="@+id/inbox"
+        android:name="sh.dui.listnav.RouteFragment"
+        android:label="inbox" />
+    <fragment
+        android:id="@+id/archive"
+        android:name="sh.dui.listnav.RouteFragment"
+        android:label="archive">
+        <argument
+            android:name="from"
+            android:defaultValue=""
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/other"
+        android:name="sh.dui.listnav.RouteFragment"
+        android:label="other">
+        <argument
+            android:name="from"
+            android:defaultValue=""
+            app:argType="string" />
+    </fragment>
+</navigation>
