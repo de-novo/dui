@@ -1,0 +1,100 @@
+{
+  "ok": true,
+  "fixture": "fixtures/paraglide-shelf",
+  "note": "Public fixture through dui serve. This is not the private app.",
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "deadlineMs": 66,
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "native": {
+        "heading": "The shelf is closed",
+        "retry": "Retry",
+        "buttonType": "button",
+        "sections": 1,
+        "inert": false
+      },
+      "before": {
+        "heading": "The shelf is closed",
+        "retry": "Retry",
+        "buttonType": "button",
+        "sections": 1,
+        "inert": true
+      },
+      "after": {
+        "heading": "The shelf is closed 09",
+        "retry": "Retry",
+        "buttonType": "button",
+        "sections": 1,
+        "inert": true
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 92.8,
+        "p95Ms": 115,
+        "within66": 0,
+        "deadlineMs": 66,
+        "samplesMs": [
+          115,
+          98.6,
+          90.7,
+          91.4,
+          88.4,
+          94.1,
+          100.5,
+          100.3,
+          83.6,
+          84.5
+        ]
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "native": {
+        "heading": "The shelf is closed",
+        "retry": "Retry",
+        "buttonType": "button",
+        "sections": 1,
+        "inert": false
+      },
+      "before": {
+        "heading": "The shelf is closed",
+        "retry": "Retry",
+        "buttonType": "button",
+        "sections": 1,
+        "inert": true
+      },
+      "after": {
+        "heading": "The shelf is closed 09",
+        "retry": "Retry",
+        "buttonType": "button",
+        "sections": 1,
+        "inert": true
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 83,
+        "p95Ms": 86.4,
+        "within66": 2,
+        "deadlineMs": 66,
+        "samplesMs": [
+          81.4,
+          82.4,
+          84.3,
+          66.6,
+          83.6,
+          86.4,
+          61.8,
+          49.2,
+          84.7,
+          84.2
+        ]
+      }
+    }
+  ]
+}
