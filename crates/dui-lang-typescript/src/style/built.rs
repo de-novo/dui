@@ -188,18 +188,7 @@ fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
     let V::Color { value } = super::color(base)? else {
         return None;
     };
-    let alpha = if value.len() == 9 {
-        u8::from_str_radix(&value[7..], 16).ok()?
-    } else {
-        255
-    };
-    Some(V::Color {
-        value: format!(
-            "{}{:02x}",
-            &value[..7],
-            (f64::from(alpha) * fraction).round() as u8
-        ),
-    })
+    super::with_alpha(&value, fraction)
 }
 fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -333,6 +322,7 @@ pub(crate) struct ThemeClasses {
 }
 
 pub(crate) struct Sheet<'a> {
+    complete_bundle: bool,
     display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
     document_vars: BTreeMap<&'a str, Option<&'a str>>,
@@ -1428,6 +1418,7 @@ impl<'a> Sheet<'a> {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
+            complete_bundle: require_bundle,
             display_classes: if require_bundle {
                 crate::compiled_display::class_rules(f)
             } else {
@@ -2783,8 +2774,12 @@ impl<'a> Sheet<'a> {
         let Some(rules) = self.rules.get(&property) else {
             return;
         };
-        el.style
-            .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
+        // A source sheet can mention the property only on unrelated elements.
+        // A complete generated bundle, in contrast, supersedes utility fallback facts.
+        if self.complete_bundle {
+            el.style
+                .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
+        }
         let mut exact: Vec<((usize, u32, usize), &Rule<'_>)> = Vec::new();
         let mut unknown_rules = Vec::new();
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
