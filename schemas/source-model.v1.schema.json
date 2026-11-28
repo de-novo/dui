@@ -148,6 +148,7 @@
         "language": {
           "enum": [
             "typescript",
+            "vue",
             "swift",
             "kotlin",
             "dart",

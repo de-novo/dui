@@ -1,0 +1,132 @@
+{
+  "1440": {
+    "headers": 7,
+    "bodyCells": 70,
+    "nativeAX": [
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu"
+    ],
+    "inertMountedAX": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "isolatedAX": [
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu"
+    ],
+    "samplesMs": [
+      2370,
+      1893,
+      1921,
+      1957,
+      1843,
+      1932,
+      2261,
+      2298,
+      2382,
+      2355
+    ],
+    "fullImageSize": [
+      1440,
+      920
+    ],
+    "card": {
+      "width": 1440,
+      "height": 920,
+      "logicalWidth": "1440",
+      "logicalHeight": "920"
+    },
+    "pixelsOutsideTolerance": 412933,
+    "totalPixels": 1324800,
+    "maxChannelDelta": 255
+  },
+  "390": {
+    "headers": 7,
+    "bodyCells": 70,
+    "nativeAX": [
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu"
+    ],
+    "inertMountedAX": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "isolatedAX": [
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu",
+      "Open menu"
+    ],
+    "samplesMs": [
+      2972,
+      2708,
+      3065,
+      2470,
+      1970,
+      2956,
+      2548,
+      3460,
+      2561,
+      2180
+    ],
+    "fullImageSize": [
+      390,
+      844
+    ],
+    "card": {
+      "width": 390,
+      "height": 844,
+      "logicalWidth": "390",
+      "logicalHeight": "844"
+    },
+    "pixelsOutsideTolerance": 86664,
+    "totalPixels": 329160,
+    "maxChannelDelta": 246
+  }
+}

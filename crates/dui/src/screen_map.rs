@@ -38,7 +38,9 @@ pub(crate) fn capture_target(
         if let Some(entry) = crate::tsx_map::entry(&project)? {
             return crate::tsx_map::publish(&project, &entry);
         }
-        if let Some(entry) = dui_lang_html::conventional_entry(&project) {
+        if !crate::vue::is_vue_project(&project)
+            && let Some(entry) = dui_lang_html::conventional_entry(&project)
+        {
             return crate::html_map::publish(&project, &entry);
         }
     }
@@ -410,11 +412,12 @@ fn vite_discovery(project: &Path) -> Reply {
         include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
     )
     .map_err(io)?;
-    fs::write(
-        &discover,
-        include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs")),
-    )
-    .map_err(io)?;
+    let adapter = if crate::vue::is_vue_project(project) {
+        include_str!(concat!(env!("OUT_DIR"), "/vue/discover.mjs"))
+    } else {
+        include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"))
+    };
+    fs::write(&discover, adapter).map_err(io)?;
     fs::write(
         work.path().join("parser.mjs"),
         include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),

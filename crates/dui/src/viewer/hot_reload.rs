@@ -405,6 +405,7 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                         | "astro"
                         | "md"
                         | "mdx"
+                        | "vue"
                         | "css"
                         | "html"
                         | "htm"
@@ -686,8 +687,22 @@ fn extract_current(
         };
         return Ok((extracted.model, stats));
     }
-    if let Some(entry) = html_entry(entries) {
-        let model = dui_lang_html::extract(project, entry)?;
+    let model = if let Some(entry) = html_entry(entries) {
+        Some(dui_lang_html::extract(project, entry)?)
+    } else if crate::vue::is_vue_project(project) {
+        Some(
+            crate::vue::extract_source_model(project).map_err(|(_, error)| {
+                error["reason"]
+                    .as_str()
+                    .or_else(|| error["message"].as_str())
+                    .unwrap_or("Vue source extraction failed")
+                    .to_owned()
+            })?,
+        )
+    } else {
+        None
+    };
+    if let Some(model) = model {
         let parsed = model.files.iter().map(|file| file.path.clone()).collect();
         return Ok((
             model,
