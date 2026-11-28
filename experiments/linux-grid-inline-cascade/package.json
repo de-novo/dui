@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "css-select": "^7.0.0",
+    "htmlparser2": "^12.0.0",
+    "lightningcss": "^1.33.0",
+    "specificity": "^1.0.0"
+  }
+}
