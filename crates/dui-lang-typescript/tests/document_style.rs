@@ -705,6 +705,83 @@ fn unchanged_sheets_reuse_document_style_and_css_edits_match_cold() {
     );
 }
 
+#[test]
+fn lookalike_at_keywords_and_layer_lists_do_not_prove_a_body_color() {
+    let stolen = tempfile::tempdir().expect("stolen");
+    write(
+        stolen.path(),
+        "src/app.css",
+        r#"
+@layering { body { background-color: #ffffff; color: #ffffff; } }
+@themeing inline { --color-paper: #ffffff; --color-ink: #ffffff; }
+@applyextra bg-paper text-ink;
+"#,
+    );
+    write(
+        stolen.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let model = extract(stolen.path(), Path::new("src/App.tsx")).expect("extract");
+    let body = model.document_style.and_then(|document| document.body);
+    assert!(
+        body.is_none()
+            || body.as_ref().is_some_and(|style| {
+                style
+                    .style
+                    .iter()
+                    .all(|declaration| !matches!(declaration.value, V::Color { .. }))
+            }),
+        "a longer at-keyword must not prove a layer or theme color: {body:#?}"
+    );
+
+    let ordered = tempfile::tempdir().expect("ordered");
+    write(
+        ordered.path(),
+        "src/app.css",
+        r#"
+@layering { body { background-color: #ffffff !important; color: #ffffff !important; } }
+@layer a, b { body { background-color: #ff00aa !important; color: #ff00aa !important; } }
+@themeing inline { --color-paper: #ffffff; }
+@applyextra bg-paper;
+@layer theme, base;
+@layer base { body { background-color: #111111; color: #111111; } }
+@layer theme { body { background-color: #222222; color: #222222; } }
+"#,
+    );
+    write(
+        ordered.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(ordered.path());
+    // The statement `@layer theme, base` puts base later, so its normal color wins.
+    // The important colors in the lookalike rule and the multi-name block do not.
+    expect_color(&body, P::Background, "#111111");
+    expect_color(&body, P::Color, "#111111");
+
+    let after = tempfile::tempdir().expect("after");
+    write(
+        after.path(),
+        "src/app.css",
+        r#"
+@layering { body { background-color: #ffffff !important; color: #ffffff !important; } }
+@layer a, b { body { background-color: #ff00aa !important; color: #ff00aa !important; } }
+@themeing inline { --color-paper: #ffffff; --color-ink: #ffffff; }
+@applyextra bg-paper text-ink;
+body { background-color: #243044; color: #f7f4ee; }
+"#,
+    );
+    write(
+        after.path(),
+        "src/App.tsx",
+        &screen("./app.css", "<main>Hello</main>"),
+    );
+    let body = extract_body(after.path());
+    expect_color(&body, P::Background, "#243044");
+    expect_color(&body, P::Color, "#f7f4ee");
+}
+
 fn phase_ms(log: &str, phase: &str) -> Vec<f64> {
     let needle = format!("\"phase\":\"{phase}\"");
     log.lines()

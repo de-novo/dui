@@ -685,7 +685,9 @@ fn walk(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
         "at_rule" | "postcss_statement" => walk_at(file, node, frame, out),
         "declaration" => record_declaration(file, node, frame, out),
         "ERROR" => {
-            if file.text(node).contains("@apply") {
+            if at_keyword(file, node) == Some("@apply")
+                || bounded_keyword(file.text(node), "@apply").is_some()
+            {
                 record_apply(file, node, frame, out);
             }
         }
@@ -706,81 +708,134 @@ fn walk_uncertain(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected
 }
 
 fn walk_at(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
-    let text = file.text(node).trim_start();
-    if text.starts_with("@apply") {
-        record_apply(file, node, frame, out);
-        return;
+    match at_keyword(file, node) {
+        Some("@apply") => record_apply(file, node, frame, out),
+        Some("@theme") => walk_theme(file, node, frame, out),
+        Some("@layer") => walk_layer(file, node, frame, out),
+        // `@layering`, `@themeing`, and `@applyextra` share a prefix and are not those rules.
+        Some(keyword) if keyword_extends(keyword) => {}
+        Some(_) => walk_uncertain(file, node, frame, out),
+        None if bounded_keyword(file.text(node), "@apply").is_some() => {
+            record_apply(file, node, frame, out);
+        }
+        None => walk_uncertain(file, node, frame, out),
     }
-    if text.starts_with("@theme") {
-        let mut nested = frame.clone();
-        nested.theme = true;
-        nested.selector.clear();
-        let prelude = text
-            .trim_start_matches("@theme")
-            .split('{')
-            .next()
-            .unwrap_or("")
-            .trim();
-        if !prelude.is_empty() && prelude != "inline" {
-            nested.uncertain = true;
-        }
-        if let Some(block) = children(node)
-            .into_iter()
-            .find(|child| child.kind() == "block")
-        {
-            walk(file, block, &nested, out);
-        }
-        return;
-    }
-    if text.starts_with("@layer") {
-        let mut nested = frame.clone();
-        if frame.layer != usize::MAX {
-            nested.uncertain = true;
-        } else if let Some(rank) = layer_rank(file, node, out) {
-            nested.layer = rank;
-        } else {
-            nested.uncertain = true;
-        }
-        if let Some(block) = children(node)
-            .into_iter()
-            .find(|child| child.kind() == "block")
-        {
-            walk(file, block, &nested, out);
-        } else {
-            walk_uncertain(file, node, frame, out);
-        }
-        return;
-    }
-    walk_uncertain(file, node, frame, out);
 }
 
-fn layer_rank(file: &File, node: Ast<'_>, out: &mut Collected) -> Option<usize> {
-    let text = file.text(node);
-    let prelude = text
-        .trim_start()
-        .trim_start_matches("@layer")
-        .split('{')
-        .next()
+fn walk_theme(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
+    let mut nested = frame.clone();
+    nested.theme = true;
+    nested.selector.clear();
+    let prelude = rule_prelude(file, node);
+    if !prelude.is_empty() && prelude != "inline" {
+        nested.uncertain = true;
+    }
+    if let Some(block) = block_child(node) {
+        walk(file, block, &nested, out);
+    }
+}
+
+fn walk_layer(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
+    let prelude = rule_prelude(file, node);
+    let names: Vec<&str> = prelude
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect();
+    let valid = !names.is_empty() && names.iter().copied().all(css_ident);
+    let Some(block) = block_child(node) else {
+        // `@layer a, b;` establishes order and does not wrap declarations.
+        if frame.layer == usize::MAX && valid {
+            for name in names {
+                register_layer(name, out);
+            }
+        }
+        return;
+    };
+    // A block names one layer. `@layer a, b { ... }` applies nothing.
+    if !valid || names.len() != 1 {
+        return;
+    }
+    let mut nested = frame.clone();
+    if frame.layer != usize::MAX {
+        nested.uncertain = true;
+    } else {
+        nested.layer = register_layer(names[0], out);
+    }
+    walk(file, block, &nested, out);
+}
+
+fn register_layer(name: &str, out: &mut Collected) -> usize {
+    out.layers
+        .iter()
+        .position(|existing| existing == name)
+        .unwrap_or_else(|| {
+            out.layers.push(name.to_owned());
+            out.layers.len() - 1
+        })
+}
+
+fn at_keyword<'a>(file: &'a File, node: Ast<'_>) -> Option<&'a str> {
+    children(node)
+        .into_iter()
+        .find(|child| child.kind() == "at_keyword")
+        .map(|child| file.text(child))
+}
+
+fn keyword_extends(keyword: &str) -> bool {
+    ["@layer", "@apply", "@theme"]
+        .into_iter()
+        .any(|base| keyword.starts_with(base) && keyword.len() > base.len())
+}
+
+fn block_child(node: Ast<'_>) -> Option<Ast<'_>> {
+    children(node)
+        .into_iter()
+        .find(|child| child.kind() == "block")
+}
+
+fn rule_prelude<'a>(file: &'a File, node: Ast<'_>) -> &'a str {
+    let Some(keyword) = children(node)
+        .into_iter()
+        .find(|child| child.kind() == "at_keyword")
+    else {
+        return "";
+    };
+    let start = keyword.end_byte();
+    let end = block_child(node)
+        .map(|block| block.start_byte())
+        .unwrap_or(node.end_byte());
+    file.src
+        .get(start..end)
         .unwrap_or("")
         .trim()
         .trim_end_matches(';')
-        .trim();
-    let mut rank = None;
-    for name in prelude.split(',').map(str::trim) {
-        if !css_ident(name) {
-            return None;
+        .trim()
+}
+
+/// `@apply` as a whole token. A longer at-keyword such as `@applyextra` does not match.
+fn bounded_keyword<'a>(text: &'a str, keyword: &str) -> Option<&'a str> {
+    let bytes = text.as_bytes();
+    let mut from = 0;
+    while let Some(relative) = text[from..].find(keyword) {
+        let index = from + relative;
+        let before = index == 0
+            || matches!(
+                bytes[index - 1],
+                b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';' | b'}'
+            );
+        let after = index + keyword.len();
+        let boundary = after == bytes.len()
+            || matches!(
+                bytes[after],
+                b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';' | b'}'
+            );
+        if before && boundary {
+            return Some(&text[after..]);
         }
-        let position = out
-            .layers
-            .iter()
-            .position(|existing| existing == name)
-            .unwrap_or_else(|| {
-                out.layers.push(name.to_owned());
-                out.layers.len() - 1
-            });
-        rank = Some(position);
+        from = index + 1;
     }
-    rank
+    None
 }
 
 fn media_frame(query: &str, parent: &Frame) -> Frame {
@@ -897,12 +952,13 @@ fn record_apply(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) 
     if frame.theme {
         return;
     }
-    let statement = file.text(node).trim().trim_end_matches(';').trim();
-    let Some(body) = statement.strip_prefix("@apply") else {
+    let Some(tail) = bounded_keyword(file.text(node), "@apply") else {
         return;
     };
-    let body = body.trim().trim_end_matches(';').trim();
-    if body.is_empty() || body.contains('{') {
+    let tail = tail.trim();
+    let end = tail.find([';', '{', '}']).unwrap_or(tail.len());
+    let body = tail[..end].trim();
+    if body.is_empty() {
         return;
     }
     let important = body.split_whitespace().any(|token| token == "!important");
