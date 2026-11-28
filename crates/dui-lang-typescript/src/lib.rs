@@ -433,23 +433,44 @@ fn derived_expr(
         });
     }
     if n.kind() == "unary_expression" && file.name(n, "operator") == Some("!") {
+        let argument = field(n, "argument")?;
         return Some(m::Expr::Unary {
             operator: "!".into(),
-            value: Box::new(derived_expr(
+            value: Box::new(derived_or_unresolved(
                 file,
                 slots,
                 props_object,
-                field(n, "argument")?,
+                argument,
                 depth + 1,
-            )?),
+            )),
         });
     }
     if n.kind() == "binary_expression" {
         let operator = file.name(n, "operator")?;
-        if matches!(
-            operator,
-            "+" | "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
-        ) {
+        // Short-circuit operators stay ordered expressions when one operand is outside
+        // the bounded derivation. Equality and arithmetic still require both operands.
+        if matches!(operator, "&&" | "||" | "??") {
+            let left = field(n, "left")?;
+            let right = field(n, "right")?;
+            return Some(m::Expr::Binary {
+                operator: operator.into(),
+                left: Box::new(derived_or_unresolved(
+                    file,
+                    slots,
+                    props_object,
+                    left,
+                    depth + 1,
+                )),
+                right: Box::new(derived_or_unresolved(
+                    file,
+                    slots,
+                    props_object,
+                    right,
+                    depth + 1,
+                )),
+            });
+        }
+        if matches!(operator, "+" | "===" | "!==" | ">" | ">=" | "<" | "<=") {
             return Some(m::Expr::Binary {
                 operator: operator.into(),
                 left: Box::new(derived_expr(
@@ -470,6 +491,67 @@ fn derived_expr(
         }
     }
     None
+}
+
+/// Keep a versioned operand. A child past the depth bound, or one this pass cannot
+/// represent, stays an unresolved opaque operand. Callers do not execute it.
+fn derived_or_unresolved(
+    file: &File,
+    slots: &[m::Slot],
+    props_object: Option<&str>,
+    node: Ast<'_>,
+    depth: usize,
+) -> m::Expr {
+    derived_expr(file, slots, props_object, node, depth)
+        .unwrap_or_else(|| unresolved_operand(file, slots, props_object, node))
+}
+
+fn unresolved_operand(
+    file: &File,
+    slots: &[m::Slot],
+    props_object: Option<&str>,
+    node: Ast<'_>,
+) -> m::Expr {
+    let node = unwrap_expr(node);
+    let mut reads = Vec::new();
+    collect_unresolved_reads(file, slots, props_object, node, &mut reads, 0);
+    m::Expr::Opaque {
+        text: file.text(node).into(),
+        reads,
+    }
+}
+
+fn collect_unresolved_reads(
+    file: &File,
+    slots: &[m::Slot],
+    props_object: Option<&str>,
+    node: Ast<'_>,
+    reads: &mut Vec<m::Expr>,
+    depth: usize,
+) {
+    if depth >= 24 {
+        return;
+    }
+    let n = unwrap_expr(node);
+    if matches!(
+        n.kind(),
+        "arrow_function" | "function_expression" | "function_declaration"
+    ) {
+        return;
+    }
+    if let Some(read) = derived_chain(file, slots, props_object, n, depth)
+        && matches!(
+            read,
+            m::Expr::Slot { .. } | m::Expr::Item { .. } | m::Expr::Binding { .. }
+        )
+        && !reads.contains(&read)
+    {
+        reads.push(read);
+        return;
+    }
+    for child in children(n) {
+        collect_unresolved_reads(file, slots, props_object, child, reads, depth + 1);
+    }
 }
 
 fn default_expr(
