@@ -1,6 +1,6 @@
 # Project-independent style mapping foundation v1
 
-[English](../en/style-mapping-v1-checklist.md) · [한국어](../ko/style-mapping-v1-checklist.md)
+[English](../en/style-mapping-v1-checklist.md) · [简体中文](../zh-CN/style-mapping-v1-checklist.md) · [한국어](../ko/style-mapping-v1-checklist.md)
 
 Astra 6.2 adjudicates. Grok 4.7 Fast collects sources and measurements. Completion requires all three gates across four platforms.
 
@@ -34,5 +34,9 @@ P means the fixture passed, L denotes loss beyond repeat variation, and — mean
 | paint.order | P 0/0 | — | — | — |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
+
+## Web image-fit evidence
+
+The archive replay matched its Chrome reference on all 30 combinations of five fit modes, three decoded PNGs and two viewports. All ten mode pairs separated on at least one input. The 16×4 ledger counts this as one web cell. Twelve web rows in the original paired run were unchanged controls. Their pixels describe the existing card path, so they provide no estimate of a wrapper effect. [390px](../../experiments/style-wrapper-round2/fit/plate-paired-390.png) · [1440px](../../experiments/style-wrapper-round2/fit/plate-paired-1440.png) · [JSON](../../experiments/style-wrapper-round2/fit/results.json)
 
 [원인 분석 / Cause analysis](style-loss-causes.md)

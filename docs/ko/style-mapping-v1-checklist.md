@@ -1,6 +1,6 @@
 # 프로젝트 비종속 스타일 매핑 기반 v1
 
-[English](../en/style-mapping-v1-checklist.md) · [한국어](../ko/style-mapping-v1-checklist.md)
+[English](../en/style-mapping-v1-checklist.md) · [简体中文](../zh-CN/style-mapping-v1-checklist.md) · [한국어](../ko/style-mapping-v1-checklist.md)
 
 Astra 6.2가 판정하며 Grok 4.7 Fast가 조사와 실측을 수행한다. v1은 네 플랫폼에서 아래 세 관문을 모두 충족하면 완료다.
 
@@ -34,5 +34,9 @@ P는 해당 픽스처 통과, L은 반복 편차를 초과한 손실, —는 판
 | paint.order | P 0/0 | — | — | — |
 
 [Web](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [image.fit](../../experiments/wrapper-followup/image-recheck/results.json) · [iOS](../../experiments/wrapper-followup/ios/README.md) · [Android](../../experiments/wrapper-followup/android/README.md) · [Registry](../../experiments/platform-style-rules/README.md)
+
+## 웹 이미지 맞춤 검증
+
+다섯 맞춤 모드·PNG 세 개·두 너비를 조합한 30건에서 아카이브 재생과 Chrome 정답이 일치했다. 열 가지 모드 쌍은 각각 하나 이상의 입력에서 구별됐다. 16×4 표에서는 웹 한 칸으로 센다. 처음 웹 비교에서 열두 행은 기존 카드를 그대로 그린 대조군이었다. 그 픽셀로는 래퍼가 가져온 개선 폭을 추정할 수 없다. [390px](../../experiments/style-wrapper-round2/fit/plate-paired-390.png) · [1440px](../../experiments/style-wrapper-round2/fit/plate-paired-1440.png) · [JSON](../../experiments/style-wrapper-round2/fit/results.json)
 
 [원인 분석 / Cause analysis](style-loss-causes.md)

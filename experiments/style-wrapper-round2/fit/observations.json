@@ -1,0 +1,4922 @@
+{
+  "origin": "http://127.0.0.1:38399",
+  "widths": {
+    "390": {
+      "unresolved": [
+        "img"
+      ],
+      "assets": {
+        "landscape": {
+          "cover": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "contain"
+          },
+          "contain": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "fill"
+          },
+          "fill": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "none"
+          },
+          "none": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "scale-down"
+          },
+          "scale-down": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "cover"
+          }
+        },
+        "portrait": {
+          "cover": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "contain"
+          },
+          "contain": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "fill"
+          },
+          "fill": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "none"
+          },
+          "none": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "scale-down"
+          },
+          "scale-down": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "cover"
+          }
+        },
+        "small": {
+          "cover": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "contain"
+          },
+          "contain": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "fill"
+          },
+          "fill": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "none"
+          },
+          "none": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "scale-down"
+          },
+          "scale-down": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "cover"
+          }
+        }
+      }
+    },
+    "1440": {
+      "unresolved": [
+        "img"
+      ],
+      "assets": {
+        "landscape": {
+          "cover": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "contain"
+          },
+          "contain": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "fill"
+          },
+          "fill": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "none"
+          },
+          "none": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "scale-down"
+          },
+          "scale-down": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/landscape.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 96,
+                    "naturalHeight": 48,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:294"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "cover"
+          }
+        },
+        "portrait": {
+          "cover": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "contain"
+          },
+          "contain": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "fill"
+          },
+          "fill": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "none"
+          },
+          "none": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "scale-down"
+          },
+          "scale-down": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/portrait.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 48,
+                    "naturalHeight": 96,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:274"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "cover"
+          }
+        },
+        "small": {
+          "cover": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "contain"
+          },
+          "contain": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "contain",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "fill"
+          },
+          "fill": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "fill",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "none"
+          },
+          "none": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "none",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "scale-down"
+          },
+          "scale-down": {
+            "chrome": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "chromeRepeat": {
+              "policy": null,
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "/assets/small.png"
+                  }
+                }
+              ]
+            },
+            "archiveError": null,
+            "archiveChanged": true,
+            "archive": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "archiveRepeat": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "scale-down",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrong": {
+              "policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:",
+              "probes": [
+                {
+                  "name": "img",
+                  "tag": "IMG",
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 48,
+                    "height": 32
+                  },
+                  "box": {
+                    "naturalWidth": 16,
+                    "naturalHeight": 16,
+                    "complete": true
+                  },
+                  "style": {
+                    "objectFit": "cover",
+                    "objectPosition": "50% 50%",
+                    "width": "48px",
+                    "height": "32px",
+                    "backgroundColor": "rgb(231, 225, 214)"
+                  },
+                  "attr": {
+                    "alt": "Mark",
+                    "src": "data:image/png;base64,iVBORw0KGg:178"
+                  }
+                }
+              ],
+              "images": 1
+            },
+            "wrongMode": "cover"
+          }
+        }
+      }
+    }
+  },
+  "browser": "Chrome/151.0.7922.108"
+}

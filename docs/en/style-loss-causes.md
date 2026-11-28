@@ -1,6 +1,6 @@
 # Style wrapper loss analysis
 
-[English](../en/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
+[English](../en/style-loss-causes.md) · [简体中文](../zh-CN/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
 
 Each row identifies the earliest evidenced failure and its visible consequence. A whole-frame count can include several causes. A proposed cause needs an isolated intervention before assigning the full difference to it. Web counts use a maximum RGB-channel delta above 20. [Web measurements](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [Extraction assertions](../../experiments/run39-rule-fixtures/evidence/results.json) · [Card reset and element handling](../../apps/canvas/src/features/model/modelDocument.ts)
 
@@ -10,7 +10,7 @@ Each row identifies the earliest evidenced failure and its visible consequence. 
 | Web overlay | Extraction → layout. Physical parent margin unresolved | Parent x 0/28, child x 24/52, local offset 24 on both | Wrong containing-block origin moves both boxes | Preserve parent margin-left and retain child offsets |
 | Web important | Extraction and style. Important values became unresolved | Stock nonblank count zero. Restoring priority and layer ordering recovered the background and four 18px paddings | Missing visible card paint | Store priority separately and resolve winning declaration |
 | Web image.fit | Extraction and paint input failed independently | Missing fit; restored cover with blocked PNG decoded at 0×0. Allowing the same archive PNG decoded 32×24 | Mismatches 1,536→1,669→0 | Verify declaration preservation and archive decoding separately |
-| Web fit discrimination | Fixture limitation. Two vertical bands cannot distinguish vertical cropping from some stretches | Empty negative twin distinguishes image presence | A zero difference cannot establish all five modes | Require asymmetric marks, multiple ratios, a small source and a discriminating input for every mode pair |
+| Web fit discrimination | Fixture ambiguity. Two bands could hide cropping or stretching | A 16×16 source separated contain and scale-down. All 10 mode pairs separated on the three assets | 30/30 replays stayed within repeat variation. Minimum nonzero fit-box distance was 338 pixels | Keep source dimensions, off-centre marks, and the wrong-mode control with each fixture. [Mode matrix](../../experiments/style-wrapper-round2/fit/README.md) |
 | Web text.run | Style → layout. Card resets paragraph margin | Line height 24, width 90 and height 96 match; y changes from 16 to 0 | 2,808 mismatches. Shaping causation unestablished | Restore only paragraph margin and measure residual |
 | Web control.edit | Semantic mapping → paint. Native input replaced by placeholder | Two values in model; renderer reports unresolved input | 1,332 mismatches; field appearance lost | Map inert field values and focus independently |
 | Web control.action | Style → layout. Inherited button font is a candidate cause | Background matches; size 46.39×21 vs 55.28×25. Card sets button font inheritance | 960 mismatches | Toggle only inheritance and measure intrinsic box and residual |
