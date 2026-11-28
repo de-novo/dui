@@ -823,7 +823,7 @@ fn load_inner(
         let metadata_hit = cache
             .as_ref()
             .and_then(|cache| cache.files.get(&path))
-            .filter(|cached| cached.len == len && cached.modified == modified)
+            .filter(|cached| !refresh_imports && cached.len == len && cached.modified == modified)
             .map(|cached| cached.file.clone());
         let mut reused_parse = false;
         let mut file = if let Some(file) = metadata_hit {

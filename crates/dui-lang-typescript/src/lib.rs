@@ -1949,6 +1949,7 @@ fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
 #[derive(Default)]
 pub struct WatchedEntries {
     models: BTreeMap<PathBuf, m::SourceModel>,
+    discard_after_merge: bool,
 }
 
 /// Extract several independent TSX roots into one deterministic model. The roots share one parse
@@ -1964,7 +1965,10 @@ pub fn extract_entries_incremental(
         entries,
         cache,
         dependency_structure_changed,
-        &mut WatchedEntries::default(),
+        &mut WatchedEntries {
+            discard_after_merge: true,
+            ..Default::default()
+        },
         &[],
     )
 }
@@ -2020,6 +2024,9 @@ pub fn extract_entries_watched(
         match &mut merged {
             Some(target) => merge_models(target, model),
             None => merged = Some(model.clone()),
+        }
+        if previous.discard_after_merge {
+            previous.models.remove(entry);
         }
     }
     let mut merged = merged.ok_or("expected at least one TSX entry")?;
