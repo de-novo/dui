@@ -27,6 +27,7 @@ const title = "Astro mounted regression";
       <h1>
         Mingalaba
       </h1>
+      <p>Updated <time>Friday</time> at <em>noon</em> <strong>UTC</strong>, note<sup>2</sup>.</p>
       <table><tr><th>Plan</th></tr><tr><td>mounted cell</td></tr></table>
     </main>
   </body>
@@ -35,7 +36,7 @@ const title = "Astro mounted regression";
 writeFileSync(sourcePath, pageSource);
 writeFileSync(
   join(project, "dist/index.html"),
-  `<!doctype html><html><head><title>Astro mounted regression</title></head><body><main><h1>Mingalaba</h1><table><tr><th>Plan</th></tr><tr><td>mounted cell</td></tr></table></main></body></html>`,
+  `<!doctype html><html><head><title>Astro mounted regression</title></head><body><main><h1>Mingalaba</h1><p>Updated <time>Friday</time> at <em>noon</em> <strong>UTC</strong>, note<sup>2</sup>.</p><table><tr><th>Plan</th></tr><tr><td>mounted cell</td></tr></table></main></body></html>`,
 );
 
 const env = { ...process.env, HOME: home, DUI_CHROMIUM: "/absent" };
@@ -138,6 +139,7 @@ try {
       await openViewer(width, height);
       const initial = await waitText("Mingalaba");
       assert.ok(initial.includes("mounted cell"), initial);
+      assert.ok(initial.includes("Updated Friday at noon UTC, note2."), initial);
       assert.ok(!initial.includes("[html]"), initial);
     }
 

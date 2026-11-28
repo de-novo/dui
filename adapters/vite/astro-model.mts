@@ -37,7 +37,7 @@ const entities: Record<string, string> = {
   gt: ">",
   quot: '"',
   apos: "'",
-  nbsp: " ",
+  nbsp: "\u00a0",
 };
 function decodeEntities(text: string): string {
   return text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (all, body) => {
@@ -80,8 +80,8 @@ function parseHtml(html: string): HtmlNode[] {
     if (html[pos] !== "<") {
       const next = html.indexOf("<", pos);
       const end = next < 0 ? html.length : next;
-      const text = decodeEntities(html.slice(pos, end)).replace(/\s+/g, " ");
-      if (text.trim()) append({ type: "text", text: text.trim(), start: pos, end });
+      const text = decodeEntities(html.slice(pos, end));
+      append({ type: "text", text, start: pos, end });
       pos = end;
       continue;
     }
