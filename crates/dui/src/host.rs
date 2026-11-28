@@ -246,26 +246,30 @@ impl Host for ViteHost {
     ) -> Result<Self::Session, (u8, Value)> {
         let work = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
         let file = |name: &str| work.path().join(name);
-        fs::write(file("facts.json"), facts.to_string())
-            .and_then(|_| {
-                fs::write(
-                    file("host.mjs"),
-                    include_str!(concat!(env!("OUT_DIR"), "/vite/host.mjs")),
-                )
-            })
-            .and_then(|_| {
-                fs::write(
-                    file("instrument.mjs"),
-                    include_str!(concat!(env!("OUT_DIR"), "/vite/instrument.mjs")),
-                )
-            })
-            .and_then(|_| {
-                fs::write(
-                    file("parser.mjs"),
-                    include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
-                )
-            })
-            .map_err(|e| failure(3, &e.to_string()))?;
+        fs::write(
+            file("module-resolution.mjs"),
+            include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+        )
+        .and_then(|_| fs::write(file("facts.json"), facts.to_string()))
+        .and_then(|_| {
+            fs::write(
+                file("host.mjs"),
+                include_str!(concat!(env!("OUT_DIR"), "/vite/host.mjs")),
+            )
+        })
+        .and_then(|_| {
+            fs::write(
+                file("instrument.mjs"),
+                include_str!(concat!(env!("OUT_DIR"), "/vite/instrument.mjs")),
+            )
+        })
+        .and_then(|_| {
+            fs::write(
+                file("parser.mjs"),
+                include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
+            )
+        })
+        .map_err(|e| failure(3, &e.to_string()))?;
         fs::write(
             file("probe-helpers.ts"),
             include_str!("../../../adapters/vite/probe-helpers.ts"),

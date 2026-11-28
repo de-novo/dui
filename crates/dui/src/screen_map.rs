@@ -406,6 +406,11 @@ fn vite_discovery(project: &Path) -> Reply {
     let work = tempfile::tempdir().map_err(io)?;
     let discover = work.path().join("discover.mjs");
     fs::write(
+        work.path().join("module-resolution.mjs"),
+        include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+    )
+    .map_err(io)?;
+    fs::write(
         &discover,
         include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs")),
     )
