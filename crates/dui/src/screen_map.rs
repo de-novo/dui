@@ -33,7 +33,9 @@ pub(crate) fn capture_target(
         if let Some(entry) = crate::tsx_map::entry(&project)? {
             return crate::tsx_map::publish(&project, &entry);
         }
-        if let Some(entry) = dui_lang_html::conventional_entry(&project) {
+        if !crate::vue::is_vue_project(&project)
+            && let Some(entry) = dui_lang_html::conventional_entry(&project)
+        {
             return crate::html_map::publish(&project, &entry);
         }
     }

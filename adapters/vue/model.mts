@@ -21,7 +21,13 @@ type Binding = {
   value?: unknown;
   columns?: TableColumn[];
 };
-type TableColumn = { id: string; accessorKey?: string; header: string };
+type TableColumn = {
+  id: string;
+  accessorKey?: string;
+  header: string;
+  labels?: Record<string, string>;
+  actionName?: string;
+};
 type Ctx = {
   componentId: string;
   bindings: Map<string, Binding>;
@@ -95,7 +101,7 @@ function vueRoutes(): RouteFact[] {
     const source = readFileSync(join(app, typeFile), "utf8");
     const named = source.match(/export\s+interface\s+RouteNamedMap\s*\{([\s\S]*?)\n\s*\}/);
     const body = named?.[1] ?? "";
-    const routePattern = /'(\/[^']*)':\s*RouteRecordInfo<\s*'\/[^']*',\s*'(\/[^']*)'/gs;
+    const routePattern = /["'](\/[^"']*)["']:\s*RouteRecordInfo<\s*["']\/[^"']*["'],\s*["'](\/[^"']*)["']/gs;
     for (const match of body.matchAll(routePattern))
       facts.push({ name: match[1], path: normalizePath(match[1]) });
     const filesToRoutes = new Map<string, string[]>();
@@ -307,6 +313,104 @@ function exportedConstant(file: string, exportName: string, seen = new Set<strin
   if (env.has(exportName)) return env.get(exportName);
   return undefined;
 }
+// Resolve only the two fields read by the lookup. Other fields can reference
+// imported components that have no statically evaluable value.
+function lookupLabels(file: string, sf: Any, cell: Any, accessor: string) {
+  const body = cell?.body;
+  if (!ts || !body?.statements) return;
+  for (const statement of body.statements) {
+    const local = statement.declarationList?.declarations?.[0];
+    const find = local?.initializer;
+    if (find?.expression?.name?.text !== "find") continue;
+    const predicate = find.arguments?.[0];
+    const equality = predicate?.body;
+    const field = equality?.left;
+    const get = equality?.right;
+    if (
+      equality?.operatorToken?.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      field?.expression?.text !== predicate.parameters[0]?.name?.text ||
+      get?.expression?.name?.text !== "getValue" ||
+      get.arguments?.[0]?.text !== accessor
+    )
+      continue;
+    const rendered = new Set<string>();
+    function scan(node: Any) {
+      if (ts.isCallExpression(node) && node.expression.text === "h") {
+        const child = node.arguments[2];
+        const value = child?.body ?? child;
+        if (value?.expression?.text === local.name.text && value.name?.text)
+          rendered.add(value.name.text);
+      }
+      ts.forEachChild(node, scan);
+    }
+    scan(body);
+    if (rendered.size !== 1) continue;
+    const [label] = rendered;
+    for (const imp of sf.statements) {
+      const binding = imp.importClause?.namedBindings?.elements?.find(
+        (b: Any) => b.name.text === find.expression.expression.text,
+      );
+      if (!binding) continue;
+      const target = resolveFile(imp.moduleSpecifier.text, file);
+      if (!target) continue;
+      const data = sourceFile(target, readFileSync(join(app, target), "utf8"));
+      for (const stmt of data.statements) {
+        const decl = stmt.declarationList?.declarations?.find(
+          (d: Any) => d.name.text === (binding.propertyName ?? binding.name).text,
+        );
+        let init = decl?.initializer;
+        while (
+          init &&
+          (ts.isSatisfiesExpression(init) ||
+            ts.isAsExpression(init) ||
+            ts.isParenthesizedExpression(init))
+        )
+          init = init.expression;
+        if (!init || !ts.isArrayLiteralExpression(init)) continue;
+        const labels = Object.create(null);
+        for (const row of init.elements) {
+          const prop = (key: string) =>
+            row.properties?.find((p: Any) => p.name?.text === key)?.initializer;
+          const key = prop(field.name.text),
+            value = prop(label);
+          if (!key || !value || !ts.isStringLiteral(key) || !ts.isStringLiteral(value)) return;
+          labels[key.text] ??= value.text;
+        }
+        return labels;
+      }
+    }
+  }
+}
+
+function actionButtonName(file: string, sf: Any, cell: Any) {
+  const render = cell?.body;
+  if (render?.expression?.text !== "h") return;
+  const component = render.arguments?.[0]?.text;
+  const imp = sf.statements.find((s: Any) => component && s.importClause?.name?.text === component);
+  const target = imp && resolveFile(imp.moduleSpecifier.text, file);
+  if (!target?.endsWith(".vue")) return;
+  const ast = scriptAndTemplate(target).templateAst;
+  const names: string[] = [];
+  function visit(node: Any) {
+    if (node.tag?.toLowerCase() === "button") {
+      const label = node.props.find((p: Any) => p.type === 6 && p.name === "aria-label")?.value
+        ?.content;
+      const hidden = node.children.find((c: Any) =>
+        c.props?.some(
+          (p: Any) => p.name === "class" && p.value?.content.split(/\s+/).includes("sr-only"),
+        ),
+      );
+      const text =
+        hidden?.children.length === 1 &&
+        hidden.children[0].type === 2 &&
+        hidden.children[0].content.trim();
+      if (label || text) names.push(label || text);
+    }
+    node.children?.forEach(visit);
+  }
+  if (ast) visit(ast);
+  return names.length === 1 ? names[0] : undefined;
+}
 function columnDefinitions(file: string, exportName: string): TableColumn[] {
   if (!ts || !existsSync(join(app, file))) return [];
   const text = readFileSync(join(app, file), "utf8");
@@ -364,7 +468,14 @@ function columnDefinitions(file: string, exportName: string): TableColumn[] {
     if (title) header = title;
     id ||= accessorKey ?? "";
     if (!id) continue;
-    columns.push({ id, accessorKey, header: header || id });
+    const cell = element.properties.find((p: Any) => p.name?.text === "cell")?.initializer;
+    columns.push({
+      id,
+      accessorKey,
+      header: header || id,
+      labels: accessorKey && lookupLabels(file, sf, cell, accessorKey),
+      actionName: !accessorKey ? actionButtonName(file, sf, cell) : undefined,
+    });
   }
   return columns;
 }
@@ -655,15 +766,35 @@ function tableModel(
   const serverPagination = Boolean(props.serverPagination);
   const page = paginatedRows(dataExpr, ctx, tablePageSize(tableFile), serverPagination);
   const rowExpr = page.expr;
+  const listId = makeId();
   const cellContent = (column: TableColumn, header: boolean): Any[] => {
+    if (!header && column.actionName) {
+      return [
+        {
+          id: makeId(),
+          kind: "element",
+          tag: "button",
+          props: { "aria-label": literalExpr(column.actionName) },
+          style: [],
+          unresolvedStyle: [],
+          children: [],
+          location,
+        },
+      ];
+    }
     if (column.accessorKey) {
+      const item = { kind: "item", list: listId, path: [column.accessorKey] };
       return [
         {
           id: makeId(),
           kind: "text",
           parts: header
             ? [literalExpr(column.header)]
-            : [{ kind: "item", list: "__list__", path: [column.accessorKey] }],
+            : [
+                column.labels
+                  ? { kind: "index", object: literalExpr(column.labels), key: item }
+                  : item,
+              ],
           location,
         },
       ];
@@ -714,17 +845,6 @@ function tableModel(
     children: tds,
     location,
   };
-  const listId = makeId();
-  const fix = (node: Any): Any => {
-    if (Array.isArray(node?.parts)) {
-      node.parts = node.parts.map((part: Any) =>
-        part.kind === "item" && part.list === "__list__" ? { ...part, list: listId } : part,
-      );
-    }
-    node.children?.forEach(fix);
-    return node;
-  };
-  fix(rowTemplate);
   const tableNode = {
     id: makeId(),
     kind: "element",

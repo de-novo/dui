@@ -898,6 +898,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
 
     function applyProps(el: HTMLElement, n: Node, scope: Scope) {
       const visualAttributes = new Set([
+        "aria-label",
         "type",
         "checked",
         "disabled",
