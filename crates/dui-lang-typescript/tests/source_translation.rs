@@ -2009,3 +2009,69 @@ fn empty_string_subscripts_use_index_expressions() {
     let root = serde_json::to_string(&component["root"]).expect("render JSON");
     assert!(root.contains(r#""kind":"index""#));
 }
+
+#[test]
+fn source_color_alpha_reads_local_package_stylesheet() {
+    let dir = tempfile::tempdir().expect("project");
+    let root = dir.path();
+    let package = root.join("node_modules/palette");
+    fs::create_dir_all(&package).expect("package");
+    fs::write(
+        package.join("package.json"),
+        r#"{"exports":{".":{"style":"./source.css","import":"./unused.js"}}}"#,
+    )
+    .expect("manifest");
+    fs::write(
+        package.join("source.css"),
+        "@theme { --color-foam: #bed8; }",
+    )
+    .expect("theme");
+    fs::write(
+        root.join("base.css"),
+        "@import \"tailwindcss\"; @import \"palette\"; .elsewhere { background-color: #0000ff; }",
+    )
+    .expect("import");
+    fs::write(
+        root.join("App.tsx"),
+        r#"import "./base.css"; export default function App() {
+      return <main className="bg-foam/25 text-absent/8">Sample</main>;
+    }"#,
+    )
+    .expect("component");
+    let model = extract(root, Path::new("App.tsx")).expect("extract");
+    assert!(
+        model
+            .files
+            .iter()
+            .any(|f| f.path == "node_modules/palette/source.css")
+    );
+    let component = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("component");
+    let m::Node::Element(el) = &component.root else {
+        panic!("root element")
+    };
+    assert!(
+        el.style
+            .iter()
+            .any(|entry| entry.property == m::StyleProperty::Background
+                && entry.value
+                    == m::StyleValue::Color {
+                        value: "#bbeedd22".into()
+                    })
+    );
+    assert!(
+        el.unresolved_style
+            .iter()
+            .any(|s| s.text == "text-absent/8")
+    );
+    fs::write(
+        package.join("package.json"),
+        r#"{"exports":{".":"./other.js"},"style":"source.css"}"#,
+    )
+    .expect("manifest");
+    let next = extract(root, Path::new("App.tsx")).expect("extract without public CSS");
+    assert!(!next.files.iter().any(|f| f.path.ends_with("/source.css")));
+}

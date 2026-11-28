@@ -6,6 +6,24 @@ use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
+fn with_alpha(value: &str, fraction: f64) -> Option<V> {
+    if !(0.0..=1.0).contains(&fraction) {
+        return None;
+    }
+    let alpha = match value.len() {
+        7 => 255,
+        9 => u8::from_str_radix(&value[7..], 16).ok()?,
+        _ => return None,
+    };
+    Some(V::Color {
+        value: format!(
+            "{}{:02x}",
+            &value[..7],
+            (f64::from(alpha) * fraction).round() as u8
+        ),
+    })
+}
+
 fn color(s: &str) -> Option<V> {
     let s = s.trim();
     if let Some(h) = s.strip_prefix('#') {
@@ -722,6 +740,24 @@ fn classes(s: &str, tokens: &[m::Token]) -> Option<(Vec<P>, V)> {
         "rounded" => (&[P::BorderRadius], "radius"),
         _ => return None,
     };
+    if group == "color"
+        && let Some((name, opacity)) = key.split_once('/')
+    {
+        let opacity = opacity.parse::<u8>().ok()?;
+        let token = unique_token(tokens, &format!("--color-{name}"))?;
+        let value = token_value(token);
+        let V::Token {
+            resolved: Some(resolved),
+            ..
+        } = value
+        else {
+            return None;
+        };
+        let V::Color { value } = *resolved else {
+            return None;
+        };
+        return Some((props.into(), with_alpha(&value, f64::from(opacity) / 100.)?));
+    }
     let name = format!("--{group}-{key}");
     if let Some(token) = unique_token(tokens, &name) {
         return Some((props.into(), token_value(token)));
