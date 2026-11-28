@@ -2,6 +2,8 @@
 
 [English](../en/platform-mapping-rules.md) | [한국어](../ko/platform-mapping-rules.md)
 
+[Executable research registry and dispatch tests](../../experiments/platform-style-rules/README.md)
+
 Each ID names one proposed neutral meaning. The [v1 crosswalk](source-expression-crosswalk.md) records current JSON fields and implementation coverage. Each platform cell gives **source to read → operation to draw / semantic difference or loss**. The last column proposes a fixture.
 
 | ID | HTML / CSS | SwiftUI | Compose | Fixture |

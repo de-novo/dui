@@ -2,6 +2,8 @@
 
 [English](../en/platform-mapping-rules.md) | [한국어](../ko/platform-mapping-rules.md)
 
+[연구용 매핑 코드 표와 디스패치 검증](../../experiments/platform-style-rules/README.md)
+
 표의 ID는 제안하는 중립 의미다. 현재 구현 범위와 JSON 필드는 [v1 대응표](source-expression-crosswalk.md)에 있다. 각 플랫폼 칸은 **읽을 선언 → 그릴 연산 / 보존해야 할 차이 또는 손실** 순서다. 테스트 칸은 새로 제안하는 픽스처다.
 
 | ID | HTML / CSS | SwiftUI | Compose | 픽스처 |
