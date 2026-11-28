@@ -743,69 +743,78 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             );
             return;
         };
-        let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"source-model-unavailable"}),
-            );
-            return;
+        let existing_session = {
+            let Ok(guard) = state.lock() else {
+                send_json(&mut stream, 500, &json!({"status":"error"}));
+                return;
+            };
+            guard.hot_sessions.get(&run_key).cloned()
         };
-        let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
-            Ok(model) => model,
-            Err(_) => {
+        let session = if let Some(session) = existing_session {
+            session
+        } else {
+            let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
                 send_json(
                     &mut stream,
-                    500,
-                    &json!({"status":"error","reason":"invalid-archived-source-model"}),
+                    404,
+                    &json!({"status":"error","reason":"source-model-unavailable"}),
                 );
                 return;
-            }
-        };
-        let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
-        let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
-        let meta = read_optional_json(&root.join("snapshot.json"));
-        let Some(project) = resolve_project_path(meta.as_ref()) else {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"project-unavailable"}),
-            );
-            return;
-        };
-        let declared_entry = graph["sourceEntry"]
-            .as_str()
-            .or_else(|| report["sourceEntry"].as_str())
-            .map(PathBuf::from);
-        let inferred_entry = declared_entry.or_else(|| {
-            let files: BTreeSet<&str> = archive_model
-                .screens
-                .iter()
-                .map(|screen| screen.location.file.as_str())
-                .collect();
-            if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
-                Some(PathBuf::from(file))
-            } else {
-                crate::tsx_map::entry(&project)
-                    .ok()
-                    .flatten()
-                    .and_then(|entry| {
-                        crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
-                    })
-            }
-        });
-        let Some(entry) = inferred_entry else {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"source-entry-unavailable"}),
-            );
-            return;
-        };
-        let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
-        let edges = graph["edges"].as_array().cloned().unwrap_or_default();
-        let discovery = graph["screenDiscovery"].clone();
-        let session = {
+            };
+            let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
+                Ok(model) => model,
+                Err(_) => {
+                    send_json(
+                        &mut stream,
+                        500,
+                        &json!({"status":"error","reason":"invalid-archived-source-model"}),
+                    );
+                    return;
+                }
+            };
+            let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
+            let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
+            let meta = read_optional_json(&root.join("snapshot.json"));
+            let Some(project) = resolve_project_path(meta.as_ref()) else {
+                send_json(
+                    &mut stream,
+                    404,
+                    &json!({"status":"error","reason":"project-unavailable"}),
+                );
+                return;
+            };
+            let declared_entry = graph["sourceEntry"]
+                .as_str()
+                .or_else(|| report["sourceEntry"].as_str())
+                .map(PathBuf::from);
+            let inferred_entry = declared_entry.or_else(|| {
+                let files: BTreeSet<&str> = archive_model
+                    .screens
+                    .iter()
+                    .map(|screen| screen.location.file.as_str())
+                    .collect();
+                if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
+                    Some(PathBuf::from(file))
+                } else {
+                    crate::tsx_map::entry(&project)
+                        .ok()
+                        .flatten()
+                        .and_then(|entry| {
+                            crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
+                        })
+                }
+            });
+            let Some(entry) = inferred_entry else {
+                send_json(
+                    &mut stream,
+                    404,
+                    &json!({"status":"error","reason":"source-entry-unavailable"}),
+                );
+                return;
+            };
+            let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
+            let edges = graph["edges"].as_array().cloned().unwrap_or_default();
+            let discovery = graph["screenDiscovery"].clone();
             let Ok(mut guard) = state.lock() else {
                 send_json(&mut stream, 500, &json!({"status":"error"}));
                 return;
@@ -813,8 +822,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             if let Some(session) = guard.hot_sessions.get(&run_key) {
                 session.clone()
             } else {
-                let archive_source_state =
-                    read_optional_json(&root.join("astro-source-state.json"));
+                let archive_source_state = read_optional_json(&root.join("astro-source-state.json"));
                 let session = hot_reload::HotSession::start(
                     project,
                     entry,
