@@ -837,6 +837,15 @@ function resolveExpr(
     const right = read(e.right);
     if (!right.known) return { known: false };
     if (e.operator === "??") return left.value === null || left.value === undefined ? right : left;
+    if (e.operator === "in") {
+      if (
+        (typeof left.value !== "string" && typeof left.value !== "number") ||
+        typeof right.value !== "object" ||
+        right.value === null
+      )
+        return { known: false };
+      return { known: true, value: Object.hasOwn(right.value, String(left.value)) };
+    }
     if (e.operator === "+" && (typeof left.value === "string" || typeof right.value === "string")) {
       const primitive = (value: unknown) =>
         value === null || ["undefined", "string", "number", "boolean"].includes(typeof value);
