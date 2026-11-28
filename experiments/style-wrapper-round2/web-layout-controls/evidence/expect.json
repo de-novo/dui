@@ -1,0 +1,64 @@
+{
+  "flow.block": {
+    "file": "flow-block",
+    "alternate": "declared-spacing-48",
+    "sample": null,
+    "colors": [
+      "#921c36",
+      "#16745c"
+    ]
+  },
+  "flow.inline": {
+    "file": "flow-inline",
+    "alternate": "remove-source-declaration",
+    "sample": null,
+    "colors": [
+      "#921c36"
+    ]
+  },
+  "layout.axis": {
+    "file": "layout-axis",
+    "alternate": "plan-field-axis-vertical",
+    "sample": null,
+    "colors": [
+      "#921c36"
+    ]
+  },
+  "scroll.axis": {
+    "file": "scroll-axis",
+    "alternate": "remove-plan-field-axis",
+    "sample": null,
+    "colors": [
+      "#921c36",
+      "#16745c"
+    ]
+  },
+  "paint.order": {
+    "file": "paint-order",
+    "alternate": "remove-plan-field-depth",
+    "sample": {
+      "positive": {
+        "x": 47,
+        "y": 38,
+        "color": "#16745c",
+        "branches": {
+          "src/paint-order.tsx#Paint@0.0": 2,
+          "src/paint-order.tsx#Paint@0.1": 1
+        }
+      },
+      "negative": {
+        "x": 47,
+        "y": 38,
+        "color": "#921c36",
+        "branches": {
+          "src/paint-order.tsx#Paint@0.0": null,
+          "src/paint-order.tsx#Paint@0.1": null
+        }
+      }
+    },
+    "colors": [
+      "#16745c",
+      "#921c36"
+    ]
+  }
+}

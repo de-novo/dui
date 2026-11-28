@@ -27,6 +27,24 @@ test('unknown inputs and ambiguous rules fail explicitly',()=>{
   assert.throws(()=>compile([rules[0],{...rules[0],id:'conflict'}]),/Ambiguous/);
 });
 
+test('lowering preserves unresolved source locations and residual diagnostics', () => {
+  const registry = compile();
+  const location = {file: 'scene.css', line: 4};
+  const unresolved = registry.extract({platform: 'web', operation: 'custom-draw', location});
+  assert.deepEqual(registry.lower(unresolved, 'uikit'), unresolved);
+  const fact = registry.extract({
+    platform: 'web', operation: 'css-length', values: {customValue: 'dynamic'}, location,
+  });
+  for (const target of ['unregistered-platform', 'constructor']) {
+    assert.deepEqual(registry.lower(fact, target), {
+      diagnostics: [...fact.diagnostics, {code: 'unsupported-target', target, location}],
+    });
+  }
+  const incomplete = registry.lower({meaning: fact.meaning}, 'uikit');
+  assert.equal(incomplete.operation, undefined);
+  assert.equal(incomplete.diagnostics[0].code, 'unknown-source-platform');
+});
+
 test('nested overlays retain independent child clipping policies during Compose to View lowering', () => {
   const registry = compile();
   for (const [owner, childClip] of [['outer', 'bounds'], ['inner', 'visible']]) {

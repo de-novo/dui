@@ -1,0 +1,1577 @@
+{
+  "chrome": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/151.0.7922.108",
+    "revision": "@0000000000000000000000000000000000000000",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "jsVersion": "15.1.206.16"
+  },
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 360,
+    "height": 300
+  },
+  "widths": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      920
+    ]
+  ],
+  "rects": {
+    "flow.block:390:candidate": {
+      "draw": "block-format",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "flow",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 40
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 20,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    },
+    "flow.block:390:negative": {
+      "draw": "block-format",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "flow",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 88
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 68,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    },
+    "flow.inline:390:candidate": {
+      "draw": "inline-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "line",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 21
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 2,
+            "width": 37.125,
+            "height": 19
+          }
+        },
+        {
+          "role": "mark",
+          "axis": null,
+          "box": {
+            "x": 37.125,
+            "y": 5,
+            "width": 12,
+            "height": 12
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 49.125,
+            "y": 2,
+            "width": 13.484375,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "flow.inline:390:negative": {
+      "draw": "inline-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "line",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 21
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 2,
+            "width": 37.125,
+            "height": 19
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 37.125,
+            "y": 2,
+            "width": 8.40625,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "layout.axis:390:candidate": {
+      "draw": "flex-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "axis",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 38
+          }
+        },
+        {
+          "role": "label",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 362.984375,
+            "height": 38
+          }
+        },
+        {
+          "role": "icon",
+          "axis": null,
+          "box": {
+            "x": 370.984375,
+            "y": 0,
+            "width": 19.015625,
+            "height": 24
+          }
+        }
+      ]
+    },
+    "layout.axis:390:negative": {
+      "draw": "flex-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "axis",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 70
+          }
+        },
+        {
+          "role": "label",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 38
+          }
+        },
+        {
+          "role": "icon",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 46,
+            "width": 24,
+            "height": 24
+          }
+        }
+      ]
+    },
+    "scroll.axis:390:candidate": {
+      "draw": "scrollport",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "port",
+          "axis": "horizontal",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 30
+          }
+        },
+        {
+          "role": "port",
+          "axis": "unresolved",
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 36
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        }
+      ]
+    },
+    "scroll.axis:390:negative": {
+      "draw": "scrollport",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "port",
+          "axis": "unresolved",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 30
+          }
+        },
+        {
+          "role": "port",
+          "axis": "unresolved",
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 36
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        }
+      ]
+    },
+    "paint.order:390:candidate": {
+      "draw": "paint-stacking-context",
+      "expect": "#16745c",
+      "sample": "47,38",
+      "nodes": [
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 140,
+            "height": 90
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 70,
+            "height": 60
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        }
+      ]
+    },
+    "paint.order:390:negative": {
+      "draw": "paint-stacking-context",
+      "expect": "#921c36",
+      "sample": "47,38",
+      "nodes": [
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 140,
+            "height": 90
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 70,
+            "height": 60
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        }
+      ]
+    },
+    "flow.block:1440:candidate": {
+      "draw": "block-format",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "flow",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 40
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 20,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    },
+    "flow.block:1440:negative": {
+      "draw": "block-format",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "flow",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 88
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          }
+        },
+        {
+          "role": "child",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 68,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    },
+    "flow.inline:1440:candidate": {
+      "draw": "inline-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "line",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 21
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 2,
+            "width": 37.125,
+            "height": 19
+          }
+        },
+        {
+          "role": "mark",
+          "axis": null,
+          "box": {
+            "x": 37.125,
+            "y": 5,
+            "width": 12,
+            "height": 12
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 49.125,
+            "y": 2,
+            "width": 13.484375,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "flow.inline:1440:negative": {
+      "draw": "inline-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "line",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 21
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 2,
+            "width": 37.125,
+            "height": 19
+          }
+        },
+        {
+          "role": "text",
+          "axis": null,
+          "box": {
+            "x": 37.125,
+            "y": 2,
+            "width": 8.40625,
+            "height": 19
+          }
+        }
+      ]
+    },
+    "layout.axis:1440:candidate": {
+      "draw": "flex-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "axis",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 24
+          }
+        },
+        {
+          "role": "label",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 458,
+            "height": 24
+          }
+        },
+        {
+          "role": "icon",
+          "axis": null,
+          "box": {
+            "x": 466,
+            "y": 0,
+            "width": 24,
+            "height": 24
+          }
+        }
+      ]
+    },
+    "layout.axis:1440:negative": {
+      "draw": "flex-layout",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "axis",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 51
+          }
+        },
+        {
+          "role": "label",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 19
+          }
+        },
+        {
+          "role": "icon",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 27,
+            "width": 24,
+            "height": 24
+          }
+        }
+      ]
+    },
+    "scroll.axis:1440:candidate": {
+      "draw": "scrollport",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "port",
+          "axis": "horizontal",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 30
+          }
+        },
+        {
+          "role": "port",
+          "axis": "unresolved",
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 36
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        }
+      ]
+    },
+    "scroll.axis:1440:negative": {
+      "draw": "scrollport",
+      "expect": null,
+      "sample": null,
+      "nodes": [
+        {
+          "role": "port",
+          "axis": "unresolved",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 30
+          }
+        },
+        {
+          "role": "port",
+          "axis": "unresolved",
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 36
+          }
+        },
+        {
+          "role": "content",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        }
+      ]
+    },
+    "paint.order:1440:candidate": {
+      "draw": "paint-stacking-context",
+      "expect": "#16745c",
+      "sample": "47,38",
+      "nodes": [
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 140,
+            "height": 90
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 70,
+            "height": 60
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        }
+      ]
+    },
+    "paint.order:1440:negative": {
+      "draw": "paint-stacking-context",
+      "expect": "#921c36",
+      "sample": "47,38",
+      "nodes": [
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 140,
+            "height": 90
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 70,
+            "height": 60
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          }
+        },
+        {
+          "role": "layer",
+          "axis": null,
+          "box": {
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        }
+      ]
+    }
+  },
+  "files": {
+    "flow.block:390:reference": "flow-block-390-reference.png",
+    "flow.block:390:candidate": "flow-block-390-candidate.png",
+    "flow.block:390:repeat": "flow-block-390-repeat.png",
+    "flow.block:390:negative": "flow-block-390-negative.png",
+    "flow.inline:390:reference": "flow-inline-390-reference.png",
+    "flow.inline:390:candidate": "flow-inline-390-candidate.png",
+    "flow.inline:390:repeat": "flow-inline-390-repeat.png",
+    "flow.inline:390:negative": "flow-inline-390-negative.png",
+    "layout.axis:390:reference": "layout-axis-390-reference.png",
+    "layout.axis:390:candidate": "layout-axis-390-candidate.png",
+    "layout.axis:390:repeat": "layout-axis-390-repeat.png",
+    "layout.axis:390:negative": "layout-axis-390-negative.png",
+    "scroll.axis:390:reference": "scroll-axis-390-reference.png",
+    "scroll.axis:390:candidate": "scroll-axis-390-candidate.png",
+    "scroll.axis:390:repeat": "scroll-axis-390-repeat.png",
+    "scroll.axis:390:negative": "scroll-axis-390-negative.png",
+    "paint.order:390:reference": "paint-order-390-reference.png",
+    "paint.order:390:candidate": "paint-order-390-candidate.png",
+    "paint.order:390:repeat": "paint-order-390-repeat.png",
+    "paint.order:390:negative": "paint-order-390-negative.png",
+    "flow.block:1440:reference": "flow-block-1440-reference.png",
+    "flow.block:1440:candidate": "flow-block-1440-candidate.png",
+    "flow.block:1440:repeat": "flow-block-1440-repeat.png",
+    "flow.block:1440:negative": "flow-block-1440-negative.png",
+    "flow.inline:1440:reference": "flow-inline-1440-reference.png",
+    "flow.inline:1440:candidate": "flow-inline-1440-candidate.png",
+    "flow.inline:1440:repeat": "flow-inline-1440-repeat.png",
+    "flow.inline:1440:negative": "flow-inline-1440-negative.png",
+    "layout.axis:1440:reference": "layout-axis-1440-reference.png",
+    "layout.axis:1440:candidate": "layout-axis-1440-candidate.png",
+    "layout.axis:1440:repeat": "layout-axis-1440-repeat.png",
+    "layout.axis:1440:negative": "layout-axis-1440-negative.png",
+    "scroll.axis:1440:reference": "scroll-axis-1440-reference.png",
+    "scroll.axis:1440:candidate": "scroll-axis-1440-candidate.png",
+    "scroll.axis:1440:repeat": "scroll-axis-1440-repeat.png",
+    "scroll.axis:1440:negative": "scroll-axis-1440-negative.png",
+    "paint.order:1440:reference": "paint-order-1440-reference.png",
+    "paint.order:1440:candidate": "paint-order-1440-candidate.png",
+    "paint.order:1440:repeat": "paint-order-1440-repeat.png",
+    "paint.order:1440:negative": "paint-order-1440-negative.png"
+  },
+  "metrics": {
+    "flow.block:390": {
+      "candidateVsReference": {
+        "mismatch": 3200,
+        "cropPixels": 108000,
+        "ratio": 0.02962962962962963
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 3200,
+        "cropPixels": 108000,
+        "ratio": 0.02962962962962963
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          },
+          "#16745c": {
+            "count": 1600,
+            "x": 0,
+            "y": 44,
+            "width": 80,
+            "height": 20
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          },
+          "#16745c": {
+            "count": 1600,
+            "x": 0,
+            "y": 20,
+            "width": 80,
+            "height": 20
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          },
+          "#16745c": {
+            "count": 1600,
+            "x": 0,
+            "y": 68,
+            "width": 80,
+            "height": 20
+          }
+        }
+      },
+      "samples": {}
+    },
+    "flow.block:1440": {
+      "candidateVsReference": {
+        "mismatch": 3200,
+        "cropPixels": 108000,
+        "ratio": 0.02962962962962963
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 3200,
+        "cropPixels": 108000,
+        "ratio": 0.02962962962962963
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          },
+          "#16745c": {
+            "count": 1600,
+            "x": 0,
+            "y": 44,
+            "width": 80,
+            "height": 20
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          },
+          "#16745c": {
+            "count": 1600,
+            "x": 0,
+            "y": 20,
+            "width": 80,
+            "height": 20
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 120,
+            "height": 20
+          },
+          "#16745c": {
+            "count": 1600,
+            "x": 0,
+            "y": 68,
+            "width": 80,
+            "height": 20
+          }
+        }
+      },
+      "samples": {}
+    },
+    "flow.inline:390": {
+      "candidateVsReference": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 196,
+        "cropPixels": 108000,
+        "ratio": 0.001814814814814815
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 144,
+            "x": 37,
+            "y": 5,
+            "width": 12,
+            "height": 12
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 144,
+            "x": 37,
+            "y": 5,
+            "width": 12,
+            "height": 12
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 0
+          }
+        }
+      },
+      "samples": {}
+    },
+    "flow.inline:1440": {
+      "candidateVsReference": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 196,
+        "cropPixels": 108000,
+        "ratio": 0.001814814814814815
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 144,
+            "x": 37,
+            "y": 5,
+            "width": 12,
+            "height": 12
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 144,
+            "x": 37,
+            "y": 5,
+            "width": 12,
+            "height": 12
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 0
+          }
+        }
+      },
+      "samples": {}
+    },
+    "layout.axis:390": {
+      "candidateVsReference": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 1642,
+        "cropPixels": 108000,
+        "ratio": 0.015203703703703704
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 0
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 0
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 576,
+            "x": 0,
+            "y": 46,
+            "width": 24,
+            "height": 24
+          }
+        }
+      },
+      "samples": {}
+    },
+    "layout.axis:1440": {
+      "candidateVsReference": {
+        "mismatch": 2629,
+        "cropPixels": 108000,
+        "ratio": 0.024342592592592593
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 576,
+        "cropPixels": 108000,
+        "ratio": 0.005333333333333333
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 0
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 0
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 576,
+            "x": 0,
+            "y": 27,
+            "width": 24,
+            "height": 24
+          }
+        }
+      },
+      "samples": {}
+    },
+    "scroll.axis:390": {
+      "candidateVsReference": {
+        "mismatch": 4320,
+        "cropPixels": 108000,
+        "ratio": 0.04
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 2400,
+        "cropPixels": 108000,
+        "ratio": 0.022222222222222223
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          },
+          "#16745c": {
+            "count": 2880,
+            "x": 0,
+            "y": 38,
+            "width": 80,
+            "height": 36
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          },
+          "#16745c": {
+            "count": 7200,
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 4800,
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 30
+          },
+          "#16745c": {
+            "count": 7200,
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        }
+      },
+      "samples": {}
+    },
+    "scroll.axis:1440": {
+      "candidateVsReference": {
+        "mismatch": 4320,
+        "cropPixels": 108000,
+        "ratio": 0.04
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 2400,
+        "cropPixels": 108000,
+        "ratio": 0.022222222222222223
+      },
+      "colors": {
+        "reference": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          },
+          "#16745c": {
+            "count": 2880,
+            "x": 0,
+            "y": 38,
+            "width": 80,
+            "height": 36
+          }
+        },
+        "candidate": {
+          "#921c36": {
+            "count": 2400,
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 30
+          },
+          "#16745c": {
+            "count": 7200,
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        },
+        "negative": {
+          "#921c36": {
+            "count": 4800,
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 30
+          },
+          "#16745c": {
+            "count": 7200,
+            "x": 0,
+            "y": 30,
+            "width": 80,
+            "height": 90
+          }
+        }
+      },
+      "samples": {}
+    },
+    "paint.order:390": {
+      "candidateVsReference": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 440,
+        "cropPixels": 108000,
+        "ratio": 0.004074074074074074
+      },
+      "colors": {
+        "reference": {
+          "#16745c": {
+            "count": 2000,
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          },
+          "#921c36": {
+            "count": 1560,
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        },
+        "candidate": {
+          "#16745c": {
+            "count": 2000,
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          },
+          "#921c36": {
+            "count": 1560,
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        },
+        "negative": {
+          "#16745c": {
+            "count": 1560,
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          },
+          "#921c36": {
+            "count": 2000,
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        }
+      },
+      "samples": {
+        "reference": "#16745c",
+        "candidate": "#16745c",
+        "negative": "#921c36",
+        "predictedPositive": "#16745c",
+        "predictedNegative": "#921c36"
+      }
+    },
+    "paint.order:1440": {
+      "candidateVsReference": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "repeatVsCandidate": {
+        "mismatch": 0,
+        "cropPixels": 108000,
+        "ratio": 0
+      },
+      "negativeVsCandidate": {
+        "mismatch": 440,
+        "cropPixels": 108000,
+        "ratio": 0.004074074074074074
+      },
+      "colors": {
+        "reference": {
+          "#16745c": {
+            "count": 2000,
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          },
+          "#921c36": {
+            "count": 1560,
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        },
+        "candidate": {
+          "#16745c": {
+            "count": 2000,
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          },
+          "#921c36": {
+            "count": 1560,
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        },
+        "negative": {
+          "#16745c": {
+            "count": 1560,
+            "x": 8,
+            "y": 8,
+            "width": 50,
+            "height": 40
+          },
+          "#921c36": {
+            "count": 2000,
+            "x": 36,
+            "y": 28,
+            "width": 50,
+            "height": 40
+          }
+        }
+      },
+      "samples": {
+        "reference": "#16745c",
+        "candidate": "#16745c",
+        "negative": "#921c36",
+        "predictedPositive": "#16745c",
+        "predictedNegative": "#921c36"
+      }
+    }
+  },
+  "hashes": {
+    "flow-block-390-reference.png": "016941ab68dd628250bc8c273862a9fc35fb7386723ad6b6f2a85c6a63e4701d",
+    "flow-block-390-reference-crop.png": "9f698bc80e49115fe1edb5a55937d6448da0aba2056d64bc7f24d5ea43f8b6de",
+    "flow-block-390-candidate.png": "1dee7961fbe73037e56d8144e66360c604d9d7ab7cae79e337d965dda5ce2501",
+    "flow-block-390-candidate-crop.png": "353ec5b54d998d18433db12e6625ec17f79dceedcfab7d3189ebc545d5e92f61",
+    "flow-block-390-repeat.png": "1dee7961fbe73037e56d8144e66360c604d9d7ab7cae79e337d965dda5ce2501",
+    "flow-block-390-repeat-crop.png": "353ec5b54d998d18433db12e6625ec17f79dceedcfab7d3189ebc545d5e92f61",
+    "flow-block-390-negative.png": "9e34238bab82221e7ea7b8ee94b12134b9bdaa0c25ba772fde0a02517882bacc",
+    "flow-block-390-negative-crop.png": "47ad285d71591e0a2cf4dc818d6238aa81e2189624bf704fb435cb6f35d1c701",
+    "flow-inline-390-reference.png": "6a4b34f02fe6992746d72c3599e9f8b368dd328f4d4d2cf50cc95c1e9905f39e",
+    "flow-inline-390-reference-crop.png": "13e44c73f300986376248df27e8fb8540fc973533cef34816fda421b2dd1cba1",
+    "flow-inline-390-candidate.png": "6a4b34f02fe6992746d72c3599e9f8b368dd328f4d4d2cf50cc95c1e9905f39e",
+    "flow-inline-390-candidate-crop.png": "13e44c73f300986376248df27e8fb8540fc973533cef34816fda421b2dd1cba1",
+    "flow-inline-390-repeat.png": "6a4b34f02fe6992746d72c3599e9f8b368dd328f4d4d2cf50cc95c1e9905f39e",
+    "flow-inline-390-repeat-crop.png": "13e44c73f300986376248df27e8fb8540fc973533cef34816fda421b2dd1cba1",
+    "flow-inline-390-negative.png": "1062389d069f7c0da2c39e68625a3272ebb44636b3598b9ced6fe2b5c599d8de",
+    "flow-inline-390-negative-crop.png": "791a34fc0b398c52f75b75087cc020e6aac90d3a3189f272e5c980c6b20365ea",
+    "layout-axis-390-reference.png": "3d935c0f88935836c712c13ad3a31ef0ad80a2643f97f44b0d73b801ac0b7976",
+    "layout-axis-390-reference-crop.png": "3bca91e92135b5dfa759324a1da2efff646e5c39ff43bc8df047476ab37cfcaa",
+    "layout-axis-390-candidate.png": "0e6d4595d8e61441d90eee229ab0f8093a8413ac0eb7eace9ba1c2083aedeca2",
+    "layout-axis-390-candidate-crop.png": "3bca91e92135b5dfa759324a1da2efff646e5c39ff43bc8df047476ab37cfcaa",
+    "layout-axis-390-repeat.png": "0e6d4595d8e61441d90eee229ab0f8093a8413ac0eb7eace9ba1c2083aedeca2",
+    "layout-axis-390-repeat-crop.png": "3bca91e92135b5dfa759324a1da2efff646e5c39ff43bc8df047476ab37cfcaa",
+    "layout-axis-390-negative.png": "75c4cad329704bc3ea091090adbf6f9c387eec654e2b914fb140afe34c5e3e6d",
+    "layout-axis-390-negative-crop.png": "360f837017412e8aa117974bdbb79ef90ba1db3546dc8e46f9e876330428275e",
+    "scroll-axis-390-reference.png": "1ffcf9e416d237e7abb9d89298594c97f8f139ba442c70d3d9166698abd8049f",
+    "scroll-axis-390-reference-crop.png": "ac438b330318e5fef571fb27851b841f644ba125acac65ec1f8e49990ad6b844",
+    "scroll-axis-390-candidate.png": "3fe67bbed303687d3649bdc25890dc85614acbfe77cff5db69385f6d52e40cef",
+    "scroll-axis-390-candidate-crop.png": "716fad5c3623c33b6f887b354b183ac2a2f5a7c209d7e02ae2c05fffeb777d55",
+    "scroll-axis-390-repeat.png": "3fe67bbed303687d3649bdc25890dc85614acbfe77cff5db69385f6d52e40cef",
+    "scroll-axis-390-repeat-crop.png": "716fad5c3623c33b6f887b354b183ac2a2f5a7c209d7e02ae2c05fffeb777d55",
+    "scroll-axis-390-negative.png": "e654fff8da624b01fea369b86887d2cbdb8db15e213bafc5cf3b6d7a4bc9d071",
+    "scroll-axis-390-negative-crop.png": "c17cfad6e09e24f9dc200f58e0ef4c355a8d710e924d230fbdfeb0ea196c62da",
+    "paint-order-390-reference.png": "619fc6d1c32837d4b20a2b2ad51841012edd630b2af30d5b7a417fbdaa9566b8",
+    "paint-order-390-reference-crop.png": "a5e8fd1820169896c10d548be53459973c9daf413b69927d6738980b0f1a1dd1",
+    "paint-order-390-candidate.png": "619fc6d1c32837d4b20a2b2ad51841012edd630b2af30d5b7a417fbdaa9566b8",
+    "paint-order-390-candidate-crop.png": "a5e8fd1820169896c10d548be53459973c9daf413b69927d6738980b0f1a1dd1",
+    "paint-order-390-repeat.png": "619fc6d1c32837d4b20a2b2ad51841012edd630b2af30d5b7a417fbdaa9566b8",
+    "paint-order-390-repeat-crop.png": "a5e8fd1820169896c10d548be53459973c9daf413b69927d6738980b0f1a1dd1",
+    "paint-order-390-negative.png": "45facb39a2262f9c9ef2625660e10ac4c55997b7d79c41994da646f0368314f2",
+    "paint-order-390-negative-crop.png": "d7f01d14ddba4c5cd8f385824215af3a014fc51e87da1b2771039c9a233d31a4",
+    "flow-block-1440-reference.png": "68609d783c5375ed8a82ba4aa52423a9954795dc97a86b6f43e4cfa96767aacd",
+    "flow-block-1440-reference-crop.png": "9f698bc80e49115fe1edb5a55937d6448da0aba2056d64bc7f24d5ea43f8b6de",
+    "flow-block-1440-candidate.png": "d55797f5c75a8f3ebd1f0ec1acd8c70bf7435ef3a312d41a70814d72f97c5024",
+    "flow-block-1440-candidate-crop.png": "353ec5b54d998d18433db12e6625ec17f79dceedcfab7d3189ebc545d5e92f61",
+    "flow-block-1440-repeat.png": "d55797f5c75a8f3ebd1f0ec1acd8c70bf7435ef3a312d41a70814d72f97c5024",
+    "flow-block-1440-repeat-crop.png": "353ec5b54d998d18433db12e6625ec17f79dceedcfab7d3189ebc545d5e92f61",
+    "flow-block-1440-negative.png": "e6addcbd5e09bba2c0f7e03f38f7a7637b72fb6a6914a9173c3ea888dacc8c71",
+    "flow-block-1440-negative-crop.png": "47ad285d71591e0a2cf4dc818d6238aa81e2189624bf704fb435cb6f35d1c701",
+    "flow-inline-1440-reference.png": "699663aba96d1ed66fa2cb134817f4eaf29e3d447f13177ff93917654450c345",
+    "flow-inline-1440-reference-crop.png": "13e44c73f300986376248df27e8fb8540fc973533cef34816fda421b2dd1cba1",
+    "flow-inline-1440-candidate.png": "699663aba96d1ed66fa2cb134817f4eaf29e3d447f13177ff93917654450c345",
+    "flow-inline-1440-candidate-crop.png": "13e44c73f300986376248df27e8fb8540fc973533cef34816fda421b2dd1cba1",
+    "flow-inline-1440-repeat.png": "699663aba96d1ed66fa2cb134817f4eaf29e3d447f13177ff93917654450c345",
+    "flow-inline-1440-repeat-crop.png": "13e44c73f300986376248df27e8fb8540fc973533cef34816fda421b2dd1cba1",
+    "flow-inline-1440-negative.png": "e3943f3ce894bc2140b3588d9a831892bf0132c630781c70cb5627b3a8d68228",
+    "flow-inline-1440-negative-crop.png": "791a34fc0b398c52f75b75087cc020e6aac90d3a3189f272e5c980c6b20365ea",
+    "layout-axis-1440-reference.png": "9f7a9d8f7e2308b0710179835d0ea2b195b30e54c721e0d6d0abc74ef2ae5a97",
+    "layout-axis-1440-reference-crop.png": "d539e79cab7744b7bb8d09f6113685e09424a28861d7a2f0a6b38b1cea65efc3",
+    "layout-axis-1440-candidate.png": "7fecd4bd7c6b1e1601136737f7d118d9c6e9a738bcfd5ba157ce19ff414e2a7e",
+    "layout-axis-1440-candidate-crop.png": "c439652a7f31af54a1b4d328bd819bbc1bc0d35cebf4a3c35c4eb516e1b6da48",
+    "layout-axis-1440-repeat.png": "7fecd4bd7c6b1e1601136737f7d118d9c6e9a738bcfd5ba157ce19ff414e2a7e",
+    "layout-axis-1440-repeat-crop.png": "c439652a7f31af54a1b4d328bd819bbc1bc0d35cebf4a3c35c4eb516e1b6da48",
+    "layout-axis-1440-negative.png": "7cbdf7f6b185597a3cd020a3191c0b5741792fa9887f55d7b07b64719ae0396f",
+    "layout-axis-1440-negative-crop.png": "d66a2a9f5d49ac39e70740da14a7191a4f6334c7900412971de26700d7341d7b",
+    "scroll-axis-1440-reference.png": "69c41ebd677066e7128f9b3ec68ea89489d1c7247f52b00d6d1948bcf5b4f33f",
+    "scroll-axis-1440-reference-crop.png": "ac438b330318e5fef571fb27851b841f644ba125acac65ec1f8e49990ad6b844",
+    "scroll-axis-1440-candidate.png": "165886e55661d1e37e93927350598161ce306efcc875074d73606a788308ef96",
+    "scroll-axis-1440-candidate-crop.png": "716fad5c3623c33b6f887b354b183ac2a2f5a7c209d7e02ae2c05fffeb777d55",
+    "scroll-axis-1440-repeat.png": "165886e55661d1e37e93927350598161ce306efcc875074d73606a788308ef96",
+    "scroll-axis-1440-repeat-crop.png": "716fad5c3623c33b6f887b354b183ac2a2f5a7c209d7e02ae2c05fffeb777d55",
+    "scroll-axis-1440-negative.png": "f6524c78c60a3b96066a20842484c2c9680877048e95e14b272f3cd07e03f509",
+    "scroll-axis-1440-negative-crop.png": "c17cfad6e09e24f9dc200f58e0ef4c355a8d710e924d230fbdfeb0ea196c62da",
+    "paint-order-1440-reference.png": "ca4bab25537132b5065c8f94cdbff27db00c935b12f72cc25ec2bd78d43eb601",
+    "paint-order-1440-reference-crop.png": "a5e8fd1820169896c10d548be53459973c9daf413b69927d6738980b0f1a1dd1",
+    "paint-order-1440-candidate.png": "ca4bab25537132b5065c8f94cdbff27db00c935b12f72cc25ec2bd78d43eb601",
+    "paint-order-1440-candidate-crop.png": "a5e8fd1820169896c10d548be53459973c9daf413b69927d6738980b0f1a1dd1",
+    "paint-order-1440-repeat.png": "ca4bab25537132b5065c8f94cdbff27db00c935b12f72cc25ec2bd78d43eb601",
+    "paint-order-1440-repeat-crop.png": "a5e8fd1820169896c10d548be53459973c9daf413b69927d6738980b0f1a1dd1",
+    "paint-order-1440-negative.png": "d36067f6a510dede1e016cd471307f0c79635388a7cc185afe771bd8a9b8cdec",
+    "paint-order-1440-negative-crop.png": "d7f01d14ddba4c5cd8f385824215af3a014fc51e87da1b2771039c9a233d31a4"
+  }
+}

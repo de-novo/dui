@@ -28,10 +28,19 @@ export function compile(rows = rules) {
       return { meaning: row.id, fields, source:{platform,operation,location,residual}, diagnostics };
     },
     lower(fact, target) {
+      const diagnostics = [...(fact.diagnostics ?? [])];
+      if (!fact.meaning && diagnostics.length) return { diagnostics };
       const row = draw.get(fact.meaning);
-      const cell = row?.platforms[target];
-      if (!cell) return { diagnostics:[{code:'unsupported-target',target,location:fact.source?.location}] };
-      const diagnostics = [...fact.diagnostics];
+      const cell = row && Object.hasOwn(row.platforms, target) ? row.platforms[target] : undefined;
+      const location = fact.source?.location;
+      if (!cell) {
+        diagnostics.push({code: 'unsupported-target', target, location});
+        return { diagnostics };
+      }
+      if (!Object.hasOwn(row.platforms, fact.source?.platform)) {
+        diagnostics.push({code: 'unknown-source-platform', meaning: row.id, location});
+        return { diagnostics };
+      }
       if (cell.draw === 'unsupported') {
         diagnostics.push({
           code: 'unsupported-target-operation',
