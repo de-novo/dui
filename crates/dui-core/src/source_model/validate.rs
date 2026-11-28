@@ -771,7 +771,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn expr(&mut self, pointer: &str, expr: &Expr, scope: &Scope<'a>) {
+    fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
             Expr::Literal { .. } => {}
             Expr::Slot { slot, path } => {
@@ -800,6 +800,29 @@ impl<'a> Check<'a> {
                     );
                 }
                 self.field_path(pointer, path);
+            }
+            Expr::Array { items } => {
+                for (i, item) in items.iter().enumerate() {
+                    self.expr(&format!("{pointer}/items/{i}"), item, scope);
+                }
+            }
+            Expr::Entries { source } => self.expr(&format!("{pointer}/source"), source, scope),
+            Expr::Project {
+                source,
+                parameter,
+                body,
+            } => {
+                self.non_empty(format!("{pointer}/parameter"), parameter);
+                self.expr(&format!("{pointer}/source"), source, scope);
+                let mut inner = scope.clone();
+                inner.bindings.insert(parameter);
+                self.expr(&format!("{pointer}/body"), body, &inner);
+            }
+            Expr::Template { node } => {
+                if !matches!(node.as_ref(), Node::RenderFunction(_)) {
+                    self.error(format!("{pointer}/node"), "must be a render function");
+                }
+                self.node(&format!("{pointer}/node"), node, scope);
             }
             Expr::Object { properties } => {
                 for (key, value) in properties {
@@ -849,6 +872,10 @@ impl<'a> Check<'a> {
                             self.expr(&read_pointer, read, scope);
                         }
                         Expr::Literal { .. }
+                        | Expr::Project { .. }
+                        | Expr::Entries { .. }
+                        | Expr::Array { .. }
+                        | Expr::Template { .. }
                         | Expr::Object { .. }
                         | Expr::Index { .. }
                         | Expr::Opaque { .. }
@@ -869,7 +896,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration, scope: &Scope<'a>) {
+    fn declaration(&mut self, pointer: &str, declaration: &'a StyleDeclaration, scope: &Scope<'a>) {
         let value_pointer = format!("{pointer}/value");
         self.style_value(&value_pointer, &declaration.value);
         let checked = match &declaration.value {
@@ -989,7 +1016,7 @@ impl<'a> Check<'a> {
         );
     }
 
-    fn condition(&mut self, pointer: &str, condition: &Condition, scope: &Scope<'a>) {
+    fn condition(&mut self, pointer: &str, condition: &'a Condition, scope: &Scope<'a>) {
         if condition.min_width.is_none()
             && condition.max_width.is_none()
             && condition.interaction.is_none()
@@ -1019,7 +1046,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn edge(&mut self, pointer: &str, edge: &Edge) {
+    fn edge(&mut self, pointer: &str, edge: &'a Edge) {
         self.non_empty(format!("{pointer}/id"), &edge.id);
         self.location(&format!("{pointer}/location"), &edge.location);
         let scope = self.nodes.get(edge.from.as_str()).map(|node| Scope {

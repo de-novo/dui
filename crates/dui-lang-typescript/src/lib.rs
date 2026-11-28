@@ -1513,6 +1513,25 @@ fn materialize_tanstack_tables(
                         .all(|c| c.is_alphanumeric() || c == '_' || c == '.'))
                 .then(|| body.split('.').map(str::to_owned).collect::<Vec<_>>())
             });
+            // A projected column array stays bound to its input slot rather than
+            // being replaced with synthetic static columns.
+            if columns_node.kind() == "identifier"
+                && let Some(columns) = component
+                    .slots
+                    .iter()
+                    .find(|s| s.name == file.text(columns_node))
+                && matches!(columns.initial, Some(m::Expr::Project { .. }))
+            {
+                let table = BTreeMap::from([
+                    ("$duiTable".into(), m::Expr::Literal { value: 1.into() }),
+                    ("data".into(), data),
+                    ("columns".into(), owner.expr(columns_node)),
+                    ("state".into(), m::Expr::Object { properties: state }),
+                ]);
+                model.components[component_index].slots[slot_index].initial =
+                    Some(m::Expr::Object { properties: table });
+                continue;
+            }
             let Some((columns_file, columns_array)) =
                 static_value_node(files, file, columns_node, 0)
             else {
@@ -2375,11 +2394,17 @@ fn extract_in_context_impl(
                 model: &mut model,
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
+            let mut initials = cx.collection_initials(f);
+            for slot in &mut slot_values {
+                if let Some(initial) = initials.remove(&slot.id) {
+                    slot.initial = Some(initial);
+                }
+            }
             model.components.push(m::Component {
                 id,
                 name: name.into(),
                 location: file.loc(f),
-                slots: slot.clone(),
+                slots: slot_values,
                 root,
             });
         }
