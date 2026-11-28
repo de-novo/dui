@@ -1,0 +1,390 @@
+{
+  "status": "integration experiment",
+  "productSources": [
+    "0ede423",
+    "0b7b9dc"
+  ],
+  "releaseBinarySha256": "1f731441ef64dae13228f457384cd8ef9cbc99277f721611929835dc0cf3f84",
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "states": [
+    {
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 2,
+        "visibleLists": 3,
+        "headers": []
+      },
+      "orderedTitles": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ]
+    },
+    {
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": []
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 2,
+        "visibleLists": 3,
+        "headers": []
+      },
+      "orderedTitles": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ]
+    },
+    {
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": []
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 350.8125,
+        "height": 759.1942138671875,
+        "top": 0,
+        "right": 350.8125,
+        "bottom": 759.1942138671875,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    }
+  ],
+  "timing": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        null,
+        null,
+        null,
+        5415.462065,
+        2794.788382999999,
+        2327.686808000002,
+        2414.955326000003,
+        2551.0618749999994,
+        3051.5205490000008,
+        2460.4531229999993
+      ],
+      "deadline": 5000,
+      "withinDeadline": 6,
+      "within66": 0,
+      "p95AcrossAllTrials": ">5000 ms",
+      "medianOfWithinDeadline": 2505.7574989999994
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        4974.598801,
+        2392.1039299999975,
+        2315.358995999999,
+        2414.7772420000038,
+        2548.3416389999984,
+        2662.4682269999976,
+        2459.646176999995
+      ],
+      "deadline": 5000,
+      "withinDeadline": 7,
+      "within66": 0,
+      "p95AcrossAllTrials": ">5000 ms",
+      "medianOfWithinDeadline": 2459.646176999995
+    }
+  ],
+  "pixels": [
+    {
+      "width": 1440,
+      "nativeRepeat": {
+        "within2": 1324728,
+        "within20": 1324759,
+        "n": 1324800
+      },
+      "nativeOpenVsDismissed": {
+        "within2": 116315,
+        "within20": 150315,
+        "n": 1324800
+      },
+      "mountedVsLondon": {
+        "within2": 934540,
+        "within20": 1216613,
+        "n": 1324800
+      },
+      "mountedVsOpen": {
+        "within2": 80935,
+        "within20": 142473,
+        "n": 1324800
+      },
+      "mountedVsDismissed": {
+        "within2": 934539,
+        "within20": 1216623,
+        "n": 1324800
+      }
+    },
+    {
+      "width": 390,
+      "nativeRepeat": {
+        "within2": 329079,
+        "within20": 329097,
+        "n": 329160
+      },
+      "nativeOpenVsDismissed": {
+        "within2": 91658,
+        "within20": 111011,
+        "n": 329160
+      },
+      "mountedVsLondon": {
+        "within2": 160427,
+        "within20": 275481,
+        "n": 329160
+      },
+      "mountedVsOpen": {
+        "within2": 45737,
+        "within20": 95965,
+        "n": 329160
+      },
+      "mountedVsDismissed": {
+        "within2": 160427,
+        "within20": 275482,
+        "n": 329160
+      }
+    }
+  ],
+  "beforeWorkspaceSelection": [
+    {
+      "width": 1440,
+      "nativeRepeat": {
+        "within2": 1324728,
+        "within20": 1324759,
+        "n": 1324800
+      },
+      "nativeOpenVsDismissed": {
+        "within2": 116315,
+        "within20": 150315,
+        "n": 1324800
+      },
+      "mountedVsLondon": {
+        "within2": 1013429,
+        "within20": 1248280,
+        "n": 1324800
+      },
+      "mountedVsOpen": {
+        "within2": 108100,
+        "within20": 148010,
+        "n": 1324800
+      },
+      "mountedVsDismissed": {
+        "within2": 1013423,
+        "within20": 1248290,
+        "n": 1324800
+      }
+    },
+    {
+      "width": 390,
+      "nativeRepeat": {
+        "within2": 329079,
+        "within20": 329097,
+        "n": 329160
+      },
+      "nativeOpenVsDismissed": {
+        "within2": 91658,
+        "within20": 111011,
+        "n": 329160
+      },
+      "mountedVsLondon": {
+        "within2": 232369,
+        "within20": 290080,
+        "n": 329160
+      },
+      "mountedVsOpen": {
+        "within2": 76480,
+        "within20": 100705,
+        "n": 329160
+      },
+      "mountedVsDismissed": {
+        "within2": 232369,
+        "within20": 290083,
+        "n": 329160
+      }
+    }
+  ],
+  "inputBoundary": "Local authenticated account, query fixture, empty search filter and three explicit no-error component inputs. No translation overrides.",
+  "hashes": {
+    "dismissed-1440.png": "b4c9425a14ca129a1190080debf110702adf86196ec3355929e9feb61ba5b8fb",
+    "dismissed-390.png": "1fa2384cb41d18909e1dff5d2dc1103e9ff030ac437040b279b6b653f125a46e",
+    "mounted-1440.png": "2a56a2c22f6152c80d34a6da55af02bce3fedfaa110e481946eac91e13f63377",
+    "mounted-390.png": "7cd5d0b59d0647577107c1a0d0d424c9237b9ad2bf4ca91053580489e0524427",
+    "open-1440.png": "6e2de8a1b3c80a52efe7d09f55c91d938d278c37698adf067f8e6f3a64e6ae5c",
+    "open-390.png": "3e4b0f4e23ed937b78484320275892abc4b1ad20f453145ca28fc210f2f00f19",
+    "reference-1440.png": "32157c00dc9a0477ec10b147ec888ab4b352b19bcb105e10f2969341ca6afcc7",
+    "reference-390.png": "a701b3dee777ebea9b9f8d211225eb049e096ecc9f2da1fc6e1b44195025dea4",
+    "reference-repeat-1440.png": "f6b6dca4e89ec2a3c07d7d67f4f45d87abb83a1d1c1e6a9155f92665d7919cd1",
+    "reference-repeat-390.png": "041d3bf8fc1d7338a73189d368c9f3da15b29fdd21e0a2fea533f164a71dfdd0"
+  }
+}
