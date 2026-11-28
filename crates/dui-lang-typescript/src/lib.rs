@@ -2122,11 +2122,6 @@ fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
     if target.document_style.is_none() {
         target.document_style.clone_from(&incoming.document_style);
     }
-    merge_unique(
-        &mut target.static_assets,
-        &incoming.static_assets,
-        |asset| &asset.asset,
-    );
     for diagnostic in &incoming.diagnostics {
         if !target.diagnostics.contains(diagnostic) {
             target.diagnostics.push(diagnostic.clone());
@@ -2356,7 +2351,6 @@ fn extract_in_context_impl(
         screens: vec![],
         components: vec![],
         document_style: None,
-        static_assets: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges: vec![],

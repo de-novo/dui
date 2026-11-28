@@ -1,6 +1,6 @@
 //! Compile-time archive selection. The manifest bytes are an input. The query string is not.
 
-use dui_core::source_model::{Expr, Slot, SlotKind, SourceModel};
+use dui_core::source_model::{Expr, Language, Slot, SlotKind, SourceFile, SourceModel};
 use dui_lang_typescript::extract;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -43,6 +43,14 @@ fn slot<'a>(model: &'a SourceModel, component_name: &str, name: &str) -> &'a Slo
         .iter()
         .find(|slot| slot.name == name)
         .unwrap_or_else(|| panic!("missing slot {component_name}.{name}"))
+}
+
+fn source_json<'a>(model: &'a SourceModel, path: &str) -> &'a SourceFile {
+    model
+        .files
+        .iter()
+        .find(|file| file.path == path)
+        .unwrap_or_else(|| panic!("missing source file {path}"))
 }
 
 fn literal_field<'a>(expr: &'a Expr, field: &str) -> Option<&'a str> {
@@ -119,15 +127,11 @@ fn selected_key_is_static_and_the_query_stays_null() {
         model,
         extract(project.path(), Path::new("Picker.tsx")).expect("repeat")
     );
-    let asset = model
-        .static_assets
-        .iter()
-        .find(|asset| asset.path == "archive/runs.json")
-        .expect("manifest asset");
+    let manifest = source_json(&model, "archive/runs.json");
     let bytes = fs::read(project.path().join("archive/runs.json")).expect("bytes");
-    assert_eq!(asset.bytes, bytes.len() as u64);
-    assert_eq!(asset.sha256, format!("{:x}", Sha256::digest(&bytes)));
-    assert_eq!(asset.asset, format!("asset-{}.json", asset.sha256));
+    assert_eq!(manifest.language, Language::Json);
+    assert_eq!(manifest.sha256, format!("{:x}", Sha256::digest(&bytes)));
+    assert!(!model.to_json().expect("json").contains("staticAssets"));
     let selected = slot(&model, "Picker", "selected");
     assert_eq!(
         literal_field(selected.initial.as_ref().expect("initial"), "name"),
@@ -202,7 +206,12 @@ fn missing_key_does_not_fall_back_and_absent_file_stays_unresolved() {
 
     fs::remove_file(project.path().join("archive/runs.json")).expect("remove");
     let unresolved = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
-    assert!(unresolved.static_assets.is_empty());
+    assert!(
+        unresolved
+            .files
+            .iter()
+            .all(|file| file.path != "archive/runs.json")
+    );
     assert!(slot(&unresolved, "Picker", "selected").initial.is_none());
     assert!(
         unresolved
@@ -253,8 +262,16 @@ fn cold_then_warm_edits_follow_the_manifest_and_the_source_key() {
         Some("#010101")
     );
     assert_ne!(
-        cold.static_assets[0].sha256,
-        warm_manifest.static_assets[0].sha256
+        source_json(&cold, "archive/runs.json").sha256,
+        source_json(&warm_manifest, "archive/runs.json").sha256
+    );
+    assert_eq!(
+        warm_manifest
+            .files
+            .iter()
+            .filter(|file| file.path == "archive/runs.json")
+            .count(),
+        1
     );
 
     write(
@@ -312,8 +329,11 @@ fn index_zero_reads_archive_runs_not_a_project_root_file() {
         &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
     );
     let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
-    assert_eq!(model.static_assets.len(), 1);
-    assert_eq!(model.static_assets[0].path, "archive/runs.json");
+    assert_eq!(
+        source_json(&model, "archive/runs.json").language,
+        Language::Json
+    );
+    assert!(model.files.iter().all(|file| file.path != "runs.json"));
     assert_eq!(
         literal_field(
             slot(&model, "Picker", "selected").initial.as_ref().unwrap(),
@@ -327,8 +347,10 @@ fn index_zero_reads_archive_runs_not_a_project_root_file() {
         "<!doctype html><meta name=\"dui-static-archive\" content=\"./archive\" />",
     );
     let demo = extract(project.path(), Path::new("Picker.tsx")).expect("meta");
-    assert_eq!(demo.static_assets[0].path, "archive/runs.json");
-    assert_eq!(demo.static_assets[0].sha256, model.static_assets[0].sha256);
+    assert_eq!(
+        source_json(&demo, "archive/runs.json").sha256,
+        source_json(&model, "archive/runs.json").sha256
+    );
 
     write(
         &project.path().join("Picker.tsx"),
@@ -373,7 +395,13 @@ document.getElementById("root").render(<Picker selected={selected} items={rows} 
 "#,
     );
     let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
-    assert_eq!(model.static_assets[0].path, "palette.json");
+    assert_eq!(source_json(&model, "palette.json").language, Language::Json);
+    assert!(
+        source_json(&model, "Picker.tsx")
+            .imports
+            .iter()
+            .any(|path| path == "palette.json")
+    );
     assert_eq!(
         literal_field(
             slot(&model, "Picker", "selected").initial.as_ref().unwrap(),
@@ -407,19 +435,16 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
     .expect("html");
     write(&project.path().join("archive/runs.json"), PUBLIC_RUNS);
     let model = extract(project.path(), Path::new("src/preview.tsx")).expect("viewer extract");
-    let asset = model
-        .static_assets
-        .iter()
-        .find(|asset| asset.path == "archive/runs.json")
-        .expect("runs manifest");
-    assert_eq!(asset.sha256, PUBLIC_SHA);
-    assert_eq!(asset.bytes, 2606);
+    let manifest = source_json(&model, "archive/runs.json");
+    assert_eq!(manifest.sha256, PUBLIC_SHA);
+    assert_eq!(manifest.language, Language::Json);
     assert!(
         model
-            .static_assets
+            .files
             .iter()
-            .all(|asset| asset.path != "archive/shadcn-admin/graph.json")
+            .all(|file| file.path != "archive/shadcn-admin/graph.json")
     );
+    assert!(!model.to_json().expect("json").contains("staticAssets"));
     let run = slot(&model, "Viewer", "run");
     assert_eq!(
         literal_field(run.initial.as_ref().expect("run initial"), "key"),
@@ -451,4 +476,181 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
             && d.message.contains(PUBLIC_SHA)
             && d.message.contains("index 0")
     }));
+}
+
+#[test]
+fn discarded_fetch_does_not_embed_a_different_record() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(&project.path().join("archive/runs.json"), catalog());
+    write(
+        &project.path().join("records.json"),
+        r##"[{"key":"live","name":"Live Shelf","color":"#ffffff","width":1}]"##,
+    );
+    write(&project.path().join("index.html"), "<!doctype html>");
+    write(
+        &project.path().join("Picker.tsx"),
+        r#"
+type Row = { key: string; name: string; color: string; width: number };
+async function json(url: string) {
+  const dropped = await fetch(url);
+  void dropped;
+  // fetch(url).json()
+  const response = await fetch("/records.json");
+  return response.json();
+}
+function Picker({ selected }: { selected?: Row }) {
+  return <header>{selected.name}</header>;
+}
+const item = new URLSearchParams(location.search).get("item");
+const rows = await json("/archive/runs.json");
+const selected = item === null ? rows[0] : rows.find((row) => row.key === item);
+document.getElementById("root").render(<Picker selected={selected} />);
+"#,
+    );
+    let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
+    assert!(slot(&model, "Picker", "selected").initial.is_none());
+    assert!(
+        model
+            .files
+            .iter()
+            .all(|file| file.language != Language::Json)
+    );
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "static-manifest-unresolved")
+    );
+    assert!(
+        !model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "static-manifest")
+    );
+}
+
+#[test]
+fn unrelated_roots_do_not_share_one_prop_initial() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(&project.path().join("palette.json"), catalog());
+    write(&project.path().join("index.html"), "<!doctype html>");
+    write(
+        &project.path().join("Picker.tsx"),
+        r#"
+import rows from "./palette.json";
+import unused from "./unused.json";
+function Picker({ selected }: { selected?: { name: string } }) {
+  return <header>{selected.name}</header>;
+}
+const item = new URLSearchParams(location.search).get("item");
+const selected = item === null ? rows.find((row) => row.key === "cedar") : rows.find((row) => row.key === item);
+const other = rows.find((row) => row.key === "slate");
+document.getElementById("a").render(<Picker selected={selected} />);
+document.getElementById("b").render(<Picker selected={other} />);
+"#,
+    );
+    write(
+        &project.path().join("unused.json"),
+        r##"[{"key":"unused","name":"Unused Shelf","color":"#000000","width":1}]"##,
+    );
+    let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
+    assert!(slot(&model, "Picker", "selected").initial.is_none());
+    assert!(
+        model
+            .files
+            .iter()
+            .all(|file| file.language != Language::Json)
+    );
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "static-manifest-ambiguous")
+    );
+    assert!(
+        !model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "static-manifest")
+    );
+}
+
+#[test]
+fn comments_and_non_meta_tags_do_not_supply_archive_base() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(&project.path().join("archive/runs.json"), catalog());
+    write(
+        &project.path().join("secret/runs.json"),
+        r##"[{"key":"hidden","name":"Hidden Shelf","color":"#111111","width":3}]"##,
+    );
+    write(
+        &project.path().join("index.html"),
+        r#"<!doctype html>
+<!-- <meta name="dui-static-archive" content="./secret"> -->
+<div name="dui-static-archive" content="./secret"></div>
+<meta name="description" content="./secret">
+"#,
+    );
+    write(
+        &project.path().join("Picker.tsx"),
+        &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
+    );
+    let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
+    assert_eq!(
+        source_json(&model, "archive/runs.json").language,
+        Language::Json
+    );
+    assert!(
+        model
+            .files
+            .iter()
+            .all(|file| file.path != "secret/runs.json")
+    );
+    assert_eq!(
+        literal_field(
+            slot(&model, "Picker", "selected").initial.as_ref().unwrap(),
+            "name"
+        ),
+        Some("Amber Shelf")
+    );
+
+    write(
+        &project.path().join("Picker.tsx"),
+        r#"
+type Row = { key: string; name: string; color: string; width: number };
+async function json(url: string) {
+  const response = await fetch(url);
+  return response.json();
+}
+function staticArchiveBase(): string | null {
+  if (typeof document === "undefined") return "./secret";
+  const meta = document.querySelector('meta[name="dui-static-archive"]');
+  return meta && meta.content ? meta.content : null;
+}
+function runsIndexUrl(): string {
+  const base = staticArchiveBase();
+  return base ? `${base}/runs.json` : "/archive/runs.json";
+}
+function Picker({ selected }: { selected?: Row }) {
+  return <header>{selected.name}</header>;
+}
+const item = new URLSearchParams(location.search).get("item");
+let rows: Row[] = [], selected: Row | undefined;
+rows = await json(runsIndexUrl());
+selected = item === null ? rows[0] : rows.find((row) => row.key === item);
+document.getElementById("root").render(<Picker selected={selected} />);
+"#,
+    );
+    write(
+        &project.path().join("index.html"),
+        r#"<!doctype html><meta name="dui-static-archive" content="./archive">"#,
+    );
+    let competing = extract(project.path(), Path::new("Picker.tsx")).expect("competing");
+    assert!(slot(&competing, "Picker", "selected").initial.is_none());
+    assert!(
+        competing
+            .files
+            .iter()
+            .all(|file| file.path != "secret/runs.json" && file.path != "archive/runs.json")
+    );
 }

@@ -215,71 +215,6 @@ pub(crate) fn copy_font_assets(
     Ok(())
 }
 
-/// Copy bounded JSON manifests named by the model. The archive write re-reads the project
-/// file and checks the path, byte length, digest and asset name.
-pub(crate) fn copy_static_assets(
-    project: &Path,
-    out: &Path,
-    model: &SourceModel,
-) -> Result<(), String> {
-    use sha2::{Digest, Sha256};
-    let project = project.canonicalize().map_err(|e| e.to_string())?;
-    let mut copied = BTreeMap::new();
-    for asset in &model.static_assets {
-        if copied.insert(asset.asset.clone(), ()).is_some() {
-            continue;
-        }
-        if asset.path.is_empty()
-            || asset.path.starts_with('/')
-            || asset.path.contains('\\')
-            || asset
-                .path
-                .split('/')
-                .any(|part| part.is_empty() || part == "." || part == "..")
-            || asset.bytes == 0
-            || asset.bytes > 65_536
-            || asset.sha256.len() != 64
-            || !asset
-                .sha256
-                .chars()
-                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-            || asset.asset != format!("asset-{}.json", asset.sha256)
-        {
-            return Err(format!(
-                "unsafe static manifest in source model: {}",
-                asset.path
-            ));
-        }
-        let full = project
-            .join(&asset.path)
-            .canonicalize()
-            .map_err(|e| format!("{}: {e}", asset.path))?;
-        if !full.starts_with(&project) || !full.is_file() {
-            return Err(format!(
-                "static manifest escapes the project: {}",
-                asset.path
-            ));
-        }
-        let data = fs::read(&full).map_err(|e| format!("{}: {e}", asset.path))?;
-        let trimmed = data
-            .iter()
-            .position(|byte| !byte.is_ascii_whitespace())
-            .map(|index| data[index])
-            .unwrap_or(0);
-        if data.len() as u64 != asset.bytes
-            || format!("{:x}", Sha256::digest(&data)) != asset.sha256
-            || (trimmed != b'[' && trimmed != b'{')
-        {
-            return Err(format!(
-                "static manifest does not match its source model metadata: {}",
-                asset.path
-            ));
-        }
-        fs::write(out.join(&asset.asset), &data).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let model = dui_lang_typescript::extract(project, entry).map_err(|e| failure(2, &e))?;
     let source_inputs = crate::source_inputs::configured(project, &model)?;
@@ -301,7 +236,6 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
         }
         copy_font_assets(project, out, &model).map_err(|e| failure(2, &e))?;
-        copy_static_assets(project, out, &model).map_err(|e| failure(2, &e))?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
