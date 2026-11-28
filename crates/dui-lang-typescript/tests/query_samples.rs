@@ -18,6 +18,7 @@ import {useQuery} from "@tanstack/react-query";
 export default function App() {
   const collection = useQuery({queryKey:["inventory"], queryFn:()=>sample});
   const remote = useQuery({queryKey:["inventory"], queryFn:()=>fetch("/inventory")});
+  const shadow = useQuery({queryKey:["inventory"], queryFn:(sample)=>sample});
   const guarded = useQuery({queryKey:["inventory"], queryFn:()=>{if(window.redirect)return []; return sample;}});
   const spread = useQuery({queryKey:["inventory"], queryFn:()=>sample, ...options});
   const disabled = useQuery({queryKey:["inventory"], enabled:false, queryFn:()=>sample});
@@ -44,7 +45,7 @@ export default function App() {
     assert!(
         matches!(&collection.initial,Some(Expr::Literal{value}) if value["data"][1]["badge"]=="Pine")
     );
-    for name in ["remote", "guarded", "spread", "disabled"] {
+    for name in ["remote", "shadow", "guarded", "spread", "disabled"] {
         let slot = slots
             .iter()
             .find(|s| s.name == name)

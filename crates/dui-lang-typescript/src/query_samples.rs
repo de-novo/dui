@@ -506,6 +506,25 @@ fn literal_query(files: &Files, file: &File, call: Ast<'_>) -> Option<Sample> {
     let key = render::static_literal(file, property(file, options, "queryKey")?)?;
     let result = simple_callback(property(file, options, "queryFn")?)?;
     let (target, fixture) = if result.kind() == "identifier" {
+        // A function parameter takes precedence over a module-level fixture.
+        let mut enclosing = result.parent();
+        while let Some(scope) = enclosing {
+            if ["parameters", "parameter"]
+                .into_iter()
+                .filter_map(|name| field(scope, name))
+                .any(|params| {
+                    descendants(params).any(|p| {
+                        matches!(
+                            p.kind(),
+                            "identifier" | "shorthand_property_identifier_pattern"
+                        ) && file.text(p) == file.text(result)
+                    })
+                })
+            {
+                return None;
+            }
+            enclosing = scope.parent();
+        }
         if local_value(file, result, file.text(result)).is_some()
             && file.bindings.contains_key(file.text(result))
         {
