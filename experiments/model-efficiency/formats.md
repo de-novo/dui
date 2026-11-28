@@ -1,5 +1,8 @@
 # Model format decisions
 
+The current decision retains JSON (schema v1). The binary alternatives below are post-v2 research candidates.
+
+
 **Keep schema-v1 JSON as the durable artifact.** A parsed object graph can serve repeated queries. A revisioned patch can update a resident graph after a save. Those choices address repeated decoding and update size independently of the snapshot encoding. This matrix is a documentation review. It contains no estimates of latency, memory or bundle savings.
 
 | Candidate | TS / Rust / Swift / Kotlin consumer | Evolution and debugging | Integration cost and limits |

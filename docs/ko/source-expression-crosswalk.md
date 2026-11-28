@@ -4,6 +4,8 @@
 
 기준은 본선 커밋 `0234313`이다. v1은 소스의 선언과 출처를 기록한다. 아래 표는 스키마가 허용하는 표현, 본선 추출기가 실제로 쓰는 값, 렌더러가 재현한 동작을 구분한다. 연구 수치는 명시된 픽스처에서 얻었다. [JSON Schema](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/schemas/source-model.v1.schema.json) · [Rust](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/crates/dui-core/src/source_model/mod.rs) · [v1](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/docs/en/source-model.md)
 
+**제품 결정 · 2026-11-29.** 당분간 정본과 교환 포맷은 JSON(schema v1)으로 유지한다. 현재 성능 과제는 Rust 타입 상주, 정확한 무효화와 증분 갱신, 영향받는 카드만 갱신하는 경로다. 바이너리 포맷은 v2 이후 비교 후보로 둔다. 웹·iOS·Android 프레임워크는 v2 이후 도전 과제이며 일정은 앞당겨질 수 있다. 아래 모션·상태 설계는 그때를 대비한 메모다.
+
 - [필드·노드 전체 목록](../../experiments/schema-crosswalk/schema.ko.md)
 - [CSS 추출·검증·손실](../../experiments/schema-crosswalk/css.ko.md)
 - [SwiftUI·Compose 본선 경로·검증·손실](../../experiments/schema-crosswalk/native.ko.md)
@@ -25,7 +27,7 @@
 | element.tag / props / children | img, select, option | Image, Picker (partial) | Image, dropdown (partial) | 선택지와 자산을 보존한다. 고유 크기는 파일·라벨·폰트·기본 컨트롤 모양으로 계산하며 플랫폼마다 조작부가 다르다. |
 | slot / branch / condition / edge | state, conditional JSX, link | State, conditional view, navigation (partial) | state, conditional composable, navigation (partial) | 근거가 있는 분기와 목적지를 옮길 수 있다. 런타임 효과·바인딩·데이터 값은 불투명하게 남을 수 있다. |
 
-## 모션·상호작용·재생
+## v2 이후 프레임워크 대비 메모 · 모션·상태·재생
 
 다음 행은 제안하는 의미를 정의한다. 현재 v1은 노드·상태 조건과 지원 속성의 시각적 끝값을 지정할 수 있다. 스타일 어휘에는 변환 목록·타임라인·제스처 스트림·스크롤 구동자가 없다. 플랫폼 열은 제안된 정보로 재생할 가능성이며 세 플랫폼의 본선 구현을 뜻하지 않는다.
 
@@ -89,6 +91,8 @@
 | dui.sh | 4,246,536 | 1,153,690 / 893,748 | 76,730 / 75,494 | 8.59 / 11.02 | 296 / 5.62 / 0.052 |
 
 필드명을 유지한 MessagePack은 압축 전에는 더 작았지만 V8에서는 네 앱 모두 디코딩이 더 느렸다. gzip 후에는 네 앱 중 세 앱에서 JSON이 더 작았다. gzip은 오프라인 크기 비교다. 실제 저장과 짝지은 추적에서 지연이 큰 전체 재생성·패치 범위·화면 반영부터 개선한다. 캐시를 도입할 때는 상주 힙·구버전 리더·스냅샷 복구를 함께 고려한다. 바이너리 인코딩만으로 소스 추출을 줄이거나 66ms 반영을 보장할 수 없다. 이 권고의 본선 추가 의존성은 0개다.
+
+**JSON 유지 시 우선순위.** (1) AstroPaper·HTML에서 변경 파일에 연결된 화면과 스타일만 재추출하고 증분 결과를 새 전체 모델과 대조한다. (2) 현재 리비전의 Rust 모델과 뷰어 엔티티를 재사용하고 큰 컴포넌트 단위 패치의 재직렬화·복사 범위를 줄인다. 누락된 리비전은 스냅샷으로 복구한다. (3) 데스크톱은 파싱 후 DOM 반영과 프레임 대기를 따로 계측하고 변경된 카드만 갱신한다. 효과는 동일 편집의 66ms 통과율과 누락 건수로 확인한다.
 
 - [TS·Rust·Swift·Kotlin 포맷 7종 비교](../../experiments/model-efficiency/formats.ko.md)
 - [전체 스냅샷·메모리·패치 실측](../../experiments/model-efficiency/codec/README.md)

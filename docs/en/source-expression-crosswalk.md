@@ -4,6 +4,8 @@
 
 The baseline is main at `0234313`. Schema v1 describes source declarations and their provenance. The tables distinguish a valid encoding, evidence of a production writer, and a renderer capable of replay. Research measurements describe their named fixtures. [JSON Schema](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/schemas/source-model.v1.schema.json) · [Rust](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/crates/dui-core/src/source_model/mod.rs) · [v1](https://github.com/de-novo/dui/blob/0234313be1325619abf88a34d38d9b38507963cc/docs/en/source-model.md)
 
+**Product decision · 2026-11-29.** Keep JSON (schema v1) for storage and interchange for now. Current latency work focuses on resident Rust types, accurate invalidation, incremental updates and refreshing affected cards. Binary formats are candidates for consideration after v2. A Web/iOS/Android framework is a post-v2 challenge whose schedule may be brought forward. The motion and state design below is a preparation note for that work.
+
 - [Field and node inventory](../../experiments/schema-crosswalk/schema.md)
 - [CSS extraction, tests and losses](../../experiments/schema-crosswalk/css.md)
 - [SwiftUI and Compose production paths, tests and losses](../../experiments/schema-crosswalk/native.md)
@@ -25,7 +27,7 @@ An unqualified platform entry supports the named primitive directly. “Partial�
 | element.tag / props / children | img, select, option | Image, Picker (partial) | Image, dropdown (partial) | Preserve options and assets. Renderers derive intrinsic size from the bytes, labels, fonts and native appearance; platform affordances differ. |
 | slot / branch / condition / edge | state, conditional JSX, link | State, conditional view, navigation (partial) | state, conditional composable, navigation (partial) | Declared branch arms and destinations translate when proven. Runtime effects, bindings and data values may remain opaque. |
 
-## Motion, interaction and replay
+## Post-v2 framework notes on motion, state and replay
 
 The following rows define candidate semantics. Current v1 can identify nodes, state predicates and visual endpoints for supported properties. Its style vocabulary has no transform list, timeline, gesture stream or scroll driver. The platform columns rate possible playback with the proposed data. None establishes a three-platform production implementation.
 
@@ -89,6 +91,8 @@ For example, a drag-to-dismiss panel needs both a gesture binding and a presence
 | dui.sh | 4,246,536 | 1,153,690 / 893,748 | 76,730 / 75,494 | 8.59 / 11.02 | 296 / 5.62 / 0.052 |
 
 The named-field MessagePack payload was smaller before compression but decoded more slowly in every V8 test. Gzip JSON was smaller on three of four apps. Gzip is an offline size control. Improve full regeneration, patch scope or rendering wherever a paired trace shows the largest time. Budget any cache against retained heap, old-reader support and snapshot recovery; a binary encoding cannot remove source extraction or guarantee a 66 ms frame. This recommendation adds zero product dependencies.
+
+**Priorities with JSON retained.** (1) Limit AstroPaper/HTML extraction to affected screens and styles, verifying incremental results against fresh full models. (2) Reuse the resident Rust model and viewer entities; reduce reserialization and copying of large component upserts while retaining snapshot recovery for missed revisions. (3) For desktop, profile post-parse DOM updates and frame waits separately and refresh affected cards. Verify changes against paired 66 ms pass counts and missed edits.
 
 - [Seven formats across TS, Rust, Swift and Kotlin](../../experiments/model-efficiency/formats.md)
 - [Full snapshots, memory and patch microbenchmarks](../../experiments/model-efficiency/codec/README.md)
