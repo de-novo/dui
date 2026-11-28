@@ -7,7 +7,7 @@ use dui_core::source_model as m;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     fs,
     path::{Component, Path},
 };
@@ -16,7 +16,7 @@ pub(crate) struct Preview {
     default: String,
     namespace: String,
     catalogs: BTreeMap<String, Map<String, Value>>,
-    hooks: BTreeSet<(String, String)>,
+    hooks: BTreeMap<(String, String), Hook>,
     pub files: BTreeMap<String, String>,
 }
 
@@ -36,35 +36,206 @@ fn read(root: &Path, path: &Path, limit: u64) -> Option<(String, Vec<u8>)> {
     (bytes.len() as u64 <= limit).then_some((relative, bytes))
 }
 
-fn fixed_translator(file: &File, export: &str) -> bool {
-    let Some(function) = catalog::local_function(file, export) else {
-        return false;
-    };
-    let mut pending = vec![function];
-    let mut instances = BTreeSet::new();
-    let mut receivers = BTreeSet::new();
-    while let Some(n) = pending.pop() {
-        pending.extend(children(n));
-        if n.kind() == "variable_declarator"
-            && let (Some(name), Some(value)) = (file.name(n, "name"), field(n, "value"))
-            && value.kind() == "call_expression"
-            && let Some(factory) = file.name(value, "function")
-            && import_is(file, factory, "i18next", "createInstance")
-        {
-            instances.insert(name.to_owned());
+#[derive(Clone, Eq, PartialEq)]
+enum Hook {
+    Configured,
+    Fixed(String),
+    Unresolved,
+}
+
+fn member_call<'a>(
+    file: &'a File,
+    n: tree_sitter::Node<'a>,
+    method: &str,
+) -> Option<(&'a str, Vec<tree_sitter::Node<'a>>)> {
+    if n.kind() != "call_expression" {
+        return None;
+    }
+    let member = field(n, "function")?;
+    if member.kind() != "member_expression" || file.name(member, "property") != Some(method) {
+        return None;
+    }
+    let object = field(member, "object")?;
+    if object.kind() != "identifier" {
+        return None;
+    }
+    Some((file.text(object), children(field(n, "arguments")?)))
+}
+
+// Only the returned t property establishes the translator. Callee names inside other objects
+// and nested functions never establish a resource binding.
+fn returned_t<'a>(file: &File, object: tree_sitter::Node<'a>) -> Option<tree_sitter::Node<'a>> {
+    if object.kind() != "object" {
+        return None;
+    }
+    let mut result = None;
+    for entry in children(object) {
+        if entry.kind() == "spread_element" {
+            return None;
         }
-        if n.kind() == "pair"
-            && file.name(n, "key") == Some("t")
-            && let Some(v) = field(n, "value")
-            && v.kind() == "call_expression"
-            && let Some(member) = field(v, "function")
-            && file.name(member, "property") == Some("getFixedT")
-            && let Some(instance) = file.name(member, "object")
-        {
-            receivers.insert(instance.to_owned());
+        if file.name(entry, "key") == Some("t") {
+            if result.is_some() {
+                return None;
+            }
+            result = field(entry, "value");
         }
     }
-    !instances.is_disjoint(&receivers)
+    result
+}
+
+fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> {
+    let function = catalog::local_function(file, export)?;
+    let body = field(function, "body")?;
+    let mut pending = vec![body];
+    let mut returns = Vec::new();
+    let mut calls = Vec::new();
+    if body.kind() != "statement_block" {
+        returns.push(unwrap_expr(body))
+    }
+    while let Some(n) = pending.pop() {
+        if matches!(
+            n.kind(),
+            "arrow_function" | "function_expression" | "function_declaration"
+        ) {
+            continue;
+        }
+        if n.kind() == "return_statement"
+            && let Some(value) = crate::syntax::first(n)
+        {
+            returns.push(unwrap_expr(value))
+        }
+        if n.kind() == "call_expression" {
+            calls.push(n)
+        }
+        pending.extend(children(n))
+    }
+    if !calls
+        .iter()
+        .any(|n| member_call(file, *n, "getFixedT").is_some())
+    {
+        return None;
+    }
+    let mut found = None;
+    for value in returns {
+        let mut returned = returned_t(file, value);
+        if let Some((cache, args)) = member_call(file, value, "get") {
+            let [key] = args.as_slice() else { continue };
+            let Some(binding) = catalog::nearest_binding(file, value, cache) else {
+                continue;
+            };
+            if binding.init.kind() != "new_expression"
+                || file.name(binding.init, "constructor") != Some("Map")
+            {
+                continue;
+            }
+            let matches: Vec<_> = calls
+                .iter()
+                .filter_map(|n| {
+                    let (receiver, params) = member_call(file, *n, "set")?;
+                    let [write_key, object] = params.as_slice() else {
+                        return None;
+                    };
+                    (receiver == cache
+                        && file.text(*write_key) == file.text(*key)
+                        && catalog::nearest_binding(file, *n, receiver)
+                            .is_some_and(|b| b.init == binding.init))
+                    .then_some(*object)
+                })
+                .collect();
+            if let [object] = matches.as_slice() {
+                returned = returned_t(file, *object)
+            }
+        }
+        let Some(call) = returned else { continue };
+        let Some((receiver, params)) = member_call(file, call, "getFixedT") else {
+            continue;
+        };
+        let Some(bound) = catalog::nearest_binding(file, call, receiver) else {
+            continue;
+        };
+        if !file
+            .name(bound.init, "function")
+            .is_some_and(|name| import_is(file, name, "i18next", "createInstance"))
+        {
+            continue;
+        }
+        let [lng, ns] = params.as_slice() else {
+            return Some(Hook::Unresolved);
+        };
+        let mut fixed = None;
+        if let Some(Value::String(declared)) = crate::literal(file, *ns) {
+            if declared != namespace {
+                return Some(Hook::Unresolved);
+            }
+            match crate::literal(file, *lng) {
+                Some(Value::String(value)) => fixed = Some(value),
+                Some(Value::Null) => {}
+                _ => return Some(Hook::Unresolved),
+            }
+        } else {
+            if lng.kind() != "identifier" || ns.kind() != "identifier" {
+                return Some(Hook::Unresolved);
+            }
+            // Dynamic locale and namespace must come from the same provider record and
+            // be the actual keys used to initialize this very i18next instance.
+            let locale = catalog::nearest_binding(file, call, file.text(*lng));
+            let space = catalog::nearest_binding(file, call, file.text(*ns));
+            if !locale.zip(space).is_some_and(|(l, s)| {
+                l.init == s.init && l.property.is_some() && s.property.is_some()
+            }) {
+                return Some(Hook::Unresolved);
+            }
+            let initialized = calls.iter().any(|n| {
+                let Some((owner, params)) = member_call(file, *n, "init") else {
+                    return false;
+                };
+                if owner != receiver
+                    || !catalog::nearest_binding(file, *n, owner)
+                        .is_some_and(|b| b.init == bound.init)
+                {
+                    return false;
+                }
+                let [options] = params.as_slice() else {
+                    return false;
+                };
+                let get = |name| {
+                    children(*options)
+                        .into_iter()
+                        .find(|c| file.name(*c, "key") == Some(name))
+                        .and_then(|c| field(c, "value"))
+                };
+                let Some(resources) = get("resources") else {
+                    return false;
+                };
+                let indexed = |node, ident| {
+                    let pairs = children(node);
+                    let [pair] = pairs.as_slice() else {
+                        return None;
+                    };
+                    let key = field(*pair, "key")?;
+                    if key.kind() != "computed_property_name"
+                        || crate::syntax::first(key).map(|v| file.text(v)) != Some(ident)
+                    {
+                        return None;
+                    }
+                    field(*pair, "value")
+                };
+                get("lng").is_some_and(|v| file.text(v) == file.text(*lng))
+                    && indexed(resources, file.text(*lng))
+                        .and_then(|v| indexed(v, file.text(*ns)))
+                        .is_some()
+            });
+            if !initialized {
+                return Some(Hook::Unresolved);
+            }
+        }
+        let candidate = fixed.map_or(Hook::Configured, Hook::Fixed);
+        if found.as_ref().is_some_and(|old| old != &candidate) {
+            return Some(Hook::Unresolved);
+        }
+        found = Some(candidate);
+    }
+    Some(found.unwrap_or(Hook::Unresolved))
 }
 
 fn import_is(file: &File, local: &str, package: &str, export: &str) -> bool {
@@ -160,7 +331,7 @@ impl Preview {
             default: default.clone(),
             namespace: Path::new(pattern).file_stem()?.to_str()?.into(),
             catalogs: BTreeMap::new(),
-            hooks: BTreeSet::new(),
+            hooks: BTreeMap::new(),
             files: BTreeMap::from([(config, format!("{:x}", Sha256::digest(bytes)))]),
         };
         for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
@@ -169,12 +340,13 @@ impl Preview {
                     continue;
                 }
                 if spec == "react-i18next" && export == "useTranslation" {
-                    out.hooks.insert((file.path.clone(), local.clone()));
+                    out.hooks
+                        .insert((file.path.clone(), local.clone()), Hook::Configured);
                     continue;
                 }
                 if let Some(target) = files.get(spec) {
-                    if fixed_translator(target, export) {
-                        out.hooks.insert((file.path.clone(), local.clone()));
+                    if let Some(hook) = fixed_translator(target, export, &out.namespace) {
+                        out.hooks.insert((file.path.clone(), local.clone()), hook);
                     }
                     continue;
                 }
@@ -183,10 +355,10 @@ impl Preview {
                     && text.contains("getFixedT")
                     && let Ok(target) =
                         syntax::parse_file(&path, text.into(), &mut tree_sitter::Parser::new())
-                    && fixed_translator(&target, export)
+                    && let Some(hook) = fixed_translator(&target, export, &out.namespace)
                 {
                     out.files.insert(path, format!("{:x}", Sha256::digest(src)));
-                    out.hooks.insert((file.path.clone(), local.clone()));
+                    out.hooks.insert((file.path.clone(), local.clone()), hook);
                 }
             }
         }
@@ -227,7 +399,7 @@ impl Preview {
         Some(out)
     }
     pub fn applies(&self, file: &File) -> bool {
-        self.hooks.iter().any(|(p, _)| p == &file.path)
+        self.hooks.keys().any(|(p, _)| p == &file.path)
     }
     pub fn has_consumer(&self, file: &File, f: tree_sitter::Node<'_>) -> bool {
         let mut pending = vec![f];
@@ -235,7 +407,7 @@ impl Preview {
             if n.kind() == "call_expression"
                 && file
                     .name(n, "function")
-                    .is_some_and(|name| self.hooks.contains(&(file.path.clone(), name.into())))
+                    .is_some_and(|name| self.hooks.contains_key(&(file.path.clone(), name.into())))
             {
                 return true;
             }
@@ -292,13 +464,12 @@ impl Preview {
             return None;
         }
         let (property, init) = catalog::hook_binding(file, call, file.text(fun))?;
-        if property != "t"
-            || !self
-                .hooks
-                .contains(&(file.path.clone(), file.name(init, "function")?.into()))
-        {
+        if property != "t" {
             return None;
         }
+        let hook = self
+            .hooks
+            .get(&(file.path.clone(), file.name(init, "function")?.into()))?;
         let locale = slots
             .iter()
             .find(|s| s.name == "$previewLocale" && s.origin == m::Origin::Inferred)?;
@@ -325,7 +496,7 @@ impl Preview {
         let Some(k) = &key else {
             return Some(unresolved());
         };
-        if args.len() != 1 {
+        if args.len() != 1 || *hook == Hook::Unresolved {
             return Some(unresolved());
         }
         let mut values = Map::new();
@@ -337,6 +508,13 @@ impl Preview {
             {
                 values.insert(lang.clone(), s.into());
             }
+        }
+        if let Hook::Fixed(lang) = hook {
+            return Some(
+                values
+                    .remove(lang)
+                    .map_or_else(unresolved, |value| m::Expr::Literal { value }),
+            );
         }
         if values.is_empty() {
             return Some(unresolved());

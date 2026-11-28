@@ -20,9 +20,9 @@ struct Closed {
     indexes: usize,
 }
 
-struct Bound<'a> {
-    property: Option<String>,
-    init: Ast<'a>,
+pub(super) struct Bound<'a> {
+    pub(super) property: Option<String>,
+    pub(super) init: Ast<'a>,
 }
 
 pub(crate) fn lookup(files: &Files, file: &File, call: Ast<'_>) -> Option<Value> {
@@ -143,7 +143,7 @@ pub(super) fn hook_binding<'a>(
     (init.kind() == "call_expression").then_some((bound.property?, init))
 }
 
-fn nearest_binding<'a>(file: &'a File, at: Ast<'a>, name: &str) -> Option<Bound<'a>> {
+pub(super) fn nearest_binding<'a>(file: &'a File, at: Ast<'a>, name: &str) -> Option<Bound<'a>> {
     let mut cursor = at;
     while let Some(parent) = cursor.parent() {
         if parent.kind() == "statement_block" || parent.kind() == "program" {

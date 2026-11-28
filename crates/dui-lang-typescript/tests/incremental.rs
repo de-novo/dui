@@ -364,3 +364,71 @@ fn project_catalog_previews_declared_locale_and_tracks_exact_input_files() {
     assert_eq!(warm, extract(root, &entry).expect("fresh"));
     assert_ne!(warm, initial);
 }
+
+#[test]
+fn preview_uses_only_the_returned_translator_and_its_resource_coordinates() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    write(
+        root,
+        "i18n.json",
+        r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"en","targets":["nl"]},"buckets":{"json":{"include":["locales/[locale]/library.json"]}}}"#,
+    );
+    write(
+        root,
+        "locales/en/library.json",
+        r#"{"title":"English books"}"#,
+    );
+    write(
+        root,
+        "locales/nl/library.json",
+        r#"{"title":"Nederlandse boeken"}"#,
+    );
+    for (name, body, expected) in [
+        (
+            "Fixed",
+            "return {t: i.getFixedT('nl','library')};",
+            Some("Nederlandse boeken"),
+        ),
+        ("Elsewhere", "return {t: i.getFixedT('nl','admin')};", None),
+        (
+            "Prefix",
+            "return {t: i.getFixedT('nl','library','staff')};",
+            None,
+        ),
+        (
+            "Unrelated",
+            "const hidden={t: i.getFixedT('nl','library')};return {t: other};",
+            None,
+        ),
+    ] {
+        write(
+            root,
+            "hook.ts",
+            &format!(
+                "import {{createInstance}} from 'i18next';export function useLabels(){{const i=createInstance();{body}}}"
+            ),
+        );
+        write(
+            root,
+            "App.tsx",
+            &format!(
+                "import {{useLabels}} from './hook';export default function {name}(){{const {{t}}=useLabels();return <h1>{{t('title')}}</h1>}}"
+            ),
+        );
+        let m = extract(root, &root.join("App.tsx")).expect("model");
+        let view = serde_json::to_string(&m.components[0].root).expect("serialize");
+        assert!(!view.contains("English books"), "{name}");
+        if let Some(label) = expected {
+            assert!(view.contains(label), "{name}: {view}")
+        } else {
+            assert!(!view.contains("Nederlandse boeken"), "{name}");
+            assert!(
+                m.diagnostics
+                    .iter()
+                    .any(|d| d.code == "unresolved-translation"),
+                "{name}"
+            );
+        }
+    }
+}
