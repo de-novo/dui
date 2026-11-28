@@ -1,0 +1,95 @@
+{
+  "width": 1440,
+  "height": 920,
+  "chrome": "151.0.7922.108",
+  "results": {
+    "stock": {
+      "viewport": {
+        "total": 38,
+        "measured": 38,
+        "within1": 0,
+        "maxError": 1520.24365234375
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 1275.79052734375
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 211.921875
+      },
+      "changed": 289315,
+      "pixels": 1324800
+    },
+    "no-grid": {
+      "viewport": {
+        "total": 38,
+        "measured": 38,
+        "within1": 5,
+        "maxError": 1430.31884765625
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 1381.166015625
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 79.97186279296875
+      },
+      "changed": 272753,
+      "pixels": 1324800
+    },
+    "no-inline": {
+      "viewport": {
+        "total": 38,
+        "measured": 38,
+        "within1": 0,
+        "maxError": 905.1759033203125
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 0,
+        "maxError": 854.70947265625
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 0,
+        "maxError": 131.921875
+      },
+      "changed": 303031,
+      "pixels": 1324800
+    },
+    "fixed": {
+      "viewport": {
+        "total": 38,
+        "measured": 38,
+        "within1": 23,
+        "maxError": 652.5
+      },
+      "grid": {
+        "total": 11,
+        "measured": 11,
+        "within1": 1,
+        "maxError": 651.8530883789062
+      },
+      "hero": {
+        "total": 1,
+        "measured": 1,
+        "within1": 1,
+        "maxError": 0.02813720703125
+      },
+      "changed": 171290,
+      "pixels": 1324800
+    }
+  }
+}

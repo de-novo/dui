@@ -1,0 +1,11 @@
+[package]
+name = "home-layout"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+serde_json = "1"
+taffy = "=0.16.0"

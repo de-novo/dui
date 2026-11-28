@@ -1,0 +1,122 @@
+[
+  {
+    "mode" : "system",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 17,
+    "size" : 13
+  },
+  {
+    "mode" : "system",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 17,
+    "size" : 16
+  },
+  {
+    "mode" : "system",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 20,
+    "size" : 20
+  },
+  {
+    "mode" : "system",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 28
+  },
+  {
+    "mode" : "ui-default",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 17,
+    "size" : 13
+  },
+  {
+    "mode" : "ui-default",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 17,
+    "size" : 16
+  },
+  {
+    "mode" : "ui-default",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 20,
+    "size" : 20
+  },
+  {
+    "mode" : "ui-default",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 28
+  },
+  {
+    "mode" : "point-size",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 17,
+    "size" : 13
+  },
+  {
+    "mode" : "point-size",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 17,
+    "size" : 16
+  },
+  {
+    "mode" : "point-size",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : 20,
+    "size" : 20
+  },
+  {
+    "mode" : "point-size",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 28
+  },
+  {
+    "mode" : "21",
+    "name" : ".SFUI-Regular_wdth_opsz150000_GRAD_wght",
+    "reportedOpsz" : 21,
+    "size" : 13
+  },
+  {
+    "mode" : "21",
+    "name" : ".SFUI-Regular_wdth_opsz150000_GRAD_wght",
+    "reportedOpsz" : 21,
+    "size" : 16
+  },
+  {
+    "mode" : "21",
+    "name" : ".SFUI-Regular_wdth_opsz150000_GRAD_wght",
+    "reportedOpsz" : 21,
+    "size" : 20
+  },
+  {
+    "mode" : "21",
+    "name" : ".SFUI-Regular_wdth_opsz150000_GRAD_wght",
+    "reportedOpsz" : 21,
+    "size" : 28
+  },
+  {
+    "mode" : "28",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 13
+  },
+  {
+    "mode" : "28",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 16
+  },
+  {
+    "mode" : "28",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 20
+  },
+  {
+    "mode" : "28",
+    "name" : ".SFUI-Regular",
+    "reportedOpsz" : null,
+    "size" : 28
+  }
+]
