@@ -169,3 +169,19 @@ test("record projections preserve order, lexical bindings, and independently kno
     false,
   );
 });
+
+test("modeled width queries use the logical width and the initial font for rem", () => {
+  const expr: Expr = { kind: "viewportMatches", minWidth: { value: 53, unit: "rem" } };
+  assert.equal(resolveModelExpression(expr).known, false);
+  for (const [width, match] of [
+    [390, false],
+    [847, false],
+    [848, true],
+    [1440, true],
+  ] as const) {
+    assert.deepEqual(resolveModelExpression(expr, { viewport: { width, initialFontSize: 16 } }), {
+      known: true,
+      value: match,
+    });
+  }
+});

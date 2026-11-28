@@ -200,6 +200,7 @@ pub(crate) fn attach_route_model(
     }
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
+    dui_lang_typescript::attach_next_display_styles(project, &mut model);
     sm::validate(&model).map_err(|errs| format!("invalid Next.js route source model: {errs:?}"))?;
     Ok(model)
 }

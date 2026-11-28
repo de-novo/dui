@@ -272,3 +272,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 | `unresolved`、`unresolvedStyle`、`placeholder`、`opaque` 文本 | 带标签的占位符。绝不由浏览器填充 |
 
 对于网页画布的 TypeScript/DOM 模型预览，`documentStyle` 的根排版应用于隔离的模型文档或 shadow host，body 排版应用于 body 或 document-body 包装元素。普通 `em` 保持为 CSS 长度，因此在其属性上下文中解析。在 shadow-root 卡片中，`rem` 按模型化的根字号解析，视口长度按逻辑卡片视口解析；二者都输出为像素，因此不会使用查看器文档或外部视口。类型化 clamp 对每个操作数使用相同的基础解析，并保留为有界 CSS clamp。
+
+构建后的样式表可以将单类选择器的 display 声明按顺序写入 `documentStyle.displayClasses`。组件 ID 对应路由生成的 HTML 所链接的样式表，`*` 表示显式提供的公共样式包。渲染器根据卡片的逻辑视口计算宽度条件。透传的类名及受支持的类名组合函数保留源码输入。客户端快照返回 `matchMedia` 的匹配结果时，字面量宽度查询以 `viewportMatches` 表示。其他查询及无法解析的输入保留为未知。

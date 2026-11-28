@@ -37,7 +37,13 @@ pub fn field<'a>(n: Ast<'a>, key: &str) -> Option<Ast<'a>> {
 pub fn unwrap_expr(mut n: Ast<'_>) -> Ast<'_> {
     while matches!(
         n.kind(),
-        "parenthesized_expression" | "jsx_expression" | "type_annotation" | "literal_type"
+        "parenthesized_expression"
+            | "jsx_expression"
+            | "type_annotation"
+            | "literal_type"
+            | "as_expression"
+            | "satisfies_expression"
+            | "non_null_expression"
     ) {
         let Some(child) = first(n) else { break };
         n = child;
@@ -684,7 +690,7 @@ fn scan_imports(root: &Path, file: &File, aliases: &[Alias]) -> ImportScan {
     }
 }
 
-fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result<File, String> {
+pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result<File, String> {
     let lang = if path.ends_with(".css") {
         tree_sitter_css::LANGUAGE
     } else if path.ends_with(".tsx") {

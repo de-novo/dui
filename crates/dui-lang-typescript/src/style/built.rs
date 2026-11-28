@@ -333,6 +333,7 @@ pub(crate) struct ThemeClasses {
 }
 
 pub(crate) struct Sheet<'a> {
+    display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
     document_vars: BTreeMap<&'a str, Option<&'a str>>,
     root_key: Option<String>,
@@ -747,7 +748,7 @@ fn color_scheme_condition(raw: &str) -> Option<m::Condition> {
 
 /// Parse a width-only media feature into the model's viewport condition. Unsupported logic stays
 /// uncertain; units remain symbolic so the renderer evaluates them against each logical card.
-fn width_condition(raw: &str) -> Option<m::Condition> {
+pub(crate) fn width_condition(raw: &str) -> Option<m::Condition> {
     let raw = raw.trim();
     if raw.starts_with("not all and ") {
         return None;
@@ -796,11 +797,11 @@ fn width_condition(raw: &str) -> Option<m::Condition> {
             ">=" => min_width = Some(m::Length { value, unit }),
             "<=" => max_width = Some(m::Length { value, unit }),
             ">" => {
-                value += f64::EPSILON;
+                value = value.next_up();
                 min_width = Some(m::Length { value, unit });
             }
             "<" => {
-                value -= f64::EPSILON;
+                value = value.next_down();
                 max_width = Some(m::Length { value, unit });
             }
             "=" => {
@@ -1427,6 +1428,11 @@ impl<'a> Sheet<'a> {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
+            display_classes: if require_bundle {
+                crate::compiled_display::class_rules(f)
+            } else {
+                vec![]
+            },
             evaluate_width: width.is_some(),
             document_vars: BTreeMap::new(),
             root_key: root_attribute.map(|(k, _)| k.to_owned()),
@@ -1939,10 +1945,15 @@ impl<'a> Sheet<'a> {
     pub(crate) fn document_style(&self, root_classes: &[String]) -> Option<m::DocumentStyle> {
         let root = self.document_element_style(DocumentTarget::Root, root_classes);
         let body = self.document_element_style(DocumentTarget::Body, root_classes);
-        if root.is_none() && body.is_none() {
+        if root.is_none() && body.is_none() && self.display_classes.is_empty() {
             return None;
         }
         Some(m::DocumentStyle {
+            display_classes: if self.display_classes.is_empty() {
+                Default::default()
+            } else {
+                BTreeMap::from([("*".into(), self.display_classes.clone())])
+            },
             root,
             body,
             external_stylesheets: vec![],
@@ -3872,7 +3883,7 @@ fn contextual_specificity(
     }
 }
 
-fn css_ident(raw: &str) -> Option<String> {
+pub(crate) fn css_ident(raw: &str) -> Option<String> {
     let mut out = String::new();
     let mut chars = raw.chars();
     while let Some(c) = chars.next() {
