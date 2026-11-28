@@ -4,8 +4,9 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import schema from "../../../../../schemas/source-model.v1.schema.json" with { type: "json" };
 import {
   SVG_NAMESPACE,
+  type SvgPropWrite,
+  foldSvgAttributes,
   isOmittedSvgResourceTag,
-  svgAttributeDecision,
   isSvgGeometryTag,
 } from "./svgGeometry";
 
@@ -1393,49 +1394,65 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (el instanceof HTMLInputElement || el instanceof HTMLButtonElement) el.tabIndex = -1;
     }
 
-    function writeSvgAttribute(
-      el: SVGElement,
-      node: Node,
-      name: string,
-      raw: unknown,
-      known: boolean,
-    ) {
-      if (!known) {
-        if (svgAttributeDecision(name, undefined).kind !== "ignore") note(node, name);
-        return;
-      }
-      const decision = svgAttributeDecision(name, raw);
-      if (decision.kind === "apply") {
-        el.setAttribute(decision.name, decision.value);
-        return;
-      }
-      if (decision.kind === "unknown") {
-        note(node, name);
-        return;
-      }
-      const reused = mountedAttributeValue(name, raw);
-      if (reused !== null) el.setAttribute(name, reused);
+    function pushSvgRecord(writes: SvgPropWrite[], value: Record<string, unknown>) {
+      for (const [key, field] of Object.entries(value))
+        writes.push({
+          name: key,
+          raw: field,
+          known: field !== undefined && field !== null && field !== unknownProperty,
+        });
     }
 
-    function applySvgGeometry(el: SVGElement, node: Node, scope: Scope) {
+    // propSources are applied in source order before named props. resolvedPropEntries
+    // only walks props, so geometry uses this list and lets a later write win.
+    function svgPropWrites(node: Node, scope: Scope): SvgPropWrite[] {
+      const writes: SvgPropWrite[] = [];
+      for (const source of node.propSources ?? []) {
+        const record = resolveExpr(source, scope);
+        if (record.known && isSpreadRecord(record.value)) {
+          pushSvgRecord(writes, record.value);
+          continue;
+        }
+        const fields = unresolvedSpreadFields(source, (expr) => resolveExpr(expr, scope));
+        if (!fields) {
+          // An unresolved record can shadow any preceding attribute.
+          note(node, exprLabel(source));
+          writes.length = 0;
+          continue;
+        }
+        for (const [key, field] of Object.entries(fields))
+          writes.push({
+            name: key,
+            raw: field.value,
+            known: field.known && field.value !== undefined && field.value !== null,
+          });
+      }
       for (const [name, expr] of Object.entries(node.props ?? {})) {
         const resolved = resolveExpr(expr, scope);
         if (name.startsWith("...")) {
-          if (
-            !resolved.known ||
-            !resolved.value ||
-            typeof resolved.value !== "object" ||
-            Array.isArray(resolved.value)
-          ) {
+          if (!resolved.known || !isSpreadRecord(resolved.value)) {
             note(node, exprLabel(expr));
             continue;
           }
-          for (const [key, spread] of Object.entries(resolved.value as Record<string, unknown>))
-            writeSvgAttribute(el, node, key, spread, spread !== undefined && spread !== null);
+          pushSvgRecord(writes, resolved.value);
           continue;
         }
-        const known = resolved.known && resolved.value !== undefined && resolved.value !== null;
-        writeSvgAttribute(el, node, name, resolved.value, known);
+        writes.push({
+          name,
+          raw: resolved.value,
+          known: resolved.known && resolved.value !== undefined && resolved.value !== null,
+        });
+      }
+      return writes;
+    }
+
+    function applySvgGeometry(el: SVGElement, node: Node, writes: readonly SvgPropWrite[]) {
+      const folded = foldSvgAttributes(writes.filter((write) => write.name !== "children"));
+      for (const name of folded.unknown) note(node, name);
+      for (const attr of folded.apply) el.setAttribute(attr.name, attr.value);
+      for (const attr of folded.reuse) {
+        const reused = mountedAttributeValue(attr.name, attr.raw);
+        if (reused !== null) el.setAttribute(attr.name, reused);
       }
     }
 
@@ -1692,10 +1709,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const el = doc.createElementNS(SVG_NAMESPACE, n.tag) as SVGElement;
         el.dataset.modelNode = n.id;
         applyStyles(el as unknown as HTMLElement, n, scope);
-        applySvgGeometry(el, n, scope);
-        const childrenProp = resolvedPropEntries(n, scope)
+        const propWrites = svgPropWrites(n, scope);
+        applySvgGeometry(el, n, propWrites);
+        const childrenProp = [...propWrites]
           .reverse()
-          .find(([name]) => name === "children")?.[1];
+          .find((write) => write.name === "children" && write.known)?.raw;
         if (isNodeContent(childrenProp)) {
           drawChildren(
             childrenProp.nodes,

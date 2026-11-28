@@ -1,5 +1,9 @@
-// Public vector-icon fixture: HTML-to-v1 source model, native Chrome, and the mounted card.
-// Counts SVG nodes separately from pixels at 1440×920 and 390×844.
+// Public vector-icon fixture: HTML-to-v1 source model, native Chrome, and the card.
+// Node counts come from the live viewer shadow. Exact pixel counts are remounted
+// markup: that shadow innerHTML is copied into paintCard(#card-host) on about:blank
+// after the live viewer screenshot. They are not a production mounted score.
+// Production mounted scores use the #521 geometry method on the original viewer host.
+// Heading-save timings are a separate observation and are not part of the pixel score.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -306,6 +310,8 @@ function diffExpression(nativeB64: string, cardB64: string, rect: Geometry["rect
   })`;
 }
 
+// Copies production shadow markup onto a blank document. The screenshot of this
+// host is the remounted pixel sample, not the original viewer host.
 async function paintCard(page: ChromiumPage, markup: string) {
   await page.call("Page.navigate", { url: "about:blank" });
   await evaluate(
@@ -473,9 +479,9 @@ try {
       console.log(
         JSON.stringify({
           name,
-          pixels,
+          remountedMarkup: pixels,
           native: { svg: native.svg, viewBox: native.viewBox },
-          card: { svg: card.svg, viewBox: card.viewBox, namespace: card.namespace },
+          viewer: { svg: card.svg, viewBox: card.viewBox, namespace: card.namespace },
         }),
       );
 
@@ -518,7 +524,7 @@ try {
           viewBox: native.viewBox,
           namespace: native.namespace,
         },
-        card: {
+        viewer: {
           svg: card.svg,
           g: card.g,
           circle: card.circle,
@@ -526,8 +532,8 @@ try {
           viewBox: card.viewBox,
           namespace: card.namespace,
         },
-        png: { native: nativeSize, card: cardSize },
-        pixels,
+        png: { native: nativeSize, remountedMarkup: cardSize },
+        remountedMarkup: pixels,
         saves,
         within66: saves.samplesMs.filter((sample) => sample <= 66).length,
       });
@@ -539,7 +545,7 @@ try {
       console.log(
         JSON.stringify({
           name,
-          pixels,
+          remountedMarkup: pixels,
           saves,
           within66: saves.samplesMs.filter((sample) => sample <= 66).length,
         }),
@@ -552,6 +558,9 @@ try {
     ok: true,
     phase,
     fixture: "fixtures/vector-icon",
+    pixelProvenance: "remounted-markup",
+    productionMountedScore:
+      "Use pull request 521 geometry on the original viewer host. This script does not score that crop.",
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
     sourceNodes,

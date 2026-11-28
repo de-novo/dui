@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  foldSvgAttributes,
   isOmittedSvgResourceTag,
   isSvgGeometryTag,
   svgAttributeDecision,
@@ -62,6 +63,16 @@ test("literal geometry and paint attributes are copied", () => {
     name: "stroke-width",
     value: "2",
   });
+  assert.deepEqual(svgAttributeDecision("strokeWidth", 2), {
+    kind: "apply",
+    name: "stroke-width",
+    value: "2",
+  });
+  assert.deepEqual(svgAttributeDecision("strokeLinecap", "round"), {
+    kind: "apply",
+    name: "stroke-linecap",
+    value: "round",
+  });
   assert.deepEqual(svgAttributeDecision("fill", "#123456"), {
     kind: "apply",
     name: "fill",
@@ -72,6 +83,38 @@ test("literal geometry and paint attributes are copied", () => {
     name: "fill",
     value: "currentColor",
   });
+});
+
+test("paint accepts only plain source-proven colors", () => {
+  for (const color of [
+    "none",
+    "transparent",
+    "currentColor",
+    "black",
+    "white",
+    "red",
+    "blue",
+    "green",
+    "#abc",
+    "#abcd",
+    "#123456",
+    "#12345678",
+  ])
+    assert.equal(svgAttributeDecision("fill", color).kind, "apply", color);
+  for (const color of [
+    "navy",
+    "url(#shade)",
+    "url(https://example.test/paint.png)",
+    "var(--ink)",
+    "attr(data-fill)",
+    "rgb(18, 52, 86)",
+    "color-mix(in srgb, red 50%, transparent)",
+    String.raw`\75 rl(#fff)`,
+    "#12345",
+    "none url(#shade)",
+    "inherit",
+  ])
+    assert.equal(svgAttributeDecision("stroke", color).kind, "unknown", color);
 });
 
 test("missing, non-literal, and resource values stay unknown", () => {
@@ -89,4 +132,37 @@ test("non-visual names are ignored rather than invented", () => {
   assert.equal(svgAttributeDecision("class", "mark").kind, "ignore");
   assert.equal(svgAttributeDecision("id", "status").kind, "ignore");
   assert.equal(svgAttributeDecision("style", "fill:red").kind, "ignore");
+});
+
+test("later prop sources override earlier JSX geometry", () => {
+  const folded = foldSvgAttributes([
+    { name: "strokeWidth", raw: 1, known: true },
+    { name: "stroke", raw: "var(--ink)", known: true },
+    { name: "strokeLinecap", raw: "round", known: true },
+    { name: "fill", raw: "#123456", known: true },
+    { name: "strokeWidth", raw: 2, known: true },
+    { name: "stroke", raw: "#ffffff", known: true },
+    { name: "role", raw: "img", known: true },
+    { name: "aria-label", raw: "Status icon", known: true },
+  ]);
+  assert.deepEqual(folded.apply, [
+    { name: "stroke-width", value: "2" },
+    { name: "stroke-linecap", value: "round" },
+    { name: "fill", value: "#123456" },
+    { name: "stroke", value: "#ffffff" },
+  ]);
+  assert.deepEqual(folded.unknown, []);
+  assert.deepEqual(folded.reuse, [
+    { name: "role", raw: "img" },
+    { name: "aria-label", raw: "Status icon" },
+  ]);
+});
+
+test("an unresolved later prop drops the earlier paint", () => {
+  const folded = foldSvgAttributes([
+    { name: "fill", raw: "#123456", known: true },
+    { name: "fill", raw: undefined, known: false },
+  ]);
+  assert.deepEqual(folded.apply, []);
+  assert.deepEqual(folded.unknown, ["fill"]);
 });

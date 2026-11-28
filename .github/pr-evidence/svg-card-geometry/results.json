@@ -32,36 +32,14 @@
         "viewBox": "0 0 24 24",
         "namespace": "http://www.w3.org/2000/svg"
       },
-      "card": {
-        "svg": 1,
-        "g": 1,
-        "circle": 1,
-        "path": 1,
-        "viewBox": "0 0 24 24",
-        "namespace": "http://www.w3.org/2000/svg"
-      },
       "png": {
         "native": {
           "width": 1440,
           "height": 920
         },
-        "card": {
+        "remountedMarkup": {
           "width": 1440,
           "height": 920
-        }
-      },
-      "pixels": {
-        "width": 1440,
-        "height": 920,
-        "cardWidth": 1440,
-        "cardHeight": 920,
-        "full": {
-          "above2": 660,
-          "above20": 569
-        },
-        "icon": {
-          "above2": 0,
-          "above20": 0
         }
       },
       "saves": {
@@ -82,7 +60,29 @@
           50.3
         ]
       },
-      "within66": 8
+      "within66": 8,
+      "viewer": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "remountedMarkup": {
+        "width": 1440,
+        "height": 920,
+        "cardWidth": 1440,
+        "cardHeight": 920,
+        "full": {
+          "above2": 660,
+          "above20": 569
+        },
+        "icon": {
+          "above2": 0,
+          "above20": 0
+        }
+      }
     },
     {
       "name": "mobile-390",
@@ -104,36 +104,14 @@
         "viewBox": "0 0 24 24",
         "namespace": "http://www.w3.org/2000/svg"
       },
-      "card": {
-        "svg": 1,
-        "g": 1,
-        "circle": 1,
-        "path": 1,
-        "viewBox": "0 0 24 24",
-        "namespace": "http://www.w3.org/2000/svg"
-      },
       "png": {
         "native": {
           "width": 390,
           "height": 844
         },
-        "card": {
+        "remountedMarkup": {
           "width": 390,
           "height": 844
-        }
-      },
-      "pixels": {
-        "width": 390,
-        "height": 844,
-        "cardWidth": 390,
-        "cardHeight": 844,
-        "full": {
-          "above2": 0,
-          "above20": 0
-        },
-        "icon": {
-          "above2": 0,
-          "above20": 0
         }
       },
       "saves": {
@@ -154,7 +132,31 @@
           132.2
         ]
       },
-      "within66": 5
+      "within66": 5,
+      "viewer": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "remountedMarkup": {
+        "width": 390,
+        "height": 844,
+        "cardWidth": 390,
+        "cardHeight": 844,
+        "full": {
+          "above2": 0,
+          "above20": 0
+        },
+        "icon": {
+          "above2": 0,
+          "above20": 0
+        }
+      }
     }
-  ]
+  ],
+  "pixelProvenance": "remounted-markup",
+  "productionMountedScore": "Use pull request 521 geometry on the original viewer host. This script does not score that crop."
 }
