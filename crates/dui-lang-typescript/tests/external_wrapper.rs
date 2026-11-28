@@ -30,10 +30,13 @@ export function Plain({children}) { return <section>{children}</section> }
         root.join("App.tsx"),
         r#"
 import {Boundary, Tray, Plain, Mutable, Chosen} from './index';
+import {createContext} from 'react';
+const Mode = createContext(null);
 export default function App() { return <main>
   <Boundary><h1>Authored heading</h1></Boundary>
   <Tray><p>Caption</p></Tray><Plain><p>Local child</p></Plain>
   <Mutable><p>Mutable</p></Mutable><Chosen><p>Dynamic</p></Chosen>
+  <Mode.Provider value="local"><p>Context-backed</p></Mode.Provider>
 </main> }"#,
     )
     .expect("write entry");
@@ -62,4 +65,5 @@ export default function App() { return <main>
     assert!(matches!(&root.children[2], Node::Instance(_)));
     assert!(matches!(&root.children[3], Node::Placeholder(_)));
     assert!(matches!(&root.children[4], Node::Placeholder(_)));
+    assert!(matches!(&root.children[5], Node::Fragment(group) if group.provides.is_some()));
 }
