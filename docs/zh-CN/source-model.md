@@ -293,3 +293,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 构建后的样式表可以将单类选择器的 display 声明按顺序写入 `documentStyle.displayClasses`。组件 ID 对应路由生成的 HTML 所链接的样式表，`*` 表示显式提供的公共样式包。渲染器根据卡片的逻辑视口计算宽度条件。透传的类名及受支持的类名组合函数保留源码输入。客户端快照返回 `matchMedia` 的匹配结果时，字面量宽度查询以 `viewportMatches` 表示。其他查询及无法解析的输入保留为未知。
 
 源码可证明的惰性属性只从模型 props 绘制。预览交付受支持的视觉属性，包括 `aria-busy`，以及名称为小写标记的 `data-*` 状态属性。保留给查看器的名称 `data-model-*` 和 `data-dui-*` 仍由查看器控制。布尔值 `aria-busy` 写成字符串 `true` 或 `false`。数据属性上的布尔值 `true` 写成字符串 `true`；布尔值 `false`、null 和未知值保持缺席。字符串和数字通过 DOM 属性 API 写入，因此序列化后的标记会转义它们。事件处理函数和不受支持的属性留在元素之外。shadow host 保持 inert。
+
+对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。

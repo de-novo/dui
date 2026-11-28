@@ -321,3 +321,46 @@ const catalog={en:{main:notes}}; export function useShelf() { return {t:(k:strin
         }
     }
 }
+
+#[test]
+fn project_catalog_previews_declared_locale_and_tracks_exact_input_files() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    write(
+        root,
+        "i18n.json",
+        r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"es","targets":["nl"]},"buckets":{"json":{"include":["copy/[locale]/shelf.json"]}}}"#,
+    );
+    write(root, "copy/es/shelf.json", r#"{"nothing":"Sin libros"}"#);
+    write(root, "copy/nl/shelf.json", r#"{"nothing":"Geen boeken"}"#);
+    write(
+        root,
+        "App.tsx",
+        r#"import {useTranslation as useCopy} from "react-i18next";
+    export default function Shelf(){const {t: translate}=useCopy("shelf");return <section><h1>{translate("nothing")}</h1><p>{translate("absent")}</p></section>;}"#,
+    );
+    let entry = root.join("App.tsx");
+    let mut cache = ParseCache::default();
+    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
+    let component = &initial.components[0];
+    let locale = component
+        .slots
+        .iter()
+        .find(|s| s.name == "$previewLocale")
+        .expect("locale");
+    assert!(
+        matches!(&locale.initial,Some(dui_core::source_model::Expr::Literal{value}) if value=="es")
+    );
+    let serialized = serde_json::to_string(&component.root).expect("serialize");
+    assert!(serialized.contains("Sin libros") && serialized.contains("Geen boeken"));
+    assert!(
+        initial
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "unresolved-translation" && d.message.contains("absent"))
+    );
+    write(root, "copy/es/shelf.json", r#"{"nothing":"Estante vacío"}"#);
+    let (warm, _) = extract_incremental(root, &entry, &mut cache).expect("warm");
+    assert_eq!(warm, extract(root, &entry).expect("fresh"));
+    assert_ne!(warm, initial);
+}

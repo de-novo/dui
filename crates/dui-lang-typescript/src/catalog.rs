@@ -113,7 +113,7 @@ fn function_named<'a>(
     local_function(target, export).map(|node| (target, node))
 }
 
-fn local_function<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
+pub(super) fn local_function<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
     for declaration in file.declarations() {
         if declaration.kind() == "function_declaration"
             && file.name(declaration, "name") == Some(name)
@@ -131,6 +131,16 @@ fn local_function<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
         }
     }
     None
+}
+
+pub(super) fn hook_binding<'a>(
+    file: &'a File,
+    call: Ast<'a>,
+    name: &str,
+) -> Option<(String, Ast<'a>)> {
+    let bound = nearest_binding(file, call, name)?;
+    let init = unwrap_expr(bound.init);
+    (init.kind() == "call_expression").then_some((bound.property?, init))
 }
 
 fn nearest_binding<'a>(file: &'a File, at: Ast<'a>, name: &str) -> Option<Bound<'a>> {

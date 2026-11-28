@@ -1,5 +1,6 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
 mod catalog;
+mod catalog_preview;
 mod class_view;
 mod compiled_display;
 pub use compiled_display::attach as attach_next_display_styles;
@@ -1405,6 +1406,7 @@ fn lower_table_template(
 ) -> Option<Value> {
     let parameter = field(function, "parameter").or_else(|| field(function, "parameters"));
     let mut cx = render::Context {
+        catalog_preview: None,
         file,
         files,
         slots: &[],
@@ -1538,6 +1540,7 @@ fn materialize_tanstack_tables(
                 .get(&component.id)
                 .unwrap_or(&component.slots);
             let owner = render::Context {
+                catalog_preview: None,
                 file,
                 files,
                 slots: local_slots,
@@ -2514,10 +2517,28 @@ fn extract_in_context_impl(
     let modules_start = Instant::now();
     let modules = style::modules::Modules::new(&files);
     log_extract_phase("module_css_parse", modules_start);
+    let catalog_preview = catalog_preview::Preview::load(project, &files);
+    if let Some(preview) = &catalog_preview {
+        for (path, hash) in &preview.files {
+            if !model.files.iter().any(|f| f.path == *path) {
+                model.files.push(m::SourceFile {
+                    path: path.clone(),
+                    sha256: hash.clone(),
+                    language: if path.ends_with(".json") {
+                        m::Language::Json
+                    } else {
+                        m::Language::Typescript
+                    },
+                    imports: vec![],
+                });
+            }
+        }
+    }
     let component_render_start = Instant::now();
     for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
         let file_render_start = Instant::now();
-        let fingerprint = semantic_fingerprint(
+        let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
+        let mut fingerprint = semantic_fingerprint(
             &files,
             &dependency_hashes[&file.path],
             &entry,
@@ -2528,6 +2549,18 @@ fn extract_in_context_impl(
             theme_classes,
             tailwind,
         );
+        if let Some(p) = preview {
+            for hash in p.files.values() {
+                fingerprint.push_str(hash)
+            }
+            if let Some(owner) = model.files.iter_mut().find(|f| f.path == file.path) {
+                owner
+                    .imports
+                    .extend(p.files.keys().filter(|k| *k != &file.path).cloned());
+                owner.imports.sort();
+                owner.imports.dedup();
+            }
+        }
         if let Some(cached) = cache
             .rendered
             .get(&file.path)
@@ -2549,8 +2582,16 @@ fn extract_in_context_impl(
                 .unwrap_or(&signatures[&id])
                 .clone();
             render::apply_variant_defaults(file, f, &mut slot_values);
+            if let Some(p) = preview
+                && !slot_values.iter().any(|slot|slot.name=="$previewLocale")
+                && p.has_consumer(file, f)
+            {
+                slot_values.push(p.slot(file, f, &id));
+                p.diagnostics(file, f, &slot_values, &mut model.diagnostics);
+            }
             let slot = &slot_values;
             let mut cx = render::Context {
+                catalog_preview: preview,
                 file,
                 files: &files,
                 slots: slot,
