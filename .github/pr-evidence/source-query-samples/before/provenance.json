@@ -1,0 +1,38 @@
+{
+  "samples": [],
+  "slots": [
+    {
+      "id": "features/users/users-page.tsx#UsersPage.accounts",
+      "name": "accounts",
+      "kind": "query",
+      "type": {
+        "kind": "unknown"
+      },
+      "origin": "syntax",
+      "location": {
+        "file": "features/users/users-page.tsx",
+        "line": 184,
+        "column": 9,
+        "start": 6213,
+        "end": 6296
+      }
+    },
+    {
+      "id": "features/users/users-page.tsx#UsersPage.users",
+      "name": "users",
+      "kind": "query",
+      "type": {
+        "kind": "unknown"
+      },
+      "origin": "syntax",
+      "location": {
+        "file": "features/users/users-page.tsx",
+        "line": 221,
+        "column": 9,
+        "start": 7364,
+        "end": 7415
+      }
+    }
+  ],
+  "screens": 32
+}

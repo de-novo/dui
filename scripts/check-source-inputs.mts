@@ -16,6 +16,28 @@ const project = join(stage, "project");
 const home = join(stage, "home");
 cpSync(join(root, "fixtures/source-model"), project, { recursive: true });
 
+const scopeFixture = `
+import {createContext,useContext,useState} from "react";
+import {createStore,useStore} from "zustand";
+const Mode=createContext(null);
+function Frame({name,children}) {
+  const [store]=useState(()=>createStore()(()=>({name})));
+  return <Mode.Provider value={store}>{children}</Mode.Provider>;
+}
+function Reader() {
+  const mode=useStore(useContext(Mode), s=>s.name);
+  return <strong>{mode}</strong>;
+}
+export function ScopeProbe(){
+  return <Frame name="outer-scope"><Reader/><Frame name="inner-scope"><Reader/></Frame><Reader/></Frame>;
+}`;
+writeFileSync(join(project, "src/ScopeProbe.tsx"), scopeFixture);
+const ordersSource = join(project, "src/Orders.tsx");
+writeFileSync(
+  ordersSource,
+  'import {ScopeProbe} from "./ScopeProbe";\n' +
+    readFileSync(ordersSource, "utf8").replace("</main>", "<ScopeProbe/></main>"),
+);
 const inputs = {
   defaultState: "populated",
   states: {
@@ -29,6 +51,7 @@ const inputs = {
     empty: {
       slots: {
         "src/Orders.tsx#Orders.orders": [],
+        "src/ScopeProbe.tsx#Reader.mode": "explicit-scope",
       },
     },
   },
@@ -38,7 +61,10 @@ writeFileSync(join(project, "dui.json"), JSON.stringify({ sourceInputs: "inputs.
 
 const env = { ...process.env, HOME: home, DUI_CHROMIUM: "/absent" };
 const mapped = JSON.parse(
-  execFileSync(binary, ["map", project, "--entry", "src/App.tsx"], { env, encoding: "utf8" }),
+  execFileSync(binary, ["map", project, "--entry", "src/App.tsx"], {
+    env,
+    encoding: "utf8",
+  }),
 ) as { output: string };
 const archive = mapped.output;
 const graph = JSON.parse(readFileSync(join(archive, "graph.json"), "utf8")) as {
@@ -61,7 +87,9 @@ const badProject = join(stage, "bad-project");
 cpSync(project, badProject, { recursive: true });
 writeFileSync(
   join(badProject, "inputs.json"),
-  JSON.stringify({ states: { populated: { slots: { "missing#Nope.value": 1 } } } }),
+  JSON.stringify({
+    states: { populated: { slots: { "missing#Nope.value": 1 } } },
+  }),
 );
 const bad = spawnSync(binary, ["map", badProject, "--entry", "src/App.tsx"], {
   env: { ...env, HOME: join(stage, "bad-home") },
@@ -133,6 +161,24 @@ try {
     await openViewer("populated", 1440, 920);
     const populated = await waitText("Fixture order");
     assert.ok(!populated.includes("No orders yet"), populated);
+    assert.deepEqual(populated.match(/outer-scope|inner-scope/g), [
+      "outer-scope",
+      "inner-scope",
+      "outer-scope",
+    ]);
+
+    // A provider input edit must reach its own consumer while the surrounding
+    // provider continues to serve both siblings across the projected outlet.
+    writeFileSync(
+      join(project, "src/ScopeProbe.tsx"),
+      scopeFixture.replace("inner-scope", "inner-updated"),
+    );
+    const scopedHot = await waitText("inner-updated");
+    assert.deepEqual(scopedHot.match(/outer-scope|inner-updated/g), [
+      "outer-scope",
+      "inner-updated",
+      "outer-scope",
+    ]);
 
     const ordersPath = join(project, "src/Orders.tsx");
     const beforeHot = readFileSync(ordersPath, "utf8");
@@ -144,6 +190,7 @@ try {
     await openViewer("empty", 390, 844);
     const empty = await waitText("No orders yet");
     assert.ok(!empty.includes("Fixture order"), empty);
+    assert.equal(empty.match(/explicit-scope/g)?.length, 3);
   });
   console.log(JSON.stringify({ ok: true, archiveInputs: true, hotFixtureRetained: true }));
 } finally {

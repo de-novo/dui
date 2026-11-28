@@ -4,10 +4,17 @@ import schema from "../../../../../schemas/source-model.v1.schema.json" with { t
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Expr =
+  | { kind: "viewportMatches"; minWidth?: ModelLength; maxWidth?: ModelLength }
+  | { kind: "context"; context: string; path?: string[] }
+  | { kind: "record"; fields: Record<string, Expr>; base?: Expr }
   | { kind: "literal"; value: Json }
   | { kind: "slot"; slot: string; path?: string[] }
   | { kind: "item"; list: string; path?: string[] }
   | { kind: "binding"; name: string; path?: string[] }
+  | { kind: "project"; source: Expr; parameter: string; body: Expr }
+  | { kind: "entries"; source: Expr }
+  | { kind: "array"; items: Expr[] }
+  | { kind: "template"; node: Node }
   | { kind: "object"; properties: Record<string, Expr> }
   | { kind: "index"; object: Expr; key: Expr }
   | { kind: "unary"; operator: string; value: Expr }
@@ -40,7 +47,12 @@ type LengthUnit =
 type ModelLength = { value: number; unit: LengthUnit };
 type Value =
   | { kind: "length"; value: number; unit: LengthUnit }
-  | { kind: "clamp"; min: ModelLength; preferred: ModelLength; max: ModelLength }
+  | {
+      kind: "clamp";
+      min: ModelLength;
+      preferred: ModelLength;
+      max: ModelLength;
+    }
   | { kind: "number"; value: number }
   | { kind: "color"; value: string }
   | { kind: "keyword"; value: string }
@@ -58,9 +70,12 @@ type Declaration = {
   property: string;
   value: Value;
   when?: Condition;
-  from: { text: string };
+  from: { text: string; syntax?: string };
 };
-type Arm = { when: "otherwise" | { equals: Json } | { truthy: boolean }; children?: Node[] };
+type Arm = {
+  when: "otherwise" | { equals: Json } | { truthy: boolean };
+  children?: Node[];
+};
 export type ModelNode = {
   id: string;
   kind:
@@ -77,6 +92,7 @@ export type ModelNode = {
     | "placeholder";
   tag?: string;
   module?: string;
+  provides?: { context: string; value: Expr };
   component?: string;
   slot?: string;
   reason?: string;
@@ -117,6 +133,7 @@ type DocumentElementStyle = { style?: Declaration[] };
 export type Model = {
   schemaVersion: number;
   documentStyle?: {
+    displayClasses?: Record<string, { className: string; declaration: Declaration }[]>;
     root?: DocumentElementStyle;
     body?: DocumentElementStyle;
     externalStylesheets?: string[];
@@ -370,13 +387,21 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
 
 export type ResolvedExpression = { known: boolean; value?: unknown };
 type Resolved = ResolvedExpression;
+type Viewport = { width: number; initialFontSize: number };
 type Scope = {
+  viewport?: Viewport;
+  contexts?: ReadonlyMap<string, Resolved>;
   slots: Map<string, unknown>;
   items: Map<string, unknown>;
   bindings: Map<string, unknown>;
   expressions: Map<string, unknown>;
 };
-type NodeContent = { nodeContent: true; nodes: Node[]; scope: Scope };
+type NodeContent = {
+  nodeContent: true;
+  nodes: Node[];
+  scope: Scope;
+  declarationStack: string[];
+};
 type FunctionContent = {
   functionContent: true;
   parameters: NonNullable<Node["parameters"]>;
@@ -542,6 +567,7 @@ function tableRuntime(value: unknown) {
       canPreviousPage: pageIndex > 0,
       canNextPage: pageIndex + 1 < pageCount,
       columns,
+      visibleColumns: visibleColumns.map(columnContext),
       state,
     },
   };
@@ -584,7 +610,9 @@ function tableLookup(
   if (path[0] === "rowModel" && path.length === 1)
     return {
       known: true,
-      value: { rows: Array.from({ length: runtime.count }, (_, i) => runtime.rowAt(i)) },
+      value: {
+        rows: Array.from({ length: runtime.count }, (_, i) => runtime.rowAt(i)),
+      },
     };
   if (!Object.hasOwn(runtime.metadata, path[0])) return undefined;
   return lookupPath(runtime.metadata, path);
@@ -592,19 +620,87 @@ function tableLookup(
 
 function lookupPath(value: unknown, path: string[] | undefined): Resolved {
   let current = value;
-  for (const key of path ?? []) {
-    if (
-      (typeof current !== "object" && typeof current !== "function") ||
-      current === null ||
-      !Object.hasOwn(current, key)
-    )
+  for (const [index, key] of (path ?? []).entries()) {
+    if ((typeof current !== "object" && typeof current !== "function") || current === null)
       return { known: false };
+    if (!Object.hasOwn(current, key)) {
+      return closedRecords.has(current) && index === (path?.length ?? 0) - 1
+        ? { known: true, value: undefined }
+        : { known: false };
+    }
     current = (current as Record<string, unknown>)[key];
   }
-  return { known: true, value: current };
+  return current === unknownProperty ? { known: false } : { known: true, value: current };
 }
-function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
+const closedRecords = new WeakSet<object>();
+const unknownProperty = Symbol("unresolved model property");
+
+function resolveExpr(
+  e: Expr,
+  scope: Scope,
+  listLimit?: number,
+  budget = { remaining: 16_384 },
+): Resolved {
+  if (--budget.remaining < 0) return { known: false };
+  const read = (operand: Expr, lexical = scope) => resolveExpr(operand, lexical, undefined, budget);
+  if (e.kind === "viewportMatches") {
+    if (!scope.viewport) return { known: false };
+    return { known: true, value: documentConditionStatus(e, scope.viewport, "light") === "yes" };
+  }
   if (e.kind === "literal") return { known: true, value: e.value };
+  if (e.kind === "project" || e.kind === "entries") {
+    const source = read(e.source);
+    if (!source.known || !Array.isArray(source.value) || source.value.length > 2048)
+      return { known: false };
+    if (e.kind === "entries") {
+      if (
+        !source.value.every(
+          (entry: unknown) =>
+            Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string",
+        )
+      )
+        return { known: false };
+      return { known: true, value: Object.fromEntries(source.value) };
+    }
+    const items = [];
+    const inner = copyScope(scope);
+    for (const value of source.value) {
+      inner.bindings.set(e.parameter, value);
+      const result = read(e.body, inner);
+      if (!result.known) return result;
+      items.push(result.value);
+    }
+    return { known: true, value: items };
+  }
+  if (e.kind === "template") {
+    const callback = asFunctionContent(e.node, scope);
+    return callback ? { known: true, value: callback } : { known: false };
+  }
+  if (e.kind === "array") {
+    const items = [];
+    for (const item of e.items) {
+      const resolved = read(item);
+      if (!resolved.known) return resolved;
+      items.push(resolved.value);
+    }
+    return { known: true, value: items };
+  }
+  if (e.kind === "context") {
+    const value = scope.contexts?.get(e.context);
+    return value?.known ? lookupPath(value.value, e.path) : { known: false };
+  }
+  if (e.kind === "record") {
+    const base = e.base && resolveExpr(e.base, scope);
+    const value: Record<string, unknown> = Object.create(null);
+    if (base?.known && base.value && typeof base.value === "object")
+      Object.assign(value, base.value);
+    for (const [key, field] of Object.entries(e.fields)) {
+      const result = resolveExpr(field, scope);
+      if (result.known) value[key] = result.value;
+      else delete value[key];
+    }
+    return { known: true, value };
+  }
   if (e.kind === "slot") {
     if (!scope.slots.has(e.slot)) return { known: false };
     const value = scope.slots.get(e.slot);
@@ -622,9 +718,9 @@ function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
     return { known: true, value: scope.expressions.get(e.text) };
   }
   if (e.kind === "index") {
-    const object = resolveExpr(e.object, scope);
+    const object = read(e.object);
     if (!object.known) return { known: false };
-    const keyValue = resolveExpr(e.key, scope);
+    const keyValue = read(e.key);
     if (!keyValue.known) return { known: false };
     const key =
       typeof keyValue.value === "string"
@@ -639,46 +735,51 @@ function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
       !Object.hasOwn(object.value, key)
     )
       return { known: false };
-    return { known: true, value: (object.value as Record<string, unknown>)[key] };
+    return lookupPath(object.value, [key]);
   }
   if (e.kind === "object") {
-    const value: Record<string, unknown> = {};
+    const value: Record<string, unknown> = Object.create(null);
     for (const [key, property] of Object.entries(e.properties)) {
-      const resolved = resolveExpr(property, scope);
-      if (!resolved.known) return { known: false };
-      value[key] = resolved.value;
+      const resolved = read(property);
+      value[key] = resolved.known ? resolved.value : unknownProperty;
     }
+    closedRecords.add(value);
     return { known: true, value };
   }
   if (e.kind === "unary") {
     if (e.operator !== "!") return { known: false };
-    const value = resolveExpr(e.value, scope);
+    const value = read(e.value);
     return value.known ? { known: true, value: !truthy(value.value) } : value;
   }
   if (e.kind === "conditional") {
-    const condition = resolveExpr(e.condition, scope);
-    return condition.known
-      ? resolveExpr(truthy(condition.value) ? e.consequent : e.alternate, scope)
-      : condition;
+    const condition = read(e.condition);
+    return condition.known ? read(truthy(condition.value) ? e.consequent : e.alternate) : condition;
   }
   if (e.kind === "binary") {
-    const left = resolveExpr(e.left, scope);
+    const left = read(e.left);
     if (e.operator === "&&") {
       if (left.known && !truthy(left.value)) return left;
-      const right = resolveExpr(e.right, scope);
+      const right = read(e.right);
       if (!left.known && right.known && !truthy(right.value)) return { known: true, value: false };
       return left.known ? right : { known: false };
     }
     if (e.operator === "||") {
       if (left.known && truthy(left.value)) return left;
-      const right = resolveExpr(e.right, scope);
+      const right = read(e.right);
       if (!left.known && right.known && truthy(right.value)) return { known: true, value: true };
       return left.known ? right : { known: false };
     }
     if (!left.known) return { known: false };
-    const right = resolveExpr(e.right, scope);
+    const right = read(e.right);
     if (!right.known) return { known: false };
     if (e.operator === "??") return left.value === null || left.value === undefined ? right : left;
+    if (e.operator === "+" && (typeof left.value === "string" || typeof right.value === "string")) {
+      const primitive = (value: unknown) =>
+        value === null || ["undefined", "string", "number", "boolean"].includes(typeof value);
+      if (primitive(left.value) && primitive(right.value))
+        return { known: true, value: String(left.value) + String(right.value) };
+      return { known: false };
+    }
     if (e.operator === "+" && typeof left.value === "number" && typeof right.value === "number")
       return { known: true, value: left.value + right.value };
     if (e.operator === "===") return { known: true, value: sameJson(left.value, right.value) };
@@ -704,6 +805,7 @@ function resolveExpr(e: Expr, scope: Scope, listLimit?: number): Resolved {
 export function resolveModelExpression(
   e: Expr,
   values: {
+    viewport?: Viewport;
     slots?: Record<string, unknown>;
     items?: Record<string, unknown>;
     bindings?: Record<string, unknown>;
@@ -711,6 +813,7 @@ export function resolveModelExpression(
   } = {},
 ): ResolvedExpression {
   return resolveExpr(e, {
+    viewport: values.viewport,
     slots: new Map(Object.entries(values.slots ?? {})),
     items: new Map(Object.entries(values.items ?? {})),
     bindings: new Map(Object.entries(values.bindings ?? {})),
@@ -719,6 +822,13 @@ export function resolveModelExpression(
 }
 function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
+  if (e.kind === "viewportMatches") return "viewport width";
+  if (e.kind === "template") return "render function";
+  if (e.kind === "entries") return exprLabel(e.source);
+  if (e.kind === "project") return exprLabel(e.source) + ".map";
+  if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";
+  if (e.kind === "context") return [e.context, ...(e.path ?? [])].join(".");
+  if (e.kind === "record") return "record";
   if (e.kind === "opaque") return e.text.length > 42 ? e.text.slice(0, 41) + "…" : e.text;
   if (e.kind === "unary") return e.operator + exprLabel(e.value);
   if (e.kind === "conditional")
@@ -746,6 +856,8 @@ function truthy(value: unknown): boolean {
 }
 function copyScope(scope: Scope): Scope {
   return {
+    contexts: scope.contexts,
+    viewport: scope.viewport,
     slots: new Map(scope.slots),
     items: new Map(scope.items),
     bindings: new Map(scope.bindings),
@@ -815,7 +927,7 @@ function modeledRootFontSize(
 
 function documentConditionStatus(
   when: Condition | undefined,
-  env: LengthEnvironment,
+  env: Pick<LengthEnvironment, "width" | "initialFontSize">,
   colorScheme: "light" | "dark",
 ): "yes" | "no" | "unknown" {
   if (!when) return "yes";
@@ -960,7 +1072,13 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
 
     const documentNote = (text: string) => note(undefined, text);
     const rootFontSize = modeledRootFontSize(model, width, height, initialFontSize, documentNote);
-    const env: LengthEnvironment = { width, height, initialFontSize, rootFontSize, isolated };
+    const env: LengthEnvironment = {
+      width,
+      height,
+      initialFontSize,
+      rootFontSize,
+      isolated,
+    };
     const rootCss = documentTypographyCss(
       model.documentStyle?.root?.style,
       env,
@@ -1111,6 +1229,13 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     function applyProps(el: HTMLElement, n: Node, scope: Scope) {
       const visualAttributes = new Set([
         "aria-label",
+        "aria-sort",
+        "aria-expanded",
+        "aria-selected",
+        "aria-checked",
+        "aria-pressed",
+        "aria-haspopup",
+        "role",
         "type",
         "checked",
         "disabled",
@@ -1134,10 +1259,35 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         "open",
       ]);
       for (const [name, raw] of resolvedPropEntries(n, scope)) {
+        if (
+          name === "className" &&
+          !n.style?.some((d) => d.property === "display" && d.from?.syntax === "inline")
+        ) {
+          const classes = new Set(
+            (Array.isArray(raw) ? raw : [raw])
+              .filter((item): item is string => typeof item === "string")
+              .flatMap((item) => item.split(/\s+/)),
+          );
+          for (const { className, declaration } of model.documentStyle?.displayClasses?.[
+            componentId
+          ] ??
+            model.documentStyle?.displayClasses?.["*"] ??
+            []) {
+            if (
+              classes.has(className) &&
+              declaration.value.kind === "keyword" &&
+              conditionStatus(declaration.when, scope) === "yes"
+            ) {
+              el.style.display = declaration.value.value;
+            }
+          }
+          continue;
+        }
         if (!visualAttributes.has(name)) continue;
-        const attr = name === "for" ? "for" : name;
+        const attr = name;
         if (typeof raw === "boolean") {
-          if (raw) el.setAttribute(attr, "");
+          if (name.startsWith("aria-")) el.setAttribute(attr, String(raw));
+          else if (raw) el.setAttribute(attr, "");
         } else if (typeof raw === "string" || typeof raw === "number") {
           el.setAttribute(attr, String(raw));
         }
@@ -1162,12 +1312,19 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       for (const child of children ?? []) target.append(draw(child, scope, stack));
     }
 
-    function component(id: string, props: Map<string, unknown>, stack: string[]): globalThis.Node {
+    function component(
+      id: string,
+      props: Map<string, unknown>,
+      stack: string[],
+      contexts?: Scope["contexts"],
+    ): globalThis.Node {
       const c = components.get(id);
       if (!c || stack.includes(id) || stack.length >= 64)
         return placeholder("Unresolved component");
       const slots = new Map<string, unknown>();
       const scope: Scope = {
+        viewport: context.width ? { width, initialFontSize } : undefined,
+        contexts,
         slots,
         items: new Map(),
         bindings: new Map(),
@@ -1178,11 +1335,13 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       );
       const rest = new Map<string, unknown>();
       for (const [key, value] of props)
-        if (!ordinary.has(key) && value !== undefined) rest.set(key, value);
+        if (!ordinary.has(key)) rest.set(key, value === undefined ? unknownProperty : value);
+      const restProps = Object.fromEntries(rest);
+      if (![...rest.keys()].some((key) => key.startsWith("..."))) closedRecords.add(restProps);
       for (const s of c.slots ?? []) {
         const explicit = Object.hasOwn(context.slotValues ?? {}, s.id);
         const initial = s.name.startsWith("...")
-          ? { known: true, value: Object.fromEntries(rest) }
+          ? { known: true, value: restProps }
           : props.has(s.name)
             ? { known: true, value: props.get(s.name) }
             : explicit
@@ -1198,6 +1357,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     function draw(n: Node, scope: Scope, stack: string[]): globalThis.Node {
       if (--budget < 0) throw Error("Model exceeds preview capacity");
       if (n.kind === "fragment") {
+        if (n.provides) {
+          const contexts = new Map(scope.contexts);
+          contexts.set(n.provides.context, resolveExpr(n.provides.value, scope));
+          scope = { ...scope, contexts };
+        }
         const group = doc.createDocumentFragment();
         drawChildren(n.children, scope, stack, group);
         return group;
@@ -1224,6 +1388,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
               }
             : {
                 nodeContent: true,
+                declarationStack: stack,
                 nodes: n.children,
                 scope: copyScope(scope),
               };
@@ -1232,7 +1397,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           );
           if (acceptsChildren && !props.has("children")) props.set("children", content);
         }
-        return component(n.component!, props, stack);
+        return component(n.component!, props, stack, scope.contexts);
       }
       if (n.kind === "text") {
         const text = doc.createDocumentFragment();
@@ -1241,7 +1406,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           if (value.known && (typeof value.value === "string" || typeof value.value === "number"))
             text.append(String(value.value));
           else if (value.known && isNodeContent(value.value))
-            drawChildren(value.value.nodes, value.value.scope, stack, text);
+            drawChildren(
+              value.value.nodes,
+              { ...value.value.scope, contexts: scope.contexts },
+              value.value.declarationStack,
+              text,
+            );
           else if (
             !value.known ||
             (typeof value.value === "object" && value.value !== null && value.value !== undefined)
@@ -1278,7 +1448,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const value = scope.slots.get(n.slot!);
         if (!isNodeContent(value)) return doc.createDocumentFragment();
         const group = doc.createDocumentFragment();
-        drawChildren(value.nodes, value.scope, stack, group);
+        drawChildren(
+          value.nodes,
+          { ...value.scope, contexts: scope.contexts },
+          value.declarationStack,
+          group,
+        );
         return group;
       }
       if (n.kind === "renderFunction") return placeholder("render function value");
@@ -1287,14 +1462,19 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const callable = value.known ? asFunctionContent(value.value, scope) : undefined;
         if (!callable) return placeholder(exprLabel(n.callee!));
         const args = (n.arguments ?? []).map((argument) => resolveExpr(argument, scope));
-        const nested = copyScope(callable.scope);
+        const nested = {
+          ...copyScope(callable.scope),
+          contexts: scope.contexts,
+        };
         (callable.parameters ?? []).forEach((parameter, index) => {
           const argument = args[index];
           if (parameter.kind === "identifier") {
+            nested.bindings.delete(parameter.name);
             if (argument?.known) nested.bindings.set(parameter.name, argument.value);
             return;
           }
           for (const [key, name] of Object.entries(parameter.properties)) {
+            nested.bindings.delete(name);
             if (!argument?.known) continue;
             const property = lookupPath(argument.value, [key]);
             if (property.known) nested.bindings.set(name, property.value);
@@ -1346,7 +1526,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         .reverse()
         .find(([name]) => name === "children")?.[1];
       if (isNodeContent(childrenProp)) {
-        drawChildren(childrenProp.nodes, childrenProp.scope, stack, el);
+        drawChildren(
+          childrenProp.nodes,
+          { ...childrenProp.scope, contexts: scope.contexts },
+          childrenProp.declarationStack,
+          el,
+        );
       } else if (typeof childrenProp === "string" || typeof childrenProp === "number") {
         el.append(String(childrenProp));
       } else {

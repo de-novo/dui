@@ -1,0 +1,71 @@
+{
+  "own": {
+    "commit": "431d431172ea9bd66c13cdfce8e14ae4d4f4a29a",
+    "version": "0.2.0-dev+431d431172ea",
+    "binarySha256": "50661e055d3d7b10986980a8a62d9015a725b92308c2f969424e41461d7a5d88",
+    "runs": {
+      "bare": {
+        "screens": 32,
+        "components": 499,
+        "modelSha256": "84bbe9ddd8f2f127e0579df805ddf2d8090ee9fbff0c4d0713cfb029002e9dad",
+        "archiveInputsSha256": null
+      },
+      "state": {
+        "screens": 32,
+        "components": 499,
+        "modelSha256": "84bbe9ddd8f2f127e0579df805ddf2d8090ee9fbff0c4d0713cfb029002e9dad",
+        "archiveInputsSha256": "c69101223627089e949300da210af4cc3cedd60a3c133cd1f5518f1b5302e194"
+      }
+    }
+  },
+  "combined": {
+    "commit": "0e5d210d3b023e715b5c94f1651de2e8498baf54",
+    "version": "0.2.0-dev+0e5d210d3b02",
+    "binarySha256": "a728e7007475d4f0d9080e52aa79fa5318c123bea4e07342056f0438f7ae149b",
+    "runs": {
+      "bare": {
+        "screens": 32,
+        "components": 499,
+        "modelSha256": "d69c5ca3a4a32701d3cc307c9b48fd07d7fdc7f5b025e8597904506f748f0ed0",
+        "archiveInputsSha256": null
+      },
+      "state": {
+        "screens": 32,
+        "components": 499,
+        "modelSha256": "d69c5ca3a4a32701d3cc307c9b48fd07d7fdc7f5b025e8597904506f748f0ed0",
+        "archiveInputsSha256": "e47f3be9dc05dbc5d816a21195386c24a8ee372939d13e5803510c1120b27ee1"
+      }
+    }
+  },
+  "before": {
+    "commit": "677b768c0b6efcdb36fdd9d8f4af3cfbdb5c0b10",
+    "version": "0.2.0-dev+677b768c0b6e",
+    "binarySha256": "2a64b918bfe249dd0e09bd1721075c490edf92501473bfd880ed7118cf871a5d",
+    "runs": {
+      "bare": {
+        "screens": 32,
+        "components": 499,
+        "modelSha256": "74e8d21edee4061cfbeec7ae23e3296c32bb88ba536fd2dc0d16a5d913f10cb9",
+        "archiveInputsSha256": null
+      },
+      "state": {
+        "screens": 32,
+        "components": 499,
+        "modelSha256": "74e8d21edee4061cfbeec7ae23e3296c32bb88ba536fd2dc0d16a5d913f10cb9",
+        "archiveInputsSha256": "c69101223627089e949300da210af4cc3cedd60a3c133cd1f5518f1b5302e194"
+      }
+    }
+  },
+  "environment": {
+    "platform": "Boat Linux x86_64",
+    "vm": "bx_u9dv8s73",
+    "vCPU": 4,
+    "RAMGiB": 8,
+    "chrome": "Google Chrome 151.0.7922.108 stable",
+    "binaryProfile": "debug",
+    "reference": "production next start on loopback",
+    "sourcePin": "148234476980e909d85cd857f4e25ad3407c01bc",
+    "upstreamLicenseSha256": "eba6bfaca060099cb3db6c4de79a508cb0d5ce83833613ad7721102c6907ff7a",
+    "viewportDpr": 1
+  }
+}

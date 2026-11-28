@@ -188,8 +188,28 @@ pub enum TypeRef {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Expr {
+    /// A value supplied by the nearest enclosing provider, across component outlets.
+    Context {
+        context: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        path: Vec<String>,
+    },
+    /// Own fields of a record. Unresolved properties remain unknown independently.
+    Record {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        base: Option<Box<Expr>>,
+        fields: BTreeMap<String, Expr>,
+    },
     Literal {
         value: Value,
+    },
+    /// A source-proven width query evaluated against the logical screen viewport.
+    #[serde(rename_all = "camelCase")]
+    ViewportMatches {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        min_width: Option<Length>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_width: Option<Length>,
     },
     /// A read of a slot of the enclosing component, optionally a field path into it.
     Slot {
@@ -208,6 +228,24 @@ pub enum Expr {
         name: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         path: Vec<String>,
+    },
+    /// An ordered collection whose elements can carry lexical render templates.
+    Array {
+        items: Vec<Expr>,
+    },
+    /// Project the elements of a bounded input array using a lexical parameter.
+    Project {
+        source: Box<Expr>,
+        parameter: String,
+        body: Box<Expr>,
+    },
+    /// Build a string-keyed lookup from an array of [key, value] pairs.
+    Entries {
+        source: Box<Expr>,
+    },
+    /// A JSX callback value. Captures its declaration scope when the expression is read.
+    Template {
+        node: Box<Node>,
     },
     /// A bounded object literal with statically visible keys.
     Object {
@@ -266,7 +304,16 @@ pub enum Node {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProvidedValue {
+    pub context: String,
+    pub value: Expr,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fragment {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provides: Option<ProvidedValue>,
     pub id: String,
     pub children: Vec<Node>,
     pub location: Location,
@@ -422,9 +469,13 @@ pub struct Placeholder {
     pub location: Location,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DocumentStyle {
+    /// Ordered display declarations from the local stylesheets linked by each screen's document.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub display_classes: BTreeMap<String, Vec<ClassDisplay>>,
+
     /// Declarations effective on the document root element.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub root: Option<DocumentElementStyle>,
@@ -439,6 +490,13 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClassDisplay {
+    pub class_name: String,
+    pub declaration: StyleDeclaration,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

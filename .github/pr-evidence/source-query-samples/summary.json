@@ -1,0 +1,78 @@
+[
+  {
+    "phase": "before",
+    "width": 1440,
+    "height": 920,
+    "native": {
+      "table": 1,
+      "rows": 20,
+      "items": 0,
+      "firstNameVisible": true
+    },
+    "tableRows": 0,
+    "mobileItems": 0,
+    "exact": 0.0,
+    "within2": 0.4543410326086956,
+    "reflected": 0,
+    "attempted": 10,
+    "median": null,
+    "p95": null
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "height": 844,
+    "native": {
+      "table": 0,
+      "rows": 0,
+      "items": 20,
+      "firstNameVisible": true
+    },
+    "tableRows": 0,
+    "mobileItems": 0,
+    "exact": 0.0,
+    "within2": 0.34535484262972416,
+    "reflected": 0,
+    "attempted": 10,
+    "median": null,
+    "p95": null
+  },
+  {
+    "phase": "after",
+    "width": 1440,
+    "height": 920,
+    "native": {
+      "table": 1,
+      "rows": 20,
+      "items": 0,
+      "firstNameVisible": true
+    },
+    "tableRows": 3,
+    "mobileItems": 0,
+    "exact": 0.0,
+    "within2": 0.45330012077294685,
+    "reflected": 10,
+    "attempted": 10,
+    "median": 317.15,
+    "p95": 366.6
+  },
+  {
+    "phase": "after",
+    "width": 390,
+    "height": 844,
+    "native": {
+      "table": 0,
+      "rows": 0,
+      "items": 20,
+      "firstNameVisible": true
+    },
+    "tableRows": 0,
+    "mobileItems": 3,
+    "exact": 0.0,
+    "within2": 0.34535484262972416,
+    "reflected": 10,
+    "attempted": 10,
+    "median": 278.6,
+    "p95": 324.9
+  }
+]

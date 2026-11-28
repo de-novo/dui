@@ -1,7 +1,11 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
 mod class_view;
+mod compiled_display;
+pub use compiled_display::attach as attach_next_display_styles;
 mod fonts;
 mod hash_routes;
+mod provider;
+mod query_samples;
 mod query_views;
 mod render;
 mod root_classes;
@@ -512,7 +516,13 @@ fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
             })
 }
 
-fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
+fn slots(
+    files: &Files,
+    file: &File,
+    f: Ast<'_>,
+    id: &str,
+    sample_diagnostics: &mut Vec<m::Diagnostic>,
+) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         return class_view::props(file, f, id);
     }
@@ -790,6 +800,13 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
         let arg = field(call, "arguments").and_then(first);
         let initial = if local {
             arg.map(|n| {
+                if n.kind() == "arrow_function"
+                    && field(n, "parameters").is_some_and(|p| children(p).is_empty())
+                    && let Some(value) =
+                        field(n, "body").and_then(|body| provider::initial(files, file, body, &out))
+                {
+                    return value;
+                }
                 render::static_literal(file, n)
                     .map(|value| m::Expr::Literal { value })
                     .unwrap_or_else(|| m::Expr::Opaque {
@@ -812,7 +829,27 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
             .filter(|body| body.kind() != "statement_block")
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
-            derived_expr(file, &out, props_object, call, 0)
+            compiled_display::hook(files, file, call)
+                .or_else(|| derived_expr(file, &out, props_object, call, 0))
+                .or_else(|| provider::consumer(files, file, call, &out))
+        };
+        let sample = query
+            .then(|| query_samples::for_call(files, file, f, call))
+            .flatten();
+        let (initial, origin) = if let Some(sample) = sample {
+            sample_diagnostics.push(m::Diagnostic {
+                code: "static-query-sample".into(),
+                message: sample.evidence,
+                location: Some(file.loc(call)),
+            });
+            (
+                Some(m::Expr::Literal {
+                    value: sample.value,
+                }),
+                m::Origin::Inferred,
+            )
+        } else {
+            (initial, m::Origin::Syntax)
         };
         let mut ty = type_ref(files, file, field(var, "type"));
         if local {
@@ -849,7 +886,7 @@ fn slots(files: &Files, file: &File, f: Ast<'_>, id: &str) -> Vec<m::Slot> {
             optional: false,
             initial,
             source: (!local).then(|| file.text(call).into()),
-            origin: m::Origin::Syntax,
+            origin,
             location: file.loc(var),
         });
     }
@@ -1046,6 +1083,7 @@ fn switch_root(cx: &mut render::Context<'_>, statement: Ast<'_>, id: String) -> 
         }
     }
     let mut otherwise = m::Node::Fragment(m::Fragment {
+        provides: None,
         children: fallback,
         id: format!("{id}.otherwise"),
         location: cx.file.loc(statement),
@@ -1513,6 +1551,25 @@ fn materialize_tanstack_tables(
                         .all(|c| c.is_alphanumeric() || c == '_' || c == '.'))
                 .then(|| body.split('.').map(str::to_owned).collect::<Vec<_>>())
             });
+            // A projected column array stays bound to its input slot rather than
+            // being replaced with synthetic static columns.
+            if columns_node.kind() == "identifier"
+                && let Some(columns) = component
+                    .slots
+                    .iter()
+                    .find(|s| s.name == file.text(columns_node))
+                && matches!(columns.initial, Some(m::Expr::Project { .. }))
+            {
+                let table = BTreeMap::from([
+                    ("$duiTable".into(), m::Expr::Literal { value: 1.into() }),
+                    ("data".into(), data),
+                    ("columns".into(), owner.expr(columns_node)),
+                    ("state".into(), m::Expr::Object { properties: state }),
+                ]);
+                model.components[component_index].slots[slot_index].initial =
+                    Some(m::Expr::Object { properties: table });
+                continue;
+            }
             let Some((columns_file, columns_array)) =
                 static_value_node(files, file, columns_node, 0)
             else {
@@ -2266,6 +2323,7 @@ fn extract_in_context_impl(
             let mut tokens = Vec::new();
             let mut item_schemas = Vec::new();
             let mut file_signatures = Vec::new();
+            let mut sample_diagnostics = Vec::new();
             if css {
                 tokens.extend(style::theme(file));
             } else {
@@ -2287,7 +2345,10 @@ fn extract_in_context_impl(
                 if file.path.ends_with(".tsx") {
                     for (name, f) in file.functions() {
                         let id = format!("{}#{name}", file.path);
-                        file_signatures.push((id.clone(), slots(&files, file, f, &id)));
+                        file_signatures.push((
+                            id.clone(),
+                            slots(&files, file, f, &id, &mut sample_diagnostics),
+                        ));
                     }
                 }
             }
@@ -2295,12 +2356,16 @@ fn extract_in_context_impl(
                 tokens,
                 item_schemas,
                 signatures: file_signatures,
+                sample_diagnostics,
             });
             cache
                 .facts
                 .insert(file.path.clone(), (dependency_hash, facts.clone()));
             (String::new(), facts)
         });
+        model
+            .diagnostics
+            .extend(facts.sample_diagnostics.iter().cloned());
         model.tokens.extend(facts.tokens.iter().cloned());
         model
             .item_schemas
@@ -2375,11 +2440,17 @@ fn extract_in_context_impl(
                 model: &mut model,
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
+            let mut initials = cx.collection_initials(f);
+            for slot in &mut slot_values {
+                if let Some(initial) = initials.remove(&slot.id) {
+                    slot.initial = Some(initial);
+                }
+            }
             model.components.push(m::Component {
                 id,
                 name: name.into(),
                 location: file.loc(f),
-                slots: slot.clone(),
+                slots: slot_values,
                 root,
             });
         }
@@ -2522,6 +2593,7 @@ fn extract_in_context_impl(
         let document = model
             .document_style
             .get_or_insert_with(|| m::DocumentStyle {
+                display_classes: Default::default(),
                 root: None,
                 body: None,
                 external_stylesheets: vec![],

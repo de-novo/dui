@@ -210,11 +210,27 @@ impl<'a> Check<'a> {
                 && document.body.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
+                && document.display_classes.is_empty()
             {
                 self.error(
                     "/documentStyle",
                     "must describe the root, body or document resources",
                 );
+            }
+            for (component, classes) in &document.display_classes {
+                let pointer = format!("/documentStyle/displayClasses/{component}");
+                if component != "*" && model.component(component).is_none() {
+                    self.error(&pointer, "missing component");
+                }
+                for class in classes {
+                    if class.class_name.is_empty()
+                        || class.class_name.contains(char::is_whitespace)
+                        || class.declaration.property != StyleProperty::Display
+                    {
+                        self.error(&pointer, "expected a class name and display declaration");
+                    }
+                    self.document_declaration(&pointer, &class.declaration);
+                }
             }
             for (name, part) in [("root", &document.root), ("body", &document.body)] {
                 if let Some(part) = part {
@@ -653,7 +669,13 @@ impl<'a> Check<'a> {
                 }
                 self.children(&format!("{pointer}/children"), &instance.children, scope);
             }
-            Node::Fragment(f) => self.children(&format!("{pointer}/children"), &f.children, scope),
+            Node::Fragment(f) => {
+                if let Some(provided) = &f.provides {
+                    self.non_empty(format!("{pointer}/provides/context"), &provided.context);
+                    self.expr(&format!("{pointer}/provides/value"), &provided.value, scope);
+                }
+                self.children(&format!("{pointer}/children"), &f.children, scope);
+            }
             Node::Text(text) => {
                 if text.parts.is_empty() {
                     self.error(format!("{pointer}/parts"), "must have at least one part");
@@ -771,9 +793,37 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn expr(&mut self, pointer: &str, expr: &Expr, scope: &Scope<'a>) {
+    fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
+            Expr::ViewportMatches {
+                min_width,
+                max_width,
+            } => {
+                if (min_width.is_none() && max_width.is_none())
+                    || min_width.iter().chain(max_width).any(|length| {
+                        !matches!(
+                            length.unit,
+                            super::LengthUnit::Px | super::LengthUnit::Em | super::LengthUnit::Rem
+                        ) || !length.value.is_finite()
+                            || length.value < 0.
+                    })
+                {
+                    self.error(pointer, "expected a finite viewport width bound");
+                }
+            }
             Expr::Literal { .. } => {}
+            Expr::Context { context, path } => {
+                self.non_empty(format!("{pointer}/context"), context);
+                self.field_path(pointer, path);
+            }
+            Expr::Record { base, fields } => {
+                if let Some(base) = base {
+                    self.expr(&format!("{pointer}/base"), base, scope);
+                }
+                for (key, value) in fields {
+                    self.expr(&format!("{pointer}/fields/{key}"), value, scope);
+                }
+            }
             Expr::Slot { slot, path } => {
                 if !scope.slots.contains_key(slot.as_str()) {
                     self.error(
@@ -800,6 +850,29 @@ impl<'a> Check<'a> {
                     );
                 }
                 self.field_path(pointer, path);
+            }
+            Expr::Array { items } => {
+                for (i, item) in items.iter().enumerate() {
+                    self.expr(&format!("{pointer}/items/{i}"), item, scope);
+                }
+            }
+            Expr::Entries { source } => self.expr(&format!("{pointer}/source"), source, scope),
+            Expr::Project {
+                source,
+                parameter,
+                body,
+            } => {
+                self.non_empty(format!("{pointer}/parameter"), parameter);
+                self.expr(&format!("{pointer}/source"), source, scope);
+                let mut inner = scope.clone();
+                inner.bindings.insert(parameter);
+                self.expr(&format!("{pointer}/body"), body, &inner);
+            }
+            Expr::Template { node } => {
+                if !matches!(node.as_ref(), Node::RenderFunction(_)) {
+                    self.error(format!("{pointer}/node"), "must be a render function");
+                }
+                self.node(&format!("{pointer}/node"), node, scope);
             }
             Expr::Object { properties } => {
                 for (key, value) in properties {
@@ -849,9 +922,16 @@ impl<'a> Check<'a> {
                             self.expr(&read_pointer, read, scope);
                         }
                         Expr::Literal { .. }
+                        | Expr::ViewportMatches { .. }
+                        | Expr::Project { .. }
+                        | Expr::Entries { .. }
+                        | Expr::Array { .. }
+                        | Expr::Template { .. }
                         | Expr::Object { .. }
                         | Expr::Index { .. }
                         | Expr::Opaque { .. }
+                        | Expr::Context { .. }
+                        | Expr::Record { .. }
                         | Expr::Conditional { .. }
                         | Expr::Unary { .. }
                         | Expr::Binary { .. } => {
@@ -869,7 +949,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration, scope: &Scope<'a>) {
+    fn declaration(&mut self, pointer: &str, declaration: &'a StyleDeclaration, scope: &Scope<'a>) {
         let value_pointer = format!("{pointer}/value");
         self.style_value(&value_pointer, &declaration.value);
         let checked = match &declaration.value {
@@ -989,7 +1069,7 @@ impl<'a> Check<'a> {
         );
     }
 
-    fn condition(&mut self, pointer: &str, condition: &Condition, scope: &Scope<'a>) {
+    fn condition(&mut self, pointer: &str, condition: &'a Condition, scope: &Scope<'a>) {
         if condition.min_width.is_none()
             && condition.max_width.is_none()
             && condition.interaction.is_none()
@@ -1019,7 +1099,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn edge(&mut self, pointer: &str, edge: &Edge) {
+    fn edge(&mut self, pointer: &str, edge: &'a Edge) {
         self.non_empty(format!("{pointer}/id"), &edge.id);
         self.location(&format!("{pointer}/location"), &edge.location);
         let scope = self.nodes.get(edge.from.as_str()).map(|node| Scope {
@@ -1078,6 +1158,12 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "block",
                 "inline",
                 "inline-block",
+                "inline-grid",
+                "contents",
+                "table",
+                "table-cell",
+                "table-row",
+                "list-item",
                 "none",
             ]),
         ),

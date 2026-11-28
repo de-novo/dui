@@ -569,6 +569,156 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "context"
+          ],
+          "properties": {
+            "kind": {
+              "const": "context"
+            },
+            "context": {
+              "$ref": "#/$defs/id"
+            },
+            "path": {
+              "$ref": "#/$defs/fieldPath"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "fields"
+          ],
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/expr"
+              }
+            },
+            "base": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "kind": {
+              "const": "array"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "node"
+          ],
+          "properties": {
+            "kind": {
+              "const": "template"
+            },
+            "node": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/node"
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "renderFunction"
+                    }
+                  },
+                  "type": "object"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "parameter",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "const": "project"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            },
+            "parameter": {
+              "$ref": "#/$defs/text"
+            },
+            "body": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "kind": {
+              "const": "entries"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "minWidth"
+              ]
+            },
+            {
+              "required": [
+                "maxWidth"
+              ]
+            }
+          ],
+          "properties": {
+            "kind": {
+              "const": "viewportMatches"
+            },
+            "minWidth": {
+              "$ref": "#/$defs/length"
+            },
+            "maxWidth": {
+              "$ref": "#/$defs/length"
+            }
+          }
         }
       ]
     },
@@ -609,6 +759,22 @@
             },
             "location": {
               "$ref": "#/$defs/location"
+            },
+            "provides": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "context",
+                "value"
+              ],
+              "properties": {
+                "context": {
+                  "$ref": "#/$defs/id"
+                },
+                "value": {
+                  "$ref": "#/$defs/expr"
+                }
+              }
             }
           }
         },
@@ -1348,6 +1514,28 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/fontFace"
+          }
+        },
+        "displayClasses": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "className",
+                "declaration"
+              ],
+              "properties": {
+                "className": {
+                  "$ref": "#/$defs/text"
+                },
+                "declaration": {
+                  "$ref": "#/$defs/styleDeclaration"
+                }
+              }
+            }
           }
         }
       }

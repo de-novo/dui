@@ -107,6 +107,8 @@ A screen with a `route` maps to the capture context's `ScreenId` through its pat
 
 A **slot** is a value a component reads that a reviewer may set: a `prop`, declared `local` state, or data from a `store`, `context`, `route`, `query` or other `external` call. This is the [state slot](../i18n.md#glossary) of the glossary. A slot has a `type`, an optional `initial` value (a local state's initial value or a prop's default), `optional` for props, and the `source` text of the read for non-local data.
 
+The TypeScript adapter can initialize a query slot with a deterministic populated sample. It reads value syntax, including literal query fixtures and local collection factories connected to a literal resource key. For a generator that pushes records, it samples up to three records from the record expression. Dynamic fields without usable evidence are omitted. The slot carries `origin: inferred`, and the `static-query-sample` diagnostic identifies the resource, fixture location, and omitted fields. These are preview values. The adapter does not execute the generator, make a request, or use a type oracle for this step. Explicit source inputs still take precedence.
+
 | Type `kind` | Meaning |
 | --- | --- |
 | `boolean`, `string`, `number` | Primitive values |
@@ -121,6 +123,10 @@ An **expression** says where a value comes from.
 
 | Expression `kind` | Meaning |
 | --- | --- |
+| `array` | An ordered array of modeled values. |
+| `template` | A render-function node that captures slots, list items and parameters in its declaring scope. |
+| `project` | A bounded array projection over one lexical parameter. |
+| `entries` | A string-keyed lookup built from an array of pairs. |
 | `literal` | A JSON `value` written in the source |
 | `slot` | A read of a slot of the same component, with an optional field `path` such as `["length"]` |
 | `item` | A read of the current item of an enclosing `list` node, with a field `path`. These are the field-to-UI bindings |
@@ -161,6 +167,8 @@ A source model remains a record of source facts. Runtime fixture values are supp
 Slot keys are the exact stable slot ids in the extracted model; expression keys are the exact `text` of opaque expressions. `dui map PROJECT --entry ENTRY.tsx` validates every supplied key against the extraction and fails rather than guessing or ignoring an unknown key. Valid values are copied verbatim into the immutable run archive as `source-inputs.json`, and the viewer graph references it as `sourceInputs`. The archive values are explicit review evidence, not secrets.
 
 In the viewer, an explicit `state` URL parameter selects that state exactly. When no state is selected, `defaultState` applies. An unknown explicit state selects no values. The renderer receives only the selected state's slot and expression maps; unsupplied slots keep their source-modeled initials or placeholders. Hot reload patches source facts only and reapplies the same immutable input state after every patch. No application code, browser route interception or network payload injection is part of this path.
+
+A fragment may supply a scoped value through `provides`. A `context` expression reads the nearest matching declaration, including inside projected children. A `record` expression preserves individually known fields of an initial store. In a fresh state the adapter can trace a lazy initializer, a deferred-hydration store and a field selector through local wrappers. Source inputs can supply persisted or mock state. Unresolved fields, selectors and effects stay unknown.
 
 ## 5. Nodes
 
@@ -272,3 +280,5 @@ A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for 
 | `unresolved`, `unresolvedStyle`, `placeholder`, `opaque` text | A labeled placeholder. Never filled by a browser |
 
 For the web canvas's TypeScript/DOM model preview, `documentStyle` root typography is applied to the isolated model document or shadow host, and body typography is applied to the body or document-body wrapper. Ordinary `em` remains a CSS length so it resolves in its property context. In a shadow-root card, `rem` resolves against the modeled root font and viewport lengths resolve against the logical card viewport; both are emitted as pixels so they cannot use the viewer document or outer viewport. A typed clamp keeps the same base resolution operand by operand and remains a bounded CSS clamp.
+
+A built stylesheet can publish ordered single-class display declarations in `documentStyle.displayClasses`. A component ID selects the stylesheets linked by that route’s generated HTML, and `*` denotes an explicitly supplied common bundle. The renderer evaluates the declared width bounds against the card’s logical viewport. Forwarded class names and supported class joins keep their source inputs. A `viewportMatches` expression represents a literal width query whose client snapshot returns the result of `matchMedia`. Unsupported queries and unresolved inputs remain unknown.

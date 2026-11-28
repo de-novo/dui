@@ -527,6 +527,15 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             push_direct_reads(object, reads);
             push_direct_reads(key, reads);
         }
+        m::Expr::Project { source, .. } | m::Expr::Entries { source } => {
+            push_direct_reads(source, reads)
+        }
+        m::Expr::Array { items } => {
+            for item in items {
+                push_direct_reads(item, reads);
+            }
+        }
+        m::Expr::Template { .. } => {}
         m::Expr::Object { properties } => {
             for value in properties.values() {
                 push_direct_reads(value, reads);
@@ -546,15 +555,44 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             push_direct_reads(left, reads);
             push_direct_reads(right, reads);
         }
-        m::Expr::Literal { .. } | m::Expr::Opaque { .. } => {}
+        m::Expr::Record { base, fields } => {
+            if let Some(base) = base {
+                push_direct_reads(base, reads);
+            }
+            for value in fields.values() {
+                push_direct_reads(value, reads);
+            }
+        }
+        m::Expr::ViewportMatches { .. }
+        | m::Expr::Context { .. }
+        | m::Expr::Literal { .. }
+        | m::Expr::Opaque { .. } => {}
     }
 }
+
+#[path = "render_callbacks.rs"]
+mod callbacks;
 
 impl Context<'_> {
     fn component(&self, name: &str) -> Option<String> {
         let (file, export) = symbol(self.files, self.file, name)?;
         let id = format!("{}#{export}", file.path);
         self.signatures.contains_key(&id).then_some(id)
+    }
+    fn class_input(&self, node: Ast<'_>) -> m::Expr {
+        let node = unwrap_expr(node);
+        if node.kind() == "call_expression"
+            && let Some(function) = field(node, "function")
+            && function.kind() == "identifier"
+            && let Some((module, export)) = self.file.bindings.get(self.file.text(function))
+            && super::compiled_display::class_join(self.files, module, export, 0)
+            && let Some(args) = field(node, "arguments")
+        {
+            return m::Expr::Array {
+                items: children(args).into_iter().map(|n| self.expr(n)).collect(),
+            };
+        }
+        self.expr(node)
     }
     fn variant_classes(&self, node: Ast<'_>) -> Option<VariantClasses> {
         let mut pending = vec![unwrap_expr(node)];
@@ -1228,6 +1266,7 @@ impl Context<'_> {
             ),
             (".getRowModel().rows", &["rowModel", "rows"][..]),
             (".getCanSort()", &["canSort"][..]),
+            (".getVisibleLeafColumns()", &["visibleColumns"][..]),
             (".getHeaderGroups()", &["headerGroups"][..]),
             (".getVisibleCells()", &["visibleCells"][..]),
             (".getPageCount()", &["pageCount"][..]),
@@ -1254,6 +1293,33 @@ impl Context<'_> {
     }
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
         let n = unwrap_expr(node);
+        if n.kind() == "template_string" {
+            let parts = children(n);
+            if parts.len() <= 32
+                && parts
+                    .iter()
+                    .all(|p| matches!(p.kind(), "string_fragment" | "template_substitution"))
+            {
+                let mut text = m::Expr::Literal { value: "".into() };
+                for part in parts {
+                    let piece = if part.kind() == "string_fragment" {
+                        m::Expr::Literal {
+                            value: self.file.text(part).into(),
+                        }
+                    } else if let Some(value) = first(part) {
+                        self.expr(value)
+                    } else {
+                        continue;
+                    };
+                    text = m::Expr::Binary {
+                        operator: "+".into(),
+                        left: Box::new(text),
+                        right: Box::new(piece),
+                    };
+                }
+                return text;
+            }
+        }
         if let Some(chain) = self.table_chain(n) {
             return chain;
         }
@@ -1265,6 +1331,9 @@ impl Context<'_> {
         }
         if let Some(value) = self.static_value(n) {
             return m::Expr::Literal { value };
+        }
+        if let Some(config) = super::provider::config(self.files, self.file, n) {
+            return config;
         }
         if let Some(structured) = self.structured_expr(n) {
             return structured;
@@ -1436,6 +1505,24 @@ impl Context<'_> {
                     == Some("map") =>
             {
                 self.list(n, id)
+            }
+            "call_expression"
+                if self.table_chain(n).is_none()
+                    && let Some(function) = field(n, "function")
+                    && function.kind() == "member_expression"
+                    && let Some(callee) = self.binding(function) =>
+            {
+                m::Node::Invoke(m::Invoke {
+                    id,
+                    callee,
+                    arguments: field(n, "arguments")
+                        .map(children)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|argument| self.expr(argument))
+                        .collect(),
+                    location: loc,
+                })
             }
             "jsx_text" => m::Node::Text(m::Text {
                 id,
@@ -1668,6 +1755,7 @@ impl Context<'_> {
         let open = tag(n);
         let Some(name) = self.file.name(open, "name") else {
             return m::Node::Fragment(m::Fragment {
+                provides: None,
                 children: self.child_nodes(n, &id),
                 id,
                 location: self.file.loc(n),
@@ -1717,9 +1805,63 @@ impl Context<'_> {
             } else {
                 name
             };
-        let name = resolved_name;
+        let resolved_name = resolved_name.to_owned();
+        let name = resolved_name.as_str();
         let component = self.component(name);
         let binding = self.file.bindings.get(name);
+        // This primitive's public default host is a button. Its render override replaces that
+        // host; keep a polymorphic or unknown override explicit instead of assigning it a tag.
+        if binding
+            .is_some_and(|(module, symbol)| module == "@base-ui/react/button" && symbol == "Button")
+        {
+            let mut render = None;
+            for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+                if attribute.kind() == "jsx_attribute" {
+                    if first(attribute).is_some_and(|v| self.file.text(v) == "render") {
+                        render = Some(
+                            children(attribute)
+                                .get(1)
+                                .map(|v| self.expr(*v))
+                                .unwrap_or(m::Expr::Literal { value: true.into() }),
+                        );
+                    }
+                } else if let Some(value) = first(attribute)
+                    .filter(|n| n.kind() == "spread_element")
+                    .and_then(first)
+                {
+                    let wanted = format!("...{}", self.file.text(value));
+                    let Some(slot) = self.slots.iter().find(|s| s.name == wanted) else {
+                        return self.placeholder(n, id, "Unknown primitive render override");
+                    };
+                    render = Some(m::Expr::Slot {
+                        slot: slot.id.clone(),
+                        path: vec!["render".into()],
+                    });
+                }
+            }
+            if let Some(on) = render {
+                return m::Node::Branch(m::Branch {
+                    on,
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![self.placeholder(
+                                n,
+                                format!("{id}.0.0"),
+                                "Polymorphic control render override",
+                            )],
+                        },
+                        m::Arm {
+                            when: m::Match::Otherwise,
+                            children: vec![self.named_element(n, format!("{id}.1.0"), "button")],
+                        },
+                    ],
+                    id,
+                    location: self.file.loc(n),
+                });
+            }
+            return self.named_element(n, id, "button");
+        }
         let router = binding
             .filter(|(module, _)| matches!(module.as_str(), "react-router" | "react-router-dom"))
             .map(|(_, symbol)| symbol.as_str());
@@ -1765,6 +1907,7 @@ impl Context<'_> {
             module == "react" && matches!(export.as_str(), "Suspense" | "Fragment")
         }) {
             return m::Node::Fragment(m::Fragment {
+                provides: None,
                 children: self.child_nodes(n, &id),
                 id,
                 location,
@@ -1853,6 +1996,36 @@ impl Context<'_> {
             });
         let forwards_slot = name.ends_with(".Provider") || forwards_menu_children;
         if forwards_slot || self.is_react_context(name) {
+            let context_name = name.strip_suffix(".Provider").unwrap_or(name);
+            let provides = self
+                .is_react_context(context_name)
+                .then(|| super::provider::identity(self.files, self.file, context_name))
+                .flatten()
+                .map(|context| {
+                    let mut value = m::Expr::Opaque {
+                        text: "provider value".into(),
+                        reads: vec![],
+                    };
+                    for attribute in children(open) {
+                        if attribute.kind() == "jsx_expression" {
+                            value = m::Expr::Opaque {
+                                text: self.file.text(attribute).into(),
+                                reads: vec![],
+                            };
+                        } else if attribute.kind() == "jsx_attribute"
+                            && first(attribute).is_some_and(|k| self.file.text(k) == "value")
+                        {
+                            if let Some(node) = children(attribute).get(1).copied() {
+                                value = self.expr(if node.kind() == "jsx_expression" {
+                                    first(node).unwrap_or(node)
+                                } else {
+                                    node
+                                });
+                            }
+                        }
+                    }
+                    m::ProvidedValue { context, value }
+                });
             let mut children = self.child_nodes(n, &id);
             if forwards_slot
                 && children.is_empty()
@@ -1868,6 +2041,7 @@ impl Context<'_> {
                 }));
             }
             return m::Node::Fragment(m::Fragment {
+                provides,
                 children,
                 id,
                 location,
@@ -1913,6 +2087,30 @@ impl Context<'_> {
                     .and_then(first)
                     .filter(|value| value.kind() == "identifier")
                     .is_some_and(|value| {
+                        let wanted = format!("...{}", self.file.text(value));
+                        if let Some(slot) = self.slots.iter().find(|s| s.name == wanted) {
+                            el.props.insert(
+                                wanted,
+                                m::Expr::Slot {
+                                    slot: slot.id.clone(),
+                                    path: vec![],
+                                },
+                            );
+                            if let Some(child) = self
+                                .slots
+                                .iter()
+                                .find(|s| s.name == "children" && s.location == slot.location)
+                            {
+                                el.props.insert(
+                                    "children".into(),
+                                    m::Expr::Slot {
+                                        slot: child.id.clone(),
+                                        path: vec![],
+                                    },
+                                );
+                            }
+                            return true;
+                        }
                         if self.file.text(value) == "props" {
                             for slot in self
                                 .slots
@@ -1938,20 +2136,7 @@ impl Context<'_> {
                             }
                             return true;
                         }
-                        let wanted = format!("...{}", self.file.text(value));
-                        self.slots
-                            .iter()
-                            .find(|slot| slot.name == wanted)
-                            .is_some_and(|slot| {
-                                el.props.insert(
-                                    wanted.clone(),
-                                    m::Expr::Slot {
-                                        slot: slot.id.clone(),
-                                        path: vec![],
-                                    },
-                                );
-                                true
-                            })
+                        false
                     })
                 {
                     continue;
@@ -1964,6 +2149,21 @@ impl Context<'_> {
             // React keys identify list instances; they are metadata rather than component inputs.
             if key == "key" {
                 continue;
+            }
+            if let Some(target) = &component
+                && !self.signatures[target].iter().any(|s| {
+                    s.kind == m::SlotKind::Prop && (s.name == key || s.name.starts_with("..."))
+                })
+            {
+                return self.placeholder(n, id, "Unsupported component prop");
+            }
+            if key == "className"
+                && let Some(value) = parts.get(1)
+            {
+                el.props.insert(key.into(), self.class_input(*value));
+                if component.is_some() {
+                    continue;
+                }
             }
             if component.is_none() && matches!(key, "className" | "style") {
                 if key == "className"
@@ -1981,16 +2181,18 @@ impl Context<'_> {
                 );
                 continue;
             }
-            if let Some(target) = &component
-                && !self.signatures[target].iter().any(|s| {
-                    s.kind == m::SlotKind::Prop && (s.name == key || s.name.starts_with("..."))
-                })
-            {
-                return self.placeholder(n, id, "Unsupported component prop");
-            }
             let expr = parts
                 .get(1)
-                .map(|v| self.expr(*v))
+                .map(|value| {
+                    let value = unwrap_expr(*value);
+                    if component.is_some() && !key.starts_with("on") {
+                        if let Some(input) = self.callback_input(value, &format!("{id}.prop.{key}"))
+                        {
+                            return input;
+                        }
+                    }
+                    self.expr(value)
+                })
                 .unwrap_or(m::Expr::Literal { value: true.into() });
             el.props.insert(key.into(), expr);
         }
