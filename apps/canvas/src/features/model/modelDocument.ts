@@ -98,6 +98,7 @@ export type ModelNode = {
   slot?: string;
   reason?: string;
   props?: Record<string, Expr>;
+  propSources?: Expr[];
   children?: Node[];
   parts?: Expr[];
   on?: Expr;
@@ -1321,6 +1322,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       props: Map<string, unknown>,
       stack: string[],
       contexts?: Scope["contexts"],
+      openProps = false,
     ): globalThis.Node {
       const c = components.get(id);
       if (!c || stack.includes(id) || stack.length >= 64)
@@ -1340,7 +1342,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       const rest = new Map<string, unknown>();
       for (const [key, value] of props) if (!ordinary.has(key)) rest.set(key, value);
       const restProps = Object.fromEntries(rest);
-      const closed = ![...rest.keys()].some((key) => key.startsWith("..."));
+      const closed = !openProps && ![...rest.keys()].some((key) => key.startsWith("..."));
       if (closed) closedRecords.add(restProps);
       for (const s of c.slots ?? []) {
         const explicit = Object.hasOwn(context.slotValues ?? {}, s.id);
@@ -1375,12 +1377,27 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       }
       if (n.kind === "instance") {
         const target = components.get(n.component!);
-        const props = new Map(
-          Object.entries(n.props ?? {}).map(([k, e]) => {
-            const value = resolveExpr(e, scope);
-            return [k, value.known ? value.value : unknownProperty];
-          }),
-        );
+        const props = new Map<string, unknown>();
+        let openProps = false;
+        for (const source of n.propSources ?? []) {
+          const record = resolveExpr(source, scope);
+          const value = record.known ? record.value : undefined;
+          if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+            for (const [key, field] of Object.entries(value)) props.set(key, field);
+          } else {
+            // An unresolved record can shadow any preceding prop or supply an optional prop.
+            openProps = true;
+            for (const key of props.keys()) props.set(key, unknownProperty);
+            for (const slot of target?.slots ?? []) {
+              if (slot.kind === "prop" && !slot.name.startsWith("..."))
+                props.set(slot.name, unknownProperty);
+            }
+          }
+        }
+        for (const [key, expr] of Object.entries(n.props ?? {})) {
+          const value = resolveExpr(expr, scope);
+          props.set(key, value.known ? value.value : unknownProperty);
+        }
         if (target && n.children?.length) {
           const functionChild =
             n.children.length === 1 && n.children[0].kind === "renderFunction"
@@ -1404,7 +1421,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           );
           if (acceptsChildren) props.set("children", content);
         }
-        return component(n.component!, props, stack, scope.contexts);
+        return component(n.component!, props, stack, scope.contexts, openProps);
       }
       if (n.kind === "text") {
         const text = doc.createDocumentFragment();
