@@ -1,0 +1,361 @@
+{
+  "environment": {
+    "runner": "Boat bx_wyce7t7e Linux x86_64",
+    "chrome": "Google Chrome 151.0.7922.108 stable",
+    "node": "v24.22.1",
+    "rust": "rustc 1.97.1 (8bab26f4f 2026-07-14)"
+  },
+  "current": {
+    "archive": "/home/user/html-validation/home-current/.dui/projects/9a2f1cadfd42b56d794f43700859f5b0cefd6273b4cf1e6ee7b0542a841ce5eb/runs/0001795870033592-58m3rx",
+    "wallMs": 254.5,
+    "facts": {
+      "img": 4,
+      "table": 3,
+      "dialog": 1,
+      "routes": [
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "overlay": false,
+      "present": 1,
+      "text": "\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \nFunctional Core · Imperative Shell\n\n        \nFive crates. Strict dependency direction.\n\n        \n\n          Enforced automatically in CI via \nnpm run check:deps\n over\n          \ncargo metadata --locked\n. Pure logic stays I/O-free; adapters never import one\n          another.\n        \n\n      \n\n\n      \n\n        \nCargo Workspace Crates\n\n        \n\n          \n\n            \n\n              \n\n                \nCrate\n\n                \nResponsibility\n\n                \nAllowed Workspace Deps\n\n              \n\n            \n\n            \n\n              \n\n                \ndui-core\n\n                \n\n                  Pure deterministic IR, state planning, diffing, coverage audit, storage repository\n                  traits\n                \n\n                \nNone (0)\n\n              \n\n              \n\n                \ndui-ports\n\n                \n\n                  Three core ports (\nTypeOracle\n, \nHost\n,\n                  \nRenderer\n), \nSurfaceAdapter\n, \nSurfaceRegistry\n,\n                  \nAppStore\n\n                \n\n                \ndui-core\n\n              \n\n              \n\n                \ndui-storage\n\n                \n\n                  SQLite (\n~/.dui/dui.db\n) + content-addressed PNG blob archive\n                  (\nSqliteStore\n)\n                \n\n                \ndui-core\n, \ndui-ports\n\n              \n\n              \n\n                \ndui-app\n\n                \n\n                  Port-driven use cases: \naudit\n, \ncache\n,\n                  \ncomments\n, \ndiff\n, \ngraph_view\n,\n                  \ninspect\n, \ncompiler_oracle\n\n                \n\n                \ndui-core\n, \ndui-ports\n (0 adapters)\n\n              \n\n              \n\n                \ndui\n\n                \n\n                  Single binary composition root: wires concrete adapters, CLI, MCP server, and\n                  embedded web viewer\n                \n\n                \nAll workspace crates\n\n              \n\n            \n\n          \n\n        \n\n      \n\n\n      \n\n        \nAnalysis and rendering by platform\n\n        \n\n          dui reads types through the project’s official compiler. Rules recognize individual API\n          calls. Each platform supplies its own evidence of what appeared on screen.\n        \n\n        \n\n          \n\n            \n\n              \n\n                \nSurface\n\n                \nWhat dui reads\n\n                \nWhat you can see\n\n              \n\n            \n\n            \n\n              \n\n                \nWeb\n\n                \n\n                  A local URL or static build. A TypeScript scan can also extract typed state\n                  from recognized calls.\n                \n\n                \nReachable pages captured in Chromium at the requested widths.\n\n              \n\n              \n\n                \nDesktop\n\n                \n\n                  Declared GPUI states or Electron web renderer content with optional IPC mocks.\n                \n\n                \nGPUI state captures and element trees, or Electron renderer pages in Chromium.\n\n              \n\n              \n\n                \nMobile\n\n                \n\n                  React Navigation, Expo Router and Flutter route declarations. Native captures\n                  need an Android device or emulator, or an iOS Simulator.\n                \n\n                \n\n                  Source cards with file locations, optionally linked to recordings. Selected\n                  SwiftUI and Compose components also export as interactive HTML previews.\n                \n\n              \n\n              \n\n                \nTerminal (TUI)\n\n                \nOutput from a command running in a pseudoterminal.\n\n                \nA terminal cell grid and its PNG at the configured sizes.\n\n              \n\n            \n\n          \n\n        \n\n        \n\n          \nAnalysis and rendering checks\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0\n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nCLI & MCP\n\n        \n\n      \n\n    \n\n\n    \n\n  \n\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \nSingle Rust Binary · JSON + MCP Parity\n\n        \nCLI & MCP Reference\n\n        \n\n          Every CLI subcommand returns deterministic JSON with stable exit codes. Run\n          \ndui mcp\n to expose the exact same operations to AI coding agents over stdio.\n        \n\n      \n\n\n      \n\n        \nCommands\n\n        \n\n          \n\n            \n\n              \n\n                \nCLI Command\n\n                \nMCP Tool\n\n                \nBehavior\n\n              \n\n            \n\n            \n\n              \n\n                \ndui map [PROJECT]\n\n                \nmap(project)\n\n                \n\n                  Auto-discover routes & modals (Vite, Next.js, static HTML), merge optional\n                  \ndui.json\n, and capture every width.\n                \n\n              \n\n              \n\n                \ndui run [PROJECT] [MANIFEST]\n\n                \nrun(project, manifest)\n\n                \nExecute an explicit \ndui.json\n manifest directly.\n\n              \n\n              \n\n                \ndui scan [PROJECT]\n\n                \nscan(project)\n\n                \n\n                  Print official compiler facts, framework controls, and auto-mocks without\n                  launching a browser.\n                \n\n              \n\n              \n\n                \ndui open [RUN_DIR]\n\n                \n—\n\n                \nOpen the embedded 2D web canvas viewer in the browser.\n\n              \n\n              \n\n                \ndui desktop\n\n                \n—\n\n                \n\n                  Open the native GPUI desktop viewer directly over \n~/.dui/dui.db\n.\n                \n\n              \n\n              \n\n                \ndui diff --base BRANCH [--markdown]\n\n                \ndiff(before, after)\n\n                \n\n                  Compare runs with element-level \nrenderDiff\n and lazy PNG pixel diff.\n                \n\n              \n\n              \n\n                \ndui audit RUN_DIR [--goal N]\n\n                \naudit(run, goal?)\n\n                \nReport verification coverage, gap reasons, and unresolved review comments.\n\n              \n\n              \n\n                \ndui comment <add|list|resolve|reopen>\n\n                \ncomment_*\n\n                \nManage review comments anchored to screens, states, widths, or transitions.\n\n              \n\n              \n\n                \ndui auth login URL --out FILE\n\n                \n—\n\n                \n\n                  Launch Chromium for interactive login and save \n0600\n\n                  \nstorageState.json\n.\n                \n\n              \n\n              \n\n                \ndui toolchains\n\n                \n—\n\n                \n\n                  Probe installed official compilers (\ntsc\n, \nrustc\n,\n                  \ngo\n, \nswiftc\n, \nkotlinc\n, \ndart\n).\n                \n\n              \n\n            \n\n          \n\n        \n\n      \n\n\n      \n\n        \nMCP Server Configuration\n\n        \n{\n  \"mcpServers\": {\n    \"dui\": {\n      \"command\": \"/Users/you/.local/bin/dui\",\n      \"args\": [\"mcp\"]\n    }\n  }\n}\n\n      \n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0\n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n        \n\n      \n\n    \n\n\n    \n\n  \n\n      \n\n        \nOptional dui.json Template\n\n        \nClose\n\n      \n\n      \n\n        Only needed when supplying dynamic route params, auth storage state, or out-of-router\n        scenarios:\n      \n\n      \n{\n  \"widths\": [375, 1280],\n  \"storageState\": \"./auth.json\",\n  \"routeParams\": {\n    \"/orders/:id\": { \"id\": \"ord-1042\" }\n  },\n  \"scenarios\": [\n    { \"path\": \"/checkout?step=confirm\" }\n  ]\n}\n\n    \n\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \nDogfooding & Runnable Recipes\n\n        \nReal-world examples, zero boilerplate.\n\n        \n\n          Every recipe below runs directly with the single \ndui\n binary. Even this demo\n          site is self-verified with \ndui map site/\n.\n        \n\n        \n\n          \n\n            Open Interactive Canvas Demo\n          \n\n          \n\n            Optional dui.json template\n          \n\n          \nFull CLI Reference\n\n        \n\n      \n\n\n      \n\n        \n\n          \nSTATIC HTML · ZERO CONFIG\n\n          \nMap this demo site itself\n\n          \n\n            Discovers all four pages and its native \n<dialog>\n modal with zero\n            bundler or config file.\n          \n\n          \ndui map site/\ndui open\n\n        \n\n\n        \n\n          \nVITE + REACT + TANSTACK / REACT ROUTER\n\n          \nFull-stack SPA state & modal sweep\n\n          \n\n            Reads official TypeScript declarations and generated route registries, expands WAI-ARIA\n            sidebars, and captures every screen × modal × width.\n          \n\n          \ncd your-vite-app\ndui map .\ndui desktop\n\n        \n\n\n        \n\n          \nNEXT.JS 16 APP ROUTER\n\n          \nZero-config Next.js capture & scan\n\n          \n\n            Automatically detects \nnext.config.*\n, discovers App Router pages and Server\n            Component boundaries, and captures full scrollable height.\n          \n\n          \ncd your-nextjs-app\ndui scan .\ndui map .\n\n        \n\n\n        \n\n          \nAUTHENTICATED ROUTES & PR DIFF\n\n          \nLogin once, diff every PR\n\n          \n\n            Capture an authenticated browser session (form, MFA, or OAuth) into\n            \nstorageState.json\n (0600) and generate a Markdown diff table against\n            \nmain\n.\n          \n\n          \ndui auth login http://localhost:5173/login --out auth.json\ndui map .\ndui diff --base main --markdown\n\n        \n\n      \n\n    \n\n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0\n\n        \n\n          \nOverview\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n      \n\n    \n\n\n    \n\n  \n\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \n\n          Rust 2024 · Fact-only UI verification\n        \n\n        \nMake the code the single source of truth for development and UI.\n\n        \n\n          Today planning documents, Figma designs, and code drift apart. dui generates the screen\n          map from the code, and UI edits go back into the same code.\n        \n\n\n        \n\n          \ncurl -fsSL https://dui.sh/install | sh\n\n          \n\n            Copy\n          \n\n        \n\n\n        \n\n          \n\n            Open Interactive Canvas Demo\n          \n\n          \nQuickstart guide\n\n          \nExplore examples\n\n          \n\n            GitHub\n          \n\n        \n\n      \n\n\n      \n\n        \n\n          \n\n            2D Screen Map\n          \n\n          \n\n            Modal + Inspector\n          \n\n          \n\n            2D Inline Diff\n          \n\n          \n\n            SwiftUI · Home Assistant\n          \n\n          \n\n            macOS Desktop\n          \n\n          \n\n            Desktop Inspector\n          \n\n        \n\n\n        \n\n          \n\n        \n\n        \n\n          2D Web Canvas (dui open): Full-page true-aspect screens, auto-discovered modal/drawer\n          child nodes, quick search, minimap, and obstacle-free gutter routing.\n        \n\n      \n\n\n      \n\n        \niOS screen examples\n\n        \n\n          Captured on iPhone simulators. Select a screen to open the full-resolution image.\n        \n\n        \n\n          \n\n            \n\n              \n\n              \nOpen original\n\n            \n\n            \n\n              \nT3 Code\n\n              \nThread conversation\n\n              \nView capture run\n\n            \n\n          \n\n          \n\n            \n\n              \n\n              \nOpen original\n\n            \n\n            \n\n              \nOrca\n\n              \nConnect your desktop\n\n              \nView capture run\n\n            \n\n          \n\n          \n\n            \n\n              \n\n              \nOpen original\n\n            \n\n            \n\n              \nCompass\n\n              \nAlaska itinerary\n\n              \nView capture run\n\n            \n\n          \n\n        \n\n        \nSources and licenses\n\n      \n\n\n      \n\n        \n\n          \n\n            \nBrowse 6 trending open-source apps live in dui\n\n            \n\n              Every project below is a real MIT-licensed open-source app captured with\n              \ndui map\n across mobile (375px) and desktop (1280px). Click any card to\n              inspect its full 2D canvas, gutter navigation edges, modals, and DevTools box model —\n              and switch projects inside the workspace picker.\n            \n\n          \n\n          \n\n            \n\n              SwiftUI & Compose source map →\n            \n\n            \n\n              Try 2D Inline Diff →\n            \n\n            \n\n              Open Canvas Demo →\n            \n\n          \n\n        \n\n        \n\n          \n\n            \n\n              \nMIT License\n\n              \n★ 16.9k\n\n            \n\n            \nsatnaing/shadcn-admin\n\n            \nReact 19 · Vite 8 · TanStack Router · Tailwind v4\n\n            \nModern SaaS admin dashboard with collapsible sidebar, tables, and Radix dialogs.\n\n            \n\n              \n\n                Open 2D Canvas\n              \n\n              \n\n                Source · MIT\n              \n\n            \n\n          \n\n\n          \n\n            \n\n              \nMIT License\n\n              \n★ 6.1k\n\n            \n\n            \nonwidget/astrowind\n\n            \nAstro 7 · Tailwind CSS v4\n\n            \nMulti-page marketing, startup, pricing, and blog landing-page kit on Astro v7.\n\n            \n\n              \n\n                Open 2D Canvas\n              \n\n              \n\n                Source · MIT\n              \n\n            \n\n          \n\n\n          \n\n            \n\n              \nMIT License\n\n              \n★ 5.2k\n\n            \n\n            \nsatnaing/astro-paper\n\n            \nAstro 7 · Tailwind CSS v4 · Pagefind\n\n            \nMinimal, accessible editorial blog theme with tags, archives, and search.\n\n            \n\n              \n\n                Open 2D Canvas\n              \n\n              \n\n                Source · MIT\n              \n\n            \n\n          \n\n\n          \n\n            \n\n              \nMIT License\n\n              \n★ 3.3k\n\n            \n\n            \narhamkhnz/next-shadcn-admin-dashboard\n\n            \nNext.js 16 App Router · Base UI · shadcn 4 · Tailwind v4\n\n            \nMulti-dashboard Next.js 16 workspace with CRM, finance, analytics, and auth flows.\n\n            \n\n              \n\n                Open 2D Canvas\n              \n\n              \n\n                Source · MIT\n              \n\n            \n\n          \n\n\n          \n\n            \n\n              \nMIT License\n\n              \n★ 1.3k\n\n            \n\n            \nshadcnstore/shadcn-dashboard-landing-template\n\n            \nNext.js 16 · Base UI · Tailwind v4\n\n            \nCombined landing + dashboard kit with search, customizer, and notification drawers.\n\n            \n\n              \n\n                Open 2D Canvas\n              \n\n              \n\n                Source · MIT\n              \n\n            \n\n          \n\n\n          \n\n            \n\n              \nMIT License\n\n              \n★ 501\n\n            \n\n            \nWhbbit1999/shadcn-vue-admin\n\n            \nVue 3.5 · Vite 8 · Reka UI · shadcn-vue · Tailwind v4\n\n            \nResponsive Vue 3 admin dashboard demonstrating framework-agnostic route discovery.\n\n            \n\n              \n\n                Open 2D Canvas\n              \n\n              \n\n                Source · MIT\n              \n\n            \n\n          \n\n        \n\n        \n\n          All 6 showcase repositories above are verified \nMIT License\n open-source\n          projects. Upstream license texts are bundled with each capture archive and indexed in\n          \nshowcase-licenses.json\n.\n        \n\n      \n\n\n      \n\n        \nZero-config workflow in three commands\n\n        \n\n          Works out of the box on Vite, Next.js App Router, and plain static HTML apps without\n          writing a config file.\n        \n\n        \n\n          \n\n            \n01 / CAPTURE\n\n            \nAuto-discover routes & modals\n\n            \n\n              Expands WAI-ARIA navigation menus, reads official router registries when present, and\n              captures full-page screenshots plus native/ARIA dialogs at 375px and 1280px.\n            \n\n            \ndui map .\n\n          \n\n          \n\n            \n02 / INSPECT\n\n            \nReview on Web or GPUI Desktop\n\n            \n\n              Inspect every screen's rendered DOM tree, box model (margin, border, padding, gap),\n              computed colors, and anchored review comments on a single 2D map.\n            \n\n            \ndui open\ndui desktop\n\n          \n\n          \n\n            \n03 / DIFF & MCP\n\n            \nDiff branches & drive from AI\n\n            \n\n              Compare against \nmain\n with element-level render diffs and lazy pixel\n              overlays, or connect AI coding agents directly over MCP stdio.\n            \n\n            \ndui diff --base main --markdown\ndui mcp\n\n          \n\n        \n\n      \n\n\n      \n\n        \nFact-only core. Zero guessed evidence.\n\n        \n\n          dui never invents screenshots or forces hardcoded aesthetic opinions onto diverse design\n          systems.\n        \n\n        \n\n          \n\n            \nHonest verification states\n\n            \n\n              Every cell is explicitly marked \nverified\n, \nunverified\n (with\n              exact cause like \nhttp-error\n), or \nunrenderable\n when a\n              platform toolchain is unavailable.\n            \n\n          \n\n          \n\n            \nPluggable design conformance (v0.3.0)\n\n            \n\n              The development build removes hardcoded universal design lints. Upcoming v0.3.0 introduces\n              opt-in \nDESIGN.md\n, W3C Design Tokens, and custom audit plugins so teams\n              validate strictly against their own design system.\n            \n\n          \n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0 · Built in Rust 2024\n\n        \n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n          \nRelease documentation\n\n        \n\n      \n\n    \n\n\n    \n\n  \n",
+      "assets": [
+        "asset-1e6878a6ea390bb924cc9afae494708d9918bd915cc13ea22179e0938554e48c.png",
+        "asset-4422b824062e134d542286093b7c4b41ec22b4bc1514bf7f12eb88436cb5763e.png",
+        "asset-54bb092203b773b69374c2013417072acb5fc62034497fbb2430a5a04044862c.png",
+        "asset-a76e906f101e5757cf9f309ca7e3feb388fa7d90927f4ca7f80c57dc2e3c18ad.png"
+      ],
+      "nodeLabels": [
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ]
+    }
+  },
+  "baseline": {
+    "archive": "/home/user/html-validation/home-baseline/.dui/projects/0c12491201d69ff838d1da7b40aa0260cd4b2e2e4d426f3d429558400824e36f/runs/0001795870033814-Wavty8",
+    "wallMs": 208.9,
+    "facts": {
+      "img": 4,
+      "table": 3,
+      "dialog": 1,
+      "routes": [
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "overlay": false,
+      "present": 1,
+      "text": "\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \nFunctional Core · Imperative Shell\n\n        \nFive crates. Strict dependency direction.\n\n        \n\n          Enforced automatically in CI via \nnpm run check:deps\n over\n          \ncargo metadata --locked\n. Pure logic stays I/O-free; adapters never import one\n          another.\n        \n\n      \n\n\n      \n\n        \nCargo Workspace Crates\n\n        \n\n          \n\n            \n\n              \n\n                \nCrate\n\n                \nResponsibility\n\n                \nAllowed Workspace Deps\n\n              \n\n            \n\n            \n\n              \n\n                \ndui-core\n\n                \n\n                  Pure deterministic IR, state planning, diffing, coverage audit, storage repository\n                  traits\n                \n\n                \nNone (0)\n\n              \n\n              \n\n                \ndui-ports\n\n                \n\n                  Three core ports (\nTypeOracle\n, \nHost\n,\n                  \nRenderer\n), \nSurfaceAdapter\n, \nSurfaceRegistry\n,\n                  \nAppStore\n\n                \n\n                \ndui-core\n\n              \n\n              \n\n                \ndui-storage\n\n                \n\n                  SQLite (\n~/.dui/dui.db\n) + content-addressed PNG blob archive\n                  (\nSqliteStore\n)\n                \n\n                \ndui-core\n, \ndui-ports\n\n              \n\n              \n\n                \ndui-app\n\n                \n\n                  Port-driven use cases: \naudit\n, \ncache\n,\n                  \ncomments\n, \ndiff\n, \ngraph_view\n,\n                  \ninspect\n, \ncompiler_oracle\n\n                \n\n                \ndui-core\n, \ndui-ports\n (0 adapters)\n\n              \n\n              \n\n                \ndui\n\n                \n\n                  Single binary composition root: wires concrete adapters, CLI, MCP server, and\n                  embedded web viewer\n                \n\n                \nAll workspace crates\n\n              \n\n            \n\n          \n\n        \n\n      \n\n\n      \n\n        \nAnalysis and rendering by platform\n\n        \n\n          dui reads types through the project’s official compiler. Rules recognize individual API\n          calls. Each platform supplies its own evidence of what appeared on screen.\n        \n\n        \n\n          \n\n            \n\n              \n\n                \nSurface\n\n                \nWhat dui reads\n\n                \nWhat you can see\n\n              \n\n            \n\n            \n\n              \n\n                \nWeb\n\n                \n\n                  A local URL or static build. A TypeScript scan can also extract typed state\n                  from recognized calls.\n                \n\n                \nReachable pages captured in Chromium at the requested widths.\n\n              \n\n              \n\n                \nDesktop\n\n                \n\n                  Declared GPUI states or Electron web renderer content with optional IPC mocks.\n                \n\n                \nGPUI state captures and element trees, or Electron renderer pages in Chromium.\n\n              \n\n              \n\n                \nMobile\n\n                \n\n                  React Navigation, Expo Router and Flutter route declarations. Native captures\n                  need an Android device or emulator, or an iOS Simulator.\n                \n\n                \n\n                  Source cards with file locations, optionally linked to recordings. Selected\n                  SwiftUI and Compose components also export as interactive HTML previews.\n                \n\n              \n\n              \n\n                \nTerminal (TUI)\n\n                \nOutput from a command running in a pseudoterminal.\n\n                \nA terminal cell grid and its PNG at the configured sizes.\n\n              \n\n            \n\n          \n\n        \n\n        \n\n          \nAnalysis and rendering checks\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0\n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nCLI & MCP\n\n        \n\n      \n\n    \n\n\n    \n\n  \n\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \nSingle Rust Binary · JSON + MCP Parity\n\n        \nCLI & MCP Reference\n\n        \n\n          Every CLI subcommand returns deterministic JSON with stable exit codes. Run\n          \ndui mcp\n to expose the exact same operations to AI coding agents over stdio.\n        \n\n      \n\n\n      \n\n        \nCommands\n\n        \n\n          \n\n            \n\n              \n\n                \nCLI Command\n\n                \nMCP Tool\n\n                \nBehavior\n\n              \n\n            \n\n            \n\n              \n\n                \ndui map [PROJECT]\n\n                \nmap(project)\n\n                \n\n                  Auto-discover routes & modals (Vite, Next.js, static HTML), merge optional\n                  \ndui.json\n, and capture every width.\n                \n\n              \n\n              \n\n                \ndui run [PROJECT] [MANIFEST]\n\n                \nrun(project, manifest)\n\n                \nExecute an explicit \ndui.json\n manifest directly.\n\n              \n\n              \n\n                \ndui scan [PROJECT]\n\n                \nscan(project)\n\n                \n\n                  Print official compiler facts, framework controls, and auto-mocks without\n                  launching a browser.\n                \n\n              \n\n              \n\n                \ndui open [RUN_DIR]\n\n                \n—\n\n                \nOpen the embedded 2D web canvas viewer in the browser.\n\n              \n\n              \n\n                \ndui desktop\n\n                \n—\n\n                \n\n                  Open the native GPUI desktop viewer directly over \n~/.dui/dui.db\n.\n                \n\n              \n\n              \n\n                \ndui diff --base BRANCH [--markdown]\n\n                \ndiff(before, after)\n\n                \n\n                  Compare runs with element-level \nrenderDiff\n and lazy PNG pixel diff.\n                \n\n              \n\n              \n\n                \ndui audit RUN_DIR [--goal N]\n\n                \naudit(run, goal?)\n\n                \nReport verification coverage, gap reasons, and unresolved review comments.\n\n              \n\n              \n\n                \ndui comment <add|list|resolve|reopen>\n\n                \ncomment_*\n\n                \nManage review comments anchored to screens, states, widths, or transitions.\n\n              \n\n              \n\n                \ndui auth login URL --out FILE\n\n                \n—\n\n                \n\n                  Launch Chromium for interactive login and save \n0600\n\n                  \nstorageState.json\n.\n                \n\n              \n\n              \n\n                \ndui toolchains\n\n                \n—\n\n                \n\n                  Probe installed official compilers (\ntsc\n, \nrustc\n,\n                  \ngo\n, \nswiftc\n, \nkotlinc\n, \ndart\n).\n                \n\n              \n\n            \n\n          \n\n        \n\n      \n\n\n      \n\n        \nMCP Server Configuration\n\n        \n{\n  \"mcpServers\": {\n    \"dui\": {\n      \"command\": \"/Users/you/.local/bin/dui\",\n      \"args\": [\"mcp\"]\n    }\n  }\n}\n\n      \n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0\n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n        \n\n      \n\n    \n\n\n    \n\n  \n\n      \n\n        \nOptional dui.json Template\n\n        \nClose\n\n      \n\n      \n\n        Only needed when supplying dynamic route params, auth storage state, or out-of-router\n        scenarios:\n      \n\n      \n{\n  \"widths\": [375, 1280],\n  \"storageState\": \"./auth.json\",\n  \"routeParams\": {\n    \"/orders/:id\": { \"id\": \"ord-1042\" }\n  },\n  \"scenarios\": [\n    { \"path\": \"/checkout?step=confirm\" }\n  ]\n}\n\n    \n\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \nDogfooding & Runnable Recipes\n\n        \nReal-world examples, zero boilerplate.\n\n        \n\n          Every recipe below runs directly with the single \ndui\n binary. Even this demo\n          site is self-verified with \ndui map site/\n.\n        \n\n        \n\n          \n\n            Open Interactive Canvas Demo\n          \n\n          \n\n            Optional dui.json template\n          \n\n          \nFull CLI Reference\n\n        \n\n      \n\n\n      \n\n        \n\n          \nSTATIC HTML · ZERO CONFIG\n\n          \nMap this demo site itself\n\n          \n\n            Discovers all four pages and its native \n<dialog>\n modal with zero\n            bundler or config file.\n          \n\n          \ndui map site/\ndui open\n\n        \n\n\n        \n\n          \nVITE + REACT + TANSTACK / REACT ROUTER\n\n          \nFull-stack SPA state & modal sweep\n\n          \n\n            Reads official TypeScript declarations and generated route registries, expands WAI-ARIA\n            sidebars, and captures every screen × modal × width.\n          \n\n          \ncd your-vite-app\ndui map .\ndui desktop\n\n        \n\n\n        \n\n          \nNEXT.JS 16 APP ROUTER\n\n          \nZero-config Next.js capture & scan\n\n          \n\n            Automatically detects \nnext.config.*\n, discovers App Router pages and Server\n            Component boundaries, and captures full scrollable height.\n          \n\n          \ncd your-nextjs-app\ndui scan .\ndui map .\n\n        \n\n\n        \n\n          \nAUTHENTICATED ROUTES & PR DIFF\n\n          \nLogin once, diff every PR\n\n          \n\n            Capture an authenticated browser session (form, MFA, or OAuth) into\n            \nstorageState.json\n (0600) and generate a Markdown diff table against\n            \nmain\n.\n          \n\n          \ndui auth login http://localhost:5173/login --out auth.json\ndui map .\ndui diff --base main --markdown\n\n        \n\n      \n\n    \n\n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0\n\n        \n\n          \nOverview\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n      \n\n    \n\n\n    \n\n  \n\n    \n\n      \n\n        \n\n          \ndui\n.\n\n          \nmain\n\n        \n\n        \n\n          \nOverview\n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n        \n\n        \n\n          \n\n            \nEN\n\n            \n한국어\n\n            \n简体中文\n\n          \n\n          \nLight\n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \n\n          Rust 2024 · Fact-only UI verification\n        \n\n        \nDeterministic UI review from your real compiler.\n\n        \n\n          Today planning documents, Figma designs, and code drift apart. dui generates the screen\n          map from the code, and UI edits go back into the same code.\n        \n\n\n        \n\n          \ncurl -fsSL https://dui.sh/install | sh\n\n          \n\n            Copy\n          \n\n        \n\n\n        \n\n          \n\n            Open Interactive Canvas Demo\n          \n\n          \nQuickstart guide\n\n          \nExplore examples\n\n          \n\n            GitHub\n          \n\n        \n\n      \n\n\n      \n\n        \n\n          \n\n            2D Screen Map\n          \n\n          \n\n            Modal + Inspector\n          \n\n          \n\n            2D Inline Diff\n          \n\n          \n\n            SwiftUI · Home Assistant\n          \n\n          \n\n            macOS Desktop\n          \n\n          \n\n            Desktop Inspector\n          \n\n        \n\n\n        \n\n          \n\n        \n\n        \n\n          2D Web Canvas (dui open): Full-page true-aspect screens, auto-discovered modal/drawer\n          child nodes, quick search, minimap, and obstacle-free gutter routing.\n        \n\n      \n\n\n      \n\n        \niOS screen examples\n\n        \n\n          Captured on iPhone simulators. Select a screen to open the full-resolution image.\n        \n\n        \n\n          \n\n            \n\n              \n\n              \nOpen original\n\n            \n\n            \n\n              \nT3 Code\n\n              \nThread conversation\n\n              \nView capture run\n\n            \n\n          \n\n          \n\n            \n\n              \n\n              \nOpen original\n\n            \n\n            \n\n              \nOrca\n\n              \nConnect your desktop\n\n              \nView capture run\n\n            \n\n          \n\n          \n\n            \n\n              \n\n              \nOpen original\n\n            \n\n            \n\n              \nCompass\n\n              \nAlaska itinerary\n\n              \nView capture run\n\n            \n\n          \n\n        \n\n        \nSources and licenses\n\n      \n\n\n      \n\n      \n\n        \nZero-config workflow in three commands\n\n        \n\n          Works out of the box on Vite, Next.js App Router, and plain static HTML apps without\n          writing a config file.\n        \n\n        \n\n          \n\n            \n01 / CAPTURE\n\n            \nAuto-discover routes & modals\n\n            \n\n              Expands WAI-ARIA navigation menus, reads official router registries when present, and\n              captures full-page screenshots plus native/ARIA dialogs at 375px and 1280px.\n            \n\n            \ndui map .\n\n          \n\n          \n\n            \n02 / INSPECT\n\n            \nReview on Web or GPUI Desktop\n\n            \n\n              Inspect every screen's rendered DOM tree, box model (margin, border, padding, gap),\n              computed colors, and anchored review comments on a single 2D map.\n            \n\n            \ndui open\ndui desktop\n\n          \n\n          \n\n            \n03 / DIFF & MCP\n\n            \nDiff branches & drive from AI\n\n            \n\n              Compare against \nmain\n with element-level render diffs and lazy pixel\n              overlays, or connect AI coding agents directly over MCP stdio.\n            \n\n            \ndui diff --base main --markdown\ndui mcp\n\n          \n\n        \n\n      \n\n\n      \n\n        \nFact-only core. Zero guessed evidence.\n\n        \n\n          dui never invents screenshots or forces hardcoded aesthetic opinions onto diverse design\n          systems.\n        \n\n        \n\n          \n\n            \nHonest verification states\n\n            \n\n              Every cell is explicitly marked \nverified\n, \nunverified\n (with\n              exact cause like \nhttp-error\n), or \nunrenderable\n when a\n              platform toolchain is unavailable.\n            \n\n          \n\n          \n\n            \nPluggable design conformance (v0.3.0)\n\n            \n\n              The development build removes hardcoded universal design lints. Upcoming v0.3.0 introduces\n              opt-in \nDESIGN.md\n, W3C Design Tokens, and custom audit plugins so teams\n              validate strictly against their own design system.\n            \n\n          \n\n        \n\n      \n\n    \n\n\n    \n\n      \n\n        \ndui · Apache-2.0 · Built in Rust 2024\n\n        \n\n          \nExamples\n\n          \nArchitecture\n\n          \nCLI & MCP\n\n          \nRelease documentation\n\n        \n\n      \n\n    \n\n\n    \n\n  \n",
+      "assets": [
+        "asset-1e6878a6ea390bb924cc9afae494708d9918bd915cc13ea22179e0938554e48c.png",
+        "asset-4422b824062e134d542286093b7c4b41ec22b4bc1514bf7f12eb88436cb5763e.png",
+        "asset-54bb092203b773b69374c2013417072acb5fc62034497fbb2430a5a04044862c.png",
+        "asset-a76e906f101e5757cf9f309ca7e3feb388fa7d90927f4ca7f80c57dc2e3c18ad.png"
+      ],
+      "nodeLabels": [
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ]
+    }
+  },
+  "hot": {
+    "timer": "completion of each HTML file write until the changed in-memory source-model revision was visible from /api/source-model on the same Linux VM; excludes browser paint",
+    "samplesMs": [
+      369.8,
+      391.7,
+      392.7,
+      394.5,
+      395.3,
+      396.1,
+      396.4,
+      397.8,
+      401.9,
+      408.6
+    ],
+    "medianMs": 395.3,
+    "p95Ms": 408.6,
+    "maxMs": 408.6
+  },
+  "visual": {
+    "routes": {
+      "desktop:/": {
+        "reference": "/home/user/html-validation/evidence/desktop-index-reference.png",
+        "card": "/home/user/html-validation/evidence/desktop-index-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 1440,
+          "height": 920,
+          "mismatchedPixels": 319246,
+          "pixelRatio": 0.7590232487922706
+        },
+        "semantic": {
+          "referenceLines": 27,
+          "coveredLines": 26,
+          "lineCoverage": 0.9629629629629629,
+          "cardImages": [
+            {
+              "alt": "dui 2D Web Canvas showing 11 full-page dashboard screens and a Preferences modal child node with obstacle-free gutter edges",
+              "complete": true,
+              "width": 3200,
+              "height": 2000,
+              "src": "http://127.0.0.1:35429/archive/asset-a76e906f101e5757cf9f309ca7e3feb388fa7d90927f4ca7f80c57dc2e3c18ad.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            },
+            {
+              "alt": "T3 Code thread with a user request and the assistant’s test results",
+              "complete": true,
+              "width": 1320,
+              "height": 2868,
+              "src": "http://127.0.0.1:35429/archive/asset-1e6878a6ea390bb924cc9afae494708d9918bd915cc13ea22179e0938554e48c.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            },
+            {
+              "alt": "Orca connection steps and the Pair desktop button",
+              "complete": true,
+              "width": 1206,
+              "height": 2622,
+              "src": "http://127.0.0.1:35429/archive/asset-4422b824062e134d542286093b7c4b41ec22b4bc1514bf7f12eb88436cb5763e.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            },
+            {
+              "alt": "Compass booking details for an Alaska trip",
+              "complete": true,
+              "width": 1206,
+              "height": 2622,
+              "src": "http://127.0.0.1:35429/archive/asset-54bb092203b773b69374c2013417072acb5fc62034497fbb2430a5a04044862c.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            }
+          ],
+          "cardTables": 0,
+          "logicalWidth": "1440",
+          "logicalHeight": "920",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Rust 2024 · Fact-only UI verification Make the code the single source of truth for development and UI. Today planning documents, Figma designs, and code drift apart. dui generates the screen map from the code, and UI edits go back into the same code. curl -fsSL https://dui.sh/install | sh Copy Open Interactive Canvas Demo Quickstart guide Explore examples GitHub 2D Screen Map Modal + Inspector 2D Inline Diff SwiftUI · Home Assi"
+        }
+      },
+      "desktop:/examples.html": {
+        "reference": "/home/user/html-validation/evidence/desktop-examples-reference.png",
+        "card": "/home/user/html-validation/evidence/desktop-examples-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 1440,
+          "height": 920,
+          "mismatchedPixels": 129930,
+          "pixelRatio": 0.9019248188405797
+        },
+        "semantic": {
+          "referenceLines": 11,
+          "coveredLines": 11,
+          "lineCoverage": 1,
+          "cardImages": [],
+          "cardTables": 0,
+          "logicalWidth": "1440",
+          "logicalHeight": "920",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Dogfooding & Runnable Recipes Real-world examples, zero boilerplate. Every recipe below runs directly with the single dui binary. Even this demo site is self-verified with dui map site/. Open Interactive Canvas Demo Optional dui.json template Full CLI Reference STATIC HTML · ZERO CONFIG Map this demo site itself Discovers all four pages and its native <dialog> modal with zero bundler or config file. dui map site/ dui open VITE "
+        }
+      },
+      "desktop:/architecture.html": {
+        "reference": "/home/user/html-validation/evidence/desktop-architecture-reference.png",
+        "card": "/home/user/html-validation/evidence/desktop-architecture-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 1440,
+          "height": 920,
+          "mismatchedPixels": 136205,
+          "pixelRatio": 0.8971882548309179
+        },
+        "semantic": {
+          "referenceLines": 19,
+          "coveredLines": 17,
+          "lineCoverage": 0.8947368421052632,
+          "cardImages": [],
+          "cardTables": 2,
+          "logicalWidth": "1440",
+          "logicalHeight": "920",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Functional Core · Imperative Shell Five crates. Strict dependency direction. Enforced automatically in CI via npm run check:deps over cargo metadata --locked. Pure logic stays I/O-free; adapters never import one another. Cargo Workspace Crates CRATE RESPONSIBILITY ALLOWED WORKSPACE DEPS dui-core Pure deterministic IR, state planning, diffing, coverage audit, storage repository traits None (0) dui-ports Three core ports (TypeOra"
+        }
+      },
+      "desktop:/cli.html": {
+        "reference": "/home/user/html-validation/evidence/desktop-cli-reference.png",
+        "card": "/home/user/html-validation/evidence/desktop-cli-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 1440,
+          "height": 920,
+          "mismatchedPixels": 120270,
+          "pixelRatio": 0.9092164855072464
+        },
+        "semantic": {
+          "referenceLines": 13,
+          "coveredLines": 12,
+          "lineCoverage": 0.9230769230769231,
+          "cardImages": [],
+          "cardTables": 1,
+          "logicalWidth": "1440",
+          "logicalHeight": "920",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Single Rust Binary · JSON + MCP Parity CLI & MCP Reference Every CLI subcommand returns deterministic JSON with stable exit codes. Run dui mcp to expose the exact same operations to AI coding agents over stdio. Commands CLI COMMAND MCP TOOL BEHAVIOR dui map [PROJECT] map(project) Auto-discover routes & modals (Vite, Next.js, static HTML), merge optional dui.json, and capture every width. dui run [PROJECT] [MANIFEST] run(project"
+        }
+      },
+      "mobile:/": {
+        "reference": "/home/user/html-validation/evidence/mobile-index-reference.png",
+        "card": "/home/user/html-validation/evidence/mobile-index-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 390,
+          "height": 844,
+          "mismatchedPixels": 69564,
+          "pixelRatio": 0.7886620488516223
+        },
+        "semantic": {
+          "referenceLines": 27,
+          "coveredLines": 26,
+          "lineCoverage": 0.9629629629629629,
+          "cardImages": [
+            {
+              "alt": "dui 2D Web Canvas showing 11 full-page dashboard screens and a Preferences modal child node with obstacle-free gutter edges",
+              "complete": true,
+              "width": 3200,
+              "height": 2000,
+              "src": "http://127.0.0.1:35429/archive/asset-a76e906f101e5757cf9f309ca7e3feb388fa7d90927f4ca7f80c57dc2e3c18ad.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            },
+            {
+              "alt": "T3 Code thread with a user request and the assistant’s test results",
+              "complete": true,
+              "width": 1320,
+              "height": 2868,
+              "src": "http://127.0.0.1:35429/archive/asset-1e6878a6ea390bb924cc9afae494708d9918bd915cc13ea22179e0938554e48c.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            },
+            {
+              "alt": "Orca connection steps and the Pair desktop button",
+              "complete": true,
+              "width": 1206,
+              "height": 2622,
+              "src": "http://127.0.0.1:35429/archive/asset-4422b824062e134d542286093b7c4b41ec22b4bc1514bf7f12eb88436cb5763e.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            },
+            {
+              "alt": "Compass booking details for an Alaska trip",
+              "complete": true,
+              "width": 1206,
+              "height": 2622,
+              "src": "http://127.0.0.1:35429/archive/asset-54bb092203b773b69374c2013417072acb5fc62034497fbb2430a5a04044862c.png?run=16f2af661a1c990b9f4e1f3bd496d31f91d8b2d34f55d31911320824d360e95a"
+            }
+          ],
+          "cardTables": 0,
+          "logicalWidth": "390",
+          "logicalHeight": "844",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Rust 2024 · Fact-only UI verification Make the code the single source of truth for development and UI. Today planning documents, Figma designs, and code drift apart. dui generates the screen map from the code, and UI edits go back into the same code. curl -fsSL https://dui.sh/install | sh Copy Open Interactive Canvas Demo Quickstart guide Explore examples GitHub 2D Screen Map Modal + Inspector 2D Inline Diff SwiftUI · Home Assi"
+        }
+      },
+      "mobile:/examples.html": {
+        "reference": "/home/user/html-validation/evidence/mobile-examples-reference.png",
+        "card": "/home/user/html-validation/evidence/mobile-examples-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 390,
+          "height": 844,
+          "mismatchedPixels": 42320,
+          "pixelRatio": 0.8714303074492649
+        },
+        "semantic": {
+          "referenceLines": 11,
+          "coveredLines": 11,
+          "lineCoverage": 1,
+          "cardImages": [],
+          "cardTables": 0,
+          "logicalWidth": "390",
+          "logicalHeight": "844",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Dogfooding & Runnable Recipes Real-world examples, zero boilerplate. Every recipe below runs directly with the single dui binary. Even this demo site is self-verified with dui map site/. Open Interactive Canvas Demo Optional dui.json template Full CLI Reference STATIC HTML · ZERO CONFIG Map this demo site itself Discovers all four pages and its native <dialog> modal with zero bundler or config file. dui map site/ dui open VITE "
+        }
+      },
+      "mobile:/architecture.html": {
+        "reference": "/home/user/html-validation/evidence/mobile-architecture-reference.png",
+        "card": "/home/user/html-validation/evidence/mobile-architecture-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 390,
+          "height": 844,
+          "mismatchedPixels": 38757,
+          "pixelRatio": 0.8822548304775792
+        },
+        "semantic": {
+          "referenceLines": 19,
+          "coveredLines": 17,
+          "lineCoverage": 0.8947368421052632,
+          "cardImages": [],
+          "cardTables": 2,
+          "logicalWidth": "390",
+          "logicalHeight": "844",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Functional Core · Imperative Shell Five crates. Strict dependency direction. Enforced automatically in CI via npm run check:deps over cargo metadata --locked. Pure logic stays I/O-free; adapters never import one another. Cargo Workspace Crates CRATE RESPONSIBILITY ALLOWED WORKSPACE DEPS dui-core Pure deterministic IR, state planning, diffing, coverage audit, storage repository traits None (0) dui-ports Three core ports (TypeOra"
+        }
+      },
+      "mobile:/cli.html": {
+        "reference": "/home/user/html-validation/evidence/mobile-cli-reference.png",
+        "card": "/home/user/html-validation/evidence/mobile-cli-card.png",
+        "pixel": {
+          "comparable": true,
+          "width": 390,
+          "height": 844,
+          "mismatchedPixels": 26149,
+          "pixelRatio": 0.9205583910560213
+        },
+        "semantic": {
+          "referenceLines": 13,
+          "coveredLines": 12,
+          "lineCoverage": 0.9230769230769231,
+          "cardImages": [],
+          "cardTables": 1,
+          "logicalWidth": "390",
+          "logicalHeight": "844",
+          "unresolved": "",
+          "cardTextSample": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0",
+          "referenceTextSample": "dui. main Overview Examples Architecture CLI & MCP EN 한국어 简体中文 Light Single Rust Binary · JSON + MCP Parity CLI & MCP Reference Every CLI subcommand returns deterministic JSON with stable exit codes. Run dui mcp to expose the exact same operations to AI coding agents over stdio. Commands CLI COMMAND MCP TOOL BEHAVIOR dui map [PROJECT] map(project) Auto-discover routes & modals (Vite, Next.js, static HTML), merge optional dui.json, and capture every width. dui run [PROJECT] [MANIFEST] run(project"
+        }
+      }
+    },
+    "overlay": {
+      "desktop": {
+        "reference": "/home/user/html-validation/evidence/desktop-overlay-reference.png",
+        "card": "/home/user/html-validation/evidence/desktop-overlay-card.png",
+        "referenceDialogText": "Optional dui.json Template Close Only needed when supplying dynamic route params, auth storage state, or out-of-router scenarios: { \"widths\": [375, 1280], \"storageState\": \"./auth.json\", \"routeParams\": { \"/orders/:id\": { \"id\": \"ord-1042\" } }, \"scenarios\": [ { \"path\": \"/checkout?step=confirm\" } ] }",
+        "cardText": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0e;color:#f4f4f6;font-family:-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", system-ui, sans-serif;line-height:1.55}.dui-document-body{background-color:#0b0b0e;color:#f4f4f6;font-family:-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", system-ui, sans-serif;line-height:1.55} Optional dui.json Template Close Only needed when supplying dynamic route params, auth storage state, or out-of-router scenarios: { \"widths\": [375, 1280], \"storageState\": \"./auth.json\", \"routeParams\": { \"/orders/:id\": { \"id\": \"ord-1042\" } }, \"scenarios\": [ { \"path\": \"/checkout?step=confirm\" } ] }",
+        "dialog": true,
+        "semanticPass": true,
+        "semanticMethod": "dialog tag and whitespace-insensitive reference text containment",
+        "logicalWidth": "1440",
+        "logicalHeight": "920"
+      },
+      "mobile": {
+        "reference": "/home/user/html-validation/evidence/mobile-overlay-reference.png",
+        "card": "/home/user/html-validation/evidence/mobile-overlay-card.png",
+        "referenceDialogText": "Optional dui.json Template Close Only needed when supplying dynamic route params, auth storage state, or out-of-router scenarios: { \"widths\": [375, 1280], \"storageState\": \"./auth.json\", \"routeParams\": { \"/orders/:id\": { \"id\": \"ord-1042\" } }, \"scenarios\": [ { \"path\": \"/checkout?step=confirm\" } ] }",
+        "cardText": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px;background-color:#0b0b0e;color:#f4f4f6;font-family:-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", system-ui, sans-serif;line-height:1.55}.dui-document-body{background-color:#0b0b0e;color:#f4f4f6;font-family:-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", system-ui, sans-serif;line-height:1.55} Optional dui.json Template Close Only needed when supplying dynamic route params, auth storage state, or out-of-router scenarios: { \"widths\": [375, 1280], \"storageState\": \"./auth.json\", \"routeParams\": { \"/orders/:id\": { \"id\": \"ord-1042\" } }, \"scenarios\": [ { \"path\": \"/checkout?step=confirm\" } ] }",
+        "dialog": true,
+        "semanticPass": true,
+        "semanticMethod": "dialog tag and whitespace-insensitive reference text containment",
+        "logicalWidth": "390",
+        "logicalHeight": "844"
+      }
+    },
+    "videos": []
+  }
+}

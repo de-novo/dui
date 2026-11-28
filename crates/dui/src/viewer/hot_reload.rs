@@ -2,7 +2,7 @@
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
-use dui_lang_typescript::{LoadStats, ParseCache, extract_incremental_watched};
+use dui_lang_typescript::{ParseCache, extract_entries_watched, extract_incremental_watched};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -401,16 +401,21 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             let watched_extension = matches!(
                 path.extension().and_then(|ext| ext.to_str()),
                 Some(
-                    "ts" | "tsx"
-                        | "astro"
-                        | "md"
-                        | "mdx"
+                    "ts" | "tsx" | "astro" | "md" | "mdx"
                         | "css"
                         | "html"
+                        | "htm"
                         | "woff"
                         | "woff2"
                         | "ttf"
                         | "otf"
+                        | "png"
+                        | "jpg"
+                        | "jpeg"
+                        | "gif"
+                        | "webp"
+                        | "avif"
+                        | "svg"
                 )
             );
             let root_resolution_config = path
@@ -483,50 +488,15 @@ fn log_hot_timing(value: Value) {
     }
 }
 
-fn extract_watched(
-    project: &Path,
-    entry: &Path,
-    cache: &mut ParseCache,
-    dependency_structure_changed: bool,
-    astro_state: &mut Option<Value>,
-) -> Result<(SourceModel, LoadStats), String> {
-    // Astro static models use the generated HTML files as their watch boundary. The extractor
-    // remains syntax/static-build only; no server, browser or application code runs here.
-    if entry.extension().is_some_and(|ext| ext == "html") {
-        let extracted =
-            crate::astro_map::extract(project, astro_state.as_ref()).map_err(|(_, error)| {
-                error["reason"]
-                    .as_str()
-                    .unwrap_or("Astro extraction failed")
-                    .to_owned()
-            })?;
-        *astro_state = Some(extracted.source_state.clone());
-        let parsed = extracted
-            .model
-            .files
-            .iter()
-            .map(|file| file.path.clone())
-            .collect();
-        return Ok((
-            extracted.model,
-            LoadStats {
-                parsed,
-                reused: Vec::new(),
-            },
-        ));
-    }
-    extract_incremental_watched(project, entry, cache, dependency_structure_changed)
-}
-
 impl HotSession {
     pub(crate) fn start(
         project: PathBuf,
-        entry: PathBuf,
+        entries: Vec<PathBuf>,
         archive_model: SourceModel,
         archive_nodes: Vec<Value>,
         archive_edges: Vec<Value>,
         archive_discovery: Value,
-        archive_source_state: Option<Value>,
+        astro_state: Option<Value>,
     ) -> Self {
         let archive_model = Arc::new(archive_model);
         let inner = Arc::new(Inner {
@@ -547,13 +517,7 @@ impl HotSession {
         });
         let thread_inner = Arc::clone(&inner);
         thread::spawn(move || {
-            watch_loop(
-                thread_inner,
-                project,
-                entry,
-                archive_model,
-                archive_source_state,
-            );
+            watch_loop(thread_inner, project, entries, archive_model, astro_state);
         });
         Self { inner }
     }
@@ -633,6 +597,30 @@ impl HotSession {
     }
 }
 
+fn state_nodes(inner: &Inner) -> Vec<Value> {
+    inner
+        .state
+        .lock()
+        .map(|state| state.nodes.clone())
+        .unwrap_or_default()
+}
+
+fn state_edges(inner: &Inner) -> Vec<Value> {
+    inner
+        .state
+        .lock()
+        .map(|state| state.edges.clone())
+        .unwrap_or_default()
+}
+
+fn state_discovery(inner: &Inner) -> Value {
+    inner
+        .state
+        .lock()
+        .map(|state| state.discovery.clone())
+        .unwrap_or(Value::Null)
+}
+
 fn publish_state(inner: &Inner, update: impl FnOnce(&mut HotState)) {
     if let Ok(mut guard) = inner.state.lock() {
         update(&mut guard);
@@ -640,33 +628,112 @@ fn publish_state(inner: &Inner, update: impl FnOnce(&mut HotState)) {
     }
 }
 
+fn html_entry(entries: &[PathBuf]) -> Option<&Path> {
+    match entries {
+        [entry]
+            if matches!(
+                entry.extension().and_then(|e| e.to_str()),
+                Some("html" | "htm")
+            ) =>
+        {
+            Some(entry)
+        }
+        _ => None,
+    }
+}
+
+fn projected_state(
+    inner: &Inner,
+    model: &SourceModel,
+    entries: &[PathBuf],
+) -> tsx_map::SourceProjection {
+    if model.extractor.name == "dui-astro-static" {
+        let mut projection = tsx_map::project_model(model);
+        (projection.nodes, projection.edges) = crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
+        projection.discovery = state_discovery(inner);
+        return projection;
+    }
+    if html_entry(entries).is_some() {
+        return crate::html_map::project_model(model);
+    }
+    let mut projection = tsx_map::project_model(model);
+    (projection.nodes, projection.edges) =
+        crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
+    projection
+}
+
+fn extract_current(
+    project: &Path,
+    entries: &[PathBuf],
+    cache: &mut ParseCache,
+    previous: &mut dui_lang_typescript::WatchedEntries,
+    changed: &[String],
+    dependency_structure_changed: bool,
+    astro_state: &mut Option<Value>,
+) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
+    if let Some(baseline) = astro_state.as_ref() {
+        let extracted = crate::astro_map::extract(project, Some(baseline)).map_err(|(_, error)| error.to_string())?;
+        *astro_state = Some(extracted.source_state);
+        let stats = dui_lang_typescript::LoadStats { parsed: changed.to_vec(), reused: Vec::new() };
+        return Ok((extracted.model, stats));
+    }
+    if let Some(entry) = html_entry(entries) {
+        let model = dui_lang_html::extract(project, entry)?;
+        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+        return Ok((
+            model,
+            dui_lang_typescript::LoadStats {
+                parsed,
+                reused: Vec::new(),
+            },
+        ));
+    }
+    let (extracted, stats) = if let [entry] = entries {
+        extract_incremental_watched(project, entry, cache, dependency_structure_changed)?
+    } else {
+        extract_entries_watched(
+            project,
+            entries,
+            cache,
+            dependency_structure_changed,
+            previous,
+            changed,
+        )?
+    };
+    let routes = crate::nextjs::discover_app_routes(project);
+    if routes.is_empty() {
+        Ok((extracted, stats))
+    } else {
+        crate::nextjs::attach_route_model(project, extracted, &routes).map(|model| (model, stats))
+    }
+}
+
 fn watch_loop(
     inner: Arc<Inner>,
     project: PathBuf,
-    entry: PathBuf,
+    entries: Vec<PathBuf>,
     archive_model: Arc<SourceModel>,
-    archive_source_state: Option<Value>,
+    mut astro_state: Option<Value>,
 ) {
     let mut cache = ParseCache::default();
-    let mut astro_state = archive_source_state;
+    let mut roots = dui_lang_typescript::WatchedEntries::default();
     let mut scan = scan_sources(&project);
     let mut previous = archive_model;
     loop {
-        match extract_watched(&project, &entry, &mut cache, true, &mut astro_state) {
+        match extract_current(&project, &entries, &mut cache, &mut roots, &[], true, &mut astro_state) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
                     let (patch, model_changed) =
                         diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
-                    let projection = tsx_map::project_model(&model);
+                    let projection = projected_state(&inner, &model, &entries);
                     let (graph_patch, nodes, edges, discovery) = {
-                        let current = tsx_map::project_model(&previous);
                         (
                             diff_graph(
-                                &current.nodes,
-                                &current.edges,
-                                &current.discovery,
+                                &state_nodes(&inner),
+                                &state_edges(&inner),
+                                &state_discovery(&inner),
                                 &projection.nodes,
                                 &projection.edges,
                                 &projection.discovery,
@@ -736,10 +803,12 @@ fn watch_loop(
             scan = next;
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
-            match extract_watched(
+            match extract_current(
                 &project,
-                &entry,
+                &entries,
                 &mut cache,
+                &mut roots,
+                &changed,
                 structure_changed,
                 &mut astro_state,
             ) {
@@ -755,12 +824,11 @@ fn watch_loop(
                         continue;
                     }
                     let projection_started = Instant::now();
-                    let current_projection = tsx_map::project_model(&previous);
-                    let projection = tsx_map::project_model(&model);
+                    let projection = projected_state(&inner, &model, &entries);
                     let graph_patch = diff_graph(
-                        &current_projection.nodes,
-                        &current_projection.edges,
-                        &current_projection.discovery,
+                        &state_nodes(&inner),
+                        &state_edges(&inner),
+                        &state_discovery(&inner),
                         &projection.nodes,
                         &projection.edges,
                         &projection.discovery,

@@ -218,6 +218,12 @@ pub enum Expr {
         object: Box<Expr>,
         key: Box<Expr>,
     },
+    /// Select a value using only the active arm, as in a JSX prop expression.
+    Conditional {
+        condition: Box<Expr>,
+        consequent: Box<Expr>,
+        alternate: Box<Expr>,
+    },
     /// A deterministic unary operation over a modeled value.
     Unary {
         operator: String,

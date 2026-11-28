@@ -1,0 +1,134 @@
+[
+  {
+    "name": "bare",
+    "width": 1440,
+    "height": 920,
+    "geom": {
+      "fullscreen": true,
+      "hits": [
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd"
+      ],
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 0,
+      "rows": 0,
+      "firstUser": false
+    },
+    "before": "e34b64c50b2ba668cbec504445d9126e35618e91a9582bdf84be407d8f949d5c",
+    "after": "e34b64c50b2ba668cbec504445d9126e35618e91a9582bdf84be407d8f949d5c",
+    "strict": true,
+    "exact": 0,
+    "within2": 601695,
+    "total": 1324800
+  },
+  {
+    "name": "bare",
+    "width": 390,
+    "height": 844,
+    "geom": {
+      "fullscreen": true,
+      "hits": [
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde"
+      ],
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 0,
+      "rows": 0,
+      "firstUser": false
+    },
+    "before": "e34b64c50b2ba668cbec504445d9126e35618e91a9582bdf84be407d8f949d5c",
+    "after": "e34b64c50b2ba668cbec504445d9126e35618e91a9582bdf84be407d8f949d5c",
+    "strict": true,
+    "exact": 0,
+    "within2": 113581,
+    "total": 329160
+  },
+  {
+    "name": "fixture",
+    "width": 1440,
+    "height": 920,
+    "geom": {
+      "fullscreen": true,
+      "hits": [
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 1440 / 920;\"><div class=\"approximate-model-content\" aria-hidd"
+      ],
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 1,
+      "rows": 0,
+      "firstUser": false
+    },
+    "before": "64b3ccdc578bd9de0c859b27e95666acefe74239ca60bd048d746cb3deb547c9",
+    "after": "64b3ccdc578bd9de0c859b27e95666acefe74239ca60bd048d746cb3deb547c9",
+    "strict": true,
+    "exact": 0,
+    "within2": 587794,
+    "total": 1324800
+  },
+  {
+    "name": "fixture",
+    "width": 390,
+    "height": 844,
+    "geom": {
+      "fullscreen": true,
+      "hits": [
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde",
+        "<div class=\"approximate-model-frame\" data-viewport=\"true\" style=\"aspect-ratio: 390 / 844;\"><div class=\"approximate-model-content\" aria-hidde"
+      ],
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "edges": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "table": 1,
+      "rows": 0,
+      "firstUser": false
+    },
+    "before": "64b3ccdc578bd9de0c859b27e95666acefe74239ca60bd048d746cb3deb547c9",
+    "after": "64b3ccdc578bd9de0c859b27e95666acefe74239ca60bd048d746cb3deb547c9",
+    "strict": true,
+    "exact": 0,
+    "within2": 77697,
+    "total": 329160
+  }
+]

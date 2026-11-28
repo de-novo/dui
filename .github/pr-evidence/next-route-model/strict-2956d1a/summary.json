@@ -1,0 +1,900 @@
+{
+  "product": "2956d1a7b6b17a7813e6dc5421172b15d3712284",
+  "binarySHA256": "be3f052220bd3582298faee473821586039fd5b446c1898c9ac6c5df0239d9af",
+  "widths": {
+    "1440": {
+      "routeCount": 37,
+      "mounted": 36,
+      "confirmed": 29,
+      "routes": [
+        {
+          "route": "/dashboard/users",
+          "referenceURL": "/dashboard/users",
+          "mounted": true,
+          "distinctiveProbeCount": 38,
+          "sharedDistinctiveExamples": [
+            "07 feb 2024, 7:20 pm",
+            "11 apr 2024, 9:05 am",
+            "12 feb 2024, 10:20 am"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/",
+          "referenceURL": "/",
+          "mounted": true,
+          "distinctiveProbeCount": 14,
+          "sharedDistinctiveExamples": [
+            "a polished admin dashboard built to fit your stack and the way you work.",
+            "an open source shadcn/ui admin dashboard with 25+ screens, ready to make your own.",
+            "brought to you by @arhamkhnz"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/auth/v1/login",
+          "referenceURL": "/auth/v1/login",
+          "mounted": true,
+          "distinctiveProbeCount": 3,
+          "sharedDistinctiveExamples": [
+            "hello again",
+            "login to continue"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/auth/v1/register",
+          "referenceURL": "/auth/v1/register",
+          "mounted": true,
+          "distinctiveProbeCount": 3,
+          "sharedDistinctiveExamples": [
+            "welcome!"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/auth/v2/login",
+          "referenceURL": "/auth/v2/login",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "login to your account",
+            "please enter your details to login."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/auth/v2/register",
+          "referenceURL": "/auth/v2/register",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "create your account",
+            "please enter your details to register."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/chat",
+          "referenceURL": "/chat",
+          "mounted": true,
+          "distinctiveProbeCount": 89,
+          "sharedDistinctiveExamples": [
+            "location",
+            "qualified since",
+            "studio chat"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard",
+          "referenceURL": "/dashboard/default",
+          "mounted": true,
+          "distinctiveProbeCount": 0,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/academy",
+          "referenceURL": "/dashboard/academy",
+          "mounted": true,
+          "distinctiveProbeCount": 43,
+          "sharedDistinctiveExamples": [
+            "academy dashboard",
+            "add assignment",
+            "cancelled"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/analytics",
+          "referenceURL": "/dashboard/analytics",
+          "mounted": true,
+          "distinctiveProbeCount": 30,
+          "sharedDistinctiveExamples": [
+            "engagement",
+            "hello, aiy",
+            "monitor traffic, engagement, and conversion performance in one view."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/analytics-v1",
+          "referenceURL": "/dashboard/analytics-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 126,
+          "sharedDistinctiveExamples": [
+            "-4d cycle",
+            "1.9x / 3.0x",
+            "4 deals \u2022 eta 10d"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/calendar",
+          "referenceURL": "/dashboard/calendar",
+          "mounted": true,
+          "distinctiveProbeCount": 47,
+          "sharedDistinctiveExamples": [
+            "add event"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/chat",
+          "referenceURL": "/dashboard/chat",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "chat preview",
+            "this iframe shows the standalone chat screen. open it in full screen for a better view."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/coming-soon",
+          "referenceURL": "/dashboard/coming-soon",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "page not found.",
+            "this page is under development and will be available in future updates."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/crm",
+          "referenceURL": "/dashboard/crm",
+          "mounted": true,
+          "distinctiveProbeCount": 44,
+          "sharedDistinctiveExamples": [
+            "$254,200 last month",
+            "16.5% last month",
+            "30.9% last month"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/crm-v1",
+          "referenceURL": "/dashboard/crm-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 50,
+          "sharedDistinctiveExamples": [
+            "+35% growth since last year",
+            "asia pacific",
+            "average progress: 78% \u00b7 2 projects above target"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/crypto",
+          "referenceURL": "/dashboard/crypto",
+          "mounted": true,
+          "distinctiveProbeCount": 36,
+          "sharedDistinctiveExamples": [
+            "coinbase",
+            "connect wallet",
+            "crypto overview"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/default",
+          "referenceURL": "/dashboard/default",
+          "mounted": true,
+          "distinctiveProbeCount": 0,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/default-v1",
+          "referenceURL": "/dashboard/default-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 34,
+          "sharedDistinctiveExamples": [
+            "last 3 months",
+            "total for the last 3 months"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/ecommerce",
+          "referenceURL": "/dashboard/ecommerce",
+          "mounted": true,
+          "distinctiveProbeCount": 59,
+          "sharedDistinctiveExamples": [
+            "+0.6% vs last month",
+            "+12.5% vs last month",
+            "+15.8% vs last week"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/file-manager",
+          "referenceURL": "/dashboard/file-manager",
+          "mounted": true,
+          "distinctiveProbeCount": 50,
+          "sharedDistinctiveExamples": [
+            "6 folders",
+            "all files",
+            "my files"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/finance",
+          "referenceURL": "/dashboard/finance",
+          "mounted": true,
+          "distinctiveProbeCount": 45,
+          "sharedDistinctiveExamples": [
+            "personal finances"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/finance-v1",
+          "referenceURL": "/dashboard/finance-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 45,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/hr",
+          "referenceURL": "/dashboard/hr",
+          "mounted": true,
+          "distinctiveProbeCount": 19,
+          "sharedDistinctiveExamples": [
+            "active candidates",
+            "add employee",
+            "good morning, arham"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/infrastructure",
+          "referenceURL": "/dashboard/infrastructure",
+          "mounted": true,
+          "distinctiveProbeCount": 31,
+          "sharedDistinctiveExamples": [
+            "16 environments",
+            "36 servers",
+            "6 projects"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/invoice",
+          "referenceURL": "/dashboard/invoice",
+          "mounted": true,
+          "distinctiveProbeCount": 43,
+          "sharedDistinctiveExamples": [
+            "add invoice details, review the preview, and send it to your client.",
+            "create new invoice",
+            "save as draft"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/kanban",
+          "referenceURL": "/dashboard/kanban",
+          "mounted": true,
+          "distinctiveProbeCount": 0,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/logistics",
+          "referenceURL": "/dashboard/logistics",
+          "mounted": true,
+          "distinctiveProbeCount": 150,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/mail",
+          "referenceURL": "/dashboard/mail",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "mail preview",
+            "this iframe shows the standalone mail screen. open it in full screen for a better view."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/patient-monitoring",
+          "referenceURL": "/dashboard/patient-monitoring",
+          "mounted": true,
+          "distinctiveProbeCount": 32,
+          "sharedDistinctiveExamples": [
+            "10 mm/mv",
+            "25 mm/s \u00b7 10 mm/mv",
+            "alarm review"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/productivity",
+          "referenceURL": "/dashboard/productivity",
+          "mounted": true,
+          "distinctiveProbeCount": 40,
+          "sharedDistinctiveExamples": [
+            "good morning, arham.",
+            "new task",
+            "no notifications \u00b7 full focus"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/products",
+          "referenceURL": "/dashboard/products",
+          "mounted": true,
+          "distinctiveProbeCount": 15,
+          "sharedDistinctiveExamples": [
+            "manage your catalog, inventory, pricing, and product availability."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/profile",
+          "referenceURL": "/dashboard/profile",
+          "mounted": true,
+          "distinctiveProbeCount": 37,
+          "sharedDistinctiveExamples": [
+            "92% complete",
+            "contractor",
+            "edit profile"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/roles",
+          "referenceURL": "/dashboard/roles",
+          "mounted": true,
+          "distinctiveProbeCount": 44,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/tasks",
+          "referenceURL": "/dashboard/tasks",
+          "mounted": true,
+          "distinctiveProbeCount": 28,
+          "sharedDistinctiveExamples": [
+            "here's a list of your tasks for this month!",
+            "welcome back!"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/mail",
+          "referenceURL": "/mail",
+          "mounted": true,
+          "distinctiveProbeCount": 4,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/unauthorized",
+          "referenceURL": "/unauthorized",
+          "mounted": false,
+          "distinctiveProbeCount": 3,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        }
+      ],
+      "users": {
+        "reference": {
+          "rows": 10,
+          "headers": 7,
+          "user": true
+        },
+        "candidate": {
+          "rows": 10,
+          "headers": 7,
+          "user": true
+        },
+        "geometry": {
+          "frameBackground": "rgb(255, 255, 255)",
+          "beforeBackground": "rgb(255, 255, 255)",
+          "frameRect": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 920,
+            "top": 0,
+            "right": 1440,
+            "bottom": 920,
+            "left": 0
+          },
+          "badge": [],
+          "active": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 920,
+            "top": 0,
+            "right": 1440,
+            "bottom": 920,
+            "left": 0
+          },
+          "logical": [
+            "1440",
+            "920"
+          ],
+          "same": true,
+          "scale": "none"
+        },
+        "exact": 838418,
+        "within2": 887957,
+        "pixels": 1324800,
+        "exactFraction": 0.6328638285024154,
+        "within2Fraction": 0.6702573973429952
+      }
+    },
+    "390": {
+      "routeCount": 37,
+      "mounted": 36,
+      "confirmed": 26,
+      "routes": [
+        {
+          "route": "/dashboard/users",
+          "referenceURL": "/dashboard/users",
+          "mounted": true,
+          "distinctiveProbeCount": 39,
+          "sharedDistinctiveExamples": [
+            "07 feb 2024, 7:20 pm",
+            "11 apr 2024, 9:05 am",
+            "12 feb 2024, 10:20 am"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/",
+          "referenceURL": "/",
+          "mounted": true,
+          "distinctiveProbeCount": 19,
+          "sharedDistinctiveExamples": [
+            "a polished admin dashboard built to fit your stack and the way you work.",
+            "an open source shadcn/ui admin dashboard with 25+ screens, ready to make your own.",
+            "brought to you by @arhamkhnz"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/auth/v1/login",
+          "referenceURL": "/auth/v1/login",
+          "mounted": true,
+          "distinctiveProbeCount": 1,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/auth/v1/register",
+          "referenceURL": "/auth/v1/register",
+          "mounted": true,
+          "distinctiveProbeCount": 1,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/auth/v2/login",
+          "referenceURL": "/auth/v2/login",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "login to your account",
+            "please enter your details to login."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/auth/v2/register",
+          "referenceURL": "/auth/v2/register",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "create your account",
+            "please enter your details to register."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/chat",
+          "referenceURL": "/chat",
+          "mounted": true,
+          "distinctiveProbeCount": 69,
+          "sharedDistinctiveExamples": [
+            "studio chat"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard",
+          "referenceURL": "/dashboard/default",
+          "mounted": true,
+          "distinctiveProbeCount": 3,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/academy",
+          "referenceURL": "/dashboard/academy",
+          "mounted": true,
+          "distinctiveProbeCount": 40,
+          "sharedDistinctiveExamples": [
+            "academy dashboard",
+            "add assignment",
+            "cancelled"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/analytics",
+          "referenceURL": "/dashboard/analytics",
+          "mounted": true,
+          "distinctiveProbeCount": 30,
+          "sharedDistinctiveExamples": [
+            "engagement",
+            "hello, aiy",
+            "monitor traffic, engagement, and conversion performance in one view."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/analytics-v1",
+          "referenceURL": "/dashboard/analytics-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 126,
+          "sharedDistinctiveExamples": [
+            "-4d cycle",
+            "1.9x / 3.0x",
+            "4 deals \u2022 eta 10d"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/calendar",
+          "referenceURL": "/dashboard/calendar",
+          "mounted": true,
+          "distinctiveProbeCount": 47,
+          "sharedDistinctiveExamples": [
+            "add event"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/chat",
+          "referenceURL": "/dashboard/chat",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "chat preview",
+            "this iframe shows the standalone chat screen. open it in full screen for a better view."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/coming-soon",
+          "referenceURL": "/dashboard/coming-soon",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "page not found.",
+            "this page is under development and will be available in future updates."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/crm",
+          "referenceURL": "/dashboard/crm",
+          "mounted": true,
+          "distinctiveProbeCount": 44,
+          "sharedDistinctiveExamples": [
+            "$254,200 last month",
+            "16.5% last month",
+            "30.9% last month"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/crm-v1",
+          "referenceURL": "/dashboard/crm-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 49,
+          "sharedDistinctiveExamples": [
+            "+35% growth since last year",
+            "asia pacific",
+            "average progress: 78% \u00b7 2 projects above target"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/crypto",
+          "referenceURL": "/dashboard/crypto",
+          "mounted": true,
+          "distinctiveProbeCount": 36,
+          "sharedDistinctiveExamples": [
+            "coinbase",
+            "connect wallet",
+            "crypto overview"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/default",
+          "referenceURL": "/dashboard/default",
+          "mounted": true,
+          "distinctiveProbeCount": 0,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/default-v1",
+          "referenceURL": "/dashboard/default-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 25,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/ecommerce",
+          "referenceURL": "/dashboard/ecommerce",
+          "mounted": true,
+          "distinctiveProbeCount": 59,
+          "sharedDistinctiveExamples": [
+            "+0.6% vs last month",
+            "+12.5% vs last month",
+            "+15.8% vs last week"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/file-manager",
+          "referenceURL": "/dashboard/file-manager",
+          "mounted": true,
+          "distinctiveProbeCount": 50,
+          "sharedDistinctiveExamples": [
+            "6 folders",
+            "all files",
+            "my files"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/finance",
+          "referenceURL": "/dashboard/finance",
+          "mounted": true,
+          "distinctiveProbeCount": 45,
+          "sharedDistinctiveExamples": [
+            "personal finances"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/finance-v1",
+          "referenceURL": "/dashboard/finance-v1",
+          "mounted": true,
+          "distinctiveProbeCount": 47,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/hr",
+          "referenceURL": "/dashboard/hr",
+          "mounted": true,
+          "distinctiveProbeCount": 19,
+          "sharedDistinctiveExamples": [
+            "active candidates",
+            "add employee",
+            "good morning, arham"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/infrastructure",
+          "referenceURL": "/dashboard/infrastructure",
+          "mounted": true,
+          "distinctiveProbeCount": 31,
+          "sharedDistinctiveExamples": [
+            "16 environments",
+            "36 servers",
+            "6 projects"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/invoice",
+          "referenceURL": "/dashboard/invoice",
+          "mounted": true,
+          "distinctiveProbeCount": 43,
+          "sharedDistinctiveExamples": [
+            "add invoice details, review the preview, and send it to your client.",
+            "create new invoice",
+            "save as draft"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/kanban",
+          "referenceURL": "/dashboard/kanban",
+          "mounted": true,
+          "distinctiveProbeCount": 0,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/logistics",
+          "referenceURL": "/dashboard/logistics",
+          "mounted": true,
+          "distinctiveProbeCount": 131,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/mail",
+          "referenceURL": "/dashboard/mail",
+          "mounted": true,
+          "distinctiveProbeCount": 2,
+          "sharedDistinctiveExamples": [
+            "mail preview",
+            "this iframe shows the standalone mail screen. open it in full screen for a better view."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/patient-monitoring",
+          "referenceURL": "/dashboard/patient-monitoring",
+          "mounted": true,
+          "distinctiveProbeCount": 32,
+          "sharedDistinctiveExamples": [
+            "10 mm/mv",
+            "25 mm/s \u00b7 10 mm/mv",
+            "alarm review"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/productivity",
+          "referenceURL": "/dashboard/productivity",
+          "mounted": true,
+          "distinctiveProbeCount": 40,
+          "sharedDistinctiveExamples": [
+            "good morning, arham.",
+            "new task",
+            "no notifications \u00b7 full focus"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/products",
+          "referenceURL": "/dashboard/products",
+          "mounted": true,
+          "distinctiveProbeCount": 15,
+          "sharedDistinctiveExamples": [
+            "manage your catalog, inventory, pricing, and product availability."
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/profile",
+          "referenceURL": "/dashboard/profile",
+          "mounted": true,
+          "distinctiveProbeCount": 38,
+          "sharedDistinctiveExamples": [
+            "92% complete",
+            "contractor",
+            "edit profile"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/dashboard/roles",
+          "referenceURL": "/dashboard/roles",
+          "mounted": true,
+          "distinctiveProbeCount": 45,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/dashboard/tasks",
+          "referenceURL": "/dashboard/tasks",
+          "mounted": true,
+          "distinctiveProbeCount": 29,
+          "sharedDistinctiveExamples": [
+            "here's a list of your tasks for this month!",
+            "welcome back!"
+          ],
+          "passed": true
+        },
+        {
+          "route": "/mail",
+          "referenceURL": "/mail",
+          "mounted": true,
+          "distinctiveProbeCount": 1,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        },
+        {
+          "route": "/unauthorized",
+          "referenceURL": "/unauthorized",
+          "mounted": false,
+          "distinctiveProbeCount": 3,
+          "sharedDistinctiveExamples": [],
+          "passed": false
+        }
+      ],
+      "users": {
+        "reference": {
+          "rows": 10,
+          "headers": 7,
+          "user": true
+        },
+        "candidate": {
+          "rows": 10,
+          "headers": 7,
+          "user": true
+        },
+        "geometry": {
+          "frameBackground": "rgb(255, 255, 255)",
+          "beforeBackground": "rgb(255, 255, 255)",
+          "frameRect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 844,
+            "top": 0,
+            "right": 390,
+            "bottom": 844,
+            "left": 0
+          },
+          "badge": [],
+          "active": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 844,
+            "top": 0,
+            "right": 390,
+            "bottom": 844,
+            "left": 0
+          },
+          "logical": [
+            "390",
+            "844"
+          ],
+          "same": true,
+          "scale": "none"
+        },
+        "exact": 197933,
+        "within2": 206896,
+        "pixels": 329160,
+        "exactFraction": 0.6013276218252521,
+        "within2Fraction": 0.6285575404058816
+      }
+    }
+  }
+}

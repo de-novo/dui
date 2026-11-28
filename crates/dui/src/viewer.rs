@@ -399,6 +399,14 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if root.join("source-model.json").is_file() {
             obj.insert("sourceModel".into(), json!("source-model.json"));
             images.insert("source-model.json".into());
+            // Source-model adapters archive bounded local media beside the model under the same
+            // content-addressed contract as snapshot resources.
+            for entry in fs::read_dir(&root).into_iter().flatten().flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
+                    images.insert(name);
+                }
+            }
             if root.join(crate::source_inputs::ARCHIVE_FILE).is_file() {
                 obj.insert(
                     "sourceInputs".into(),
@@ -743,78 +751,81 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             );
             return;
         };
-        let existing_session = {
-            let Ok(guard) = state.lock() else {
-                send_json(&mut stream, 500, &json!({"status":"error"}));
-                return;
-            };
-            guard.hot_sessions.get(&run_key).cloned()
+        let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
+            send_json(
+                &mut stream,
+                404,
+                &json!({"status":"error","reason":"source-model-unavailable"}),
+            );
+            return;
         };
-        let session = if let Some(session) = existing_session {
-            session
+        let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
+            Ok(model) => model,
+            Err(_) => {
+                send_json(
+                    &mut stream,
+                    500,
+                    &json!({"status":"error","reason":"invalid-archived-source-model"}),
+                );
+                return;
+            }
+        };
+        let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
+        let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
+        let meta = read_optional_json(&root.join("snapshot.json"));
+        let Some(project) = resolve_project_path(meta.as_ref()) else {
+            send_json(
+                &mut stream,
+                404,
+                &json!({"status":"error","reason":"project-unavailable"}),
+            );
+            return;
+        };
+        let declared_entry = graph["sourceEntry"]
+            .as_str()
+            .or_else(|| report["sourceEntry"].as_str())
+            .map(PathBuf::from);
+        let inferred_entry = declared_entry.or_else(|| {
+            let files: BTreeSet<&str> = archive_model
+                .screens
+                .iter()
+                .map(|screen| screen.location.file.as_str())
+                .collect();
+            if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
+                Some(PathBuf::from(file))
+            } else {
+                crate::tsx_map::entry(&project)
+                    .ok()
+                    .flatten()
+                    .and_then(|entry| {
+                        crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
+                    })
+            }
+        });
+        let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(PathBuf::from)
+            .collect();
+        let entries = if declared_entries.is_empty() {
+            inferred_entry.clone().into_iter().collect::<Vec<_>>()
         } else {
-            let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"source-model-unavailable"}),
-                );
-                return;
-            };
-            let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
-                Ok(model) => model,
-                Err(_) => {
-                    send_json(
-                        &mut stream,
-                        500,
-                        &json!({"status":"error","reason":"invalid-archived-source-model"}),
-                    );
-                    return;
-                }
-            };
-            let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
-            let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
-            let meta = read_optional_json(&root.join("snapshot.json"));
-            let Some(project) = resolve_project_path(meta.as_ref()) else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"project-unavailable"}),
-                );
-                return;
-            };
-            let declared_entry = graph["sourceEntry"]
-                .as_str()
-                .or_else(|| report["sourceEntry"].as_str())
-                .map(PathBuf::from);
-            let inferred_entry = declared_entry.or_else(|| {
-                let files: BTreeSet<&str> = archive_model
-                    .screens
-                    .iter()
-                    .map(|screen| screen.location.file.as_str())
-                    .collect();
-                if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
-                    Some(PathBuf::from(file))
-                } else {
-                    crate::tsx_map::entry(&project)
-                        .ok()
-                        .flatten()
-                        .and_then(|entry| {
-                            crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
-                        })
-                }
-            });
-            let Some(entry) = inferred_entry else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"source-entry-unavailable"}),
-                );
-                return;
-            };
-            let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
-            let edges = graph["edges"].as_array().cloned().unwrap_or_default();
-            let discovery = graph["screenDiscovery"].clone();
+            declared_entries
+        };
+        if entries.is_empty() {
+            send_json(
+                &mut stream,
+                404,
+                &json!({"status":"error","reason":"source-entry-unavailable"}),
+            );
+            return;
+        }
+        let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
+        let edges = graph["edges"].as_array().cloned().unwrap_or_default();
+        let discovery = graph["screenDiscovery"].clone();
+        let session = {
             let Ok(mut guard) = state.lock() else {
                 send_json(&mut stream, 500, &json!({"status":"error"}));
                 return;
@@ -822,15 +833,14 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             if let Some(session) = guard.hot_sessions.get(&run_key) {
                 session.clone()
             } else {
-                let archive_source_state = read_optional_json(&root.join("astro-source-state.json"));
                 let session = hot_reload::HotSession::start(
                     project,
-                    entry,
+                    entries,
                     archive_model,
                     nodes,
                     edges,
                     discovery,
-                    archive_source_state,
+                    read_optional_json(&root.join("astro-source-state.json")),
                 );
                 guard.hot_sessions.insert(run_key.clone(), session.clone());
                 session

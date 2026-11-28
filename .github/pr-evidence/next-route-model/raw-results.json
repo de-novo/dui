@@ -1,0 +1,157 @@
+{
+  "boat": "bx_3y7qswvw",
+  "runArchive": "/tmp/dui454-home/.dui/projects/467f8c0ed9a2ba2be1fb07f0340a50d5b1218098c079547ba789dde5f7d5ff36/runs/0001795868164460-DrhblA",
+  "candidateHead": "e30d797e2887f8f75f00418f108c9e7a019f01db",
+  "archiveFacts": {
+    "graphNodes": 149,
+    "graphRouteScreens": 38,
+    "sourceModelScreens": 37,
+    "mapCells": 74,
+    "capturedCells": 0
+  },
+  "criticalContent": [
+    "Users",
+    "User",
+    "Role / Team",
+    "Workspace",
+    "Status",
+    "Joined date",
+    "Actions",
+    "Olivia Rhye",
+    "olivia.rhye@weblabs.studio",
+    "Noah Pierre",
+    "Koray Okumus"
+  ],
+  "viewports": {
+    "desktop": {
+      "reference": {
+        "tables": 1,
+        "rows": 10,
+        "headers": 7,
+        "criticalTextPresent": {
+          "Users": true,
+          "User": true,
+          "Role / Team": true,
+          "Workspace": true,
+          "Status": true,
+          "Joined date": true,
+          "Actions": true,
+          "Olivia Rhye": true,
+          "olivia.rhye@weblabs.studio": true,
+          "Noah Pierre": true,
+          "Koray Okumus": true
+        }
+      },
+      "candidate": {
+        "tables": 1,
+        "rows": 10,
+        "headers": 7,
+        "criticalTextPresent": {
+          "Users": true,
+          "User": true,
+          "Role / Team": true,
+          "Workspace": true,
+          "Status": true,
+          "Joined date": true,
+          "Actions": true,
+          "Olivia Rhye": true,
+          "olivia.rhye@weblabs.studio": true,
+          "Noah Pierre": true,
+          "Koray Okumus": true
+        },
+        "approximateHostCount": 1,
+        "visibleCards": 1,
+        "targetFound": false
+      },
+      "hotReload": {
+        "samplesMs": [
+          1797.6,
+          5299.1,
+          5407.8,
+          5254.6,
+          5458.6,
+          2423.7
+        ],
+        "medianMs": 5254.6,
+        "p95Ms": 5458.6,
+        "misses": 4,
+        "videoFrames": 15,
+        "videoVisible": false
+      }
+    },
+    "mobile": {
+      "reference": {
+        "tables": 1,
+        "rows": 10,
+        "headers": 7,
+        "criticalTextPresent": {
+          "Users": true,
+          "User": true,
+          "Role / Team": true,
+          "Workspace": true,
+          "Status": true,
+          "Joined date": true,
+          "Actions": true,
+          "Olivia Rhye": true,
+          "olivia.rhye@weblabs.studio": true,
+          "Noah Pierre": true,
+          "Koray Okumus": true
+        }
+      },
+      "candidate": {
+        "tables": 1,
+        "rows": 10,
+        "headers": 7,
+        "criticalTextPresent": {
+          "Users": true,
+          "User": true,
+          "Role / Team": true,
+          "Workspace": true,
+          "Status": true,
+          "Joined date": true,
+          "Actions": true,
+          "Olivia Rhye": true,
+          "olivia.rhye@weblabs.studio": true,
+          "Noah Pierre": true,
+          "Koray Okumus": true
+        },
+        "approximateHostCount": 1,
+        "visibleCards": 38,
+        "targetFound": true
+      },
+      "hotReload": {
+        "samplesMs": [
+          3887.2,
+          5679.3
+        ],
+        "medianMs": 3887.2,
+        "p95Ms": 5679.3,
+        "misses": 8,
+        "videoFrames": 20,
+        "videoVisible": false
+      }
+    }
+  },
+  "hotReloadDefinition": "completion of each real source file write until the new marker was visible in the mounted approximate shadow-DOM route card",
+  "videoEvidence": {
+    "desktop": "next-admin-hot-desktop-1440x920.mp4",
+    "mobile": "next-admin-hot-mobile-390x844.mp4",
+    "videoMarkerVisible": {
+      "desktop-1440x920": true,
+      "mobile-390x844": true
+    },
+    "note": "Separate VIDEO_ONLY CDP captures observed the unique hot-save marker in the mounted shadow-DOM card for both widths; mp4 files are included here."
+  },
+  "validation": {
+    "cargoTestDuiCoreAndTypescript": "pass",
+    "duiLangTypescriptSourceTranslation": "18/18 pass",
+    "canvasNodeTests": "64/64 pass",
+    "canvasTypecheck": "pass",
+    "checkTsxModel": "pass",
+    "sameBoatCdpProbe": "pass: table headers and populated rows visible in desktop and mobile shadow roots"
+  },
+  "knownLimitations": [
+    "Approximate output still labels some module/render-function values unresolved; table headers and rows are nevertheless populated.",
+    "Hot-save visibility on the 538-component fixture is multi-second; the 6-second measurement window reported misses rather than claiming a latency target."
+  ]
+}

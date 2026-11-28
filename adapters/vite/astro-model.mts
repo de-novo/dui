@@ -571,7 +571,7 @@ for (const row of pageRows) {
       }
     }
     if (chosen && count === 1) {
-      htmlText = replaceOnce(htmlText, chosen, patch.after);
+      htmlText = replaceOnce(htmlText, chosen, escapeHtmlText(patch.after));
     } else {
       staleRoutes.add(row.route);
       reconciliationGaps.push({
@@ -735,7 +735,7 @@ for (const row of pageRows) {
     },
   });
   screens.push({
-    id: component,
+    id: `route:${row.route}`,
     name: row.route,
     route: row.route,
     component,
@@ -752,7 +752,7 @@ for (const row of pageRows) {
       from: link.node,
       kind: "link",
       to: routeSet.has(target)
-        ? { kind: "screen", screen: `astro:${target}` }
+        ? { kind: "screen", screen: `route:${target}` }
         : { kind: "route", route: target },
       origin: "syntax",
       location: link.loc,

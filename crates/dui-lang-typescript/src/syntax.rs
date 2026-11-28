@@ -126,6 +126,21 @@ impl File {
         if value.kind() != "call_expression" {
             return None;
         }
+        // Framework route factories keep the renderable component inside their options
+        // object (`createFileRoute(...)({ component: () => ... })`). That inline function is
+        // still statically declared UI, so expose it as the uppercase variable's component
+        // instead of treating the factory call as an opaque wrapper.
+        let mut pending = vec![value];
+        while let Some(node) = pending.pop() {
+            if node.kind() == "pair"
+                && field(node, "key").is_some_and(|key| self.text(key) == "component")
+                && let Some(component) = field(node, "value").map(unwrap_expr)
+                && matches!(component.kind(), "arrow_function" | "function_expression")
+            {
+                return Some(component);
+            }
+            pending.extend(children(node));
+        }
         let function = field(value, "function")?;
         let wrapper = if function.kind() == "member_expression" {
             self.name(function, "property")?
@@ -808,7 +823,7 @@ fn load_inner(
         let metadata_hit = cache
             .as_ref()
             .and_then(|cache| cache.files.get(&path))
-            .filter(|cached| cached.len == len && cached.modified == modified)
+            .filter(|cached| !refresh_imports && cached.len == len && cached.modified == modified)
             .map(|cached| cached.file.clone());
         let mut reused_parse = false;
         let mut file = if let Some(file) = metadata_hit {

@@ -19,6 +19,10 @@ Literal URL query selection is also source evidence. When a strict `URLSearchPar
 
 For React class components the adapter reads the instance `render()` method. It preserves a conditional child assigned once inside an `if` block and used in the returned JSX. An initialized literal `Router({...})` table in `componentDidMount()` can identify hash views when its paths also occur as literal hash links reachable from the class screen. Locations point to the route key and the link, and a conditional link remains conditional in the model.
 
+Static HTML has a first-party adapter in `crates/dui-lang-html`. `dui map PROJECT` uses it when the project has an unambiguous root `index.html` and no explicit `dui.json` host profile. The reusable public extraction API reads the entry and literal same-project `.html` anchors breadth-first without executing scripts, starting a server or opening a browser. It records semantic HTML elements and attributes, including tables and local images, reads linked project stylesheets, and represents each closed native `dialog` as a separate `#overlay:` screen. A presentation edge is emitted only from explicit declarative evidence (`aria-controls`, `commandfor` or `popovertarget`); script-only invocation remains unknown rather than invented.
+
+A bounded local raster or vector image keeps its source `src` fact and gains an `assetSrc` extraction fact naming content-addressed bytes (`asset-<sha256>.<extension>`) for the run archive. The archive writer re-reads the file and re-checks its path, length, digest, extension and magic bytes. Remote, data, missing, escaping or oversized image sources are not materialized.
+
 Pass `--built-css FILE` to read a single bundled stylesheet inside the project. For static HTML elements, the adapter resolves flex direction, wrapping, growth and alignment, gap, padding, margins, dimensions and their limits, foreground and background color, opacity, border width, color and radius, font size, line height and letter spacing. It applies supported rules by layer, selector specificity and declaration order, and records the winning declaration’s byte range. A potentially winning rule with an unknown condition or unsupported value stays unresolved. The model records declarations on the element; inherited or browser-default computed values are outside this extraction.
 
 The same stylesheet read can add optional top-level `documentStyle` context with `root` and `body` typography declarations. Only document-anchored selectors participate: `html`, `body`, `:root`, their supported compound selectors, and a direct child or descendant of `html`. Importance, layers, specificity, source order and the supplied root attribute decide the winner. When a selector, at-rule or cascade result cannot be proven, the declaration is explicit `unresolved` rather than a guess. Bare class or ID selectors that give no document anchor do not participate.
@@ -122,6 +126,7 @@ An **expression** says where a value comes from.
 | `item` | A read of the current item of an enclosing `list` node, with a field `path`. These are the field-to-UI bindings |
 | `object` | A bounded object literal with statically visible keys |
 | `index` | A bounded keyed lookup. A missing key or unknown input stays unresolved rather than falling back to another entry |
+| `conditional` | Resolves the selected arm of a conditional expression when its condition is known. |
 | `unary` | A deterministic `!` operation over one expression |
 | `binary` | A deterministic `&&`, `||`, `??`, equality, or numeric comparison operation over two expressions |
 | `opaque` | Code the model does not evaluate: its `text` and the slot and item `reads` in it |

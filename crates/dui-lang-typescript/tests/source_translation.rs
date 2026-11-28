@@ -989,3 +989,396 @@ export default function Rows({ ids, rows }: { ids: string[]; rows: Record<string
         "lookup key must be the id prop value, not a literal path segment: {key:#?}"
     );
 }
+
+#[test]
+fn imported_static_arrays_and_provider_children_stay_source_proven() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("data.ts"),
+        r#"export const rows = [{ name: "Olivia", minutes: 7 * 2 }];"#,
+    )
+    .expect("data");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import { rows } from "./data";
+function TooltipProvider({ delay = 0, ...props }: any) {
+  return <Primitive.Provider delay={delay} {...props} />;
+}
+export default function App() {
+  return <TooltipProvider>{rows.map((row) => <p key={row.name}>{row.name}</p>)}</TooltipProvider>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Instance(instance) = &app.root else {
+        panic!("provider instance missing: {:#?}", app.root)
+    };
+    let provider = model
+        .components
+        .iter()
+        .find(|component| component.name == "TooltipProvider")
+        .expect("provider");
+    assert!(
+        provider.slots.iter().any(|slot| slot.name == "children"),
+        "rest-forwarding provider must expose its children input: {:#?}",
+        provider.slots
+    );
+    let mut stack = vec![&provider.root];
+    let mut outlets = 0;
+    while let Some(node) = stack.pop() {
+        if matches!(node, m::Node::Outlet(outlet) if outlet.slot.ends_with("#TooltipProvider.children"))
+        {
+            outlets += 1;
+        }
+        stack.extend(node.children());
+    }
+    assert_eq!(
+        outlets, 1,
+        "self-closing provider must pass children through"
+    );
+    let list = instance
+        .children
+        .iter()
+        .find_map(|node| match node {
+            m::Node::List(list) => Some(list),
+            _ => None,
+        })
+        .expect("rows list");
+    assert!(
+        matches!(&list.source, m::Expr::Literal { value } if value[0]["name"] == "Olivia" && value[0]["minutes"].as_f64() == Some(14.0)),
+        "imported static rows must remain source literals: {:#?}",
+        list.source
+    );
+}
+
+#[test]
+fn table_render_inputs_lower_to_model_invocations() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import { useTable, flexRender as draw } from '@tanstack/react-table'
+const columns = [
+  {
+    accessorKey: 'name',
+    header: 'User',
+    cell: ({ row }: any) => <span>{row.original.name}</span>,
+  },
+]
+function TableView({ table }: { table: any }) {
+  return <table>
+    <thead>{table.getHeaderGroups().map((headerGroup: any) => <tr key={headerGroup.id}>{headerGroup.headers.map((header: any) => <th key={header.id}>{header.isPlaceholder ? null : <table.FlexRender header={header} />}</th>)}</tr>)}</thead>
+    <tbody>{table.getRowModel().rows.map((row: any) => <tr key={row.id}>{row.getVisibleCells().map((cell: any) => <td key={cell.id}>{draw(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody>
+  </table>
+}
+export default function App({ rows }: { rows: any[] }) {
+  const table = useTable({
+    data: rows,
+    columns,
+    state: { pagination: { pageIndex: 0, pageSize: 10 } },
+    getRowId: (row: any) => row.id,
+  })
+  return <TableView table={table} />
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("model validates");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let table = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "table")
+        .expect("table slot");
+    let Some(m::Expr::Object { properties }) = &table.initial else {
+        panic!(
+            "table initial must be a modeled object: {:#?}; slot: {:#?}; diagnostics: {:#?}",
+            table.initial, table, model.diagnostics
+        )
+    };
+    let Some(m::Expr::Literal { value: columns }) = properties.get("columns") else {
+        panic!("table columns must be literal column metadata")
+    };
+    assert_eq!(columns[0]["header"], "User");
+    assert_eq!(columns[0]["headerNode"]["kind"], "renderFunction");
+    assert_eq!(columns[0]["cellNode"]["kind"], "renderFunction");
+
+    let view = model
+        .components
+        .iter()
+        .find(|component| component.name == "TableView")
+        .expect("TableView");
+    let mut stack = vec![&view.root];
+    let mut invocations = Vec::new();
+    let mut flex_render_tags = 0;
+    while let Some(node) = stack.pop() {
+        match node {
+            m::Node::Invoke(invoke) => invocations.push(invoke),
+            m::Node::Element(element) if element.tag == "table.FlexRender" => {
+                flex_render_tags += 1;
+            }
+            _ => {}
+        }
+        stack.extend(node.children());
+    }
+    assert_eq!(
+        flex_render_tags, 0,
+        "library render tags must not reach the model"
+    );
+    assert_eq!(
+        invocations.len(),
+        2,
+        "header and cell inputs must invoke templates"
+    );
+    assert!(
+        invocations.iter().any(|invoke| matches!(
+            &invoke.callee,
+            m::Expr::Item { path, .. } if path.last().is_some_and(|part| part == "headerNode")
+        )),
+        "missing header template invocation: {:#?}",
+        invocations
+    );
+    assert!(
+        invocations.iter().any(|invoke| matches!(
+            &invoke.callee,
+            m::Expr::Item { path, .. } if path.last().is_some_and(|part| part == "cellNode")
+        )),
+        "missing cell template invocation: {:#?}",
+        invocations
+    );
+}
+
+#[test]
+fn react_suspense_is_transparent_to_its_children() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import { Suspense } from 'react'
+function UsersPage() { return <main>Users</main> }
+export default function Page() {
+  return <Suspense><UsersPage /></Suspense>
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let page = model
+        .components
+        .iter()
+        .find(|component| component.name == "Page")
+        .expect("Page");
+    let mut stack = vec![&page.root];
+    let mut instances = 0;
+    let mut suspense_elements = 0;
+    while let Some(node) = stack.pop() {
+        match node {
+            m::Node::Instance(instance) if instance.component.ends_with("#UsersPage") => {
+                instances += 1
+            }
+            m::Node::Element(element) if element.tag == "Suspense" => suspense_elements += 1,
+            _ => {}
+        }
+        stack.extend(node.children());
+    }
+    assert_eq!(instances, 1, "Suspense must preserve the child instance");
+    assert_eq!(
+        suspense_elements, 0,
+        "Suspense must not become a host element"
+    );
+}
+
+#[test]
+fn watched_entries_match_cold_after_local_shared_and_style_edits() {
+    use dui_lang_typescript::{
+        ParseCache, WatchedEntries, extract_entries, extract_entries_watched,
+    };
+    let dir = project();
+    let root = dir.path();
+    let entries = ["App.tsx".into(), "Other.tsx".into()];
+    fs::write(
+        root.join("Other.tsx"),
+        "export default function Other(){return <p>One</p>}",
+    )
+    .expect("second root");
+    let mut cache = ParseCache::default();
+    let mut previous = WatchedEntries::default();
+    extract_entries_watched(root, &entries, &mut cache, true, &mut previous, &[]).expect("seed");
+    for (file, content) in [
+        (
+            "Other.tsx",
+            "import './style.css'; export default function Other(){return <p>Two</p>}",
+        ),
+        ("style.css", "p { color: red }"),
+        (
+            "App.tsx",
+            "export default function App(){return <b>Three</b>}",
+        ),
+    ] {
+        fs::write(root.join(file), content).expect("save");
+        let (warm, _) = extract_entries_watched(
+            root,
+            &entries,
+            &mut cache,
+            false,
+            &mut previous,
+            &[file.into()],
+        )
+        .expect("update");
+        assert_eq!(
+            warm,
+            extract_entries(root, &entries).expect("cold"),
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn query_wrapper_results_keep_the_query_input_boundary() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("queries.ts"),
+        r#"
+import { useQuery as request } from '@tanstack/react-query'
+export function useRows() { const limit = 10; return request({limit}) }
+export function useCount() { return request({}).count }
+"#,
+    )
+    .expect("queries");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import { useRows, useCount } from './queries'
+export default function App() {
+  const rows = useRows()
+  const count = useCount()
+  return <p>{count}</p>
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let slots = &model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App")
+        .slots;
+    assert_eq!(
+        slots.iter().find(|s| s.name == "rows").expect("rows").kind,
+        m::SlotKind::Query
+    );
+    assert_eq!(
+        slots
+            .iter()
+            .find(|s| s.name == "count")
+            .expect("count")
+            .kind,
+        m::SlotKind::External
+    );
+}
+
+#[test]
+fn local_jsx_under_a_conditional_native_tag_keeps_the_children_outlet() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+export default function App({wide, children}: {wide: boolean; children: React.ReactNode}) {
+  const Frame = wide ? "main" : "section";
+  const content = <Frame>{children}</Frame>;
+  return <article>{content}</article>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let component = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let root = serde_json::to_value(&component.root).expect("json");
+    let arms = &root["children"][0]["arms"];
+    for (index, tag) in ["main", "section"].into_iter().enumerate() {
+        assert_eq!(arms[index]["children"][0]["tag"], tag);
+        assert_eq!(arms[index]["children"][0]["children"][0]["kind"], "outlet");
+    }
+}
+
+#[test]
+fn pure_memo_of_input_rows_keeps_the_fallback_and_data_dependency() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import { useMemo as memo } from 'react'
+export default function App({rows}: {rows?: string[]}) {
+  const data = memo(() => rows ?? [], [rows]);
+  const computed = memo(() => external(rows), [rows]);
+  return <ul>{data.map(row => <li>{row}</li>)}</ul>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let slots = &model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App")
+        .slots;
+    let data = slots.iter().find(|s| s.name == "data").expect("data");
+    assert!(matches!(&data.initial,Some(m::Expr::Binary{operator,..}) if operator=="??"));
+    assert!(
+        slots
+            .iter()
+            .find(|s| s.name == "computed")
+            .expect("computed")
+            .initial
+            .is_none()
+    );
+}
+
+#[test]
+fn shorthand_context_requires_a_react_factory_and_preserves_children() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("context.ts"),
+        r#"import { createContext as make } from 'react'
+export const Shared = make(null)"#,
+    )
+    .expect("context");
+    fs::write(dir.path().join("App.tsx"), r#"import { Shared as Current } from './context'
+import * as React from 'react'
+import { createContext as other } from 'another-library'
+const Local = React.createContext(null)
+const Foreign = other(null)
+export default function App() {
+  return <Current value={unknown}><Local value={unknown}><main>Hello</main><Foreign /></Local></Current>
+}"#).expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Fragment(imported) = &app.root else {
+        panic!("imported provider")
+    };
+    let m::Node::Fragment(local) = &imported.children[0] else {
+        panic!("local provider")
+    };
+    assert!(matches!(&local.children[0], m::Node::Element(el) if el.tag == "main"));
+    assert!(!matches!(&local.children[1], m::Node::Fragment(_)));
+}
