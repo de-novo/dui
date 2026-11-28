@@ -4,7 +4,7 @@ Public fixture `fixtures/factory-defaults`. The mounted card was checked at both
 
 | Viewport | Fallback title | Retry | Explicit | Empty button | Saves ≤66 ms | Median / p95 |
 | --- | --- | --- | --- | --- | ---: | ---: |
-| 1440×920 | Could not load the list | Retry type=button | Custom title / Open | none | 10/10 | 50.1 / 56 ms |
-| 390×844 | Could not load the list | Retry type=button | Custom title / Open | none | 6/10 | 58.2 / 67.3 ms |
+| 1440×920 | Could not load the list | Retry type=button | Custom title / Open | none | 0/10 | 91.4 / 100.2 ms |
+| 390×844 | Could not load the list | Retry type=button | Custom title / Open | none | 6/10 | 50.9 / 75.1 ms |
 
 An omitted optional title uses the factory string. An explicit title and button stay in front of that fallback. The empty status has no action field, so it draws no button and no placeholder.
