@@ -1,0 +1,1479 @@
+{
+  "vm": "bx_aej8h4ec",
+  "chrome": "Chrome/151.0.7922.108",
+  "oracle": true,
+  "channelDelta": 20,
+  "crop": {
+    "w": 360,
+    "h": 300
+  },
+  "widths": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      920
+    ]
+  ],
+  "errors": [],
+  "sources": {
+    "control-action-390": "19070561cc85f7cc7d5feedfcb5d86945e671c19c6dd462a199989d411128efb",
+    "control-action-1440": "19070561cc85f7cc7d5feedfcb5d86945e671c19c6dd462a199989d411128efb",
+    "navigation-destination-390": "0904924d7bac8f389335cdc54f97e8f8d3b720578ba29bf538fc02356b5b247b",
+    "navigation-destination-1440": "0904924d7bac8f389335cdc54f97e8f8d3b720578ba29bf538fc02356b5b247b"
+  },
+  "rows": {
+    "control-action": {
+      "kind": "button",
+      "provenance": {
+        "sheets": [
+          "src/control-action.css"
+        ],
+        "error": null,
+        "diagnostics": [
+          "unsupported selector or condition: button"
+        ],
+        "unresolved": [
+          "unsupported selector or condition: button"
+        ],
+        "facts": [],
+        "claimed": false
+      },
+      "widths": {
+        "390": {
+          "frames": {
+            "oracle": [
+              390,
+              844
+            ],
+            "oracle-repeat": [
+              390,
+              844
+            ],
+            "negative": [
+              390,
+              844
+            ],
+            "stock": [
+              390,
+              844
+            ],
+            "candidate": [
+              390,
+              844
+            ],
+            "flip": [
+              390,
+              844
+            ],
+            "ua": [
+              390,
+              844
+            ],
+            "ua-flip": [
+              390,
+              844
+            ],
+            "candidate-repeat": [
+              390,
+              844
+            ]
+          },
+          "nonblank": {
+            "oracle": 955,
+            "oracle-repeat": 955,
+            "negative": 955,
+            "stock": 1349,
+            "candidate": 1349,
+            "flip": 1349,
+            "ua": 1349,
+            "ua-flip": 1349,
+            "candidate-repeat": 1349
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "candidate": {
+              "mismatch": 836,
+              "width": 390,
+              "height": 844
+            },
+            "stock": {
+              "mismatch": 960,
+              "width": 390,
+              "height": 844
+            },
+            "href": null,
+            "hrefVsCandidate": null,
+            "flip": {
+              "mismatch": 960,
+              "width": 390,
+              "height": 844
+            },
+            "negative": {
+              "mismatch": 252,
+              "width": 390,
+              "height": 844
+            },
+            "ua": {
+              "mismatch": 836,
+              "width": 390,
+              "height": 844
+            },
+            "uaFlip": {
+              "mismatch": 960,
+              "width": 390,
+              "height": 844
+            }
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidate": {
+              "mismatch": 836,
+              "width": 360,
+              "height": 300
+            },
+            "href": null,
+            "hrefVsCandidate": null,
+            "negative": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300
+            }
+          },
+          "exposure": {
+            "candidate": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "href": null,
+                  "destination": null,
+                  "arguments": null,
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "attributes": [
+                    "data-model-node",
+                    "disabled",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  }
+                }
+              ],
+              "links": [],
+              "href": "about:srcdoc"
+            },
+            "href": null,
+            "flip": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "href": null,
+                  "destination": null,
+                  "arguments": null,
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  }
+                }
+              ],
+              "links": [],
+              "href": "about:srcdoc"
+            }
+          },
+          "notes": [
+            {
+              "code": "reference-repeat-stable"
+            },
+            {
+              "code": "candidate-repeat-stable"
+            },
+            {
+              "code": "activation-follows-plan-enabled"
+            },
+            {
+              "code": "candidate-residual",
+              "mismatch": 836
+            }
+          ],
+          "behavior": {
+            "candidate": {
+              "focused": false,
+              "enter": 0,
+              "space": 0,
+              "click": 0,
+              "disabled": true
+            },
+            "flip": {
+              "focused": true,
+              "enter": 0,
+              "space": 1,
+              "click": 1,
+              "disabled": false
+            }
+          }
+        },
+        "1440": {
+          "frames": {
+            "oracle": [
+              1440,
+              920
+            ],
+            "oracle-repeat": [
+              1440,
+              920
+            ],
+            "negative": [
+              1440,
+              920
+            ],
+            "stock": [
+              1440,
+              920
+            ],
+            "candidate": [
+              1440,
+              920
+            ],
+            "flip": [
+              1440,
+              920
+            ],
+            "ua": [
+              1440,
+              920
+            ],
+            "ua-flip": [
+              1440,
+              920
+            ],
+            "candidate-repeat": [
+              1440,
+              920
+            ]
+          },
+          "nonblank": {
+            "oracle": 955,
+            "oracle-repeat": 955,
+            "negative": 955,
+            "stock": 1349,
+            "candidate": 1349,
+            "flip": 1349,
+            "ua": 1349,
+            "ua-flip": 1349,
+            "candidate-repeat": 1349
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "candidate": {
+              "mismatch": 836,
+              "width": 1440,
+              "height": 920
+            },
+            "stock": {
+              "mismatch": 960,
+              "width": 1440,
+              "height": 920
+            },
+            "href": null,
+            "hrefVsCandidate": null,
+            "flip": {
+              "mismatch": 960,
+              "width": 1440,
+              "height": 920
+            },
+            "negative": {
+              "mismatch": 252,
+              "width": 1440,
+              "height": 920
+            },
+            "ua": {
+              "mismatch": 836,
+              "width": 1440,
+              "height": 920
+            },
+            "uaFlip": {
+              "mismatch": 960,
+              "width": 1440,
+              "height": 920
+            }
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidate": {
+              "mismatch": 836,
+              "width": 360,
+              "height": 300
+            },
+            "href": null,
+            "hrefVsCandidate": null,
+            "negative": {
+              "mismatch": 252,
+              "width": 360,
+              "height": 300
+            }
+          },
+          "exposure": {
+            "candidate": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "href": null,
+                  "destination": null,
+                  "arguments": null,
+                  "disabled": true,
+                  "attrDisabled": "",
+                  "attributes": [
+                    "data-model-node",
+                    "disabled",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  }
+                }
+              ],
+              "links": [],
+              "href": "about:srcdoc"
+            },
+            "href": null,
+            "flip": {
+              "buttons": [
+                {
+                  "tag": "BUTTON",
+                  "text": "Save",
+                  "href": null,
+                  "destination": null,
+                  "arguments": null,
+                  "disabled": false,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 55.28125,
+                    "height": 25
+                  }
+                }
+              ],
+              "links": [],
+              "href": "about:srcdoc"
+            }
+          },
+          "notes": [
+            {
+              "code": "reference-repeat-stable"
+            },
+            {
+              "code": "candidate-repeat-stable"
+            },
+            {
+              "code": "activation-follows-plan-enabled"
+            },
+            {
+              "code": "candidate-residual",
+              "mismatch": 836
+            }
+          ],
+          "behavior": {
+            "candidate": {
+              "focused": false,
+              "enter": 0,
+              "space": 0,
+              "click": 0,
+              "disabled": true
+            },
+            "flip": {
+              "focused": true,
+              "enter": 0,
+              "space": 1,
+              "click": 1,
+              "disabled": false
+            }
+          }
+        }
+      }
+    },
+    "navigation-destination": {
+      "kind": "link",
+      "provenance": {
+        "sheets": [
+          "src/navigation-destination.css"
+        ],
+        "error": null,
+        "diagnostics": [
+          "unsupported selector or condition: a"
+        ],
+        "unresolved": [
+          "unsupported selector or condition: a"
+        ],
+        "facts": [],
+        "claimed": false
+      },
+      "widths": {
+        "390": {
+          "frames": {
+            "oracle": [
+              390,
+              844
+            ],
+            "oracle-repeat": [
+              390,
+              844
+            ],
+            "negative": [
+              390,
+              844
+            ],
+            "stock": [
+              390,
+              844
+            ],
+            "candidate": [
+              390,
+              844
+            ],
+            "href": [
+              390,
+              844
+            ],
+            "span-negative": [
+              390,
+              844
+            ],
+            "candidate-repeat": [
+              390,
+              844
+            ]
+          },
+          "nonblank": {
+            "oracle": 855,
+            "oracle-repeat": 855,
+            "negative": 782,
+            "stock": 853,
+            "candidate": 853,
+            "href": 853,
+            "span-negative": 782,
+            "candidate-repeat": 853
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "candidate": {
+              "mismatch": 623,
+              "width": 390,
+              "height": 844
+            },
+            "stock": {
+              "mismatch": 623,
+              "width": 390,
+              "height": 844
+            },
+            "href": {
+              "mismatch": 623,
+              "width": 390,
+              "height": 844
+            },
+            "hrefVsCandidate": {
+              "mismatch": 0,
+              "width": 390,
+              "height": 844
+            },
+            "flip": null,
+            "negative": {
+              "mismatch": 950,
+              "width": 390,
+              "height": 844
+            },
+            "ua": null,
+            "uaFlip": null
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidate": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300
+            },
+            "href": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300
+            },
+            "hrefVsCandidate": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "negative": {
+              "mismatch": 950,
+              "width": 360,
+              "height": 300
+            }
+          },
+          "exposure": {
+            "candidate": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": null,
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": null,
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ],
+              "href": "about:srcdoc"
+            },
+            "href": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": "/inbox",
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": "/archive",
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ],
+              "href": "about:srcdoc"
+            },
+            "flip": null
+          },
+          "notes": [
+            {
+              "code": "reference-repeat-stable"
+            },
+            {
+              "code": "candidate-repeat-stable"
+            },
+            {
+              "code": "href-not-painted"
+            },
+            {
+              "code": "physical-margin-unresolved",
+              "diagnostics": [
+                "unsupported selector or condition: a"
+              ]
+            },
+            {
+              "code": "href-leaves-oracle-gap",
+              "mismatch": 623
+            },
+            {
+              "code": "channels-separated",
+              "localHistoryUnchanged": true,
+              "localLocationUnchanged": true,
+              "historyLocationUnchanged": true,
+              "urlChanged": true,
+              "urlBack": true,
+              "keyboardSeparate": true,
+              "captionsEqualDestinationsDiffer": true
+            }
+          ],
+          "behavior": {
+            "anchor": {
+              "candidate": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": null,
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": null,
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ],
+              "href": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": "/inbox",
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": "/archive",
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ]
+            },
+            "localBroadcast": {
+              "steps": [
+                {
+                  "op": "dispatch",
+                  "text": "Inbox",
+                  "destination": "/inbox",
+                  "href": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ]
+                },
+                {
+                  "op": "dispatch",
+                  "text": "Archive",
+                  "destination": "/archive",
+                  "href": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ]
+                },
+                {
+                  "op": "back",
+                  "destination": "/inbox"
+                }
+              ],
+              "before": {
+                "length": 2,
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+              },
+              "after": {
+                "length": 2,
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+              }
+            },
+            "equalCaptions": {
+              "applied": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "steps": [
+                {
+                  "text": "Inbox",
+                  "destination": "/archive",
+                  "href": null
+                },
+                {
+                  "text": "Inbox",
+                  "destination": "/inbox",
+                  "href": null
+                }
+              ]
+            },
+            "browserHistory": {
+              "before": {
+                "length": 2,
+                "href": "http://127.0.0.1:45661/history.html",
+                "state": null
+              },
+              "steps": [
+                {
+                  "op": "push",
+                  "length": 3,
+                  "href": "http://127.0.0.1:45661/history.html",
+                  "state": {
+                    "destination": "/inbox",
+                    "via": "history"
+                  }
+                },
+                {
+                  "op": "push",
+                  "length": 4,
+                  "href": "http://127.0.0.1:45661/history.html",
+                  "state": {
+                    "destination": "/archive",
+                    "via": "history"
+                  }
+                },
+                {
+                  "op": "back",
+                  "signal": "pop",
+                  "length": 4,
+                  "href": "http://127.0.0.1:45661/history.html",
+                  "state": {
+                    "destination": "/inbox",
+                    "via": "history"
+                  }
+                }
+              ]
+            },
+            "keyboard": {
+              "active": true,
+              "keys": [
+                {
+                  "text": "Inbox",
+                  "destination": "/inbox",
+                  "href": "/inbox"
+                }
+              ],
+              "href": "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+            },
+            "url": {
+              "before": "http://127.0.0.1:45661/pages/navigation-destination/390/href",
+              "signal": {
+                "timestamp": 308.154865
+              },
+              "afterClick": {
+                "href": "http://127.0.0.1:45661/inbox",
+                "path": "/inbox"
+              },
+              "backSignal": "timeout",
+              "afterBack": "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+            },
+            "localHistoryUnchanged": true,
+            "localLocationUnchanged": true,
+            "historyLocationUnchanged": true,
+            "urlChanged": true,
+            "urlBack": true,
+            "keyboardSeparate": true,
+            "captionsEqualDestinationsDiffer": true,
+            "declaredMatched": true,
+            "requestsByChannel": {
+              "local": [
+                "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+              ],
+              "equalCaptions": [
+                "http://127.0.0.1:45661/harness.html",
+                "http://127.0.0.1:45661/bundle.js",
+                "http://127.0.0.1:45661/draw.mjs",
+                "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+              ],
+              "history": [
+                "http://127.0.0.1:45661/history.html"
+              ],
+              "keyboard": [
+                "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+              ],
+              "url": [
+                "http://127.0.0.1:45661/pages/navigation-destination/390/href",
+                "http://127.0.0.1:45661/inbox"
+              ]
+            },
+            "destinationRequests": [
+              "http://127.0.0.1:45661/inbox"
+            ]
+          }
+        },
+        "1440": {
+          "frames": {
+            "oracle": [
+              1440,
+              920
+            ],
+            "oracle-repeat": [
+              1440,
+              920
+            ],
+            "negative": [
+              1440,
+              920
+            ],
+            "stock": [
+              1440,
+              920
+            ],
+            "candidate": [
+              1440,
+              920
+            ],
+            "href": [
+              1440,
+              920
+            ],
+            "span-negative": [
+              1440,
+              920
+            ],
+            "candidate-repeat": [
+              1440,
+              920
+            ]
+          },
+          "nonblank": {
+            "oracle": 855,
+            "oracle-repeat": 855,
+            "negative": 782,
+            "stock": 853,
+            "candidate": 853,
+            "href": 853,
+            "span-negative": 782,
+            "candidate-repeat": 853
+          },
+          "whole": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "candidate": {
+              "mismatch": 623,
+              "width": 1440,
+              "height": 920
+            },
+            "stock": {
+              "mismatch": 623,
+              "width": 1440,
+              "height": 920
+            },
+            "href": {
+              "mismatch": 623,
+              "width": 1440,
+              "height": 920
+            },
+            "hrefVsCandidate": {
+              "mismatch": 0,
+              "width": 1440,
+              "height": 920
+            },
+            "flip": null,
+            "negative": {
+              "mismatch": 950,
+              "width": 1440,
+              "height": 920
+            },
+            "ua": null,
+            "uaFlip": null
+          },
+          "crop": {
+            "repeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidateRepeat": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "candidate": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300
+            },
+            "href": {
+              "mismatch": 623,
+              "width": 360,
+              "height": 300
+            },
+            "hrefVsCandidate": {
+              "mismatch": 0,
+              "width": 360,
+              "height": 300
+            },
+            "negative": {
+              "mismatch": 950,
+              "width": 360,
+              "height": 300
+            }
+          },
+          "exposure": {
+            "candidate": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": null,
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": null,
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ],
+              "href": "about:srcdoc"
+            },
+            "href": {
+              "buttons": [],
+              "links": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": "/inbox",
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": "/archive",
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ],
+              "href": "about:srcdoc"
+            },
+            "flip": null
+          },
+          "notes": [
+            {
+              "code": "reference-repeat-stable"
+            },
+            {
+              "code": "candidate-repeat-stable"
+            },
+            {
+              "code": "href-not-painted"
+            },
+            {
+              "code": "physical-margin-unresolved",
+              "diagnostics": [
+                "unsupported selector or condition: a"
+              ]
+            },
+            {
+              "code": "href-leaves-oracle-gap",
+              "mismatch": 623
+            },
+            {
+              "code": "channels-separated",
+              "localHistoryUnchanged": true,
+              "localLocationUnchanged": true,
+              "historyLocationUnchanged": true,
+              "urlChanged": true,
+              "urlBack": true,
+              "keyboardSeparate": true,
+              "captionsEqualDestinationsDiffer": true
+            }
+          ],
+          "behavior": {
+            "anchor": {
+              "candidate": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": null,
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": null,
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ],
+              "href": [
+                {
+                  "tag": "A",
+                  "text": "Inbox",
+                  "href": "/inbox",
+                  "destination": "/inbox",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 43.78125,
+                    "height": 19
+                  }
+                },
+                {
+                  "tag": "A",
+                  "text": "Archive",
+                  "href": "/archive",
+                  "destination": "/archive",
+                  "arguments": null,
+                  "disabled": null,
+                  "attrDisabled": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "href",
+                    "style"
+                  ],
+                  "rect": {
+                    "x": 43.78125,
+                    "y": 0,
+                    "width": 59.875,
+                    "height": 19
+                  }
+                }
+              ]
+            },
+            "localBroadcast": {
+              "steps": [
+                {
+                  "op": "dispatch",
+                  "text": "Inbox",
+                  "destination": "/inbox",
+                  "href": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ]
+                },
+                {
+                  "op": "dispatch",
+                  "text": "Archive",
+                  "destination": "/archive",
+                  "href": null,
+                  "attributes": [
+                    "data-destination",
+                    "data-model-node",
+                    "style"
+                  ]
+                },
+                {
+                  "op": "back",
+                  "destination": "/inbox"
+                }
+              ],
+              "before": {
+                "length": 2,
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+              },
+              "after": {
+                "length": 2,
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+              }
+            },
+            "equalCaptions": {
+              "applied": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "steps": [
+                {
+                  "text": "Inbox",
+                  "destination": "/archive",
+                  "href": null
+                },
+                {
+                  "text": "Inbox",
+                  "destination": "/inbox",
+                  "href": null
+                }
+              ]
+            },
+            "browserHistory": {
+              "before": {
+                "length": 2,
+                "href": "http://127.0.0.1:45661/history.html",
+                "state": null
+              },
+              "steps": [
+                {
+                  "op": "push",
+                  "length": 3,
+                  "href": "http://127.0.0.1:45661/history.html",
+                  "state": {
+                    "destination": "/inbox",
+                    "via": "history"
+                  }
+                },
+                {
+                  "op": "push",
+                  "length": 4,
+                  "href": "http://127.0.0.1:45661/history.html",
+                  "state": {
+                    "destination": "/archive",
+                    "via": "history"
+                  }
+                },
+                {
+                  "op": "back",
+                  "signal": "pop",
+                  "length": 4,
+                  "href": "http://127.0.0.1:45661/history.html",
+                  "state": {
+                    "destination": "/inbox",
+                    "via": "history"
+                  }
+                }
+              ]
+            },
+            "keyboard": {
+              "active": true,
+              "keys": [
+                {
+                  "text": "Inbox",
+                  "destination": "/inbox",
+                  "href": "/inbox"
+                }
+              ],
+              "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+            },
+            "url": {
+              "before": "http://127.0.0.1:45661/pages/navigation-destination/1440/href",
+              "signal": {
+                "timestamp": 311.689827
+              },
+              "afterClick": {
+                "href": "http://127.0.0.1:45661/inbox",
+                "path": "/inbox"
+              },
+              "backSignal": "timeout",
+              "afterBack": "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+            },
+            "localHistoryUnchanged": true,
+            "localLocationUnchanged": true,
+            "historyLocationUnchanged": true,
+            "urlChanged": true,
+            "urlBack": true,
+            "keyboardSeparate": true,
+            "captionsEqualDestinationsDiffer": true,
+            "declaredMatched": true,
+            "requestsByChannel": {
+              "local": [
+                "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+              ],
+              "equalCaptions": [
+                "http://127.0.0.1:45661/harness.html",
+                "http://127.0.0.1:45661/bundle.js",
+                "http://127.0.0.1:45661/draw.mjs",
+                "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+              ],
+              "history": [
+                "http://127.0.0.1:45661/history.html"
+              ],
+              "keyboard": [
+                "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+              ],
+              "url": [
+                "http://127.0.0.1:45661/pages/navigation-destination/1440/href",
+                "http://127.0.0.1:45661/inbox"
+              ]
+            },
+            "destinationRequests": [
+              "http://127.0.0.1:45661/inbox"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "sharedCard": {
+    "button": {
+      "applied": true,
+      "left": {
+        "text": "Save",
+        "disabled": false
+      },
+      "right": {
+        "text": "Save",
+        "disabled": true
+      }
+    },
+    "link": {
+      "applied": true,
+      "captions": [
+        "Inbox",
+        "Inbox",
+        "Inbox"
+      ],
+      "left": [
+        "/archive",
+        "/inbox"
+      ],
+      "right": null
+    },
+    "buttonUnrelatedUnchanged": true,
+    "linkUnrelatedUnchanged": true
+  }
+}

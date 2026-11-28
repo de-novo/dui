@@ -49,6 +49,7 @@ export function verifyEvidence(ledger) {
   const webContext = load('./web-context-replay/evidence/results.json');
   const contextPlans = load('./web-context-replay/evidence/plan.json');
   const input = load('./web-registered-input/evidence/results.json');
+  const actions = load('./web-registered-actions/evidence/results.json');
   const layout = load('./web-layout-plates/evidence/results.json');
   const android = load('./android-negative-results.json');
   const clip = load('./android-clip-isolation/evidence/results.json');
@@ -104,6 +105,28 @@ export function verifyEvidence(ledger) {
         }
       }
       webResult = 'P 0/0';
+    }
+    if (Object.hasOwn(actions.rows, contextId)) {
+      assert.deepEqual(actions.errors, []);
+      const counts = widths.map(width => {
+        const {whole, nonblank, behavior} = actions.rows[contextId].widths[width];
+        assert.equal(whole.candidate.width, width);
+        assert.equal(whole.candidate.height, width === 390 ? 844 : 920);
+        assert.equal(whole.candidateRepeat.mismatch, 0);
+        assert.equal(whole.repeat.mismatch, 0);
+        assert.ok(nonblank.candidate > 20 && nonblank.oracle > 20 && whole.negative.mismatch > 30);
+        if (meaning === 'control.action') {
+          assert.equal(behavior.candidate.disabled, true);
+          assert.equal(behavior.candidate.click, 0);
+          assert.equal(behavior.flip.disabled, false);
+          assert.equal(behavior.flip.click, 1);
+        } else {
+          assert.equal(whole.hrefVsCandidate.mismatch, 0);
+          assert.equal(behavior.declaredMatched, true);
+        }
+        return whole.candidate.mismatch;
+      });
+      webResult = `${counts.some(value => value > 0) ? 'L' : 'P'} ${counts.join('/')}`;
     }
 
     let androidResult = '—';

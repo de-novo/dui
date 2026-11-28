@@ -24,10 +24,10 @@ P는 래퍼 픽스처 통과, L은 실측 또는 소스로 확인한 래퍼 손�
 | text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
 | image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
 | control.edit | P 0/0 | L 167/167 | C 249/249 | C |
-| control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
+| control.action | L 836/836 | L 1710/1710 | C 321/321 | C |
 | list.items | P 0/0 | L 1397/1397 | C | C |
 | scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | — |
-| navigation.destination | C 623/623 | L 46951/216151 | C | C |
+| navigation.destination | L 623/623 | L 46951/216151 | C | C |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
 | style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
 | length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
@@ -61,3 +61,5 @@ iOS에서 실제 단일 SwiftUI Text와 UILabel.attributedText는 LTR 순서 사
 AndroidX 목록 식별자와 뒤로 가기 경로를 두 너비에서 확인했다. 이 대조군에서는 Compose와 View가 같은 하위 계획을 읽었다. 목적지 표식 영역은 224픽셀이 달랐다. 별도 프레임버퍼 실험에서는 Boat의 KVM이 열렸지만 해당 SDK의 라이선스가 수락되지 않아 sdkmanager가 에뮬레이터 설치를 건너뛰었다. [목록·이동](../../experiments/style-wrapper-round2/android-list-navigation/README.md) · [에뮬레이터 환경](../../experiments/style-wrapper-round2/android-framebuffer/README.md)
 
 웹 배치 다섯 행에서 전체 화면을 비교했다. 중립 표가 블록 마진, flex 크기·정렬, 축별 overflow를 잃었다. 390 화면에서 360px 크롭은 flex 아이콘 전체를 놓쳤다. 선언을 추가한 후보는 두 너비에서 세 행을 모두 복원했다. 표의 점수는 현재 등록된 필드로 그린 결과다. [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)
+
+웹 16개 행에서 등록된 래퍼 경로를 검증했다. 10개가 통과했고 6개에는 확인된 손실이 있다. 비활성 플래그를 보존하자 버튼 클릭이 차단됐고 전체 화면 차이는 960픽셀에서 836픽셀로 줄었다. 링크는 선언된 두 목적지를 전달했다. href만 복원했을 때 바뀐 픽셀은 0개였고 12px 마진 누락으로 623픽셀 차이가 남았다. 두 정답의 반복 편차는 0이었다. 별도 시제품에서 기본 컨트롤 크기와 마진을 복원한 결과는 이 표의 등록 경로와 구별해 기록했다. [390px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-390.png) · [1440px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-1440.png)

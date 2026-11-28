@@ -1,0 +1,6 @@
+date 2026-11-28T19:49:27.388Z
+chrome Chrome/151.0.7922.108
+path /usr/bin/google-chrome
+oracle true
+vm bx_aej8h4ec
+errors 0

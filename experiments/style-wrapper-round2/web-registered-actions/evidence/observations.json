@@ -1,0 +1,2520 @@
+{
+  "rows": {
+    "control-action": {
+      "kind": "button",
+      "widths": {
+        "390": {
+          "prepared": {
+            "stock": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": null,
+              "removed": [],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "candidate": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "flip": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "ua": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [
+                "button { font: inherit; }"
+              ],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "ua-flip": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [
+                "button { font: inherit; }"
+              ],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            }
+          },
+          "arms": {
+            "oracle": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "disabled"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/oracle/control-action"
+              },
+              "activation": null
+            },
+            "oracle-repeat": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "disabled"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/oracle/control-action"
+              },
+              "activation": null
+            },
+            "negative": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/negative/control-action"
+              },
+              "activation": null
+            },
+            "stock": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/390/stock"
+              },
+              "activation": null
+            },
+            "candidate": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/390/candidate"
+              },
+              "activation": {
+                "clicks": 0,
+                "disabled": true,
+                "attr": ""
+              }
+            },
+            "flip": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/390/flip"
+              },
+              "activation": {
+                "clicks": 1,
+                "disabled": false,
+                "attr": null
+              }
+            },
+            "ua": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/390/ua"
+              },
+              "activation": {
+                "clicks": 0,
+                "disabled": true,
+                "attr": ""
+              }
+            },
+            "ua-flip": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/390/ua-flip"
+              },
+              "activation": {
+                "clicks": 1,
+                "disabled": false,
+                "attr": null
+              }
+            },
+            "candidate-repeat": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/390/candidate"
+              },
+              "activation": {
+                "clicks": 0,
+                "disabled": true,
+                "attr": ""
+              }
+            }
+          }
+        },
+        "1440": {
+          "prepared": {
+            "stock": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": null,
+              "removed": [],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "candidate": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "flip": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "ua": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [
+                "button { font: inherit; }"
+              ],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            },
+            "ua-flip": {
+              "unresolved": [
+                "src/control-action.tsx#Action@0 · tight"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/control-action.tsx#Action@0.0"
+                ],
+                "skipped": []
+              },
+              "removed": [
+                "button { font: inherit; }"
+              ],
+              "exposure": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            }
+          },
+          "arms": {
+            "oracle": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "disabled"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/oracle/control-action"
+              },
+              "activation": null
+            },
+            "oracle-repeat": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "disabled"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/oracle/control-action"
+              },
+              "activation": null
+            },
+            "negative": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 46.390625,
+                      "height": 21
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/negative/control-action"
+              },
+              "activation": null
+            },
+            "stock": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/1440/stock"
+              },
+              "activation": null
+            },
+            "candidate": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/1440/candidate"
+              },
+              "activation": {
+                "clicks": 0,
+                "disabled": true,
+                "attr": ""
+              }
+            },
+            "flip": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/1440/flip"
+              },
+              "activation": {
+                "clicks": 1,
+                "disabled": false,
+                "attr": null
+              }
+            },
+            "ua": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/1440/ua"
+              },
+              "activation": {
+                "clicks": 0,
+                "disabled": true,
+                "attr": ""
+              }
+            },
+            "ua-flip": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": false,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/1440/ua-flip"
+              },
+              "activation": {
+                "clicks": 1,
+                "disabled": false,
+                "attr": null
+              }
+            },
+            "candidate-repeat": {
+              "reading": {
+                "buttons": [
+                  {
+                    "tag": "BUTTON",
+                    "text": "Save",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": true,
+                    "attrDisabled": "",
+                    "attributes": [
+                      "data-model-node",
+                      "disabled",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 55.28125,
+                      "height": 25
+                    }
+                  }
+                ],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/control-action/1440/candidate"
+              },
+              "activation": {
+                "clicks": 0,
+                "disabled": true,
+                "attr": ""
+              }
+            }
+          }
+        }
+      }
+    },
+    "navigation-destination": {
+      "kind": "link",
+      "widths": {
+        "390": {
+          "prepared": {
+            "stock": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": null,
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "about:srcdoc"
+              }
+            },
+            "candidate": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "about:srcdoc"
+              }
+            },
+            "href": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "about:srcdoc"
+              }
+            },
+            "span-negative": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            }
+          },
+          "arms": {
+            "oracle": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 55.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/oracle/navigation-destination"
+              },
+              "activation": null
+            },
+            "oracle-repeat": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 55.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/oracle/navigation-destination"
+              },
+              "activation": null
+            },
+            "negative": {
+              "reading": {
+                "buttons": [],
+                "links": [],
+                "href": "http://127.0.0.1:45661/negative/navigation-destination"
+              },
+              "activation": null
+            },
+            "stock": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/stock"
+              },
+              "activation": null
+            },
+            "candidate": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+              },
+              "activation": null
+            },
+            "href": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+              },
+              "activation": null
+            },
+            "span-negative": {
+              "reading": {
+                "buttons": [],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/span-negative"
+              },
+              "activation": null
+            },
+            "candidate-repeat": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+              },
+              "activation": null
+            }
+          }
+        },
+        "1440": {
+          "prepared": {
+            "stock": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": null,
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "about:srcdoc"
+              }
+            },
+            "candidate": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "about:srcdoc"
+              }
+            },
+            "href": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "about:srcdoc"
+              }
+            },
+            "span-negative": {
+              "unresolved": [
+                "src/navigation-destination.tsx#Destination@0.0 · margin-right: 12px;",
+                "src/navigation-destination.tsx#Destination@0.1 · margin-right: 12px;"
+              ],
+              "painted": {
+                "applied": true,
+                "painted": [
+                  "src/navigation-destination.tsx#Destination@0.0",
+                  "src/navigation-destination.tsx#Destination@0.1"
+                ],
+                "skipped": []
+              },
+              "removed": [],
+              "exposure": {
+                "buttons": [],
+                "links": [],
+                "href": "about:srcdoc"
+              }
+            }
+          },
+          "arms": {
+            "oracle": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 55.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/oracle/navigation-destination"
+              },
+              "activation": null
+            },
+            "oracle-repeat": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "href"
+                    ],
+                    "rect": {
+                      "x": 55.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/oracle/navigation-destination"
+              },
+              "activation": null
+            },
+            "negative": {
+              "reading": {
+                "buttons": [],
+                "links": [],
+                "href": "http://127.0.0.1:45661/negative/navigation-destination"
+              },
+              "activation": null
+            },
+            "stock": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": null,
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/stock"
+              },
+              "activation": null
+            },
+            "candidate": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+              },
+              "activation": null
+            },
+            "href": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": "/inbox",
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": "/archive",
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "href",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+              },
+              "activation": null
+            },
+            "span-negative": {
+              "reading": {
+                "buttons": [],
+                "links": [],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/span-negative"
+              },
+              "activation": null
+            },
+            "candidate-repeat": {
+              "reading": {
+                "buttons": [],
+                "links": [
+                  {
+                    "tag": "A",
+                    "text": "Inbox",
+                    "href": null,
+                    "destination": "/inbox",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "width": 43.78125,
+                      "height": 19
+                    }
+                  },
+                  {
+                    "tag": "A",
+                    "text": "Archive",
+                    "href": null,
+                    "destination": "/archive",
+                    "arguments": null,
+                    "disabled": null,
+                    "attrDisabled": null,
+                    "attributes": [
+                      "data-destination",
+                      "data-model-node",
+                      "style"
+                    ],
+                    "rect": {
+                      "x": 43.78125,
+                      "y": 0,
+                      "width": 59.875,
+                      "height": 19
+                    }
+                  }
+                ],
+                "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+              },
+              "activation": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "behavior": {
+    "navigation-destination:390": {
+      "anchor": {
+        "candidate": [
+          {
+            "tag": "A",
+            "text": "Inbox",
+            "href": null,
+            "destination": "/inbox",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ],
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "text": "Archive",
+            "href": null,
+            "destination": "/archive",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ],
+            "rect": {
+              "x": 43.78125,
+              "y": 0,
+              "width": 59.875,
+              "height": 19
+            }
+          }
+        ],
+        "href": [
+          {
+            "tag": "A",
+            "text": "Inbox",
+            "href": "/inbox",
+            "destination": "/inbox",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "href",
+              "style"
+            ],
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "text": "Archive",
+            "href": "/archive",
+            "destination": "/archive",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "href",
+              "style"
+            ],
+            "rect": {
+              "x": 43.78125,
+              "y": 0,
+              "width": 59.875,
+              "height": 19
+            }
+          }
+        ]
+      },
+      "localBroadcast": {
+        "steps": [
+          {
+            "op": "dispatch",
+            "text": "Inbox",
+            "destination": "/inbox",
+            "href": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ]
+          },
+          {
+            "op": "dispatch",
+            "text": "Archive",
+            "destination": "/archive",
+            "href": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ]
+          },
+          {
+            "op": "back",
+            "destination": "/inbox"
+          }
+        ],
+        "before": {
+          "length": 2,
+          "href": "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+        },
+        "after": {
+          "length": 2,
+          "href": "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+        }
+      },
+      "equalCaptions": {
+        "applied": {
+          "applied": true,
+          "painted": [
+            "src/navigation-destination.tsx#Destination@0.0",
+            "src/navigation-destination.tsx#Destination@0.1"
+          ],
+          "skipped": []
+        },
+        "steps": [
+          {
+            "text": "Inbox",
+            "destination": "/archive",
+            "href": null
+          },
+          {
+            "text": "Inbox",
+            "destination": "/inbox",
+            "href": null
+          }
+        ]
+      },
+      "browserHistory": {
+        "before": {
+          "length": 2,
+          "href": "http://127.0.0.1:45661/history.html",
+          "state": null
+        },
+        "steps": [
+          {
+            "op": "push",
+            "length": 3,
+            "href": "http://127.0.0.1:45661/history.html",
+            "state": {
+              "destination": "/inbox",
+              "via": "history"
+            }
+          },
+          {
+            "op": "push",
+            "length": 4,
+            "href": "http://127.0.0.1:45661/history.html",
+            "state": {
+              "destination": "/archive",
+              "via": "history"
+            }
+          },
+          {
+            "op": "back",
+            "signal": "pop",
+            "length": 4,
+            "href": "http://127.0.0.1:45661/history.html",
+            "state": {
+              "destination": "/inbox",
+              "via": "history"
+            }
+          }
+        ]
+      },
+      "keyboard": {
+        "active": true,
+        "keys": [
+          {
+            "text": "Inbox",
+            "destination": "/inbox",
+            "href": "/inbox"
+          }
+        ],
+        "href": "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+      },
+      "url": {
+        "before": "http://127.0.0.1:45661/pages/navigation-destination/390/href",
+        "signal": {
+          "timestamp": 308.154865
+        },
+        "afterClick": {
+          "href": "http://127.0.0.1:45661/inbox",
+          "path": "/inbox"
+        },
+        "backSignal": "timeout",
+        "afterBack": "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+      },
+      "localHistoryUnchanged": true,
+      "localLocationUnchanged": true,
+      "historyLocationUnchanged": true,
+      "urlChanged": true,
+      "urlBack": true,
+      "keyboardSeparate": true,
+      "captionsEqualDestinationsDiffer": true,
+      "declaredMatched": true,
+      "requestsByChannel": {
+        "local": [
+          "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+        ],
+        "equalCaptions": [
+          "http://127.0.0.1:45661/harness.html",
+          "http://127.0.0.1:45661/bundle.js",
+          "http://127.0.0.1:45661/draw.mjs",
+          "http://127.0.0.1:45661/pages/navigation-destination/390/candidate"
+        ],
+        "history": [
+          "http://127.0.0.1:45661/history.html"
+        ],
+        "keyboard": [
+          "http://127.0.0.1:45661/pages/navigation-destination/390/href"
+        ],
+        "url": [
+          "http://127.0.0.1:45661/pages/navigation-destination/390/href",
+          "http://127.0.0.1:45661/inbox"
+        ]
+      },
+      "destinationRequests": [
+        "http://127.0.0.1:45661/inbox"
+      ]
+    },
+    "control-action:390": {
+      "candidate": {
+        "focused": false,
+        "enter": 0,
+        "space": 0,
+        "click": 0,
+        "disabled": true
+      },
+      "flip": {
+        "focused": true,
+        "enter": 0,
+        "space": 1,
+        "click": 1,
+        "disabled": false
+      }
+    },
+    "navigation-destination:1440": {
+      "anchor": {
+        "candidate": [
+          {
+            "tag": "A",
+            "text": "Inbox",
+            "href": null,
+            "destination": "/inbox",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ],
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "text": "Archive",
+            "href": null,
+            "destination": "/archive",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ],
+            "rect": {
+              "x": 43.78125,
+              "y": 0,
+              "width": 59.875,
+              "height": 19
+            }
+          }
+        ],
+        "href": [
+          {
+            "tag": "A",
+            "text": "Inbox",
+            "href": "/inbox",
+            "destination": "/inbox",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "href",
+              "style"
+            ],
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 43.78125,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "text": "Archive",
+            "href": "/archive",
+            "destination": "/archive",
+            "arguments": null,
+            "disabled": null,
+            "attrDisabled": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "href",
+              "style"
+            ],
+            "rect": {
+              "x": 43.78125,
+              "y": 0,
+              "width": 59.875,
+              "height": 19
+            }
+          }
+        ]
+      },
+      "localBroadcast": {
+        "steps": [
+          {
+            "op": "dispatch",
+            "text": "Inbox",
+            "destination": "/inbox",
+            "href": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ]
+          },
+          {
+            "op": "dispatch",
+            "text": "Archive",
+            "destination": "/archive",
+            "href": null,
+            "attributes": [
+              "data-destination",
+              "data-model-node",
+              "style"
+            ]
+          },
+          {
+            "op": "back",
+            "destination": "/inbox"
+          }
+        ],
+        "before": {
+          "length": 2,
+          "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+        },
+        "after": {
+          "length": 2,
+          "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+        }
+      },
+      "equalCaptions": {
+        "applied": {
+          "applied": true,
+          "painted": [
+            "src/navigation-destination.tsx#Destination@0.0",
+            "src/navigation-destination.tsx#Destination@0.1"
+          ],
+          "skipped": []
+        },
+        "steps": [
+          {
+            "text": "Inbox",
+            "destination": "/archive",
+            "href": null
+          },
+          {
+            "text": "Inbox",
+            "destination": "/inbox",
+            "href": null
+          }
+        ]
+      },
+      "browserHistory": {
+        "before": {
+          "length": 2,
+          "href": "http://127.0.0.1:45661/history.html",
+          "state": null
+        },
+        "steps": [
+          {
+            "op": "push",
+            "length": 3,
+            "href": "http://127.0.0.1:45661/history.html",
+            "state": {
+              "destination": "/inbox",
+              "via": "history"
+            }
+          },
+          {
+            "op": "push",
+            "length": 4,
+            "href": "http://127.0.0.1:45661/history.html",
+            "state": {
+              "destination": "/archive",
+              "via": "history"
+            }
+          },
+          {
+            "op": "back",
+            "signal": "pop",
+            "length": 4,
+            "href": "http://127.0.0.1:45661/history.html",
+            "state": {
+              "destination": "/inbox",
+              "via": "history"
+            }
+          }
+        ]
+      },
+      "keyboard": {
+        "active": true,
+        "keys": [
+          {
+            "text": "Inbox",
+            "destination": "/inbox",
+            "href": "/inbox"
+          }
+        ],
+        "href": "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+      },
+      "url": {
+        "before": "http://127.0.0.1:45661/pages/navigation-destination/1440/href",
+        "signal": {
+          "timestamp": 311.689827
+        },
+        "afterClick": {
+          "href": "http://127.0.0.1:45661/inbox",
+          "path": "/inbox"
+        },
+        "backSignal": "timeout",
+        "afterBack": "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+      },
+      "localHistoryUnchanged": true,
+      "localLocationUnchanged": true,
+      "historyLocationUnchanged": true,
+      "urlChanged": true,
+      "urlBack": true,
+      "keyboardSeparate": true,
+      "captionsEqualDestinationsDiffer": true,
+      "declaredMatched": true,
+      "requestsByChannel": {
+        "local": [
+          "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+        ],
+        "equalCaptions": [
+          "http://127.0.0.1:45661/harness.html",
+          "http://127.0.0.1:45661/bundle.js",
+          "http://127.0.0.1:45661/draw.mjs",
+          "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate"
+        ],
+        "history": [
+          "http://127.0.0.1:45661/history.html"
+        ],
+        "keyboard": [
+          "http://127.0.0.1:45661/pages/navigation-destination/1440/href"
+        ],
+        "url": [
+          "http://127.0.0.1:45661/pages/navigation-destination/1440/href",
+          "http://127.0.0.1:45661/inbox"
+        ]
+      },
+      "destinationRequests": [
+        "http://127.0.0.1:45661/inbox"
+      ]
+    },
+    "control-action:1440": {
+      "candidate": {
+        "focused": false,
+        "enter": 0,
+        "space": 0,
+        "click": 0,
+        "disabled": true
+      },
+      "flip": {
+        "focused": true,
+        "enter": 0,
+        "space": 1,
+        "click": 1,
+        "disabled": false
+      }
+    }
+  },
+  "sharedCard": {
+    "button": {
+      "applied": true,
+      "left": {
+        "text": "Save",
+        "disabled": false
+      },
+      "right": {
+        "text": "Save",
+        "disabled": true
+      }
+    },
+    "link": {
+      "applied": true,
+      "captions": [
+        "Inbox",
+        "Inbox",
+        "Inbox"
+      ],
+      "left": [
+        "/archive",
+        "/inbox"
+      ],
+      "right": null
+    },
+    "buttonUnrelatedUnchanged": true,
+    "linkUnrelatedUnchanged": true
+  },
+  "requests": [
+    "http://127.0.0.1:45661/pages/navigation-destination/390/candidate",
+    "http://127.0.0.1:45661/harness.html",
+    "http://127.0.0.1:45661/bundle.js",
+    "http://127.0.0.1:45661/draw.mjs",
+    "http://127.0.0.1:45661/pages/navigation-destination/390/candidate",
+    "http://127.0.0.1:45661/history.html",
+    "http://127.0.0.1:45661/pages/navigation-destination/390/href",
+    "http://127.0.0.1:45661/pages/navigation-destination/390/href",
+    "http://127.0.0.1:45661/inbox",
+    "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate",
+    "http://127.0.0.1:45661/harness.html",
+    "http://127.0.0.1:45661/bundle.js",
+    "http://127.0.0.1:45661/draw.mjs",
+    "http://127.0.0.1:45661/pages/navigation-destination/1440/candidate",
+    "http://127.0.0.1:45661/history.html",
+    "http://127.0.0.1:45661/pages/navigation-destination/1440/href",
+    "http://127.0.0.1:45661/pages/navigation-destination/1440/href",
+    "http://127.0.0.1:45661/inbox"
+  ]
+}

@@ -24,10 +24,10 @@ P means a passing wrapper fixture, L a measured or source-verified wrapper loss,
 | text.run | P 0/0 | L 778/778 | C 0/0 | L 337/337 |
 | image.fit | P 0/0 | L 24/24 | C 0/0 | L 176/176 |
 | control.edit | P 0/0 | L 167/167 | C 249/249 | C |
-| control.action | C 960/960 | L 1710/1710 | C 321/321 | C |
+| control.action | L 836/836 | L 1710/1710 | C 321/321 | C |
 | list.items | P 0/0 | L 1397/1397 | C | C |
 | scroll.axis | L 4320/4320 | P 0/0 | C 0/0 | — |
-| navigation.destination | C 623/623 | L 46951/216151 | C | C |
+| navigation.destination | L 623/623 | L 46951/216151 | C | C |
 | style.winner | P 0/0 | P 0/0 | C 0/0 | L 2100/2100 |
 | style.default | P 0/0 | P 0/0 | C 320/320 | P 0/0 |
 | length.resolve | L 0/0 | P 0/0 | C 0/0 | P 0/0 |
@@ -61,3 +61,5 @@ A single iOS concatenated Text paired with UILabel.attributedText matched in the
 AndroidX list identity and back-stack traces were exercised at both widths. Compose and View read the same lowered input in this control. The route-mark crops differed by 224 pixels. On the separate framebuffer trial, Boat provided KVM but sdkmanager skipped emulator installation because the SDK license had not been accepted there. [List and navigation](../../experiments/style-wrapper-round2/android-list-navigation/README.md) · [Emulator preflight](../../experiments/style-wrapper-round2/android-framebuffer/README.md)
 
 Five web layout rows now have full-frame evidence. The neutral table lost block margins, flex sizing and alignment, and per-axis overflow. At 390 the 360px crop missed the entire flex icon. The extended CSS candidate recovered all three rows at both widths. The ledger scores the registered fields. [390px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout.axis-390-x366.png) · [1440px](../../experiments/style-wrapper-round2/web-layout-plates/evidence/plates/plate-layout-axis-1440.png) · [JSON](../../experiments/style-wrapper-round2/web-layout-plates/evidence/results.json)
+
+All 16 web rows now have registered-path evidence. Ten pass and six retain a diagnosed loss. Preserving the disabled flag prevents the button click and reduces its whole-frame mismatch from 960 to 836. The link dispatches both declared destinations; restoring its href alone changes zero pixels. Its missing 12px margin leaves 623 mismatches. Both references repeated exactly. The pilot that recovered user-agent sizing and the margin matched visually; its additional steps are outside these registered results. [390px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-390.png) · [1440px](../../experiments/style-wrapper-round2/web-registered-actions/evidence/plate-1440.png)
