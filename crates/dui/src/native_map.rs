@@ -23,11 +23,7 @@ pub(crate) enum Adapter {
 }
 
 pub(crate) fn target(project: &Path) -> Result<Option<(PathBuf, Adapter)>, Error> {
-    let profile: Value = if project.join("dui.json").is_file() {
-        crate::replay::read(&project.join("dui.json"))?
-    } else {
-        Value::Null
-    };
+    let profile = crate::surface::read_project_profile(project)?;
     if ["host", "path", "surface"]
         .iter()
         .any(|key| profile[key].is_string())
