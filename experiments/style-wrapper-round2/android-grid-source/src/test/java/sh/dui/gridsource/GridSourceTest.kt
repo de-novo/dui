@@ -39,7 +39,7 @@ class GridSourceTest {
             report.put("classpath", classpath())
             report.put("pins", plan.getJSONObject("pins"))
             val holder = GridHolder()
-            composeRule.setContent { ComposeGrid(holder) }
+            composeRule.setContent { androidx.compose.runtime.key(holder.tick) { ComposeGrid(holder) } }
             val visuals = plan.getJSONObject("visuals")
             val arms = plan.getJSONArray("arms")
             val viewports = plan.getJSONArray("viewports")
@@ -97,20 +97,24 @@ private fun GridSourceTest.measureViewport(
     for (index in 0 until arms.length()) {
         val arm = arms.getJSONObject(index)
         val name = arm.getString("name")
-        holder.placed.clear()
-        holder.fieldsJson = arm.getJSONObject("composeFields").toString()
-        holder.rowSpanJson = arm.getJSONObject("composeFields").optJSONObject("rowSpan")?.toString() ?: "{}"
-        holder.visualsJson = visuals.toString()
-        holder.logicalW = width
-        holder.logicalH = height
-        holder.tick += 1
+        val armVisuals = JSONObject(visuals.toString())
+            .put("itemHeightCells", arm.getJSONObject("itemHeightCells"))
+        composeRule.runOnIdle {
+            holder.placed.clear()
+            holder.fieldsJson = arm.getJSONObject("composeFields").toString()
+            holder.rowSpanJson = arm.getJSONObject("composeFields").optJSONObject("rowSpan")?.toString() ?: "{}"
+            holder.visualsJson = armVisuals.toString()
+            holder.logicalW = width
+            holder.logicalH = height
+            holder.tick += 1
+        }
         composeRule.waitForIdle()
         val (composeA, kind) = capture(widthPx, heightPx)
-        holder.tick += 1
+        composeRule.runOnIdle { holder.tick += 1 }
         composeRule.waitForIdle()
         val (composeB, _) = capture(widthPx, heightPx)
-        val viewA = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), visuals, widthPx, heightPx, density)
-        val viewB = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), visuals, widthPx, heightPx, density)
+        val viewA = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), armVisuals, widthPx, heightPx, density)
+        val viewB = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), armVisuals, widthPx, heightPx, density)
         writePng(composeA, File(out, "compose-$name-$width-a.png"))
         writePng(composeB, File(out, "compose-$name-$width-b.png"))
         writePng(viewA.bitmap, File(out, "view-$name-$width-a.png"))
@@ -185,6 +189,47 @@ private fun GridSourceTest.measureViewport(
         note.put("authoredComposeRepeat", diffJson(composeRepeat))
         note.put("authoredViewRepeat", diffJson(viewRepeat))
     }
+    val placement = JSONArray()
+    for (heightCells in 1..2) {
+        val before = "row1-height$heightCells"
+        val after = "row2-height$heightCells"
+        val expectedHeight = px(visuals.getJSONObject("cell").getDouble("height") * heightCells, density)
+        val observation = JSONObject().put("heightCells", heightCells).put("expectedChildHeightPx", expectedHeight)
+        for ((toolkit, rects) in mapOf("compose" to composeRects, "view" to viewRects)) {
+            val first = rects.getValue(before)
+            val second = rects.getValue(after)
+            val sibling1 = first.getJSONObject("c")
+            val sibling2 = second.getJSONObject("c")
+            val height1 = first.getJSONObject("span").getInt("height")
+            val height2 = second.getJSONObject("span").getInt("height")
+            val dx = sibling2.getInt("x") - sibling1.getInt("x")
+            val dy = sibling2.getInt("y") - sibling1.getInt("y")
+            val held = height1 == expectedHeight && height2 == expectedHeight
+            observation.put(toolkit, JSONObject()
+                .put("childHeightBefore", height1).put("childHeightAfter", height2)
+                .put("siblingDx", dx).put("siblingDy", dy)
+                .put("heldHeight", held).put("distinguishesPlacement", held && (dx != 0 || dy != 0)))
+        }
+        val source = observation.getJSONObject("compose")
+        val target = observation.getJSONObject("view")
+        val pixels = compare(composeShots.getValue(before), composeShots.getValue(after))
+        val targetPixels = compare(viewShots.getValue(before), viewShots.getValue(after))
+        val samples = (0 until armNotes.length()).map { armNotes.getJSONObject(it) }
+            .filter { it.getString("name") == before || it.getString("name") == after }
+        val stable = samples.all { arm ->
+            listOf("compose", "view").all { toolkit ->
+                arm.getJSONObject("nonblank").getInt(toolkit) > 20 &&
+                    arm.getJSONObject(toolkit + "Repeat").getInt("deltaOver20") == 0
+            }
+        }
+        observation.put("sourceChange", diffJson(pixels)).put("viewChange", diffJson(targetPixels))
+        val isolated = stable && source.getBoolean("distinguishesPlacement") &&
+            target.getBoolean("heldHeight") && !target.getBoolean("distinguishesPlacement") &&
+            pixels.over20 > 0 && targetPixels.over20 == 0
+        observation.put("placementLossIsolated", isolated)
+        placement.put(observation)
+    }
+    note.put("rowPlacementAtFixedHeight", placement)
     note.put("arms", armNotes)
     return note
 }
@@ -198,8 +243,15 @@ private fun grade(viewports: JSONArray): JSONObject {
     var candidateMoves = true
     var rowMovesCompose = true
     var rowHoldsView = true
+    var isolatedAtBothHeights = viewports.length() == 2
+    val measuredWidths = mutableSetOf<Int>()
     for (index in 0 until viewports.length()) {
         val viewport = viewports.getJSONObject(index)
+        measuredWidths.add(viewport.getInt("width"))
+        val placement = viewport.getJSONArray("rowPlacementAtFixedHeight")
+        if (placement.length() != 2 || (0 until placement.length()).any {
+                !placement.getJSONObject(it).getBoolean("placementLossIsolated")
+            }) isolatedAtBothHeights = false
         val arms = viewport.getJSONArray("arms")
         val authored = (0 until arms.length()).map { arms.getJSONObject(it) }.first { it.getString("name") == "authored" }
         if (authored.getJSONObject("nonblank").getInt("compose") == 0 || authored.getJSONObject("nonblank").getInt("view") == 0) {
@@ -222,6 +274,7 @@ private fun grade(viewports: JSONArray): JSONObject {
         .put("repeatsHeld", repeats)
         .put("negativeSeparated", negatives)
         .put("candidateOnlySpanMovedView", candidateMoves)
+        .put("placementLossAtBothHeightsAndWidths", isolatedAtBothHeights && measuredWidths == setOf(390, 1440))
         .put("rowSpanMovedCompose", rowMovesCompose)
         .put("rowSpanLeftView", rowHoldsView)
         .put("candidate", false)

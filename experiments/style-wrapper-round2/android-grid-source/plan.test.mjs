@@ -11,7 +11,7 @@ test('stable Grid plan lowers spans and keeps rowSpan out of the View fields', (
   assert.equal(plan.pins.foundationLayout, 'androidx.compose.foundation:foundation-layout:1.13.0');
   assert.equal(plan.pins.rejectedSubstitute, 'LazyVerticalGrid');
   assert.equal(plan.sources.experimentalInSource, false);
-  assert.equal(plan.arms.length, 5);
+  assert.equal(plan.arms.length, 9);
   const authored = plan.arms[0];
   const negative = plan.arms[1];
   const unseen = plan.arms[2];
@@ -33,6 +33,21 @@ test('stable Grid plan lowers spans and keeps rowSpan out of the View fields', (
   assert.deepEqual(rowSpan.changed, ['rowSpan']);
   assert.equal(rowSpan.composeResidual.rowSpan.span, 2);
   assert.equal(rowSpan.composeDiagnostics.some((item) => item.field === 'rowSpan'), true);
+});
+
+test('row occupancy and item height vary independently at fixed column width', () => {
+  const arms = buildPlan().arms;
+  const baseline = arms.find(arm => arm.name === 'row1-height1');
+  for (const span of [1, 2]) {
+    for (const height of [1, 2]) {
+      const arm = arms.find(item => item.name === `row${span}-height${height}`);
+      assert.equal(arm.composeFields.rowSpan?.span ?? 1, span);
+      assert.equal(arm.itemHeightCells.span, height);
+      assert.deepEqual(arm.viewFields, baseline.viewFields);
+      assert.deepEqual(arm.composeFields.spans, { span: 1 });
+      assert.deepEqual(arm.composeFields.items, ['span', 'b', 'c']);
+    }
+  }
 });
 
 test('authored Compose source calls stable gridItem spans and does not call a lazy grid', () => {

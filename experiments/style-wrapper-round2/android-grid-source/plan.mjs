@@ -98,6 +98,16 @@ export function buildPlan() {
     { name: 'candidate', compose: authored, view: negative, unseen: false },
     { name: 'rowSpan', compose: row, view: authored, unseen: false },
   ];
+  // A single occupied column leaves a free track for the following siblings.
+  const spanningSibling = lower({ ...negativeValues, rowSpan: { span: 2 } }, 102);
+  for (const [span, declaration] of [[1, negative], [2, spanningSibling]]) {
+    for (const height of [1, 2]) {
+      arms.push({
+        name: `row${span}-height${height}`, compose: declaration, view: declaration,
+        itemHeightCells: { span: height }, unseen: false,
+      });
+    }
+  }
   return {
     directory: 'experiments/style-wrapper-round2/android-grid-source',
     registry: 'experiments/platform-style-rules/registry.mjs',
@@ -114,6 +124,7 @@ export function buildPlan() {
     arms: arms.map((arm) => ({
       name: arm.name,
       unseen: arm.unseen,
+      itemHeightCells: arm.itemHeightCells ?? {},
       composeFields: arm.compose.sourceDeclaration,
       viewFields: arm.view.plan.fields,
       composeResidual: arm.compose.fact.source.residual,

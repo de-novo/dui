@@ -48,7 +48,7 @@ This diagnosis comes from the registry plan and the View drawer. It does not com
 
 `plan.mjs` reads operation `Grid` and lowers it to View `grid-layout`. Neutral fields are `tracks`, `items`, and `spans`. The `rowSpan` arm keeps authored spans on both sides (`spans.span = 2`) and leaves `rowSpan.span = 2` in `composeResidual`. The diagnostic is `platform-specific-field` on field `rowSpan`. Lowered `viewFields` do not contain `rowSpan`. [ViewGrid.kt](src/test/java/sh/dui/gridsource/ViewGrid.kt) draws a row spec of `GridLayout.spec(UNDEFINED, 1)` and puts the span only on the column spec. The stable `gridItem` row span is dropped on the way to View. [evidence/plan.json](evidence/plan.json) records that plan. `node --test plan.test.mjs` passed locally and on the VM. There is no pixel delta for this arm.
 
-The other arms are `authored`, `negative`, `unseen`, and `candidate`. The candidate arm changes only `spans`.
+The archived plan contains five arms. The current fixture adds four unmeasured controls named `row1-height1`, `row2-height1`, `row1-height2`, and `row2-height2`. Each uses a one-column item followed by two siblings. Both toolkits receive the same explicit child height, while only Compose receives the authored row span. For each height the report compares the measured child height and the final sibling’s x/y coordinates. It records an isolated placement loss when the child's height stays fixed, Compose's sibling moves and pixels change, the View sibling and pixels stay fixed, and both pairs have stable nonblank captures. A positive overall finding requires these controls at both heights and both widths. There is no capture for this revision.
 
 ## Pixel status
 
