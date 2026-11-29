@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: both complete frames, source and target move the two siblings at fixed track spacing
+ok 1 - both complete frames, source and target move the two siblings at fixed track spacing
+  ---
+  duration_ms: 1.633834
+  type: 'test'
+  ...
+# Subtest: different source track spacing or unstable repeats leave attribution open
+ok 2 - different source track spacing or unstable repeats leave attribution open
+  ---
+  duration_ms: 0.344083
+  type: 'test'
+  ...
+# Subtest: a wider painted item or a missing sibling cannot pass the fixed-width comparison
+ok 3 - a wider painted item or a missing sibling cannot pass the fixed-width comparison
+  ---
+  duration_ms: 0.230166
+  type: 'test'
+  ...
+# Subtest: require an independent change on the source and full-frame agreement for a match
+ok 4 - require an independent change on the source and full-frame agreement for a match
+  ---
+  duration_ms: 0.195791
+  type: 'test'
+  ...
+# Subtest: refuse missing viewports, incomplete captures, and crop-only counts
+ok 5 - refuse missing viewports, incomplete captures, and crop-only counts
+  ---
+  duration_ms: 1.178583
+  type: 'test'
+  ...
+# Subtest: stable Grid plan lowers spans and keeps rowSpan out of the View fields
+ok 6 - stable Grid plan lowers spans and keeps rowSpan out of the View fields
+  ---
+  duration_ms: 2.379458
+  type: 'test'
+  ...
+# Subtest: row occupancy and item height vary independently at fixed column width
+ok 7 - row occupancy and item height vary independently at fixed column width
+  ---
+  duration_ms: 0.429083
+  type: 'test'
+  ...
+# Subtest: only the extended View mapping receives the authored row span at either fixed height
+ok 8 - only the extended View mapping receives the authored row span at either fixed height
+  ---
+  duration_ms: 0.419792
+  type: 'test'
+  ...
+# Subtest: the column controls change only the first item’s occupancy at fixed child sizes
+ok 9 - the column controls change only the first item’s occupancy at fixed child sizes
+  ---
+  duration_ms: 0.805542
+  type: 'test'
+  ...
+# Subtest: authored Compose source calls stable gridItem spans and does not call a lazy grid
+ok 10 - authored Compose source calls stable gridItem spans and does not call a lazy grid
+  ---
+  duration_ms: 1.050959
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58.921542

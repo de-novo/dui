@@ -2,19 +2,15 @@
 
 [English](../en/style-loss-causes.md) · [简体中文](../zh-CN/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
 
-## 미확인 픽스처 · Android 비지연 Grid
+## M1에서 측정한 Android 비지연 Grid
 
-| 단계 | 근본원인과 근거 | 영향 | 다음 검증 |
+| 단계 | 근본원인과 근거 | 영향 | 검증한 수정과 대조군 |
 |---|---|---|---|
-| 캡처 전 빌드 | Gradle이 AGP 9.1.1을 찾아 적용했다. foundation-layout 1.13.0 AAR은 compile SDK 37.1을 요구한다. Linux 호스트에는 android-34가 설치돼 있었고 대상 SDK를 찾는 단계에서 실패했다. | 390·1440 모두 비교 캡처 0쌍. 픽셀 오차는 미측정이다. | compile SDK 37.1이 있는 호스트에서 Robolectric SDK 33 네이티브 Canvas로 두 너비의 반복 프레임과 형제 경계를 비교한다. 에뮬레이터 캡처는 보류한다. |
-| 중립 의미 → View 배치 | Compose 원본은 행 병합 값 2를 읽는다. 추출 결과에는 이 값이 소스 잔여 정보로 보존된다. View로 전달되는 필드에는 열 병합만 있고 그리기 코드는 행 병합 값을 1로 설정한다. | 선언한 행 병합 값이 View 배치에 도달하지 않는다. 픽셀 영향은 미측정이다. | 현재 View 계획과 항목별 행 병합을 보존하는 실험용 레지스트리를 비교한다. Compose 원본·열 병합·자식 높이를 고정하고 마지막 형제의 경계와 두 View 결과의 전체 프레임을 확인한다. |
-| 픽스처 배치 | 보관된 5개 조건에서는 행 병합 값과 자식의 명시적 높이가 함께 바뀌었다. 기존 9개 조건 중 4개에서는 열 병합을 고정하고 행 병합 1·2와 높이 1·2셀을 독립적으로 조합한다. | 색칠된 면적만으로 형제의 배치가 달라졌는지 판별할 수 없다. | 같은 높이에서 병합 항목의 실측 높이를 확인한 뒤 마지막 형제의 x·y와 양쪽 반복 프레임을 두 뷰포트에서 비교한다. [소스 대조군](../../experiments/style-wrapper-round2/android-grid-source/plan.test.mjs) |
-| 열 병합 대조군 | 기준선에서는 한 값이 첫 자식의 너비와 열 병합 수를 함께 결정한다. Compose는 트랙 너비를 선언하고 View GridLayout은 자식 크기로 트랙 너비를 정한다. | 첫 항목이 넓어지거나 트랙 너비가 달라진 효과를 열 점유 변화로 잘못 판단할 수 있다. | 세 자식의 너비를 모두 한 셀로 고정하고 첫 항목의 열 병합만 바꾼다. 각 조건에서 한 열짜리 자식 두 개로 트랙 간격을 확인하고, 뒤따르는 두 형제의 행·열과 두 뷰포트의 Canvas 반복 프레임을 비교한다. |
-| 정답 입력 | 보관된 계획은 양쪽 모두 변환된 필드를 읽었다. 현재 픽스처는 변환 전에 원본을 복사하고 View 쪽 계획의 열 병합 값만 바꿀 수 있다. | 양쪽 입력이 같으면 매핑 오류를 놓칠 수 있다. | 수정 대조군의 초기 버전은 중첩된 행 병합 맵을 공유해 View 변경이 Compose 원본에도 반영됐다. 양쪽 필드를 조건별로 복사한 뒤 View 값을 바꿔도 원본과 다른 높이의 대조군이 유지됨을 소스 테스트에서 확인했다. 픽셀 검증은 대기 중이다. [계획 생성기](../../experiments/style-wrapper-round2/android-grid-source/plan.mjs) |
-| 근거 보존과 픽셀 판정 | 실행 스크립트가 새 계획과 빌드 로그를 기존 근거 폴더에 썼다. 판정기는 크기가 다른 이미지의 공통 직사각형만 비교한 뒤 면적 차이의 절댓값을 더했다. | 재실행에 실패해도 기존 실패 근거가 덮일 수 있었다. 면적이 같은 두 프레임은 모양이 달라도 겹치는 픽셀이 같으면 오차 0으로 집계될 수 있었다. | 실행마다 새 폴더에 기록하고, 모든 캡처가 요청한 뷰포트 크기와 일치할 때만 픽셀을 센다. [실행 스크립트](../../experiments/style-wrapper-round2/android-grid-source/run.sh) · [판정 코드](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/Measure.kt) |
+| 중립 의미 매핑 → View 배치 | Compose는 첫 항목에 두 행을 할당한다. 레지스트리는 `rowSpan: 2`를 원본 잔여 정보로 보존하지만 View 계획에서 빠뜨려 GridLayout은 한 행만 할당한다. | 세 사각형을 54×18픽셀로 고정했을 때 마지막 형제의 시작점은 Compose (62, 26), View (8, 26)이다. 서로 겹치지 않는 54×18 영역 두 개가 두 너비에서 각각 관측한 1,944픽셀 차이 전체를 설명한다. | 실험용 계획에 항목별 행 병합 값을 보존하면 형제가 (62, 26)에 놓인다. Compose 원본을 고정한 채 두 너비 모두 차이가 0이 됐다. |
+| 배치 대조군 | 자식 높이를 18픽셀과 36픽셀로 각각 고정하고 행 병합만 바꾸면 Compose의 마지막 형제가 각각 (+54, 0), (+54, −18) 이동한다. 기존 View에서는 위치가 그대로다. | 두 높이에서 각각 1,944픽셀 손실이 생겼고, 수정 후 모두 복원됐다. | 자식 너비를 고정하고 열 병합만 바꾼 두 대조군은 두 뷰포트 모두 차이가 0이었다. |
+| 캡처 및 빌드 | 앞선 Linux 호스트는 android-34만 설치돼 SDK 조회에서 멈췄다. M1에서는 기존 compile SDK 37.1, JDK 17, Gradle 9.3.1, AGP 9.1.1을 사용했다. | Robolectric SDK 33 네이티브 Canvas로 13개 조건 × 뷰포트 2개 × 툴킷 2개 × 반복 2회에 해당하는 전체 프레임 PNG 104개를 얻었다. 반복 차이는 모두 0이었다. | mdpi에서 비지연 Compose Grid와 Android View를 독립적으로 그렸다. 별도 Gradle 실행에서 PNG 해시 104개가 모두 재현됐다. 에뮬레이터 캡처는 보류한다. |
 
-기존의 너비별 972픽셀 차이는 LazyVerticalGrid에서 측정했다. 비지연 Grid의 픽셀 오차는 아직 알 수 없다. [AAR 요구 사항과 빌드 실패](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json) · [기록된 계획](../../experiments/style-wrapper-round2/android-grid-source/evidence/plan.json) · [View 그리기 코드](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/ViewGrid.kt)
-
+[M1 환경](../../experiments/style-wrapper-round2/android-grid-source/evidence/host.txt) · [전체 프레임 측정값](../../experiments/style-wrapper-round2/android-grid-source/evidence/results.json) · [열 병합 대조군](../../experiments/style-wrapper-round2/android-grid-source/evidence/column-placement.json) · [390 비교](../../experiments/style-wrapper-round2/android-grid-source/evidence/plate-paired-390.png) · [1440 비교](../../experiments/style-wrapper-round2/android-grid-source/evidence/plate-paired-1440.png) · [이전 Linux 빌드](../../experiments/style-wrapper-round2/android-grid-source/evidence/linux-sdk34/gradle.txt)
 
 아래 표는 처음 확인할 수 있는 실패 단계와 관측한 결과를 구분한다. 같은 픽셀 수가 나와도 원인이 같다고 가정하지 않는다. 단일 변수를 바꾼 대조 실험이 없는 경우 픽셀 전체를 한 원인에 귀속하지 않는다. 웹 수치는 RGB 채널 차이 20 초과 기준이다. [웹 원자료](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [추출 결과](../../experiments/run39-rule-fixtures/evidence/results.json) · [카드 기본 스타일과 노드 처리](../../apps/canvas/src/features/model/modelDocument.ts)
 

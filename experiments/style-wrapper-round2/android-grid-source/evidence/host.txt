@@ -1,38 +1,45 @@
-date=2026-11-28T20:08:24Z
-Linux box-node-a419d49b899014c0 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
-openjdk version "21.0.13.1" 2026-11-17 LTS
-OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
-OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
-gradleBin=/tmp/gradle-9.3.1/bin/gradle
-
-Welcome to Gradle 9.3.1!
-
-Here are the highlights of this release:
- - Test reporting improvements
- - Error and warning improvements
- - Build authoring improvements
-
-For more details see https://docs.gradle.org/9.3.1/release-notes.html
-
+date=2026-11-29T08:47:19Z
+Darwin 25.5.0 arm64
+chip=Apple M1 Pro
+macOS=26.5.2
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Homebrew (build 17.0.21.1+0)
+OpenJDK 64-Bit Server VM Homebrew (build 17.0.21.1+0, mixed mode, sharing)
+gradleBin=/tmp/dui-grid-m1.KIrc3TmX/gradle-9.3.1/bin/gradle
 
 ------------------------------------------------------------
 Gradle 9.3.1
 ------------------------------------------------------------
 
 Build time:    2026-01-29 14:15:01 UTC
-ANDROID_HOME=/home/user/android-sdk
-platforms=android-34
-buildTools=34.0.0
-JAVA_HOME=/tmp/temurin21
+Revision:      44f4e8d3122ee6e7cbf5a248d7e20b4ca666bda3
+
+Kotlin:        2.2.21
+Groovy:        4.0.29
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  17.0.21.1 (Homebrew 17.0.21.1+0)
+Daemon JVM:    /opt/homebrew/Cellar/openjdk@17/17.0.21.1/libexec/openjdk.jdk/Contents/Home (no Daemon JVM specified, using current Java home)
+OS:            Mac OS X 26.5.2 aarch64
+
+ANDROID_HOME=/Users/denovo/Library/Android/sdk
+platforms=android-37.1
+buildTools=36.0.0 37.0.0
+JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 sdkDownload=false
-✔ stable Grid plan lowers spans and keeps rowSpan out of the View fields (1.121616ms)
-✔ authored Compose source calls stable gridItem spans and does not call a lazy grid (0.664463ms)
-ℹ tests 2
-ℹ suites 0
-ℹ pass 2
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 38.719859
-wrote /tmp/android-grid-source/experiments/style-wrapper-round2/android-grid-source/evidence/plan.json arms=5
+gradleDistributionSha256=b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06
+compileSdkJarSha256=d827b4304f0144ad6332f7a236ccf0659f6bd845f5ba739db475d9e822272c85
+runtime=Robolectric SDK 33, native bitmap Canvas
+Pkg.Desc=Android SDK Platform 17
+Pkg.UserSrc=false
+Platform.Version=17
+Platform.CodeName=
+Pkg.Revision=1
+AndroidVersion.ApiLevel=37.1
+AndroidVersion.CodeName=
+AndroidVersion.ExtensionLevel=23
+AndroidVersion.IsBaseSdk=true
+AndroidVersion.PreviewSdkInt=0
+AndroidVersion.BetaVersion=
+Layoutlib.Api=15
+Layoutlib.Revision=1
+Platform.MinToolsRev=22

@@ -4,7 +4,9 @@ The fixture compares a declared Compose Grid with Android View GridLayout drawn 
 
 The declared Compose operation is non-lazy `androidx.compose.foundation.layout.Grid` with `GridScope.gridItem` `rowSpan` and `columnSpan`. `LazyVerticalGrid` is a different operation. It is not imported and it is not drawn.
 
-No paired pixels were captured. The fixture status is **pixel unverified**. That status is separate from the `rowSpan` mapping loss diagnosed by the registry plan.
+**M1 result: diagnosed loss (L 1944/1944).** The reference reserves two rows for the first item. Dropping the row span moves the blue sibling one column left in View. Preserving the span in the experimental View plan reproduces the reference exactly at both viewports.
+
+![Compose, current View and repaired View at 390 and 1440](evidence/row-span-comparison.png)
 
 ## Stable API
 
@@ -22,7 +24,7 @@ public fun Modifier.gridItem(
 
 `GridIndexUnspecified` is `0`. `column(size: Dp)` and `gap(all: Dp)` are on `GridConfigurationScope`.
 
-The full `META-INF/com/android/build/gradle/aar-metadata.properties` from `foundation-layout-android-1.13.0.aar` (sha256 `32d2dd25683e8b18fd88370241072acab1cf275646e37cfb6b7677f52e107975`) is [evidence/aar-metadata.properties](evidence/aar-metadata.properties):
+The full `META-INF/com/android/build/gradle/aar-metadata.properties` from `foundation-layout-android-1.13.0.aar` (sha256 `32d2dd25683e8b18fd88370241072acab1cf275646e37cfb6b7677f52e107975`) is [evidence/linux-sdk34/aar-metadata.properties](evidence/linux-sdk34/aar-metadata.properties):
 
 ```
 aarFormatVersion=1.0
@@ -44,9 +46,9 @@ BOM `2024.10.01` still resolves `foundation-layout` to `1.7.5`. Those earlier ca
 
 ## rowSpan mapping loss
 
-This diagnosis comes from the registry plan and the View drawer. It does not come from a bitmap.
+The lowered plan identifies the missing field. The fixed-height Canvas captures isolate its visible effect.
 
-`plan.mjs` reads operation `Grid` and lowers it to View `grid-layout`. Neutral fields are `tracks`, `items`, and `spans`. The `rowSpan` arm keeps authored spans on both sides (`spans.span = 2`) and leaves `rowSpan.span = 2` in `composeResidual`. The diagnostic is `platform-specific-field` on field `rowSpan`. Lowered `viewFields` do not contain `rowSpan`. [ViewGrid.kt](src/test/java/sh/dui/gridsource/ViewGrid.kt) uses one row when the plan omits the row span and passes the declared column span to the column spec. The stable `gridItem` row span is dropped on the way to View. [evidence/plan.json](evidence/plan.json) records that plan. `node --test plan.test.mjs` passed locally and on the VM. There is no pixel delta for this arm.
+`plan.mjs` reads operation `Grid` and lowers it to View `grid-layout`. Neutral fields are `tracks`, `items`, and `spans`. The `rowSpan` arm keeps authored spans on both sides (`spans.span = 2`) and leaves `rowSpan.span = 2` in `composeResidual`. The diagnostic is `platform-specific-field` on field `rowSpan`. Lowered `viewFields` do not contain `rowSpan`. [ViewGrid.kt](src/test/java/sh/dui/gridsource/ViewGrid.kt) uses one row when the plan omits the row span and passes the declared column span to the column spec. The stable `gridItem` row span is dropped on the way to View. The M1 [plan](evidence/plan.json) records the baseline and repair. The original coupled `rowSpan` arm scores zero at both widths. The fixed-height `row2-height1` arm separates sibling placement from the height of the colored mark.
 
 The archived plan contains five arms. Four additional baseline arms cross row spans of one and two cells with explicit child heights of one and two cells. Width stays fixed. The placement check compares the spanning child’s height and the final sibling’s bounds at both heights and viewports.
 
@@ -56,17 +58,30 @@ For each repair the capture records both View errors against the same Compose fr
 
 The fixed-width pair holds all three marks at 54×18 dp and changes only the first item's column span. Before the change the first two marks occupy adjacent tracks. Afterwards the two following marks occupy adjacent tracks. This gives the wrap-content View grid two single-column widths in both cases. The scorer checks the observed track spacing, fixed origin, sibling positions, visible colors, full-frame differences and independent repeats at both viewports. An inconclusive source or unstable repeat leaves the comparison open. The opt-in capture writes `column-placement.json` alongside the raw report. Source-only tests exercise the decision with constructed observations. [Scorer](column-placement.mjs) · [Scorer tests](column-placement.test.mjs)
 
-## Pixel status
+For the M1 ledger, the primary unextended fixture is `row2-height1` at both viewports. It declares a two-row span and a one-cell painted height. Compare its first independent Compose and View frames over the entire bitmap. Check both redraws, the `row1-height1` source control and the lowered plan before assigning a verdict. The two repair arms have separate results.
 
-The approved reference for this round is Robolectric 4.16.1 with native graphics at SDK 33 and mdpi. ComposeView and Android View each draw into a bitmap-backed Canvas. The harness checks a native color readback, the exact frame dimensions (390×844 and 1440×920), and each arm’s own repeat. It writes full-frame RGB difference counts and cropped comparison plates. Emulator framebuffer verification is deferred. The eager Grid has no paired frame yet.
+## M1 Canvas measurement
 
-## Recorded build attempt
+The approved reference for this round is Robolectric 4.16.1 with native graphics at SDK 33 and mdpi. ComposeView and Android View each draw into a bitmap-backed Canvas. The harness checks a native color readback, the exact frame dimensions (390×844 and 1440×920), and each arm’s own repeat. It writes full-frame RGB difference counts and cropped comparison plates. The emulator framebuffer remains deferred.
+
+| Full-frame result on `row2-height1` | 390×844 | 1440×920 |
+|---|---:|---:|
+| Current View vs authored Compose, max RGB channel difference >20 | 1,944 | 1,944 |
+| View preserving row span vs the same Compose frame | 0 | 0 |
+| Within-toolkit repeat, Compose / View | 0 / 0 | 0 / 0 |
+| Nonblank pixels, Compose / current View | 2,916 / 2,916 | 2,916 / 2,916 |
+
+The 54×18 px blue sibling starts at (62, 26) in Compose and (8, 26) in the baseline View. The two disjoint rectangles explain the full 1,944-pixel difference. Holding the first item at twice the height also produced 1,944 differences and the same zero-error repair. Both fixed-width column-span controls matched at both widths. All 104 raw frame hashes reproduced in a separate Gradle invocation. AGP 9.1.1 emitted its tested-through-37.0 warning and both Gradle tests passed on the installed 37.1 platform.
+
+[M1 host](evidence/host.txt) · [Build log](evidence/gradle.txt) · [Counts and bounds](evidence/results.json) · [Column controls](evidence/column-placement.json) · [Frame hashes](evidence/frame-sha256.json) · [390 plate](evidence/plate-paired-390.png) · [1440 plate](evidence/plate-paired-1440.png)
+
+## Earlier Linux build attempt
 
 The November 28 build ran on Linux Boat VM `bx_8n7e9nby`. Compile SDK 37.1 is a build prerequisite for the fixture even when its runtime reference is Robolectric SDK 33. SDK download was disabled.
 
-The prior failed log, from the unpublished AGP `9.1.2` pin, is kept at [evidence/prior-agp-9.1.2/gradle.txt](evidence/prior-agp-9.1.2/gradle.txt).
+The prior failed log, from the unpublished AGP `9.1.2` pin, is kept at [evidence/linux-sdk34/prior-agp-9.1.2/gradle.txt](evidence/linux-sdk34/prior-agp-9.1.2/gradle.txt).
 
-[evidence/host.txt](evidence/host.txt), 2026-11-28T20:08:24Z:
+[evidence/linux-sdk34/host.txt](evidence/linux-sdk34/host.txt), 2026-11-28T20:08:24Z:
 
 - Linux `box-node-a419d49b899014c0`
 - JDK Temurin `21.0.13.1` at `/tmp/temurin21` (meets the JDK 17 minimum). System JDK `11.0.31` is also installed. No JDK 17 directory.
@@ -78,7 +93,7 @@ The prior failed log, from the unpublished AGP `9.1.2` pin, is kept at [evidence
 
 Gradle resolved `com.android.tools.build:gradle:9.1.1` to `gradle-9.1.1.jar` (12,672,006 bytes, sha256 `15faaba5c8ddf63e8d5972c98d9de691678d542fa5eca40e9b7e87e5e8e83e64`). It did not resolve `foundation-layout-android-1.13.0.aar`; configuration stopped first.
 
-[evidence/gradle.txt](evidence/gradle.txt) exited 1 after 33s:
+[evidence/linux-sdk34/gradle.txt](evidence/linux-sdk34/gradle.txt) exited 1 after 33s:
 
 ```
 WARNING: We recommend using a newer Android Gradle plugin to use compile SDK version 37.1
@@ -95,7 +110,7 @@ BUILD FAILED in 33s
 
 The warning is recorded and not suppressed. The hard failure is the missing `android-37.1` platform. AGP 9.1.1's notes also name Build Tools `36.0.0`; this run still has `34.0.0` and did not reach a build-tools error. There is no whole-frame count, repeat, nonblank count, or plate.
 
-## Robolectric without AGP
+## Earlier Linux assessment of Robolectric without AGP
 
 Not feasible on the jars already on this VM, and it was not run.
 
@@ -109,6 +124,18 @@ Validate the current source plan without invoking Gradle, an Android SDK, or a r
 sh experiments/style-wrapper-round2/android-grid-source/run.sh --plan-only
 ```
 
-The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the thirteen-arm plan. The checked-in [five-arm plan](evidence/plan.json) belongs to the recorded build failure.
+The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the thirteen-arm plan. The checked-in [five-arm plan](evidence/linux-sdk34/plan.json) belongs to the recorded build failure.
 
 For a Canvas capture on an authorized host with the required SDK already installed, run the same script without `--plan-only`. A completed capture writes `results.json`, whole frames and the two plates in the new directory. A Gradle failure leaves its log and exit status there. Compare the recorded differences against each arm’s repeat before interpreting pixel parity.
+
+
+The M1 capture used the following environment with the Gradle 9.3.1 `bin` directory on `PATH`.
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+sh experiments/style-wrapper-round2/android-grid-source/run.sh
+node experiments/style-wrapper-round2/checklist.mjs --evidence
+```
+
+The runner writes each new capture to a separate temporary directory. The last command verifies the published ledger against the checked-in evidence.

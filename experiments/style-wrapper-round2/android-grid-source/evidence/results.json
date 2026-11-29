@@ -1,0 +1,2754 @@
+{
+  "arms": [],
+  "oracle": {
+    "label": "org.robolectric:robolectric:unknown @GraphicsMode(NATIVE) @Config(sdk=33,qualifiers=mdpi) ComposeView.draw and View.draw onto bitmap-backed android.graphics.Canvas.",
+    "robolectricPackageVersion": null,
+    "graphicsMode": "NATIVE",
+    "captureBackend": "robolectric-bitmap-canvas",
+    "emulatorFramebuffer": false,
+    "sdk": 33,
+    "java": "17.0.21.1",
+    "os": "Mac OS X aarch64 26.5.2"
+  },
+  "nativeProbe": {
+    "pixel": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "matchesDrawnColor": true
+  },
+  "classpath": {
+    "foundationGrid": true,
+    "lazyVerticalGrid": true,
+    "lazyVerticalGridUsedAsReference": false
+  },
+  "pins": {
+    "composeBom": "androidx.compose:compose-bom:2026.11.01",
+    "foundationLayout": "androidx.compose.foundation:foundation-layout:1.13.0",
+    "foundationLayoutAndroid": "androidx.compose.foundation:foundation-layout-android:1.13.0",
+    "kotlinStdlibRequiredByPom": "2.2.20",
+    "agp": "9.1.1",
+    "publishedAgp91": [
+      "9.1.0",
+      "9.1.1"
+    ],
+    "rejectedUnpublishedAgp": "9.1.2",
+    "gradleRequiredByAgp": "9.3.1",
+    "jdkMinimum": "17",
+    "compileSdk": "37.1",
+    "minCompileSdkFromAar": 37,
+    "minCompileMinorSdkFromAar": 1,
+    "minAndroidGradlePluginFromAar": "9.1.0",
+    "robolectric": "4.16.1",
+    "sdk": 33,
+    "rejectedBom": "androidx.compose:compose-bom:2024.10.01",
+    "rejectedFoundationLayout": "1.7.5",
+    "rejectedSubstitute": "LazyVerticalGrid"
+  },
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844,
+      "density": 1,
+      "widthPx": 390,
+      "heightPx": 844,
+      "fixedColumnChange": {
+        "compose": {
+          "pixels": 329160,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 233
+        },
+        "view": {
+          "pixels": 329160,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 233
+        }
+      },
+      "negative": {
+        "compose": {
+          "pixels": 329160,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        },
+        "view": {
+          "pixels": 329160,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        }
+      },
+      "candidateSpan": {
+        "composeAgainstAuthored": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "viewAgainstAuthored": {
+          "pixels": 329160,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        },
+        "viewAgainstNegative": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "pair": {
+          "pixels": 329160,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        }
+      },
+      "rowSpan": {
+        "composeAgainstAuthored": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "viewAgainstAuthored": {
+          "pixels": 329160,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        }
+      },
+      "authoredComposeRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "authoredViewRepeat": {
+        "pixels": 329160,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "rowPlacementAtFixedHeight": [
+        {
+          "heightCells": 1,
+          "expectedChildHeightPx": 18,
+          "compose": {
+            "childHeightBefore": 18,
+            "childHeightAfter": 18,
+            "siblingDx": 54,
+            "siblingDy": 0,
+            "heldHeight": true,
+            "distinguishesPlacement": true
+          },
+          "view": {
+            "childHeightBefore": 18,
+            "childHeightAfter": 18,
+            "siblingDx": 0,
+            "siblingDy": 0,
+            "heldHeight": true,
+            "distinguishesPlacement": false
+          },
+          "sourceChange": {
+            "pixels": 329160,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "viewChange": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "placementLossIsolated": true,
+          "rowSpanRepair": {
+            "sourceChange": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "originalViewError": {
+              "pixels": 329160,
+              "deltaOver0": 1944,
+              "deltaOver20": 1944,
+              "maxDelta": 226
+            },
+            "extendedViewError": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "lastSiblingMatches": true,
+            "itemColorsPresent": true,
+            "repairVerified": true
+          }
+        },
+        {
+          "heightCells": 2,
+          "expectedChildHeightPx": 36,
+          "compose": {
+            "childHeightBefore": 36,
+            "childHeightAfter": 36,
+            "siblingDx": 54,
+            "siblingDy": -18,
+            "heldHeight": true,
+            "distinguishesPlacement": true
+          },
+          "view": {
+            "childHeightBefore": 36,
+            "childHeightAfter": 36,
+            "siblingDx": 0,
+            "siblingDy": 0,
+            "heldHeight": true,
+            "distinguishesPlacement": false
+          },
+          "sourceChange": {
+            "pixels": 329160,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "viewChange": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "placementLossIsolated": true,
+          "rowSpanRepair": {
+            "sourceChange": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "originalViewError": {
+              "pixels": 329160,
+              "deltaOver0": 1944,
+              "deltaOver20": 1944,
+              "maxDelta": 226
+            },
+            "extendedViewError": {
+              "pixels": 329160,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "lastSiblingMatches": true,
+            "itemColorsPresent": true,
+            "repairVerified": true
+          }
+        }
+      ],
+      "arms": [
+        {
+          "name": "authored",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "negative",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "unseen",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 108,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 108,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "candidate",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 2916,
+            "deltaOver20": 2916,
+            "maxDelta": 226
+          },
+          "withinComposeRepeat": false,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "spans"
+          ]
+        },
+        {
+          "name": "rowSpan",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "rowSpan"
+          ]
+        },
+        {
+          "name": "row1-height1",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "row1-height2",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 44,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 44,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "row2-height1",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "withinComposeRepeat": false,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "rowSpan"
+          ]
+        },
+        {
+          "name": "row2-height2",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "withinComposeRepeat": false,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 44,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "rowSpan"
+          ]
+        },
+        {
+          "name": "row2-height1-repair",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans",
+            "rowSpan"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 2,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "row2-height2-repair",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans",
+            "rowSpan"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 2,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "column1-fixed",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "column2-fixed",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 329160,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "density": 1,
+      "widthPx": 1440,
+      "heightPx": 920,
+      "fixedColumnChange": {
+        "compose": {
+          "pixels": 1324800,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 233
+        },
+        "view": {
+          "pixels": 1324800,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 233
+        }
+      },
+      "negative": {
+        "compose": {
+          "pixels": 1324800,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        },
+        "view": {
+          "pixels": 1324800,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        }
+      },
+      "candidateSpan": {
+        "composeAgainstAuthored": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "viewAgainstAuthored": {
+          "pixels": 1324800,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        },
+        "viewAgainstNegative": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "pair": {
+          "pixels": 1324800,
+          "deltaOver0": 2916,
+          "deltaOver20": 2916,
+          "maxDelta": 226
+        }
+      },
+      "rowSpan": {
+        "composeAgainstAuthored": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        },
+        "viewAgainstAuthored": {
+          "pixels": 1324800,
+          "deltaOver0": 0,
+          "deltaOver20": 0,
+          "maxDelta": 0
+        }
+      },
+      "authoredComposeRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "authoredViewRepeat": {
+        "pixels": 1324800,
+        "deltaOver0": 0,
+        "deltaOver20": 0,
+        "maxDelta": 0
+      },
+      "rowPlacementAtFixedHeight": [
+        {
+          "heightCells": 1,
+          "expectedChildHeightPx": 18,
+          "compose": {
+            "childHeightBefore": 18,
+            "childHeightAfter": 18,
+            "siblingDx": 54,
+            "siblingDy": 0,
+            "heldHeight": true,
+            "distinguishesPlacement": true
+          },
+          "view": {
+            "childHeightBefore": 18,
+            "childHeightAfter": 18,
+            "siblingDx": 0,
+            "siblingDy": 0,
+            "heldHeight": true,
+            "distinguishesPlacement": false
+          },
+          "sourceChange": {
+            "pixels": 1324800,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "viewChange": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "placementLossIsolated": true,
+          "rowSpanRepair": {
+            "sourceChange": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "originalViewError": {
+              "pixels": 1324800,
+              "deltaOver0": 1944,
+              "deltaOver20": 1944,
+              "maxDelta": 226
+            },
+            "extendedViewError": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "lastSiblingMatches": true,
+            "itemColorsPresent": true,
+            "repairVerified": true
+          }
+        },
+        {
+          "heightCells": 2,
+          "expectedChildHeightPx": 36,
+          "compose": {
+            "childHeightBefore": 36,
+            "childHeightAfter": 36,
+            "siblingDx": 54,
+            "siblingDy": -18,
+            "heldHeight": true,
+            "distinguishesPlacement": true
+          },
+          "view": {
+            "childHeightBefore": 36,
+            "childHeightAfter": 36,
+            "siblingDx": 0,
+            "siblingDy": 0,
+            "heldHeight": true,
+            "distinguishesPlacement": false
+          },
+          "sourceChange": {
+            "pixels": 1324800,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "viewChange": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "placementLossIsolated": true,
+          "rowSpanRepair": {
+            "sourceChange": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "originalViewError": {
+              "pixels": 1324800,
+              "deltaOver0": 1944,
+              "deltaOver20": 1944,
+              "maxDelta": 226
+            },
+            "extendedViewError": {
+              "pixels": 1324800,
+              "deltaOver0": 0,
+              "deltaOver20": 0,
+              "maxDelta": 0
+            },
+            "lastSiblingMatches": true,
+            "itemColorsPresent": true,
+            "repairVerified": true
+          }
+        }
+      ],
+      "arms": [
+        {
+          "name": "authored",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "negative",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "unseen",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 108,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 108,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "candidate",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 2916,
+            "deltaOver20": 2916,
+            "maxDelta": 226
+          },
+          "withinComposeRepeat": false,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "spans"
+          ]
+        },
+        {
+          "name": "rowSpan",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 108,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "rowSpan"
+          ]
+        },
+        {
+          "name": "row1-height1",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "row1-height2",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 44,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 44,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "row2-height1",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "withinComposeRepeat": false,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "rowSpan"
+          ]
+        },
+        {
+          "name": "row2-height2",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 1944,
+            "deltaOver20": 1944,
+            "maxDelta": 226
+          },
+          "withinComposeRepeat": false,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 44,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": [
+            "rowSpan"
+          ]
+        },
+        {
+          "name": "row2-height1-repair",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans",
+            "rowSpan"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 2,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "row2-height2-repair",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans",
+            "rowSpan"
+          ],
+          "nonblank": {
+            "compose": 3888,
+            "view": 3888
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 36
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 2,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "column1-fixed",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 62,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        },
+        {
+          "name": "column2-fixed",
+          "composeKind": "compose-view-draw",
+          "itemCentersPainted": {
+            "compose": true,
+            "view": true
+          },
+          "composeUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "viewUsed": [
+            "tracks",
+            "items",
+            "spans"
+          ],
+          "nonblank": {
+            "compose": 2916,
+            "view": 2916
+          },
+          "composeRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewRepeat": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "viewAgainstCompose": {
+            "pixels": 1324800,
+            "deltaOver0": 0,
+            "deltaOver20": 0,
+            "maxDelta": 0
+          },
+          "withinComposeRepeat": true,
+          "composeRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRects": {
+            "span": {
+              "x": 8,
+              "y": 8,
+              "width": 54,
+              "height": 18
+            },
+            "b": {
+              "x": 8,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            },
+            "c": {
+              "x": 62,
+              "y": 26,
+              "width": 54,
+              "height": 18
+            }
+          },
+          "viewRowSpecs": {
+            "span": 1,
+            "b": 1,
+            "c": 1
+          },
+          "changedFields": []
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "status": "recorded",
+  "grade": {
+    "candidate": false,
+    "reason": "joint column-span and width control held; the baseline registry omits rowSpan",
+    "jointColumnSpanAndWidthControl": true,
+    "repeatsHeld": true,
+    "negativeSeparated": true,
+    "candidateOnlySpanMovedView": true,
+    "placementLossAtBothHeightsAndWidths": true,
+    "extendedRepairAtBothHeightsAndWidths": true,
+    "rowSpanMovedCompose": false,
+    "rowSpanLeftView": true
+  }
+}

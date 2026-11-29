@@ -1,0 +1,62 @@
+{
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844,
+      "compose": {
+        "fixedSizes": true,
+        "originHeld": true,
+        "pitchHeld": true,
+        "siblingsPlaced": true,
+        "repeatsHeld": true,
+        "painted": true,
+        "changedPixels": 2916,
+        "discriminates": true
+      },
+      "view": {
+        "fixedSizes": true,
+        "originHeld": true,
+        "pitchHeld": true,
+        "siblingsPlaced": true,
+        "repeatsHeld": true,
+        "painted": true,
+        "changedPixels": 2916,
+        "discriminates": true
+      },
+      "pairedErrors": [
+        0,
+        0
+      ],
+      "verdict": "match"
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "compose": {
+        "fixedSizes": true,
+        "originHeld": true,
+        "pitchHeld": true,
+        "siblingsPlaced": true,
+        "repeatsHeld": true,
+        "painted": true,
+        "changedPixels": 2916,
+        "discriminates": true
+      },
+      "view": {
+        "fixedSizes": true,
+        "originHeld": true,
+        "pitchHeld": true,
+        "siblingsPlaced": true,
+        "repeatsHeld": true,
+        "painted": true,
+        "changedPixels": 2916,
+        "discriminates": true
+      },
+      "pairedErrors": [
+        0,
+        0
+      ],
+      "verdict": "match"
+    }
+  ]
+}

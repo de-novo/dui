@@ -47,7 +47,7 @@ export function verifyEvidence(ledger) {
   const mac = load('./macos/evidence/results.json');
   const imageOrientation = load('./macos-image-orientation/evidence/results.json');
   const buttonLabels = load('./macos-button-label/evidence/results.json');
-  const grid = load('./android-grid-source/evidence/blocker.json');
+  const grid = load('./android-grid-source/evidence/results.json');
   const hosted = load('./macos-hosted/full-frame/results.json');
   const context = load('./macos-context/evidence/results.json');
   const web = load('./web-ledger/diagnostics.json');
@@ -198,10 +198,30 @@ export function verifyEvidence(ledger) {
       androidResult = ['style.winner', 'length.resolve'].includes(meaning)
         ? `L ${counts.join('/')}` : verdict(counts);
     } else if (meaning === 'layout.grid') {
-      assert.equal(grid.pixels, null);
-      assert.ok(grid.rowSpan);
-      // The historical Android row observed a different, lazily realized operation.
-      assert.ok(android.some(row => row.id === meaning && row.candidateError > 0));
+      const plan = load('./android-grid-source/evidence/plan.json').arms.find(arm => arm.name === 'row2-height1');
+      assert.equal(plan.composeFields.rowSpan.span, 2);
+      assert.ok(!Object.hasOwn(plan.viewFields, 'rowSpan'));
+      assert.equal(grid.status, 'recorded');
+      assert.deepEqual(grid.errors, []);
+      assert.ok(grid.classpath.foundationGrid && !grid.classpath.lazyVerticalGridUsedAsReference);
+      assert.ok(grid.nativeProbe.matchesDrawnColor && !grid.oracle.emulatorFramebuffer);
+      assert.equal(grid.oracle.captureBackend, 'robolectric-bitmap-canvas');
+      assert.equal(grid.oracle.sdk, 33);
+      const counts = widths.map(width => {
+        const viewport = grid.viewports.find(row => row.width === width);
+        const arm = viewport.arms.find(row => row.name === plan.name);
+        assert.equal(arm.viewAgainstCompose.pixels, width * (width === 390 ? 844 : 920));
+        assert.ok(arm.nonblank.compose > 20 && arm.nonblank.view > 20);
+        assert.equal(arm.composeRepeat.maxDelta, 0);
+        assert.equal(arm.viewRepeat.maxDelta, 0);
+        const fixedHeight = viewport.rowPlacementAtFixedHeight.find(row => row.heightCells === 1);
+        assert.ok(fixedHeight.placementLossIsolated && fixedHeight.rowSpanRepair.repairVerified);
+        assert.equal(fixedHeight.rowSpanRepair.sourceChange.maxDelta, 0);
+        assert.equal(fixedHeight.rowSpanRepair.extendedViewError.maxDelta, 0);
+        assert.equal(fixedHeight.rowSpanRepair.originalViewError.deltaOver20, arm.viewAgainstCompose.deltaOver20);
+        return arm.viewAgainstCompose.deltaOver20;
+      });
+      androidResult = verdict(counts);
     } else {
       const rows = android.filter(item => item.id === meaning);
       assert.ok(rows.length, `android/${meaning}`);

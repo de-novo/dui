@@ -42,7 +42,11 @@ fi
 
 {
   echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  uname -a
+  uname -srm
+  if [ "$(uname -s)" = Darwin ]; then
+    echo "chip=$(sysctl -n machdep.cpu.brand_string)"
+    echo "macOS=$(sw_vers -productVersion)"
+  fi
   java -version
   echo "gradleBin=$gradle"
   "$gradle" -v | sed -n '1,16p'

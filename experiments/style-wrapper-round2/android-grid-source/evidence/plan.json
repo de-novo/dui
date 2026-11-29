@@ -73,6 +73,8 @@
     {
       "name": "authored",
       "unseen": false,
+      "itemHeightCells": {},
+      "itemWidthCells": {},
       "composeFields": {
         "tracks": 2,
         "items": [
@@ -104,7 +106,7 @@
           "detail": "lazy-span-policy",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 70,
+            "line": 77,
             "id": "layout.grid"
           }
         },
@@ -114,7 +116,7 @@
           "detail": "row-column-specs",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 70,
+            "line": 77,
             "id": "layout.grid"
           }
         }
@@ -124,6 +126,8 @@
     {
       "name": "negative",
       "unseen": false,
+      "itemHeightCells": {},
+      "itemWidthCells": {},
       "composeFields": {
         "tracks": 2,
         "items": [
@@ -155,7 +159,7 @@
           "detail": "lazy-span-policy",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 71,
+            "line": 78,
             "id": "layout.grid"
           }
         },
@@ -165,7 +169,7 @@
           "detail": "row-column-specs",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 71,
+            "line": 78,
             "id": "layout.grid"
           }
         }
@@ -175,6 +179,8 @@
     {
       "name": "unseen",
       "unseen": true,
+      "itemHeightCells": {},
+      "itemWidthCells": {},
       "composeFields": {
         "tracks": 2,
         "items": [
@@ -206,7 +212,7 @@
           "detail": "lazy-span-policy",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 72,
+            "line": 79,
             "id": "layout.grid"
           }
         },
@@ -216,7 +222,7 @@
           "detail": "row-column-specs",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 72,
+            "line": 79,
             "id": "layout.grid"
           }
         }
@@ -226,6 +232,8 @@
     {
       "name": "candidate",
       "unseen": false,
+      "itemHeightCells": {},
+      "itemWidthCells": {},
       "composeFields": {
         "tracks": 2,
         "items": [
@@ -257,7 +265,7 @@
           "detail": "lazy-span-policy",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 71,
+            "line": 78,
             "id": "layout.grid"
           }
         },
@@ -267,7 +275,7 @@
           "detail": "row-column-specs",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 71,
+            "line": 78,
             "id": "layout.grid"
           }
         }
@@ -279,6 +287,8 @@
     {
       "name": "rowSpan",
       "unseen": false,
+      "itemHeightCells": {},
+      "itemWidthCells": {},
       "composeFields": {
         "tracks": 2,
         "items": [
@@ -287,6 +297,9 @@
           "c"
         ],
         "spans": {
+          "span": 2
+        },
+        "rowSpan": {
           "span": 2
         }
       },
@@ -312,7 +325,7 @@
           "field": "rowSpan",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 73,
+            "line": 80,
             "id": "layout.grid"
           }
         }
@@ -324,7 +337,7 @@
           "detail": "lazy-span-policy",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 70,
+            "line": 77,
             "id": "layout.grid"
           }
         },
@@ -334,7 +347,549 @@
           "detail": "row-column-specs",
           "location": {
             "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
-            "line": 70,
+            "line": 77,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": [
+        "rowSpan"
+      ]
+    },
+    {
+      "name": "row1-height1",
+      "unseen": false,
+      "itemHeightCells": {
+        "span": 1
+      },
+      "itemWidthCells": {},
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "composeResidual": {},
+      "composeDiagnostics": [],
+      "viewDiagnostics": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 78,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 78,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": []
+    },
+    {
+      "name": "row1-height2",
+      "unseen": false,
+      "itemHeightCells": {
+        "span": 2
+      },
+      "itemWidthCells": {},
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "composeResidual": {},
+      "composeDiagnostics": [],
+      "viewDiagnostics": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 78,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 78,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": []
+    },
+    {
+      "name": "row2-height1",
+      "unseen": false,
+      "itemHeightCells": {
+        "span": 1
+      },
+      "itemWidthCells": {},
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        },
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "composeResidual": {
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "composeDiagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "rowSpan",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "viewDiagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "rowSpan",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": [
+        "rowSpan"
+      ]
+    },
+    {
+      "name": "row2-height2",
+      "unseen": false,
+      "itemHeightCells": {
+        "span": 2
+      },
+      "itemWidthCells": {},
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        },
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "composeResidual": {
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "composeDiagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "rowSpan",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "viewDiagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "rowSpan",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": [
+        "rowSpan"
+      ]
+    },
+    {
+      "name": "row2-height1-repair",
+      "unseen": false,
+      "itemHeightCells": {
+        "span": 1
+      },
+      "itemWidthCells": {},
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        },
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        },
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "composeResidual": {
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "composeDiagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "rowSpan",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "viewDiagnostics": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": []
+    },
+    {
+      "name": "row2-height2-repair",
+      "unseen": false,
+      "itemHeightCells": {
+        "span": 2
+      },
+      "itemWidthCells": {},
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        },
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        },
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "composeResidual": {
+        "rowSpan": {
+          "span": 2
+        }
+      },
+      "composeDiagnostics": [
+        {
+          "code": "platform-specific-field",
+          "field": "rowSpan",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "viewDiagnostics": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 103,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": []
+    },
+    {
+      "name": "column1-fixed",
+      "unseen": false,
+      "itemHeightCells": {},
+      "itemWidthCells": {
+        "span": 1,
+        "b": 1,
+        "c": 1
+      },
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 1
+        }
+      },
+      "composeResidual": {},
+      "composeDiagnostics": [],
+      "viewDiagnostics": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 78,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 78,
+            "id": "layout.grid"
+          }
+        }
+      ],
+      "changed": []
+    },
+    {
+      "name": "column2-fixed",
+      "unseen": false,
+      "itemHeightCells": {},
+      "itemWidthCells": {
+        "span": 1,
+        "b": 1,
+        "c": 1
+      },
+      "composeFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 2
+        }
+      },
+      "viewFields": {
+        "tracks": 2,
+        "items": [
+          "span",
+          "b",
+          "c"
+        ],
+        "spans": {
+          "span": 2
+        }
+      },
+      "composeResidual": {},
+      "composeDiagnostics": [],
+      "viewDiagnostics": [
+        {
+          "code": "check-platform-semantics",
+          "platform": "compose",
+          "detail": "lazy-span-policy",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 77,
+            "id": "layout.grid"
+          }
+        },
+        {
+          "code": "check-platform-semantics",
+          "platform": "view",
+          "detail": "row-column-specs",
+          "location": {
+            "file": "experiments/style-wrapper-round2/android-grid-source/plan.mjs",
+            "line": 77,
             "id": "layout.grid"
           }
         }
@@ -345,6 +900,7 @@
   "controls": {
     "lazyVerticalGrid": "not a reference and not drawn",
     "candidateOnly": "candidate keeps the authored Compose fields and gives the View the negative spans",
+    "rowSpanRepair": "re-extract the same source through the extended Grid row and forward both spans to View",
     "rowSpan": "rowSpan is on stable gridItem and is rejected by the neutral field list, so the View arm stays on the authored spans"
   }
 }
