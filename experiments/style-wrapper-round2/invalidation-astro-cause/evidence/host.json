@@ -1,0 +1,21 @@
+{
+  "vm": "bx_b2433yv3",
+  "name": "dui-render-forms",
+  "type": "small",
+  "python": "3.12.3",
+  "command": "cmd_zyodgbxfbssi",
+  "tests": 8,
+  "exit": 0,
+  "finishedAt": "2026-11-29T21:48:43.837Z",
+  "resumeAt": "2026-11-29T21:47:21Z",
+  "flags": ["--no-env", "--ttl", "1800"],
+  "inbound": "boat-only",
+  "url": null,
+  "bundleSha256": "d77ce5bcd8a8fc99d909e544e77de531ea74de68271396117a53d685553fc2c5",
+  "stop": "stop_7e71dee8c2a0da6b",
+  "stopEndedAt": "2026-11-29T21:48:54.520Z",
+  "forced": false,
+  "snapshotCompletedAt": "2026-11-29T21:48:54.456Z",
+  "snapshotVerifiedAt": "2026-11-29T21:48:54.456Z",
+  "stoppedAt": "2026-11-29T21:48:54.492Z"
+}

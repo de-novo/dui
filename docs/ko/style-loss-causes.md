@@ -9,7 +9,7 @@
 | 증분 추출 | shadcn-admin에서 텍스트를 편집하면 재사용 파일 207개의 import 검사를 건너뛰어 감시 모델에 진단 20개 중 16개만 남았다. 같은 소스에서 검사를 다시 실행하면 4개가 복원되고 정규화한 모델이 새 추출 결과와 바이트 단위로 일치했다. | import 진단을 입력과 함께 캐시하고 재사용 시 복원해야 한다. 기존 시간 측정에는 모델 불일치 판정을 유지한다. [대조 실험](../../experiments/style-wrapper-round2/invalidation-admin-cause/README.md) |
 | 화면 반영 관찰 | 비활성 카드의 홈 제목은 `pointer-events: none`을 상속해 포인터 검사에서 바깥 프레임이 잡혔다. 390px에서 동일 영역을 캡처하면 지정한 색상 픽셀 5,841개가 보였고 불투명하게 가리면 사라졌다. | 픽셀 대조군으로 검증한 관찰기로 24건 중 21건의 시간을 얻었다. 나머지 3건은 390px에서 예제 제목이 화면 밖에 있었다. [픽셀 대조군](../../experiments/style-wrapper-round2/invalidation-paint-control/README.md) |
 | 갱신 대상 선택 | 두 선택적 갱신 방식 모두 스타일시트 편집 시 모든 카드를 갱신했다. 상속 색상 변경에서는 전체 갱신 대조군의 카드 4개가 바뀌었지만 두 방식 모두 루트 5개를 호출했다. 공유 색상 편집에서는 5개 모두 바뀌었다. | 상속 색상의 갱신 대상을 줄이려면 값을 사용하는 카드를 추적해야 한다. 공유 색상 편집은 대조군으로 유지한다. [편집별 관찰](../../experiments/style-wrapper-round2/invalidation-paired/evidence/style-cohort-warm/NOTE.md) |
-| 렌더러 호출 집계 | AstroPaper의 전체 갱신 20건 중 18건에서 루트 45개를 반복 평가했다. admin은 마운트된 화면 5개가 하나의 루트를 공유해 컴포넌트 ID만으로 각 카드를 구분할 수 없었다. | 렌더러 진입과 반환을 카드 인스턴스·편집별로 연결해 확인해야 한다. 기존 호출 직전 기록은 선택적 갱신 비교 160건 중 84건에서 예상과 일치했다. [검증 기록](../../experiments/style-wrapper-round2/invalidation-render-audit/README.md) |
+| 렌더러 호출 집계 | AstroPaper의 반복 편집 18건에서 루트 45개가 같은 순서로 두 번 기록됐다. 원본 복원 후 대기는 150ms였고 전체 추출은 200.871–263.005ms 걸렸다. 마지막 패치만 저장했으므로 복원 패치가 다음 편집과 겹쳤다는 설명은 추론이다. [추적 기록 분석](../../experiments/style-wrapper-round2/invalidation-astro-cause/README.md) admin은 마운트된 화면 5개가 하나의 루트를 공유해 컴포넌트 ID만으로 각 카드를 구분할 수 없었다. | 렌더러 진입과 반환을 카드 인스턴스·편집별로 연결해 확인해야 한다. 기존 호출 직전 기록은 선택적 갱신 비교 160건 중 84건에서 예상과 일치했다. [검증 기록](../../experiments/style-wrapper-round2/invalidation-render-audit/README.md) |
 
 ## M1에서 측정한 Android 비지연 Grid
 

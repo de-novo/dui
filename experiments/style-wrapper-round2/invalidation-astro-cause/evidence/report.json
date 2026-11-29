@@ -1,0 +1,1083 @@
+{
+  "pin": "0234313be1325619abf88a34d38d9b38507963cc",
+  "sleepMs": 150,
+  "astroFull": [
+    {
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "walks": 1,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 1,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 3,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 5,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 7,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 5,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 9,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 6,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 11,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 7,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 13,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 8,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 15,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 9,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 17,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 1440,
+      "index": 10,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 19,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "walks": 1,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 21,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 23,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 25,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 27,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 5,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 29,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 6,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 31,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 7,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 33,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 8,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 35,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 9,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 37,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    },
+    {
+      "width": 390,
+      "index": 10,
+      "first": false,
+      "walks": 2,
+      "sequential": true,
+      "roots": 45,
+      "mounted": 45,
+      "mountOrder": true,
+      "revision": 39,
+      "kind": "patch",
+      "lane": "full",
+      "affected": 45
+    }
+  ],
+  "astroSelective": {
+    "route": [
+      {
+        "width": 1440,
+        "index": 1,
+        "first": true,
+        "renders": [
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 1,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 2,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 3,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 3,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 5,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 4,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 7,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 5,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 9,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 6,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 11,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 7,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 13,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 8,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 15,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 9,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 17,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 10,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 19,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 1,
+        "first": true,
+        "renders": [
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 21,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 2,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 23,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 3,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 25,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 4,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 27,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 5,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 29,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 6,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 31,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 7,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 33,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 8,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 35,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 9,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 37,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 10,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 39,
+        "mounted": 45
+      }
+    ],
+    "neutral": [
+      {
+        "width": 1440,
+        "index": 1,
+        "first": true,
+        "renders": [
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 1,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 2,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 3,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 3,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 5,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 4,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 7,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 5,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 9,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 6,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 11,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 7,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 13,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 8,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 15,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 9,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 17,
+        "mounted": 45
+      },
+      {
+        "width": 1440,
+        "index": 10,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 19,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 1,
+        "first": true,
+        "renders": [
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 21,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 2,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 23,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 3,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 25,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 4,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 27,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 5,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 29,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 6,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 31,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 7,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 33,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 8,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 35,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 9,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 37,
+        "mounted": 45
+      },
+      {
+        "width": 390,
+        "index": 10,
+        "first": false,
+        "renders": [
+          "astro:/",
+          "astro:/"
+        ],
+        "affected": [
+          "astro:/"
+        ],
+        "kind": "patch",
+        "revision": 39,
+        "mounted": 45
+      }
+    ]
+  },
+  "astroFullSteps": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "astroExtract": {
+    "full": {
+      "coldMin": 204.275072,
+      "coldMax": 216.332795,
+      "warmMin": 200.871256,
+      "warmMax": 263.00453699999997
+    },
+    "route": {
+      "coldMin": 197.81623100000002,
+      "coldMax": 205.312767,
+      "warmMin": 195.548202,
+      "warmMax": 272.821514
+    },
+    "neutral": {
+      "coldMin": 208.61739500000002,
+      "coldMax": 215.936619,
+      "warmMin": 196.322799,
+      "warmMax": 268.923308
+    }
+  },
+  "otherFull": {
+    "shadcn-store": {
+      "steps": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "calls": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "walks": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "kinds": [
+        "patch"
+      ],
+      "extract": {
+        "coldMin": 107.54976199999999,
+        "coldMax": 121.847707,
+        "warmMin": 108.36590799999999,
+        "warmMax": 116.870473
+      }
+    },
+    "shadcn-admin": {
+      "steps": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "calls": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "walks": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "kinds": [
+        "patch"
+      ],
+      "extract": {
+        "coldMin": 14.647663999999999,
+        "coldMax": 14.813806000000001,
+        "warmMin": 13.961656,
+        "warmMax": 16.425412
+      }
+    }
+  }
+}
