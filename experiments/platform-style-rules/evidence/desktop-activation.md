@@ -46,3 +46,16 @@ The transferred tests also asserted the absence of a staging directory. The comm
 ## Stop
 
 `boat stop bx_b2433yv3` requested `stop_edd88907f2df2e58` at 2026-11-29T19:53:24.240Z. It completed unforced at 2026-11-29T19:53:26.490Z. `lastSnapshotStatus` was `completed`, verified at 2026-11-29T19:53:26.417Z, after the stop request. State was `stopped`. Inbound stayed `boat-only`. Wall time from ready to stopped was about 179 seconds. `boat usage` still reports lifetime seconds since 2026-11-28T18:55:23Z, not this slice.
+
+## Verification of the committed inputs
+
+Boat reran the checks against commit `f7c8ae3b8c074dc4e8159d27c2e4cd5618dd3efa` on Linux 6.8.0-117-generic with Node 24.22.1 and npm 11.19.1. The first transfer omitted two tracked timing inputs, `dui-site.json` and `shadcn-admin.json` from `experiments/model-efficiency/trace/evidence/`, and the independence guard failed. After restoring both inputs, all 360 transferred files matched their commit blob IDs. The second run produced the following results.
+
+| Command | Result |
+|---|---|
+| `node --test experiments/platform-style-rules/registry.test.mjs` | 7 passed |
+| `node --test experiments/platform-style-rules/independence-check.test.mjs` | 5 passed |
+| `node experiments/platform-style-rules/independence-check.mjs` | 15 probes passed. The inventory included 39 reusable mapping files, with zero missing files or violations. |
+| `node experiments/style-wrapper-round2/checklist.mjs --evidence` | The recorded four-platform ledger agreed on all 64 cells, with 33 passes and 31 diagnosed losses. |
+
+The ledger replay used committed evidence records. Native pixel verification for WinUI, WPF, GTK and GPUI remains open. Boat stopped normally at 20:01:58 UTC on November 29. The latest recorded snapshot completed before that stop request. The verification inputs lived under `/tmp`.
