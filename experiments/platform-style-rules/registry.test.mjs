@@ -127,37 +127,63 @@ test('a platform column and a webview alias can be added with JSON alone', async
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 
-test('desktop proposals resolve webview aliases and retain the source of unsupported draws', async () => {
-  const {cpSync, mkdtempSync, readdirSync, rmSync} = await import('node:fs');
-  const {tmpdir} = await import('node:os');
-  const {join} = await import('node:path');
-  const {pathToFileURL} = await import('node:url');
-  const {loadRules} = await import('./table.mjs');
-  const proposals = new URL('./platforms/next/', import.meta.url);
-  const dir = mkdtempSync(join(tmpdir(), 'desktop-columns-'));
-  try {
-    cpSync(new URL('./platforms/web.json', import.meta.url), join(dir, 'web.json'));
-    for (const filename of readdirSync(proposals)) {
-      if (filename.endsWith('.json')) cpSync(new URL(filename, proposals), join(dir, filename));
-    }
-    const rows = loadRules(pathToFileURL(dir + '/'));
-    const registry = compile(rows);
-    for (const row of rows) {
-      const location = {file: 'sample.html', line: 1};
-      const fact = registry.extract({platform:'web', operation:row.platforms.web.read, location});
-      for (const [target, cell] of Object.entries(row.platforms)) {
-        checkLowered(registry, fact, target, cell);
-      }
-      for (const webview of ['electron', 'tauri']) {
-        assert.deepEqual(row.platforms[webview], row.platforms.web);
-        if (row.id === 'image.fit') {
-          const value = {property:'object-fit', value:'cover', important:false};
-          const raw = registry.extract({platform:'web', operation:row.platforms.web.read, location, values:{fit:value}});
-          assert.deepEqual(registry.lower(raw, webview).fields.fit, value);
-        }
-      }
-    }
-  } finally {
-    rmSync(dir, {recursive:true, force:true});
+test('the default registry activates desktop columns, unsupported draws, web aliases and CSS declaration boundaries', () => {
+  const registry = compile();
+  const desktop = ['electron', 'gpui', 'gtk', 'tauri', 'winui', 'wpf'];
+  for (const row of rules) {
+    for (const id of desktop) assert.ok(row.platforms[id], row.id + '/' + id);
+    const location = {file: 'sample.html', line: 1};
+    const fact = registry.extract({platform:'web', operation:row.platforms.web.read, location});
+    for (const id of desktop) checkLowered(registry, fact, id, row.platforms[id]);
+    for (const webview of ['electron', 'tauri']) assert.deepEqual(row.platforms[webview], row.platforms.web);
+  }
+  const unsupported = [
+    ['gpui', 'control.edit'],
+    ['gpui', 'control.action'],
+    ['gpui', 'navigation.destination'],
+    ['gtk', 'navigation.destination'],
+  ];
+  for (const [platform, meaning] of unsupported) {
+    const row = rules.find(row => row.id === meaning);
+    const cell = row.platforms[platform];
+    assert.equal(cell.draw, 'unsupported');
+    const location = {file: 'sample.ui', line: 2};
+    const fact = registry.extract({platform, operation:cell.read, location});
+    checkLowered(registry, fact, platform, cell);
+    assert.equal(registry.lower(fact, 'web').operation, row.platforms.web.draw);
+  }
+  const location = {file: 'example.css', line: 3, column: 7};
+  const declaration = {property:'object-fit', value:'cover', important:false};
+  const fit = rules.find(row => row.id === 'image.fit');
+  const raw = registry.extract({platform:'web', operation:fit.platforms.web.read, values:{fit:declaration}, location});
+  assert.deepEqual(raw.source.cssDeclarationFields, ['fit']);
+  for (const alias of ['web', 'electron', 'tauri']) {
+    const plan = registry.lower(raw, alias);
+    assert.equal(plan.operation, fit.platforms[alias].draw);
+    assert.deepEqual(plan.fields.fit, declaration);
+  }
+  for (const target of ['gpui', 'gtk', 'winui', 'wpf']) {
+    const plan = registry.lower(raw, target);
+    assert.equal(plan.operation, undefined);
+    assert.ok(plan.diagnostics.some(d => d.code === 'unconverted-css-declaration' && d.field === 'fit' && d.target === target && d.location === location));
+  }
+  const typed = registry.extract({platform:'web', operation:'img', values:{fit:'cover'}, location});
+  assert.equal(registry.lower(typed, 'gpui').operation, 'fit-image');
+  assert.equal(registry.lower(typed, 'gpui').fields.fit, 'cover');
+  const archived = [
+    ['css-length', {value:{property:'padding-top', value:'2em', important:false}}],
+    ['display:grid', {
+      tracks:{property:'grid-template-columns', value:'1fr 2fr', important:false},
+      spans:{property:'grid-column', value:'span 2', important:false},
+    }],
+    ['cascade', {declarations:{property:'display', value:'grid', important:true}}],
+  ];
+  for (const [operation, values] of archived) {
+    const item = registry.extract({platform:'web', operation, values, location});
+    assert.deepEqual(registry.lower(item, 'electron').fields, values);
+    assert.deepEqual(registry.lower(item, 'tauri').fields, values);
+    const withheld = registry.lower(item, 'wpf');
+    assert.equal(withheld.operation, undefined);
+    assert.deepEqual(withheld.diagnostics.map(entry => entry.field), Object.keys(values));
   }
 });

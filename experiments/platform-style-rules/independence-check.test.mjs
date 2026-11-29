@@ -165,8 +165,9 @@ test('the live inventory distinguishes fixtures from timing workloads', () => {
   assert.equal(byPath.get('experiments/wrapper-followup/ios/plan.mjs').role, 'generic-fixture');
   assert.equal(byPath.get('experiments/model-efficiency/trace/astro-config.json').role, 'timing-workload');
   assert.equal(byPath.get('experiments/style-wrapper-round2/invalidation-inputs/manifest.json').role, 'timing-workload');
-  assert.ok(inventory.some((item) => item.scope === 'platform-columns' && item.path.endsWith('/next/electron.json')));
-  assert.ok(inventory.some((item) => item.scope === 'platform-columns' && item.path.endsWith('/web.json')));
+  for (const name of ['electron', 'gpui', 'gtk', 'tauri', 'winui', 'wpf', 'web']) {
+    assert.ok(inventory.some((item) => item.scope === 'platform-columns' && item.path === `experiments/platform-style-rules/platforms/${name}.json`), name);
+  }
   const guard = evaluateGuard(inventory);
   assert.deepEqual(guard.violations, []);
   assert.deepEqual(guard.missing, []);

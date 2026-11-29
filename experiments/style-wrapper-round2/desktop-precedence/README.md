@@ -1,6 +1,6 @@
 # Desktop style.winner and style.default
 
-Read-only check of the staged WinUI, WPF, GTK, and GPUI cells in `experiments/platform-style-rules/platforms/next/`. Public docs and upstream source only. No WinUI, WPF, GTK, or GPUI process was run, and no screenshot was taken. The “staged” quotations below refer to the data before this audit. The corrected definitions are in the [proposed columns](../../platform-style-rules/platforms/next/).
+Read-only check of the staged WinUI, WPF, GTK, and GPUI cells in `experiments/platform-style-rules/platforms/next/`. Public docs and upstream source only. No WinUI, WPF, GTK, or GPUI process was run, and no screenshot was taken. The “staged” quotations below refer to the data before this audit. The corrected definitions are in the [active columns](../../platform-style-rules/platforms/).
 
 The form `bx_b2433yv3` (`dui-render-forms`, small) was resumed with `--no-env` and `--ttl 1800`. Inbound stayed boat-only. Start-log counts before that resume were 0 / 29 / 129 against the 8 / 45 / 150 guard. Included hours remaining were 305.81 of 555.56. Fetches used public HTTPS only.
 

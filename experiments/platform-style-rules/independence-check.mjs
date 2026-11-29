@@ -92,7 +92,7 @@ export const GUARD_SCOPE = {
     'Generated results, observations, screenshots, and evidence directories are not scanned.',
     'Short or grammatical fixture class names, and names that are also neutral fields, are not banned as quoted tokens.',
     'className and the [img] placeholder are web-adapter mechanisms. The registry-source probe still rejects those literals in registry sources. The adapter guard does not.',
-    'Nested platforms/next JSON is scanned as registry source. table.mjs loads only top-level platforms/*.json, so a nested file is not yet a column.',
+    'The inventory scanner walks nested platform JSON. table.mjs loads only top-level platforms/*.json, so a nested file is not a column.',
     'Split, encoded, or concatenated identities are not detected. A timing manifest may name any app, including the four identities, without failing this guard.',
     'An absent inventoried file is a gap. An absent fixture scope is reported and is not a pass.',
   ],
@@ -362,7 +362,13 @@ function runProbes(checkout, inventory) {
         const factB = registry.extract({ platform, operation: cell.read, values: other, location });
         assert.equal(factA.meaning, row.id);
         assert.equal(factB.meaning, row.id);
-        assert.equal(registry.lower(factA, platform).operation, cell.draw);
+        const same = registry.lower(factA, platform);
+        if (cell.draw === 'unsupported') {
+          assert.equal(same.operation, undefined);
+          assert.ok(same.diagnostics.some((item) => item.code === 'unsupported-target-operation' && item.target === platform && item.meaning === row.id && item.detail === cell.loss));
+        } else {
+          assert.equal(same.operation, cell.draw);
+        }
         assert.equal(registry.lower(factB, 'web').operation, row.platforms.web.draw);
         assert.deepEqual(factA.source.location, location);
         assert.deepEqual(factA.fields[row.fields[0]], alien[row.fields[0]]);

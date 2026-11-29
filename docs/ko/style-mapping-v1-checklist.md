@@ -7,7 +7,7 @@
 - [x] 웹·iOS·Android·macOS에서 의미 16개의 읽기·그리기·손실 규칙을 등록했다. 툴킷 7개가 레지스트리를 공유한다. JSON 데이터만 추가해 플랫폼 열이나 웹뷰 별칭을 로드할 수 있다. Boat에서 레지스트리 테스트 7/7이 통과했다. [레지스트리](../../experiments/platform-style-rules/README.md)
 - [x] 두 너비에서 독립 픽셀 픽스처 64칸을 검증했다. 웹·iOS·Android·macOS 각각 16/16이다. 마지막 칸인 Android 비지연 Grid는 M1 Robolectric Canvas에서 두 너비 모두 1,944픽셀 차이가 났다. [Grid](../../experiments/style-wrapper-round2/android-grid-source/evidence/results.json)
 - [x] 재사용 규칙의 프로젝트 전용 분기·경로·픽스처 의존성을 점검했다. M1에서 관리 대상 검사 15개와 자체 테스트 5개가 통과했다. 점검한 재사용 매핑 파일 40개에서 위반은 0건이었다. [M1 검사 결과](../../experiments/style-wrapper-round2/android-grid-source/evidence/independence.json) [프로젝트 비종속 검사](../../experiments/platform-style-rules/independence-audit.md) 커밋 `03ebc6f`의 소스로 재검증했을 때는 재사용 파일 39개에서 위반 0건이었다. 작업 트리 검사에는 미추적 파일 `field-shapes/read.mjs`도 포함됐다. [커밋 기준 검사](../../experiments/platform-style-rules/evidence/independence-03ebc6f.json)
-- [ ] 네 플랫폼 검증 후 Windows·GTK·GPUI 데이터를 활성화하고 확인한다. Electron·Tauri의 문서 영역은 웹 규칙을 재사용한다. [준비한 플랫폼 열](../../experiments/platform-style-rules/platforms/next)
+- [x] 연구 레지스트리에서 WinUI·WPF·GTK·GPUI의 의미 16개 매핑을 활성화했다. Electron·Tauri의 문서 영역은 웹 규칙을 재사용한다. Boat에서 레지스트리 테스트 7개, 비종속성 검사 테스트 5개, 검사 항목 15개가 통과했다. 네이티브 그리기 연산 4개는 미지원 진단을 반환한다. 네이티브 픽셀 검증은 남아 있다. [데스크톱 검증](../../experiments/platform-style-rules/evidence/desktop-activation.md)
 - [ ] 동일 입력에서 전체·라우트 단위·중립 필드 단위 갱신을 비교한다. 과거 라우트 기준선은 80건 중 45건이 66ms 이내였다. 래퍼 적용 후 통과 건수는 아직 측정하지 않았다. [실험 절차](style-wrapper-study.md)
 
 ## 픽셀 검증표
