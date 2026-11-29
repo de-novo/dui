@@ -1,0 +1,354 @@
+{
+  "gtk": {
+    "major": 4,
+    "minor": 24,
+    "micro": 1,
+    "version": "4.24.1"
+  },
+  "backend": "x11",
+  "displayName": ":99",
+  "paint": "Gtk.Snapshot.append_color",
+  "scaleFactor": 1,
+  "stimulusTracks": [
+    40,
+    60
+  ],
+  "columnWidths": [
+    40,
+    60
+  ],
+  "columnWidthsByViewport": {
+    "390": [
+      40,
+      60
+    ],
+    "1440": [
+      40,
+      60
+    ]
+  },
+  "rowHeight": 18,
+  "rowHeights": [
+    18,
+    18,
+    18
+  ],
+  "background": "#e7e1d6",
+  "columnSpacing": 0,
+  "rowSpacing": 0,
+  "children": [
+    {
+      "id": "span",
+      "column": 0,
+      "row": 0,
+      "width": 2,
+      "height": 1,
+      "color": "#921c36",
+      "allocation": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 100.0,
+        "height": 18.0,
+        "xi": 0,
+        "yi": 0,
+        "wi": 100,
+        "hi": 18
+      }
+    },
+    {
+      "id": "b",
+      "column": 0,
+      "row": 1,
+      "width": 1,
+      "height": 1,
+      "color": "#16745c",
+      "allocation": {
+        "x": 0.0,
+        "y": 18.0,
+        "width": 40.0,
+        "height": 18.0,
+        "xi": 0,
+        "yi": 18,
+        "wi": 40,
+        "hi": 18
+      }
+    },
+    {
+      "id": "c",
+      "column": 1,
+      "row": 1,
+      "width": 1,
+      "height": 1,
+      "color": "#1d4e89",
+      "allocation": {
+        "x": 40.0,
+        "y": 18.0,
+        "width": 60.0,
+        "height": 18.0,
+        "xi": 40,
+        "yi": 18,
+        "wi": 60,
+        "hi": 18
+      }
+    }
+  ],
+  "viewports": [
+    {
+      "name": "extract-390",
+      "width": 390,
+      "height": 844,
+      "obtained": {
+        "width": 390,
+        "height": 844
+      },
+      "viewportObtained": true,
+      "png": "png/extract-390.png",
+      "repeatPng": "png/extract-390-repeat.png",
+      "image": {
+        "width": 390,
+        "height": 844,
+        "logicalWidth": 390,
+        "logicalHeight": 844,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "6997e978717f1ba978ee8b60261fa854ca980bb3580d053956a1384b7fd691ec"
+      },
+      "repeat": {
+        "width": 390,
+        "height": 844,
+        "logicalWidth": 390,
+        "logicalHeight": 844,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "6997e978717f1ba978ee8b60261fa854ca980bb3580d053956a1384b7fd691ec"
+      },
+      "children": [
+        {
+          "id": "span",
+          "color": "#921c36",
+          "column": 0,
+          "row": 0,
+          "width": 2,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 0,
+            "width": 2,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 100.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 0,
+            "wi": 100,
+            "hi": 18
+          }
+        },
+        {
+          "id": "b",
+          "color": "#16745c",
+          "column": 0,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 18.0,
+            "width": 40.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 18,
+            "wi": 40,
+            "hi": 18
+          }
+        },
+        {
+          "id": "c",
+          "color": "#1d4e89",
+          "column": 1,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 1,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 40.0,
+            "y": 18.0,
+            "width": 60.0,
+            "height": 18.0,
+            "xi": 40,
+            "yi": 18,
+            "wi": 60,
+            "hi": 18
+          }
+        }
+      ],
+      "scaleFactor": 1,
+      "renderer": "CairoRenderer"
+    },
+    {
+      "name": "extract-1440",
+      "width": 1440,
+      "height": 920,
+      "obtained": {
+        "width": 1440,
+        "height": 920
+      },
+      "viewportObtained": true,
+      "png": "png/extract-1440.png",
+      "repeatPng": "png/extract-1440-repeat.png",
+      "image": {
+        "width": 1440,
+        "height": 920,
+        "logicalWidth": 1440,
+        "logicalHeight": 920,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "7ed14e71e894cd8d3f27ee94bc6071121185d6f427a53c52a50f5e5cbdb9237b"
+      },
+      "repeat": {
+        "width": 1440,
+        "height": 920,
+        "logicalWidth": 1440,
+        "logicalHeight": 920,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "7ed14e71e894cd8d3f27ee94bc6071121185d6f427a53c52a50f5e5cbdb9237b"
+      },
+      "children": [
+        {
+          "id": "span",
+          "color": "#921c36",
+          "column": 0,
+          "row": 0,
+          "width": 2,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 0,
+            "width": 2,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 100.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 0,
+            "wi": 100,
+            "hi": 18
+          }
+        },
+        {
+          "id": "b",
+          "color": "#16745c",
+          "column": 0,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 18.0,
+            "width": 40.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 18,
+            "wi": 40,
+            "hi": 18
+          }
+        },
+        {
+          "id": "c",
+          "color": "#1d4e89",
+          "column": 1,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 1,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 40.0,
+            "y": 18.0,
+            "width": 60.0,
+            "height": 18.0,
+            "xi": 40,
+            "yi": 18,
+            "wi": 60,
+            "hi": 18
+          }
+        }
+      ],
+      "scaleFactor": 1,
+      "renderer": "CairoRenderer"
+    }
+  ],
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgstreamer-1.0.so.0.2807.0",
+        "sha256": "1cebd48eca451815dbc3a8f4260c019b6bde4367172feb6c231f18c504556fe6",
+        "inode": 159185,
+        "size": 1498592
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "inode": 156713,
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "inode": 159464,
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "inode": 156938,
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "inode": 153789,
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "inode": 153787,
+        "size": 1412840
+      }
+    ],
+    "hostGtkPath": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1",
+    "hostGtkSha256": "cdc584775543f6020a367e85ebe28e8ffec6fe107a7ff8d94bb312a8a10f3c46",
+    "loadedGtkDiffersFromHost": true,
+    "processRoot": "/",
+    "runtimeMarker": "suite=stonking\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\n"
+  }
+}

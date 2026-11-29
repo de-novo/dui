@@ -1,0 +1,55 @@
+{
+  "fact": {
+    "meaning": "layout.grid",
+    "fields": {
+      "tracks": {
+        "property": "grid-template-columns",
+        "value": "40px 60px",
+        "important": false
+      },
+      "spans": {
+        "property": "grid-column",
+        "value": "span 2",
+        "important": false
+      }
+    },
+    "source": {
+      "platform": "web",
+      "operation": "display:grid",
+      "location": {
+        "file": "layout-grid.css",
+        "line": 1
+      },
+      "residual": {},
+      "cssDeclarationFields": [
+        "tracks",
+        "spans"
+      ]
+    },
+    "diagnostics": []
+  },
+  "plan": {
+    "diagnostics": [
+      {
+        "code": "unconverted-css-declaration",
+        "meaning": "layout.grid",
+        "field": "tracks",
+        "target": "gtk",
+        "location": {
+          "file": "layout-grid.css",
+          "line": 1
+        }
+      },
+      {
+        "code": "unconverted-css-declaration",
+        "meaning": "layout.grid",
+        "field": "spans",
+        "target": "gtk",
+        "location": {
+          "file": "layout-grid.css",
+          "line": 1
+        }
+      }
+    ]
+  }
+}

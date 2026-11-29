@@ -1,0 +1,43 @@
+{
+  "dpkgUnchanged": true,
+  "donorUnchanged": true,
+  "hostGtkUnchanged": true,
+  "before": {
+    "dpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+    "hostGtkPath": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1",
+    "hostGtkSha256": "cdc584775543f6020a367e85ebe28e8ffec6fe107a7ff8d94bb312a8a10f3c46",
+    "pkgConfigGtk": null,
+    "repos": [
+      {
+        "path": "/home/user/.nvm",
+        "head": "977563e97ddc66facf3a8e31c6cff01d236f09bd",
+        "status": ""
+      },
+      {
+        "path": "/home/user/astro-cause",
+        "head": "fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\nHEAD",
+        "status": "?? experiments/"
+      }
+    ],
+    "os": "Ubuntu 24.04.4 LTS"
+  },
+  "after": {
+    "dpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+    "hostGtkPath": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1",
+    "hostGtkSha256": "cdc584775543f6020a367e85ebe28e8ffec6fe107a7ff8d94bb312a8a10f3c46",
+    "pkgConfigGtk": null,
+    "repos": [
+      {
+        "path": "/home/user/.nvm",
+        "head": "977563e97ddc66facf3a8e31c6cff01d236f09bd",
+        "status": ""
+      },
+      {
+        "path": "/home/user/astro-cause",
+        "head": "fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\nHEAD",
+        "status": "?? experiments/"
+      }
+    ],
+    "os": "Ubuntu 24.04.4 LTS"
+  }
+}

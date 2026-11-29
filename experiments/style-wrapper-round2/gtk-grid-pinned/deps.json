@@ -1,0 +1,62 @@
+{
+  "version": "4.24.1",
+  "commit": "2ea935e3ec680fb122f245b28e18c3495df8c344",
+  "meson": "https://gitlab.gnome.org/GNOME/gtk/-/raw/4.24.1/meson.build",
+  "verifiedFrom": "meson.build at tag 4.24.1, fetched before the runtime attempt",
+  "required": {
+    "glib-2.0": ">= 2.89.3",
+    "gio-2.0": ">= 2.89.3",
+    "gobject-2.0": ">= 2.89.3",
+    "gmodule-2.0": ">= 2.89.3",
+    "pango": ">= 1.58",
+    "pangoft2": ">= 1.58",
+    "pangocairo": ">= 1.58",
+    "cairo": ">= 1.18.2",
+    "cairo-gobject": ">= 1.18.2",
+    "fribidi": ">= 1.0.6",
+    "harfbuzz": ">= 8.4.0",
+    "harfbuzz-subset": ">= 8.4.0",
+    "gdk-pixbuf-2.0": ">= 2.30.0",
+    "libpng": "any",
+    "libtiff": "any",
+    "libjpeg": "any",
+    "epoxy": ">= 1.4",
+    "graphene-gobject-1.0": ">= 1.10.0",
+    "meson": ">= 1.8.0",
+    "glibApiMacro": "GLIB_VERSION_2_90"
+  },
+  "requiredBecauseProbeUsesThem": {
+    "gobject-introspection-1.0": ">= 1.84",
+    "x11": "x11 xext xi xrandr xcursor xdamage xfixes xinerama fontconfig"
+  },
+  "optionalForThisProbe": {
+    "wayland-protocols": ">= 1.48, only the wayland backend",
+    "wayland-client": ">= 1.24.0, only the wayland backend",
+    "xkbcommon": ">= 0.2.0, only when wayland is enabled",
+    "gstreamer-play-1.0": ">= 1.28.0, media-gstreamer feature",
+    "gstreamer-gl-1.0": ">= 1.28.0, media-gstreamer feature",
+    "gstreamer-allocators-1.0": ">= 1.28.0, media-gstreamer feature",
+    "vulkan": ">= 1.3, vulkan option",
+    "tracker-sparql-3.0": "tracker option",
+    "colord": "colord option",
+    "cloudproviders": "cloudproviders option",
+    "accesskit-c-0.18": "accesskit option",
+    "sysprof-capture-4": "sysprof option",
+    "cups": "print-cups, required false unless enabled",
+    "iso-codes": "required: false",
+    "cairo-script-interpreter": "required: false unless build-tests"
+  },
+  "introspectionNote": "meson marks gobject-introspection as required only when the introspection option is enabled. This probe loads Gtk through PyGObject, so introspection is required here.",
+  "distro": {
+    "suite": "stonking",
+    "release": "Ubuntu 26.10",
+    "archive": "http://archive.ubuntu.com/ubuntu",
+    "libgtk": "4.24.1+ds-1",
+    "gir": "4.24.1+ds-1",
+    "glib": "2.90.0-1",
+    "pango": "1.58.0-1",
+    "cairo": "1.18.4-3",
+    "libc6": ">= 2.43",
+    "poolDeb": "http://archive.ubuntu.com/ubuntu/pool/main/g/gtk4/libgtk-4-1_4.24.1+ds-1_amd64.deb"
+  }
+}

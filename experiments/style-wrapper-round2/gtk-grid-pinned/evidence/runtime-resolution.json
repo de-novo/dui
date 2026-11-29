@@ -1,0 +1,122 @@
+{
+  "suite": "stonking",
+  "mirror": "http://archive.ubuntu.com/ubuntu",
+  "pinnedDeb": "4.24.1+ds-1",
+  "namespace": "sudo",
+  "sourceBuildStarted": false,
+  "probeStarted": true,
+  "baselineBefore": {
+    "dpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+    "hostGtkPath": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1",
+    "hostGtkSha256": "cdc584775543f6020a367e85ebe28e8ffec6fe107a7ff8d94bb312a8a10f3c46",
+    "pkgConfigGtk": null,
+    "repos": [
+      {
+        "path": "/home/user/.nvm",
+        "head": "977563e97ddc66facf3a8e31c6cff01d236f09bd",
+        "status": ""
+      },
+      {
+        "path": "/home/user/astro-cause",
+        "head": "fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\nHEAD",
+        "status": "?? experiments/"
+      }
+    ],
+    "os": "Ubuntu 24.04.4 LTS"
+  },
+  "diskFreeBytes": 56810340352,
+  "meson": {
+    "fetched": true,
+    "sha256": "5b873274012a073ba189075862430a6407261368a4164cb992bafa9b37800a28",
+    "bytes": 35637,
+    "versionLine": true,
+    "glibReq": true,
+    "gstreamerOptional": true,
+    "introspectionFeature": true,
+    "waylandProtocolsAssigned": true
+  },
+  "packages": {
+    "debootstrap": {
+      "version": "1.0.144ubuntu1",
+      "filename": "pool/main/d/debootstrap/debootstrap_1.0.144ubuntu1_all.deb",
+      "sha256": null
+    },
+    "gir1.2-gtk-4.0": {
+      "version": "4.24.1+ds-1",
+      "filename": "pool/main/g/gtk4/gir1.2-gtk-4.0_4.24.1+ds-1_amd64.deb",
+      "sha256": null
+    },
+    "libcairo2": {
+      "version": "1.18.4-3",
+      "filename": "pool/main/c/cairo/libcairo2_1.18.4-3_amd64.deb",
+      "sha256": null
+    },
+    "libglib2.0-0t64": {
+      "version": "2.90.0-1",
+      "filename": "pool/main/g/glib2.0/libglib2.0-0t64_2.90.0-1_amd64.deb",
+      "sha256": null
+    },
+    "libgtk-4-1": {
+      "version": "4.24.1+ds-1",
+      "filename": "pool/main/g/gtk4/libgtk-4-1_4.24.1+ds-1_amd64.deb",
+      "sha256": null
+    },
+    "libpango-1.0-0": {
+      "version": "1.58.0-1",
+      "filename": "pool/main/p/pango1.0/libpango-1.0-0_1.58.0-1_amd64.deb",
+      "sha256": null
+    }
+  },
+  "debootstrap": {
+    "tool": "/tmp/gtk-4241/debootstrap/usr/sbin/debootstrap",
+    "dir": "/tmp/gtk-4241/debootstrap/usr/share/debootstrap"
+  },
+  "installed": {
+    "dpkgQueryExit": 0,
+    "packages": "gir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1"
+  },
+  "runtime": "ubuntu-stonking-chroot",
+  "root": "/tmp/gtk-4241/root",
+  "scoreExit": 0,
+  "linkedCrossCheck": {
+    "ok": true,
+    "rows": [
+      {
+        "mapped": "/usr/lib/x86_64-linux-gnu/libgstreamer-1.0.so.0.2807.0",
+        "probeSha256": "1cebd48eca451815dbc3a8f4260c019b6bde4367172feb6c231f18c504556fe6",
+        "chrootSha256": "1cebd48eca451815dbc3a8f4260c019b6bde4367172feb6c231f18c504556fe6",
+        "matchesChrootFile": true
+      },
+      {
+        "mapped": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "probeSha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "chrootSha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "matchesChrootFile": true
+      },
+      {
+        "mapped": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "probeSha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "chrootSha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "matchesChrootFile": true
+      },
+      {
+        "mapped": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "probeSha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "chrootSha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "matchesChrootFile": true
+      },
+      {
+        "mapped": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "probeSha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "chrootSha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "matchesChrootFile": true
+      },
+      {
+        "mapped": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "probeSha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "chrootSha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "matchesChrootFile": true
+      }
+    ]
+  }
+}
