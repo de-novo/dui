@@ -2,7 +2,7 @@
 
 The historical full lane stored one wire document per edit. Eighteen of twenty samples walked the same 45 roots twice, and the stored revisions step by 2. [invalidation-astro-cause/README.md](../invalidation-astro-cause/README.md) accounts for that as a restore patch landing inside the next edit window: the runner sleeps 150 ms, and the warm Astro extract sits above that pause. This run kept every client response from the counter reset through the render snapshot, on the same pinned tree and the same renderer binary, and compared that pause with a wait for the restored model and a visible restored heading.
 
-The raw file is [evidence/result.json](evidence/result.json) (134944 bytes, sha256 `083fa4c2426d5f492840b95f5915e166c77574b3723da4b184dbe30926f9f23e`). Its `verdict.label` is `mixed` (`pauseHit` 6/6, `waitHit` 0/6). That label is the scorer in [summarize.mjs](summarize.mjs) as it ran. The rows themselves separate the two arms. `result.json` was left as written.
+The [corrected score](evidence/rescore.json) is `supported`, with six of six warm samples in each arm matching its prediction. The [original trace](evidence/result.json) retains the first scorer’s `mixed` label. Its SHA-256 is `083fa4c2426d5f492840b95f5915e166c77574b3723da4b184dbe30926f9f23e` (134,944 bytes).
 
 ## Frozen inputs
 
@@ -64,11 +64,11 @@ All 6 warm windows contain exactly one `kind: patch`, zero snapshots, 45 card re
 
 No edit window on either arm contains a snapshot. `pauseOnePatchTwoWalks` is false. `waitStillDouble` is 0. `notes` is empty. Client kinds in the file are `snapshot`, `unchanged`, and `patch`.
 
-## How to read `verdict.label`
+## Reproduce the corrected score
 
-`judge` marks a warm wait row as a hit only when the gap stored on that same row feeds that row's window: one gap patch, `baseRevision` equal to the gap revision, and `applyReturnedAt` before `armedAt`. The probe stores the restore on the sample that wrote it, so the gap revision is `window.revision + 1` and `feeds` is false on every wait row. `waitHit` is 0, `pauseHit` is 6, and the label is `mixed`. Re-running `judge` on this file produces that label again.
+The probe stores a restore on the sample that wrote it. The original scorer compared that restore with the edit on the same row. The corrected scorer pairs it with the following edit in the same arm and checks sample order, revision continuity and application time. Missing or reordered predecessors cannot establish a match.
 
-The cross-sample reading is the one the arms were built to produce. Every pause warm window holds the late restore patch and the edit patch, with an empty 150 ms gap and two 45-root walks. Every wait warm window holds one patch and one walk, and the restore that feeds it was applied, with its 45 card returns, before the next arm. That matches the account in the cause note for this lane, this width, and these six warm samples per arm. It does not replace the stored label.
+Run `node summarize.mjs evidence/result.json evidence/rescore.json` from this directory. Boat reproduced `supported pause 6/6 wait 6/6` on Node 24.22.1. All 13 tests in `node --test summarize.test.mjs` passed. This replay used the stored trace and acquired no new timings.
 
 ## This run's extract band
 

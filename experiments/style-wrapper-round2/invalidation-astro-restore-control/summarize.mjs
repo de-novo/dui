@@ -1,3 +1,8 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 export const priorTimings = {
   source:
     "experiments/style-wrapper-round2/invalidation-workloads/README.md and experiments/style-wrapper-round2/invalidation-astro-cause/README.md",
@@ -48,7 +53,74 @@ function otherKinds(responses) {
   return [...new Set((responses ?? []).filter((entry) => entry.kind !== "patch" && entry.kind !== "snapshot").map((entry) => entry.kind))];
 }
 
-export function describeSample(sample, expectedRoots) {
+function patchesOf(responses) {
+  return meaningful(responses).filter((entry) => entry.kind === "patch");
+}
+
+function snapshotsOf(responses) {
+  return meaningful(responses).filter((entry) => entry.kind === "snapshot");
+}
+
+// The probe stores the restore that follows a sample on that same sample.
+// That restore is the document in front of the next sample, so the next sample is judged against it.
+export function associateRestore(predecessor, sample, armName) {
+  const gapPatches = patchesOf(predecessor?.gapResponses);
+  const gapSnapshots = snapshotsOf(predecessor?.gapResponses);
+  const link = {
+    feeds: false,
+    predecessorIndex: predecessor?.index ?? null,
+    predecessorGapPatches: gapPatches.length,
+    predecessorGapSnapshots: gapSnapshots.length,
+    predecessorGapRevisions: gapPatches.map((entry) => entry.revision),
+    predecessorGapWalks: walkShape(predecessor?.gapRenderIds ?? []).walks,
+    predecessorApplyReturnedAt: gapPatches.length === 1 ? (gapPatches[0].applyReturnedAt ?? null) : null,
+  };
+  if (!predecessor) return { ...link, reason: "missing" };
+  if (predecessor.index + 1 !== sample.index) return { ...link, reason: "reordered" };
+  if (!armName || predecessor.gapMode !== armName || sample.gapMode !== armName) return { ...link, reason: "arm" };
+  if (!consecutiveRevision(predecessor, sample)) return { ...link, reason: "revision" };
+  if (!consecutiveTimestamps(predecessor, sample)) return { ...link, reason: "timestamp" };
+  return { ...link, feeds: true, reason: "ok" };
+}
+
+function consecutiveRevision(predecessor, sample) {
+  const gapPatches = patchesOf(predecessor.gapResponses);
+  const gapSnapshots = snapshotsOf(predecessor.gapResponses);
+  const windowPatches = patchesOf(sample.windowResponses);
+  const previousPatches = patchesOf(predecessor.windowResponses);
+  const previous = previousPatches[previousPatches.length - 1];
+  if (gapSnapshots.length !== 0 || gapPatches.length !== 1 || windowPatches.length !== 1 || !previous) return false;
+  const restore = gapPatches[0];
+  const edit = windowPatches[0];
+  return (
+    restore.baseRevision === previous.revision &&
+    restore.revision === previous.revision + 1 &&
+    edit.baseRevision === restore.revision &&
+    edit.revision === restore.revision + 1
+  );
+}
+
+function consecutiveTimestamps(predecessor, sample) {
+  const restore = patchesOf(predecessor.gapResponses)[0];
+  const previousArmed = predecessor.armedAt;
+  const written = predecessor.restoreWriteAt;
+  const parsed = restore?.parsedAt;
+  const applied = restore?.applyReturnedAt;
+  const armed = sample.armedAt;
+  return (
+    typeof previousArmed === "number" &&
+    typeof written === "number" &&
+    typeof parsed === "number" &&
+    typeof applied === "number" &&
+    typeof armed === "number" &&
+    previousArmed < written &&
+    written <= parsed &&
+    parsed <= applied &&
+    applied < armed
+  );
+}
+
+export function describeSample(sample, expectedRoots, predecessor = null, armName = null) {
   const windowed = meaningful(sample.windowResponses);
   const gap = meaningful(sample.gapResponses);
   const patches = windowed.filter((entry) => entry.kind === "patch");
@@ -60,15 +132,10 @@ export function describeSample(sample, expectedRoots) {
     patches[1].revision === patches[0].revision + 1;
   const gapPatches = gap.filter((entry) => entry.kind === "patch");
   const gapSnapshots = gap.filter((entry) => entry.kind === "snapshot");
-  const feeds =
-    gapPatches.length === 1 &&
-    patches.length === 1 &&
-    patches[0].baseRevision === gapPatches[0].revision &&
-    patches[0].revision === gapPatches[0].revision + 1 &&
-    gapPatches[0].applyReturnedAt != null &&
-    gapPatches[0].applyReturnedAt < sample.armedAt;
+  const link = associateRestore(predecessor, sample, armName);
   return {
     index: sample.index,
+    armedAt: sample.armedAt ?? null,
     warm: sample.warm,
     visible: sample.visible,
     patches: patches.length,
@@ -89,7 +156,14 @@ export function describeSample(sample, expectedRoots) {
     gapOtherKinds: otherKinds(sample.gapResponses),
     gapRevisions: gapPatches.map((entry) => entry.revision),
     gapBaseRevisions: gapPatches.map((entry) => entry.baseRevision),
-    feeds,
+    feeds: link.feeds,
+    predecessorIndex: link.predecessorIndex,
+    predecessorReason: link.reason,
+    predecessorGapPatches: link.predecessorGapPatches,
+    predecessorGapSnapshots: link.predecessorGapSnapshots,
+    predecessorGapRevisions: link.predecessorGapRevisions,
+    predecessorGapWalks: link.predecessorGapWalks,
+    predecessorApplyReturnedAt: link.predecessorApplyReturnedAt,
     gapRenderWalks: walkShape(sample.gapRenderIds ?? []).walks,
     extractMs: sample.editTrace?.extractionMs ?? null,
     restoreExtractMs: sample.restoreTrace?.extractionMs ?? null,
@@ -115,13 +189,15 @@ function waitMatches(row) {
   return (
     row.visible &&
     row.snapshots === 0 &&
-    row.gapSnapshots === 0 &&
+    row.predecessorGapSnapshots === 0 &&
     row.patches === 1 &&
     row.walks === 1 &&
     row.sequential &&
     row.rootsMatch &&
     row.feeds &&
-    row.gapPatches === 1 &&
+    row.predecessorReason === "ok" &&
+    row.predecessorGapPatches === 1 &&
+    row.predecessorGapWalks === 1 &&
     (row.affected[0] == null || row.affected[0] === row.roots)
   );
 }
@@ -135,7 +211,9 @@ export function judge(arms) {
     if (cold && walkShape(cold.renderIds ?? []).walks !== 1) {
       notes.push(`${arm.arm} cold sample walked ${walkShape(cold.renderIds ?? []).walks} time(s)`);
     }
-    const rows = arm.samples.map((sample) => describeSample(sample, expectedRoots));
+    const rows = arm.samples.map((sample, index) =>
+      describeSample(sample, expectedRoots, arm.samples[index - 1] ?? null, arm.arm),
+    );
     described[arm.arm] = rows;
   }
   const pause = (described["pause-150"] ?? []).filter((row) => row.warm);
@@ -145,7 +223,9 @@ export function judge(arms) {
   const pauseHit = pause.filter(pauseMatches).length;
   const waitHit = wait.filter(waitMatches).length;
   const pauseSnapshot = pause.some((row) => row.snapshots > 0);
-  const waitSnapshot = wait.some((row) => row.snapshots > 0 || row.gapSnapshots > 0);
+  const waitSnapshot = wait.some(
+    (row) => row.snapshots > 0 || row.gapSnapshots > 0 || row.predecessorGapSnapshots > 0,
+  );
   const pauseOnePatchTwoWalks = pause.some((row) => row.patches === 1 && row.walks === 2);
   const waitStillDouble = wait.filter((row) => row.walks === 2).length;
   let label = "mixed";
@@ -168,4 +248,59 @@ export function judge(arms) {
     notes,
     samples: described,
   };
+}
+
+export function rescore(report, meta = {}) {
+  const verdict = judge(report.arms);
+  const wait = (verdict.samples["wait-restored"] ?? []).filter((row) => row.warm);
+  return {
+    source: "evidence/result.json",
+    sourceBytes: meta.bytes ?? null,
+    sourceSha256: meta.sha256 ?? null,
+    storedLabel: report.verdict?.label ?? null,
+    label: verdict.label,
+    pauseWarm: verdict.pauseWarm,
+    waitWarm: verdict.waitWarm,
+    pauseHit: verdict.pauseHit,
+    waitHit: verdict.waitHit,
+    pauseSnapshot: verdict.pauseSnapshot,
+    waitSnapshot: verdict.waitSnapshot,
+    pauseOnePatchTwoWalks: verdict.pauseOnePatchTwoWalks,
+    waitStillDouble: verdict.waitStillDouble,
+    notes: verdict.notes,
+    waitLinks: wait.map((row) => ({
+      index: row.index,
+      predecessorIndex: row.predecessorIndex,
+      reason: row.predecessorReason,
+      feeds: row.feeds,
+      windowRevision: row.revisions[0] ?? null,
+      restoreRevision: row.predecessorGapRevisions[0] ?? null,
+      restoreAppliedAt: row.predecessorApplyReturnedAt,
+      armedAt: row.armedAt,
+    })),
+    command: "node summarize.mjs evidence/result.json evidence/rescore.json",
+  };
+}
+
+const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : "";
+if (import.meta.url === entry) {
+  const file = process.argv[2];
+  const out = process.argv[3];
+  if (!file) {
+    process.stderr.write("usage: node summarize.mjs evidence/result.json [evidence/rescore.json]\n");
+    process.exit(1);
+  }
+  if (out && path.resolve(out) === path.resolve(file)) {
+    process.stderr.write("refusing to overwrite the raw result\n");
+    process.exit(1);
+  }
+  const bytes = fs.readFileSync(file);
+  const report = JSON.parse(bytes.toString("utf8"));
+  const body = rescore(report, {
+    bytes: bytes.length,
+    sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
+  });
+  const text = `${JSON.stringify(body, null, 2)}\n`;
+  if (out) fs.writeFileSync(out, text);
+  process.stdout.write(`${body.label} pause ${body.pauseHit}/${body.pauseWarm} wait ${body.waitHit}/${body.waitWarm}\n`);
 }
