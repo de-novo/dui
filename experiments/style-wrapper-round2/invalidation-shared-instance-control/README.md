@@ -22,7 +22,7 @@ Two cards, `card-a` and `card-b`, both root `pkg#Shared`. A third card roots `pk
 
 ## Hypothesis
 
-The neutral reason string says an inheritable style change was taken. The overlay can still insert a shared importer after that without renaming the reason. Which of those two steps put `Button` in the component set is not settled by the recorded lists. The ten extra screens do not return either way.
+The neutral reason string says an inheritable style change was taken. The overlay can still insert a shared importer after that without renaming the reason. A subsequent [stage replay](../invalidation-admin-button-cause/README.md) attributes `Button` to the inherited walk and `RouteComponent` to the shared-importer step. The ten extra screens do not return either way.
 
 The stale stamps say the five `RouteComponent` markups did not change. They do not say whether that component inlines `ForbiddenError` or keeps it as an instance.
 

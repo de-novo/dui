@@ -1,0 +1,52 @@
+{
+  "role": "invalidation-admin-button-cause-host",
+  "vm": "bx_8n7e9nby",
+  "name": "dui-render-web",
+  "resumeLoggedAt": "2026-11-29T22:29:41Z",
+  "flags": ["--no-env", "--ttl", "1800"],
+  "nextStartDollars": 0,
+  "hoursRemaining": 295.98,
+  "hoursFloor": 55.56,
+  "startCountsBeforeResume": "0/3/13",
+  "startCaps": "8/45/150",
+  "ready": {
+    "state": "ready",
+    "url": null,
+    "desktopUrl": null,
+    "inbound": "boat-only",
+    "archiveAfter": "2026-11-29T22:59:47.476Z"
+  },
+  "tests": {
+    "command": "cmd_rcdwnlopdq3r",
+    "finishedAt": "2026-11-29T22:30:14.634Z",
+    "exitCode": 0,
+    "count": 7
+  },
+  "freeze": {
+    "command": "cmd_j3edw2eioogq",
+    "finishedAt": "2026-11-29T22:30:40.956Z",
+    "exitCode": 0
+  },
+  "restoreCheck": {
+    "command": "cmd_lq9uxfq7moqj",
+    "forbiddenSha256": "5451c13f3f0bcdcbfb70283bde8daa1032670d402263ec1bb884c681702bdd3e",
+    "donorPorcelainBytes": 0
+  },
+  "stop": {
+    "id": "stop_f3ff2ac44b6d6db3",
+    "forced": false,
+    "status": "completed",
+    "endedAt": "2026-11-29T22:32:23.660Z",
+    "stoppedAt": "2026-11-29T22:32:23.611Z",
+    "lastSnapshotStatus": "completed",
+    "snapshotVerifiedAt": "2026-11-29T22:32:23.547Z",
+    "url": null,
+    "desktopUrl": null,
+    "inbound": "boat-only"
+  },
+  "local": {
+    "reportSha256": "8506d4e2bbf5bff53463ad9790245b8f1ebd860cdc990346ed3dd4281d2ca1d4",
+    "beforeGzSha256": "a4d54b10b90342df5fa0008c937ff3af411860c45a3ee5544f6ab709ac7484f0",
+    "afterGzSha256": "a2340156001f24d9aa2bcba1f0c64a94a655b967a020611e903dcfd402ee8451"
+  }
+}

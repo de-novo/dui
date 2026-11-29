@@ -1,0 +1,388 @@
+{
+  "role": "invalidation-admin-button-cause",
+  "edit": "src/features/errors/forbidden.tsx",
+  "stages": {
+    "reason": "neutral-fact-and-inherited",
+    "replacedRouteSet": true,
+    "changedFiles": [
+      "src/features/errors/forbidden.tsx"
+    ],
+    "styleGlobal": false,
+    "reverseClosure": [
+      "src/features/errors/forbidden.tsx",
+      "src/main.tsx",
+      "src/routeTree.gen.ts",
+      "src/routes/(errors)/403.tsx",
+      "src/routes/_authenticated/errors/$error.tsx"
+    ],
+    "routeComponents": [
+      "src/features/errors/forbidden.tsx#ForbiddenError",
+      "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+    ],
+    "direct": [
+      "src/features/errors/forbidden.tsx#ForbiddenError"
+    ],
+    "styleGate": [
+      "src/features/errors/forbidden.tsx#ForbiddenError"
+    ],
+    "inheritedInserts": [
+      {
+        "id": "src/components/ui/button.tsx#Button",
+        "from": "src/features/errors/forbidden.tsx#ForbiddenError"
+      }
+    ],
+    "sharedInserts": [
+      "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+    ],
+    "sharedAlreadyPresent": [],
+    "components": [
+      "src/components/ui/button.tsx#Button",
+      "src/features/errors/forbidden.tsx#ForbiddenError",
+      "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+    ],
+    "files": [
+      "src/components/ui/button.tsx",
+      "src/features/errors/forbidden.tsx",
+      "src/routes/_authenticated/errors/$error.tsx"
+    ],
+    "screens": [
+      "route:/",
+      "route:/401",
+      "route:/403",
+      "route:/404",
+      "route:/500",
+      "route:/503",
+      "route:/apps",
+      "route:/chats",
+      "route:/clerk/user-management",
+      "route:/errors/forbidden",
+      "route:/errors/internal-server-error",
+      "route:/errors/maintenance-error",
+      "route:/errors/not-found",
+      "route:/errors/unauthorized",
+      "route:/tasks",
+      "route:/users"
+    ],
+    "screensWithoutButton": [
+      "route:/403",
+      "route:/errors/forbidden",
+      "route:/errors/internal-server-error",
+      "route:/errors/maintenance-error",
+      "route:/errors/not-found",
+      "route:/errors/unauthorized"
+    ],
+    "screensDependingOnButton": [
+      "route:/",
+      "route:/401",
+      "route:/404",
+      "route:/500",
+      "route:/503",
+      "route:/apps",
+      "route:/chats",
+      "route:/clerk/user-management",
+      "route:/tasks",
+      "route:/users"
+    ],
+    "buttonScreens": [
+      {
+        "id": "route:/",
+        "root": "src/features/dashboard/index.tsx#Dashboard",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/dashboard/index.tsx#Dashboard",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/dashboard/index.tsx#Dashboard@0.1.0.1.0"
+          }
+        ]
+      },
+      {
+        "id": "route:/401",
+        "root": "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/errors/unauthorized-error.tsx#UnauthorisedError@0.0.3.1"
+          }
+        ]
+      },
+      {
+        "id": "route:/404",
+        "root": "src/features/errors/not-found-error.tsx#NotFoundError",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/errors/not-found-error.tsx#NotFoundError",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/errors/not-found-error.tsx#NotFoundError@0.0.3.1"
+          }
+        ]
+      },
+      {
+        "id": "route:/500",
+        "root": "src/features/errors/general-error.tsx#GeneralError",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/errors/general-error.tsx#GeneralError",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/errors/general-error.tsx#GeneralError@0.0.3.0.0.1"
+          }
+        ]
+      },
+      {
+        "id": "route:/503",
+        "root": "src/features/errors/maintenance-error.tsx#MaintenanceError",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/errors/maintenance-error.tsx#MaintenanceError",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/errors/maintenance-error.tsx#MaintenanceError@0.0.3.0"
+          }
+        ]
+      },
+      {
+        "id": "route:/apps",
+        "root": "src/features/apps/index.tsx#Apps",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/apps/index.tsx#Apps",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/apps/index.tsx#Apps@0.1.3.0.0.0.1"
+          }
+        ]
+      },
+      {
+        "id": "route:/chats",
+        "root": "src/features/chats/index.tsx#Chats",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/chats/index.tsx#Chats",
+            "via": null
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/chats/index.tsx#Chats@0.1.0.1.1.0.0.2"
+          }
+        ]
+      },
+      {
+        "id": "route:/clerk/user-management",
+        "root": "src/routes/clerk/_authenticated/user-management.tsx#UserManagement",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/routes/clerk/_authenticated/user-management.tsx#UserManagement",
+            "via": null
+          },
+          {
+            "component": "src/features/users/components/users-primary-buttons.tsx#UsersPrimaryButtons",
+            "via": "src/routes/clerk/_authenticated/user-management.tsx#UserManagement@0.final.1.0.1"
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/users/components/users-primary-buttons.tsx#UsersPrimaryButtons@0.1"
+          }
+        ]
+      },
+      {
+        "id": "route:/tasks",
+        "root": "src/features/tasks/index.tsx#Tasks",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/tasks/index.tsx#Tasks",
+            "via": null
+          },
+          {
+            "component": "src/features/tasks/components/tasks-primary-buttons.tsx#TasksPrimaryButtons",
+            "via": "src/features/tasks/index.tsx#Tasks@0.1.0.1"
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/tasks/components/tasks-primary-buttons.tsx#TasksPrimaryButtons@0.1"
+          }
+        ]
+      },
+      {
+        "id": "route:/users",
+        "root": "src/features/users/index.tsx#Users",
+        "hits": [
+          "src/components/ui/button.tsx#Button"
+        ],
+        "path": [
+          {
+            "component": "src/features/users/index.tsx#Users",
+            "via": null
+          },
+          {
+            "component": "src/features/users/components/users-primary-buttons.tsx#UsersPrimaryButtons",
+            "via": "src/features/users/index.tsx#Users@0.1.0.1"
+          },
+          {
+            "component": "src/components/ui/button.tsx#Button",
+            "via": "src/features/users/components/users-primary-buttons.tsx#UsersPrimaryButtons@0.1"
+          }
+        ]
+      }
+    ],
+    "button": {
+      "present": true,
+      "file": "src/components/ui/button.tsx",
+      "insertedBy": "inherited-walk",
+      "from": "src/features/errors/forbidden.tsx#ForbiddenError",
+      "path": [
+        {
+          "component": "src/features/errors/forbidden.tsx#ForbiddenError",
+          "via": null
+        },
+        {
+          "component": "src/components/ui/button.tsx#Button",
+          "via": "src/features/errors/forbidden.tsx#ForbiddenError@0.0.3.1"
+        }
+      ],
+      "inDirect": false,
+      "inheritedFrom": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "sharedInserted": false,
+      "sharedAlreadyPresent": false,
+      "fileInReverseClosure": false,
+      "fileIsChanged": false,
+      "walkContainsFrom": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ]
+    }
+  },
+  "independent": {
+    "pathways": [
+      "inherited-walk"
+    ],
+    "insertedBy": "inherited-walk",
+    "inheritedFrom": [
+      "src/features/errors/forbidden.tsx#ForbiddenError"
+    ],
+    "sharedCandidate": false,
+    "inDirect": false,
+    "styleGate": [
+      "src/features/errors/forbidden.tsx#ForbiddenError"
+    ],
+    "screensDependingOnButton": [
+      "route:/",
+      "route:/401",
+      "route:/404",
+      "route:/500",
+      "route:/503",
+      "route:/apps",
+      "route:/chats",
+      "route:/clerk/user-management",
+      "route:/tasks",
+      "route:/users"
+    ],
+    "components": [
+      "src/components/ui/button.tsx#Button",
+      "src/features/errors/forbidden.tsx#ForbiddenError",
+      "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+    ],
+    "screens": [
+      "route:/",
+      "route:/401",
+      "route:/403",
+      "route:/404",
+      "route:/500",
+      "route:/503",
+      "route:/apps",
+      "route:/chats",
+      "route:/clerk/user-management",
+      "route:/errors/forbidden",
+      "route:/errors/internal-server-error",
+      "route:/errors/maintenance-error",
+      "route:/errors/not-found",
+      "route:/errors/unauthorized",
+      "route:/tasks",
+      "route:/users"
+    ]
+  },
+  "agreement": {
+    "insertedByAgrees": true,
+    "componentsAgree": true,
+    "screensAgree": true,
+    "buttonScreensAgree": true,
+    "pathwayCount": 1,
+    "finalSetAloneDistinguishes": true,
+    "pathways": [
+      "inherited-walk"
+    ]
+  },
+  "historical": {
+    "components": true,
+    "screens": true,
+    "buttonScreens": true,
+    "reason": true,
+    "changedFiles": true,
+    "routeComponentsOmitButton": true
+  },
+  "host": {
+    "donor": "/home/user/h3-invalidation-workloads/fixtures/shadcn-admin",
+    "scratch": "/home/user/h3-invalidation-admin-button-cause/fixture",
+    "revision": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+    "porcelain": "",
+    "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+    "forbiddenSha256": "5451c13f3f0bcdcbfb70283bde8daa1032670d402263ec1bb884c681702bdd3e",
+    "donorUnchanged": true,
+    "scratchRestored": true,
+    "nodeModules": "absent",
+    "canonicalBefore": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+    "canonicalAfter": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c",
+    "canonicalBeforeMatches": true,
+    "canonicalAfterMatches": true,
+    "beforeBytes": 3771971,
+    "afterBytes": 3771968,
+    "edit": {
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">Trace 1440 01<"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "role": "invalidation-admin-button-cause-style-gate",
+  "component": "src/features/errors/forbidden.tsx#ForbiddenError",
+  "declarationValuesEqualIgnoringLocations": true,
+  "locationDeltas": [
+    -3
+  ],
+  "rootLocationFieldChanges": 32,
+  "nonLocationChanges": [
+    "root.children[0].children[1].children[0].parts[0].value"
+  ],
+  "buttonComponentUnchanged": true,
+  "buttonFileUnchanged": true,
+  "buttonImports": [
+    "src/lib/utils.ts"
+  ],
+  "routeComponentUnchanged": true,
+  "routeFileUnchanged": true,
+  "buttonInstancesInForbiddenError": [
+    "src/features/errors/forbidden.tsx#ForbiddenError@0.0.3.0",
+    "src/features/errors/forbidden.tsx#ForbiddenError@0.0.3.1"
+  ]
+}
