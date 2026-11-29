@@ -2,7 +2,7 @@
 // still maps a static build and a running URL from the HTML their servers send, with screens,
 // edges and the limitation that links only scripts add are missing.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -364,6 +364,54 @@ export class Filter extends UI.Component {
   const port = (server.address() as { port: number }).port;
   const url = await map([stage, "--url", `http://127.0.0.1:${port}/`], "home-url");
   check("--url", url.report);
+
+  // Unsupported Rust surfaces must exit 4 with an accurate diagnostic before JS host discovery,
+  // without requiring Node or package.json (#431).
+  for (const [rel, expectedSurface] of [
+    ["fixtures/gpui-kit", "gpui-desktop"],
+    ["apps/desktop", "rust"],
+  ] as const) {
+    const res = spawnSync(binary, ["map", join(root, rel)], {
+      encoding: "utf8",
+      env: { ...process.env, HOME: join(stage, "rust-home"), PATH: "", DUI_CHROMIUM: "/absent" },
+    });
+    assert.equal(
+      res.status,
+      4,
+      `expected unsupported Rust surface ${rel} to exit 4, got ${res.status}: ${res.stderr}\n${res.stdout}`,
+    );
+    const payload = JSON.parse(res.stdout) as {
+      status: string;
+      surface: string;
+      manifest?: string;
+      reason: string;
+    };
+    assert.equal(payload.status, "unsupported");
+    assert.equal(payload.surface, expectedSurface);
+    assert.equal(payload.manifest, "Cargo.toml");
+    assert.doesNotMatch(payload.reason, /package\.json/);
+    assert.match(payload.reason, /Cargo\.toml|Rust/);
+  }
+
+  // Supported web projects with a sibling Cargo.toml must still map via the web pipeline (#431).
+  const hybridStatic = join(stage, "hybrid-rust-static");
+  mkdirSync(hybridStatic);
+  writeFileSync(
+    join(hybridStatic, "Cargo.toml"),
+    '[package]\nname = "hybrid-static"\nversion = "0.1.0"\n',
+  );
+  writeFileSync(
+    join(hybridStatic, "index.html"),
+    "<!doctype html><html><body><h1>Web</h1></body></html>",
+  );
+  const hybridReport = JSON.parse(
+    execFileSync(binary, ["map", hybridStatic], {
+      encoding: "utf8",
+      env: { ...process.env, HOME: join(stage, "hybrid-home"), PATH: "", DUI_CHROMIUM: "/absent" },
+    }),
+  ) as { screenDiscovery?: { kind?: string } };
+  assert.equal(hybridReport.screenDiscovery?.kind, "html-source");
+
   console.log(
     JSON.stringify({ ok: true, buildDirMs: built.ms, buildDirAgainMs: again.ms, urlMs: url.ms }),
   );

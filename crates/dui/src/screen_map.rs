@@ -117,8 +117,13 @@ fn summary_line(report: &Value) -> Option<String> {
             1 => "1 screen".to_owned(),
             n => format!("{n} screens"),
         };
+        let without_runtime = if report["surface"] == dui_core::surface::SURFACE_ANDROID_MOBILE {
+            "without an emulator"
+        } else {
+            "without a browser"
+        };
         return Some(format!(
-            "dui map: {screens}, {cells} planned without a browser, {captured} captured, {coverage_detail} in {}; capture them with --capture",
+            "dui map: {screens}, {cells} planned {without_runtime}, {captured} captured, {coverage_detail} in {}; capture them with --capture",
             seconds(&timings["wallMs"])
         ));
     }
@@ -232,76 +237,6 @@ fn web_manifest(project: &Path, target: WebTarget<'_>) -> Reply {
     Ok(profile)
 }
 
-fn package_has_dep(pkg: &Value, name: &str) -> bool {
-    pkg["dependencies"].get(name).is_some() || pkg["devDependencies"].get(name).is_some()
-}
-
-fn has_config_prefix(project: &Path, prefix: &str) -> bool {
-    ["ts", "mts", "cts", "js", "mjs", "cjs"]
-        .iter()
-        .any(|ext| project.join(format!("{prefix}.{ext}")).is_file())
-}
-
-/// Detect non-Vite web hosts (Next.js App Router, plain static HTML, or explicit `host` in `dui.json`)
-/// so `dui map .` and `dui scan .` work zero-config across any web stack without requiring `vite`.
-fn detect_non_vite_manifest(project: &Path) -> Option<Value> {
-    let profile: Value = fs::read(project.join("dui.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_else(|| json!({}));
-
-    let explicit_host = profile["host"].as_str();
-    if let Some(host) = explicit_host {
-        if host != "vite" {
-            let mut merged = profile.clone();
-            if merged.get("widths").is_none() {
-                merged["widths"] = json!([375, 1280]);
-            }
-            if merged.get("routeSelector").is_none()
-                && matches!(host, "next" | "nextjs" | "static" | "url" | "command")
-            {
-                merged["routeSelector"] = json!("a[href]");
-            }
-            return Some(merged);
-        }
-        return None;
-    }
-
-    let app_root = profile["appRoot"]
-        .as_str()
-        .map(|rel| project.join(rel))
-        .unwrap_or_else(|| project.to_path_buf());
-    let pkg: Value = fs::read(app_root.join("package.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or(Value::Null);
-
-    let has_vite = package_has_dep(&pkg, "vite")
-        || package_has_dep(&pkg, "astro")
-        || has_config_prefix(&app_root, "vite.config")
-        || has_config_prefix(&app_root, "astro.config");
-    let has_next = package_has_dep(&pkg, "next") || has_config_prefix(&app_root, "next.config");
-    let has_static_html =
-        app_root.join("index.html").is_file() || app_root.join("public/index.html").is_file();
-
-    let detected_host = if has_next && !has_vite {
-        Some("next")
-    } else if !has_vite && has_static_html && pkg.is_null() {
-        Some("static")
-    } else {
-        None
-    }?;
-
-    let mut manifest = if profile.is_object() {
-        profile
-    } else {
-        json!({})
-    };
-    manifest["host"] = json!(detected_host);
-    apply_discovery_defaults(&mut manifest);
-    Some(manifest)
-}
-
 fn apply_discovery_defaults(manifest: &mut Value) {
     if manifest.get("widths").is_none() {
         manifest["widths"] = json!([375, 1280]);
@@ -315,7 +250,7 @@ fn apply_discovery_defaults(manifest: &mut Value) {
 }
 
 pub(crate) fn discover(project: &Path, manifest: &Path) -> Result<(), (u8, serde_json::Value)> {
-    if let Some(non_vite) = detect_non_vite_manifest(project) {
+    if let Some(non_vite) = crate::surface::detect_map_surface(project)? {
         // `"host": "url"` on a Vite project: read the router, then capture the running app.
         let profile = match non_vite["url"].as_str() {
             Some(url) if non_vite["host"] == "url" && is_vite_project(project) => {
@@ -343,7 +278,8 @@ fn is_vite_project(project: &Path) -> bool {
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or(Value::Null);
-    package_has_dep(&pkg, "vite") || has_config_prefix(&app_root, "vite.config")
+    crate::surface::package_has_dep(&pkg, "vite")
+        || crate::surface::has_config_prefix(&app_root, "vite.config")
 }
 
 /// Map a running Vite app at `url` with the routes its router declares. Link crawl still runs
@@ -510,6 +446,21 @@ mod tests {
             "dui map: 1 screen, 2 planned without a browser, 0 captured, no captured renderable cells \
              in 1.0 s; capture them with --capture"
         );
+        let android_planned = json!({
+            "surface": dui_core::surface::SURFACE_ANDROID_MOBILE,
+            "browser": null,
+            "coverage": {"planned": 2, "captured": 0, "verified": 0, "capturedRenderable": 0},
+            "timings": {"wallMs": 1_000},
+            "cells": [
+                {"path": "/settings", "status": "unverified", "reason": "not-rendered"},
+                {"path": "/settings", "status": "unverified", "reason": "not-rendered"},
+            ],
+        });
+        assert_eq!(
+            summary_line(&android_planned).expect("line"),
+            "dui map: 1 screen, 2 planned without an emulator, 0 captured, no captured renderable cells \
+             in 1.0 s; capture them with --capture"
+        );
     }
 
     #[test]
@@ -520,7 +471,9 @@ mod tests {
             r#"{"name":"demo-next","dependencies":{"next":"16.4.6","react":"19.3.1"}}"#,
         )
         .expect("write package.json");
-        let next_manifest = detect_non_vite_manifest(next_dir.path()).expect("detected next");
+        let next_manifest = crate::surface::detect_map_surface(next_dir.path())
+            .expect("detect next")
+            .expect("detected next");
         assert_eq!(next_manifest["host"], "next");
         assert_eq!(next_manifest["routeSelector"], "a[href]");
 
@@ -530,7 +483,9 @@ mod tests {
             "<!doctype html><h1>Hello</h1>",
         )
         .expect("write index.html");
-        let static_manifest = detect_non_vite_manifest(static_dir.path()).expect("detected static");
+        let static_manifest = crate::surface::detect_map_surface(static_dir.path())
+            .expect("detect static")
+            .expect("detected static");
         assert_eq!(static_manifest["host"], "static");
 
         let vite_dir = tempfile::tempdir().expect("tempdir");
@@ -539,6 +494,10 @@ mod tests {
             r#"{"name":"demo-vite","devDependencies":{"vite":"8.0.0"}}"#,
         )
         .expect("write package.json");
-        assert!(detect_non_vite_manifest(vite_dir.path()).is_none());
+        assert!(
+            crate::surface::detect_map_surface(vite_dir.path())
+                .expect("detect vite")
+                .is_none()
+        );
     }
 }

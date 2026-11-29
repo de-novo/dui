@@ -1,11 +1,139 @@
 use crate::{Reply, analysis, ports::TypeOracle, typescript::TypeScript};
 use dui_core::surface::{
-    SURFACE_GPUI_DESKTOP, SURFACE_VITE_WEB, SupportTier, SurfaceCapabilities, SurfaceDescriptor,
-    SurfaceKind, UnrenderableReason, resolve_surface_id,
+    MapSurfaceResolution, ProjectSurfaceSignals, SURFACE_GPUI_DESKTOP, SURFACE_VITE_WEB,
+    SupportTier, SurfaceCapabilities, SurfaceDescriptor, SurfaceKind, UnrenderableReason,
+    UnsupportedSurface, classify_map_surface, resolve_surface_id,
 };
 pub use dui_ports::{NoopOracle, SurfaceAdapter, unrenderable_reply};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{fs, path::Path};
+
+pub(crate) fn unsupported_surface_reply(unsupported: &UnsupportedSurface) -> Value {
+    let mut reply = json!({
+        "status": "unsupported",
+        "surface": unsupported.surface,
+        "reason": unsupported.reason,
+    });
+    if let Some(manifest) = unsupported.manifest {
+        reply["manifest"] = json!(manifest);
+    }
+    reply
+}
+
+pub(crate) fn package_has_dep(pkg: &Value, name: &str) -> bool {
+    pkg["dependencies"].get(name).is_some() || pkg["devDependencies"].get(name).is_some()
+}
+
+pub(crate) fn has_config_prefix(project: &Path, prefix: &str) -> bool {
+    ["ts", "mts", "cts", "js", "mjs", "cjs"]
+        .iter()
+        .any(|ext| project.join(format!("{prefix}.{ext}")).is_file())
+}
+
+fn resolve_app_root(project: &Path, profile: &Value) -> Option<std::path::PathBuf> {
+    let canonical_project = project.canonicalize().ok()?;
+    let candidate = match profile["appRoot"].as_str() {
+        Some(rel) => canonical_project.join(rel),
+        None => canonical_project.clone(),
+    };
+    let canonical = candidate.canonicalize().ok()?;
+    (canonical.starts_with(&canonical_project) && canonical.is_dir()).then_some(canonical)
+}
+
+pub(crate) fn probe_project_surface_signals(
+    project: &Path,
+    profile: &Value,
+) -> ProjectSurfaceSignals {
+    let Some(app_root) = resolve_app_root(project, profile) else {
+        return ProjectSurfaceSignals::default();
+    };
+    let pkg_path = app_root.join("package.json");
+    let has_package_json = pkg_path.is_file();
+    let pkg: Value = fs::read(pkg_path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or(Value::Null);
+    let has_vite = package_has_dep(&pkg, "vite")
+        || package_has_dep(&pkg, "astro")
+        || has_config_prefix(&app_root, "vite.config")
+        || has_config_prefix(&app_root, "astro.config");
+    let has_next = package_has_dep(&pkg, "next") || has_config_prefix(&app_root, "next.config");
+    let has_static_html =
+        app_root.join("index.html").is_file() || app_root.join("public/index.html").is_file();
+    let has_cargo_toml = app_root.join("Cargo.toml").is_file();
+    let has_android_manifest = crate::android::has_android_manifest(&app_root);
+    ProjectSurfaceSignals {
+        has_package_json,
+        has_vite,
+        has_next,
+        has_static_html,
+        has_cargo_toml,
+        has_android_manifest,
+    }
+}
+
+pub(crate) fn detect_map_surface(project: &Path) -> Result<Option<Value>, (u8, Value)> {
+    let profile: Value = fs::read(project.join("dui.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(|| json!({}));
+    let signals = probe_project_surface_signals(project, &profile);
+    match classify_map_surface(&profile, &signals) {
+        MapSurfaceResolution::ExplicitHost => {
+            let mut merged = profile.clone();
+            let host = merged["host"].as_str().unwrap_or_default().to_owned();
+            if merged.get("widths").is_none() {
+                merged["widths"] = if matches!(host.as_str(), "android" | "ios") {
+                    json!([390])
+                } else {
+                    json!([375, 1280])
+                };
+            }
+            if merged.get("routeSelector").is_none()
+                && matches!(
+                    host.as_str(),
+                    "next" | "nextjs" | "static" | "url" | "command"
+                )
+            {
+                merged["routeSelector"] = json!("a[href]");
+            }
+            Ok(Some(merged))
+        }
+        MapSurfaceResolution::DetectedHost(detected_host) => {
+            let mut manifest = if profile.is_object() {
+                profile
+            } else {
+                json!({})
+            };
+            manifest["host"] = json!(detected_host);
+            if matches!(detected_host, "android" | "ios") {
+                if manifest.get("widths").is_none() {
+                    manifest["widths"] = json!([390]);
+                }
+            } else {
+                if manifest.get("widths").is_none() {
+                    manifest["widths"] = json!([375, 1280]);
+                }
+                if manifest.get("routeSelector").is_none()
+                    && matches!(
+                        detected_host,
+                        "next" | "nextjs" | "static" | "url" | "command"
+                    )
+                {
+                    manifest["routeSelector"] = json!("a[href]");
+                }
+                if manifest.get("discoverOverlays").is_none() {
+                    manifest["discoverOverlays"] = json!(true);
+                }
+            }
+            Ok(Some(manifest))
+        }
+        MapSurfaceResolution::ViteDiscovery => Ok(None),
+        MapSurfaceResolution::Unsupported(unsupported) => {
+            Err((4, unsupported_surface_reply(&unsupported)))
+        }
+    }
+}
 
 struct ViteWebSurface;
 
@@ -241,6 +369,68 @@ mod tests {
             .expect("ready reply");
         assert_eq!(ok["status"], "ok");
         assert_eq!(ok["surface"], SURFACE_ANDROID_MOBILE);
+
+        let plan_spec = dir.path().join("plan.json");
+        fs::write(
+            &plan_spec,
+            r#"{"host":"android","widths":[390],"capture":false}"#,
+        )
+        .expect("write plan manifest");
+        let planned = missing_env
+            .dispatch(dir.path(), &plan_spec, &dir.path().join("plan-out"), false)
+            .expect("plan-only dispatch skips check_env");
+        assert_eq!(planned["status"], "ok");
+        assert_eq!(planned["surface"], SURFACE_ANDROID_MOBILE);
+    }
+
+    #[test]
+    fn detects_unsupported_rust_surfaces_and_android_manifests_while_preserving_web() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let (code, gpui_reply) = detect_map_surface(&repo.join("fixtures/gpui-kit"))
+            .expect_err("gpui-kit fixture should be reported unsupported for dui map");
+        assert_eq!(code, 4);
+        assert_eq!(gpui_reply["status"], "unsupported");
+        assert_eq!(gpui_reply["surface"], SURFACE_GPUI_DESKTOP);
+        assert_eq!(gpui_reply["manifest"], "Cargo.toml");
+
+        let (code, desktop_reply) = detect_map_surface(&repo.join("apps/desktop"))
+            .expect_err("apps/desktop should be reported unsupported for dui map");
+        assert_eq!(code, 4);
+        assert_eq!(desktop_reply["status"], "unsupported");
+        assert_eq!(desktop_reply["surface"], dui_core::surface::SURFACE_RUST);
+        assert_eq!(desktop_reply["manifest"], "Cargo.toml");
+
+        let zero_config_android = tempfile::tempdir().expect("tempdir");
+        fs::create_dir_all(zero_config_android.path().join("app/src/main")).expect("dirs");
+        fs::write(
+            zero_config_android
+                .path()
+                .join("app/src/main/AndroidManifest.xml"),
+            r#"<manifest package="com.example.demo"><application><activity android:name=".MainActivity" /></application></manifest>"#,
+        )
+        .expect("manifest");
+        let android_manifest = detect_map_surface(zero_config_android.path())
+            .expect("detect android")
+            .expect("detected android host");
+        assert_eq!(android_manifest["host"], "android");
+        assert_eq!(android_manifest["widths"], json!([390]));
+
+        let hybrid_rust_web = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            hybrid_rust_web.path().join("Cargo.toml"),
+            "[package]\nname = \"hybrid\"\nversion = \"0.1.0\"\n",
+        )
+        .expect("cargo");
+        fs::write(
+            hybrid_rust_web.path().join("package.json"),
+            r#"{"name":"hybrid-web","devDependencies":{"vite":"8.0.0"}}"#,
+        )
+        .expect("pkg");
+        assert!(
+            detect_map_surface(hybrid_rust_web.path())
+                .expect("hybrid rust + web should remain web")
+                .is_none()
+        );
     }
 
     #[test]

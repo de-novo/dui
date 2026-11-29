@@ -206,6 +206,222 @@ process.exit(0);
   assert.equal(missingReply.surface, "android-mobile");
   assert.equal(missingReply.reason, "no-android-emulator");
 
+  // 4. Default `dui map` on both Android fixtures plans statically provable manifest activities
+  //    without invoking adb or requiring an emulator, while keeping `--capture` opt-in (#430).
+  const adbSpyLog = path.join(tmp, "adb-spy.log");
+  const adbSpy = path.join(tmp, "adb-spy");
+  fs.writeFileSync(
+    adbSpy,
+    `#!/bin/sh
+echo "adb called: $*" >> ${JSON.stringify(adbSpyLog)}
+exit 1
+`,
+    { mode: 0o755 },
+  );
+
+  const fixtureChecks = [
+    {
+      rel: "fixtures/android-compose",
+      expectedActivity: "sh.dui.fixture/.SettingsActivity",
+      expectedName: ".SettingsActivity",
+      expectedClass: "sh.dui.fixture.SettingsActivity",
+      expectedWidths: [720, 1080],
+    },
+    {
+      rel: "fixtures/source-preview-native/android",
+      expectedActivity: "sh.dui.sourcepreview/.HostActivity",
+      expectedName: ".HostActivity",
+      expectedClass: "sh.dui.sourcepreview.HostActivity",
+      expectedWidths: [1080],
+    },
+  ];
+
+  const fixturePlans: Array<{
+    fixture: string;
+    activity: string;
+    planned: number;
+    captured: number;
+    captureMissingReason: string;
+  }> = [];
+
+  for (const check of fixtureChecks) {
+    const fixtureRoot = path.join(repoRoot, check.rel);
+    const mapRes = spawnSync(duiBin, ["map", fixtureRoot], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: duiHome,
+        DUI_ADB: adbSpy,
+        DUI_CHROMIUM: "/nonexistent/chrome",
+      },
+    });
+    assert.equal(
+      mapRes.status,
+      0,
+      `expected default dui map ${check.rel} to exit 0 without an emulator, got ${mapRes.status}: ${mapRes.stderr}\n${mapRes.stdout}`,
+    );
+    assert.equal(
+      fs.existsSync(adbSpyLog),
+      false,
+      `default dui map ${check.rel} must not invoke adb`,
+    );
+    assert.match(mapRes.stderr, /planned without an emulator/);
+    const mapReport = JSON.parse(mapRes.stdout) as {
+      output: string;
+      surface: string;
+      browser: unknown;
+      androidActivities: Array<{
+        name: string;
+        component: string;
+        className: string;
+        source: string;
+        line: number;
+        exported?: boolean;
+      }>;
+      screenDiscovery: {
+        kind: string;
+        mode: string;
+        declared: number;
+        capturedCells: number;
+        limitations: string[];
+        sources: Record<string, { kind: string; file: string; line: number; activity: string }>;
+      };
+      coverage: {
+        planned: number;
+        captured: number;
+        verified: number;
+        capturedRenderable: number;
+      };
+      cells: Array<{
+        path: string;
+        width: number;
+        status: string;
+        reason?: string;
+        image?: string;
+      }>;
+    };
+
+    assert.equal(mapReport.surface, "android-mobile");
+    assert.equal(mapReport.browser, null);
+    assert.equal(mapReport.androidActivities.length, 1);
+    assert.equal(mapReport.androidActivities[0]?.name, check.expectedName);
+    assert.equal(mapReport.androidActivities[0]?.component, check.expectedActivity);
+    assert.equal(mapReport.androidActivities[0]?.className, check.expectedClass);
+    assert.equal(mapReport.androidActivities[0]?.source, "src/main/AndroidManifest.xml");
+    assert.equal(mapReport.androidActivities[0]?.line, 3);
+    assert.equal(mapReport.androidActivities[0]?.exported, true);
+
+    assert.equal(mapReport.screenDiscovery.kind, "android-manifest");
+    assert.equal(mapReport.screenDiscovery.declared, 1);
+    assert.equal(mapReport.screenDiscovery.capturedCells, 0);
+    assert.equal(mapReport.screenDiscovery.sources["/settings"]?.kind, "android-activity");
+    assert.equal(mapReport.screenDiscovery.sources["/settings"]?.activity, check.expectedActivity);
+    assert.equal(
+      mapReport.screenDiscovery.sources["/settings"]?.file,
+      "src/main/AndroidManifest.xml",
+    );
+    assert.equal(mapReport.screenDiscovery.sources["/settings"]?.line, 3);
+    assert.ok(
+      mapReport.screenDiscovery.limitations.some((line) => /no device or emulator/i.test(line)),
+      `missing runtime evidence limitation must be explicit: ${JSON.stringify(mapReport.screenDiscovery.limitations)}`,
+    );
+
+    assert.equal(mapReport.coverage.planned, check.expectedWidths.length);
+    assert.equal(mapReport.coverage.captured, 0);
+    assert.equal(mapReport.coverage.verified, 0);
+    assert.equal(mapReport.coverage.capturedRenderable, 0);
+    assert.deepEqual(
+      mapReport.cells.map((c) => c.width),
+      check.expectedWidths,
+    );
+    assert.ok(
+      mapReport.cells.every(
+        (c) =>
+          c.path === "/settings" &&
+          c.status === "unverified" &&
+          c.reason === "not-rendered" &&
+          !c.image,
+      ),
+    );
+
+    const graph = JSON.parse(
+      fs.readFileSync(path.join(mapReport.output, "graph.json"), "utf8"),
+    ) as {
+      screenDiscovery?: { kind: string; limitations: string[] };
+      nodes: Array<{
+        id: string;
+        kind: string;
+        name?: string;
+        location?: { file: string; line: number };
+      }>;
+    };
+    assert.equal(graph.screenDiscovery?.kind, "android-manifest");
+    const screenNode = graph.nodes.find((n) => n.id === "route:/settings" && n.kind === "screen");
+    assert.equal(screenNode?.name, check.expectedActivity);
+    assert.deepEqual(screenNode?.location, { file: "src/main/AndroidManifest.xml", line: 3 });
+
+    // Opt-in `--capture` without an emulator keeps the explicit exit 5 `no-android-emulator` behavior.
+    const captureMissing = runDuiMissingEnv(["map", fixtureRoot, "--capture"], {
+      HOME: duiHome,
+      DUI_ADB: "/nonexistent/adb",
+    }) as { status: string; surface: string; reason: string };
+    assert.equal(captureMissing.status, "unrenderable");
+    assert.equal(captureMissing.surface, "android-mobile");
+    assert.equal(captureMissing.reason, "no-android-emulator");
+
+    fixturePlans.push({
+      fixture: check.rel,
+      activity: check.expectedActivity,
+      planned: mapReport.coverage.planned,
+      captured: mapReport.coverage.captured,
+      captureMissingReason: captureMissing.reason,
+    });
+  }
+
+  // 5. Zero-config Android project (no dui.json) discovers multiple manifest activities without adb.
+  const zeroConfigAndroid = path.join(tmp, "zero-config-android");
+  fs.mkdirSync(path.join(zeroConfigAndroid, "app", "src", "main"), { recursive: true });
+  fs.writeFileSync(
+    path.join(zeroConfigAndroid, "app", "build.gradle.kts"),
+    'android { namespace = "com.example.zero" }\n',
+  );
+  fs.writeFileSync(
+    path.join(zeroConfigAndroid, "app", "src", "main", "AndroidManifest.xml"),
+    `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity android:name=".SettingsActivity" android:exported="true" />
+  </application>
+</manifest>
+`,
+  );
+  const zeroMap = runDui(["map", zeroConfigAndroid], {
+    HOME: duiHome,
+    DUI_ADB: adbSpy,
+  }) as {
+    surface: string;
+    androidActivities: Array<{ component: string }>;
+    cells: Array<{ path: string; status: string; reason?: string }>;
+  };
+  assert.equal(fs.existsSync(adbSpyLog), false, "zero-config Android map must not invoke adb");
+  assert.equal(zeroMap.surface, "android-mobile");
+  assert.deepEqual(
+    zeroMap.androidActivities.map((a) => a.component),
+    ["com.example.zero/.MainActivity", "com.example.zero/.SettingsActivity"],
+  );
+  assert.deepEqual(
+    zeroMap.cells.map((c) => [c.path, c.status, c.reason]),
+    [
+      ["/MainActivity", "unverified", "not-rendered"],
+      ["/SettingsActivity", "unverified", "not-rendered"],
+    ],
+  );
+
   console.log(
     JSON.stringify({
       status: "ok",
@@ -213,6 +429,7 @@ process.exit(0);
       checkoutNodes: checkoutCell.observation?.renderTree?.length ?? 0,
       diffChangedCells: diff.summary.changed,
       missingEnvReason: missingReply.reason,
+      fixturePlans,
     }),
   );
 } finally {
