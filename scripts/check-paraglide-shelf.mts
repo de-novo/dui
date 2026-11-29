@@ -66,9 +66,7 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
 }
 
 function cardExpression(mounted: boolean) {
-  const rootExpr = mounted
-    ? `document.querySelector('.approximate-model-content')`
-    : "document";
+  const rootExpr = mounted ? `document.querySelector('.approximate-model-content')` : "document";
   return `(() => {
     const host = ${rootExpr};
     const root = ${mounted ? "host && host.shadowRoot" : "host"};
