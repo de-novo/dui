@@ -2,6 +2,15 @@
 
 [English](../en/style-loss-causes.md) · [简体中文](../zh-CN/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
 
+## Causes in the paired-save experiment
+
+| Stage | Evidence and consequence | Repair site or open question |
+|---|---|---|
+| Incremental extraction | On a shadcn-admin text edit, 207 reused files skipped the import scan. The watcher kept 16 of 20 diagnostics. Forcing the scan on identical source restored all four and matched the fresh canonical model byte for byte. | Cache and replay import diagnostics with their inputs. The original timings retain their model-disagreement status. [Control](../../experiments/style-wrapper-round2/invalidation-admin-cause/README.md) |
+| Paint observation | The inert home heading inherited `pointer-events: none`. Pointer hit testing selected its frame while a matched 390px crop contained 5,841 pixels of the requested color. An opaque cover hid the ink. | A visibility observer validated against these crops timed 21 of 24 saves. The three remaining examples headings were offscreen at 390. [Pixel controls](../../experiments/style-wrapper-round2/invalidation-paint-control/README.md) |
+| Card invalidation | Both selective policies invalidated every card on a stylesheet edit. For inherited color the full control found four changed cards while both policies invoked five roots. For the shared color edit all five changed. | To narrow the inherited case, track the consuming cards. Keep the shared edit as a control. [Per-edit observations](../../experiments/style-wrapper-round2/invalidation-paired/evidence/style-cohort-warm/NOTE.md) |
+| Renderer accounting | Repeated evaluations of 45 AstroPaper roots affected 18 of 20 full-control saves. On admin, five mounted screens shared a root, so a component ID alone could not distinguish those instances. | Correlate renderer entry and return with the mounted card instance and edit. The historical call-site audit matched 84 of 160 selective comparisons. [Audit](../../experiments/style-wrapper-round2/invalidation-render-audit/README.md) |
+
 ## Android eager Grid on the M1
 
 | Stage | Root cause and evidence | Impact | Verified intervention |
