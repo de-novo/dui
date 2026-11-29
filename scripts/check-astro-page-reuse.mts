@@ -39,7 +39,7 @@ write(
   "src/pages/blog/post.astro",
   "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Post title</h1><p>Post body</p></Base>\n",
 );
-write("src/pages/about.astro", "---\nconst title = \"About title\";\n---\n<h1>{title}</h1>\n");
+write("src/pages/about.astro", '---\nconst title = "About title";\n---\n<h1>{title}</h1>\n');
 write("src/pages/[slug].astro", "<h1>Dynamic title</h1>\n");
 write("src/pages/notes.md", "# Notes heading\n");
 write("src/styles/site.css", "body { color: #111; }\n");
@@ -88,7 +88,8 @@ assert.deepEqual(again.sourceState.files, cold.sourceState.files);
 assert.deepEqual(again.sourceState.reuse, cold.sourceState.reuse);
 
 const index = "src/pages/index.astro";
-const originalIndex = "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba</h1><a href=\"/blog\">Blog</a></Base>\n";
+const originalIndex =
+  "---\nimport Base from '../layouts/Base.astro';\n---\n<Base><h1>Mingalaba</h1><a href=\"/blog\">Blog</a></Base>\n";
 write(index, originalIndex.replace("Mingalaba", "Mingalaba saved"));
 const page = run(["--reuse", "--changed", index, statePath]);
 assert.equal(page.mode, "incremental");
@@ -137,11 +138,11 @@ write(
   "---\nimport Base from '../../layouts/Base.astro';\n---\n<Base><h1>Post title</h1><p>Post body</p></Base>\n",
 );
 
-write("src/pages/about.astro", "---\nconst title = \"About renamed\";\n---\n<h1>{title}</h1>\n");
+write("src/pages/about.astro", '---\nconst title = "About renamed";\n---\n<h1>{title}</h1>\n');
 const expression = assertFull("src/pages/about.astro");
 assert.match(JSON.stringify(expression.model), /intentionally hidden/);
 assert.doesNotMatch(JSON.stringify(expression.model), /About renamed/);
-write("src/pages/about.astro", "---\nconst title = \"About title\";\n---\n<h1>{title}</h1>\n");
+write("src/pages/about.astro", '---\nconst title = "About title";\n---\n<h1>{title}</h1>\n');
 
 write("src/pages/[slug].astro", "<h1>Dynamic renamed</h1>\n");
 assertFull("src/pages/[slug].astro");
