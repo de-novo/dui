@@ -87,7 +87,7 @@ dui’s platform-independent build and hot reload system translates source into 
 
 **Style and design tokens.** Neutral style properties are spacing, color, typography, radius, size, and layout. Each adapter maps its own style syntax onto them and keeps token names in the token layer.
 
-- Easy: Tailwind classes, SwiftUI modifiers, Compose Modifier, and inline styles map directly.
+- Easy: SwiftUI modifiers, Compose Modifier, and inline styles map directly. Web class names are never parsed for a library; their styles come from the app's compiled CSS ([style extraction](style-extraction.md)).
 - Medium: themes, design tokens, and CSS variables are resolved from their definition files.
 - Hard: CSS files and CSS Modules need cascade, specificity, and media queries. A lightweight, browserless CSS resolver approximates these. Runtime CSS-in-JS values are treated like slots: the declaration is recorded, and the reviewer can set a value in the UI without running the code.
 

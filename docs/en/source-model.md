@@ -13,7 +13,7 @@ The source model is what source code declares about its UI. Language adapters wr
 | Reference example | [`fixtures/source-model/model.json`](../../fixtures/source-model/model.json) for the TSX sources in [`fixtures/source-model/src/`](../../fixtures/source-model/src/) |
 | Check | `npm run check:source-model` |
 
-Run `dui model PROJECT ENTRY.tsx` to print schema-v1 JSON from a TSX entry and its relative imports. Try `dui model fixtures/source-model src/App.tsx`. The adapter reads named function and arrow components, destructured props, local state, declared call return types, JSX branches and list templates, React Router routes and links, inline styles, and common utilities in projects that import Tailwind CSS. CSS Modules, unsupported classes and dynamic expressions retain their source. The command requires no project install, type checker or browser.
+Run `dui model PROJECT ENTRY.tsx` to print schema-v1 JSON from a TSX entry and its relative imports. Try `dui model fixtures/source-model src/App.tsx`. The adapter reads named function and arrow components, destructured props, local state, declared call return types, JSX branches and list templates, React Router routes and links, and inline styles. Class styles come only from the app's compiled CSS ([style extraction](style-extraction.md)). CSS Modules, unsupported classes and dynamic expressions retain their source. The command requires no project install, type checker or browser.
 
 Literal URL query selection is also source evidence. When a strict `URLSearchParams` equality controls a branch that resolves to one component, the adapter records the `/` or `/?name=value` screen. Literal dynamic imports that select those components are read as source. Query-only links such as `?name=value` or `?` resolve only when their source screen is a root query screen and the destination exists; runtime gates and `history` writes stay opaque or unresolved.
 
@@ -241,7 +241,7 @@ Viewport lengths and bounded literal `clamp()` expressions are exported in the e
 
 A condition holds when all its fields hold: `minWidth` and `maxWidth` (lengths), `interaction` (`hover`, `focus`, `pressed`, `disabled`), `colorScheme` (`light`, `dark`), and `expr`, an expression that must be truthy. Style the adapter saw but could not map onto a property, such as a CSS Module class, goes into `unresolvedStyle` with its `syntax`, `text`, `reason` and `location`. A browser never fills it.
 
-The reference maps easy syntax: Tailwind classes and inline styles. Tailwind spacing steps are recorded as their resolved lengths. Medium and hard syntax ([style and design tokens](roadmap.md#default-pipeline)) uses the same declarations once its adapters exist.
+The reference maps inline styles directly. Class styles come only from declarations in the app's compiled CSS; a class token is never interpreted by itself ([style extraction](style-extraction.md)). Medium and hard syntax ([style and design tokens](roadmap.md#default-pipeline)) uses the same declarations once its adapters exist.
 
 For a default import from `.module.css`, `className={styles.card}` reads matching `.card` and `tag.card` rules. The adapter orders declarations by selector specificity and source order, applies inline styles last, and records simple `min-width` or `max-width` media conditions. Each declaration points to its CSS source. Unsupported values and properties retain their source. When a module uses selectors or at-rules outside this subset, composition, or `!important`, its class reference stays unresolved.
 

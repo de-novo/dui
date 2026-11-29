@@ -87,7 +87,7 @@ dui 자체의 플랫폼 독립 빌드·핫 리로드 시스템은 Vite나 Next.j
 
 **스타일과 디자인 토큰.** 공통 스타일 속성은 spacing, color, typography, radius, size, layout이다. 어댑터마다 자기 스타일 문법을 이 속성에 매핑하고, 토큰 이름은 토큰 층에 남긴다.
 
-- 쉬움: Tailwind 클래스, SwiftUI modifier, Compose Modifier, 인라인 스타일은 바로 매핑한다.
+- 쉬움: SwiftUI modifier, Compose Modifier, 인라인 스타일은 바로 매핑한다. 웹 클래스 이름은 라이브러리 기준으로 파싱하지 않고, 스타일은 앱의 컴파일된 CSS에서 가져온다([스타일 추출](style-extraction.md)).
 - 보통: 테마, 디자인 토큰, CSS 변수는 정의 파일에서 해석한다.
 - 어려움: CSS 파일과 CSS Modules는 캐스케이드, 우선순위, 미디어 쿼리가 필요하다. 브라우저 없는 가벼운 CSS 해석기가 이를 근사한다. 런타임 CSS-in-JS 값은 슬롯처럼 다룬다. 선언을 기록해 두고, 리뷰어가 코드를 실행하지 않고 UI에서 값을 넣을 수 있게 한다.
 

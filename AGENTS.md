@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Entry point for AI coding agents (and humans) working on `de-novo/dui`. Read this first, then follow the links.
-Updated: 2026-11-27 · Stage: v0.2.0 workspace crates (`dui-core`, `dui-ports`, `dui-storage`, `dui-app`, `dui`) & fact-only core ready · Next goal: the [default pipeline](docs/en/roadmap.md#default-pipeline) (AST model, approximate renderer)
+Common rules: https://github.com/de-novo/policy (private). If you cannot read it, the rules in this file still apply.
+Updated: 2026-11-29 · Stage: v0.2.0 workspace crates (`dui-core`, `dui-ports`, `dui-storage`, `dui-app`, `dui`) & fact-only core ready · Next goal: the [default pipeline](docs/en/roadmap.md#default-pipeline) (AST model, approximate renderer)
 
 ## Mission
 
@@ -14,6 +15,7 @@ dui reads existing UI code, reassembles screens, relations, slots, declared stat
 | Product design, principles, milestones | [docs/en/design-v0.md](docs/en/design-v0.md) |
 | Web viewer structure, session protocol and acceptance gates | [Web viewer architecture](docs/en/web-viewer.md) |
 | Versioned source model (schema, identifiers, styles, tokens) | [docs/en/source-model.md](docs/en/source-model.md) |
+| Style extraction: compiled CSS only, no library parsers | [docs/en/style-extraction.md](docs/en/style-extraction.md) |
 | Code structure, patterns, crate boundaries, M0/M1 gates | [docs/en/architecture.md](docs/en/architecture.md) |
 | Supported stacks and versions | [docs/en/supported-frameworks.md](docs/en/supported-frameworks.md) |
 | Discussions, issues, labels, milestones, board, PRs, approvals | [docs/en/workflow.md](docs/en/workflow.md) |
@@ -52,6 +54,19 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 The default path for `dui map`, `dui open`, hot reload, and drawing cards **must not** launch Chromium or any other memory-heavy renderer: no headless browser, no live browser session, and no emulator or simulator. Empty or incomplete cards stay empty or show a placeholder. A heavy renderer is allowed only as an explicit opt-in for pixel verification (`--capture`, `dui run`, or a render machine). It is never a fallback that fills cards on the default path.
 
 This rule is non-negotiable. Do not add a default-path feature that starts a browser or emulator "just this once," or "until the approximate renderer is ready." The same rule is recorded in [Architecture §3](docs/en/architecture.md#never-default-path) and the [roadmap](docs/en/roadmap.md#never).
+
+<a id="no-library-parsers"></a>
+
+## No library-specific parsing
+
+Locked 2026-11-29 by the maintainer ([style extraction](docs/en/style-extraction.md), #529). Every agent (T3, Cursor, Codex, Neon and others) follows this, with or without access to de-novo/policy.
+
+1. **Never parse for a specific library or app.** No Tailwind utility parser, palette, `@apply` / `@theme` / `@utility` reader or `--alpha()` / `--spacing()` rewrite. No `twMerge`, `clsx`, `classnames` or `cva` semantics recognized by import name. No icon-library bundle shapes (lucide). No Cal.com, obora or dui.sh style rules. Code that depends on one library is a removal target ([#530](https://github.com/de-novo/dui/issues/530)), not a base to extend.
+2. **Web styles come only from the app's compiled CSS.** Resolve `className` to class names at compile level from the AST, match them to selectors in the compiled stylesheet, and map the matched declarations into the schema. Never derive meaning from a class token (`p-8`, `teal-600`). If compiled CSS is missing, the style stays `unresolved`; never fall back to a utility parser.
+3. **Compile level only.** Runtime-only values come from mock, catalog, item schema or host state. Fix a missing draw with static evaluation, module resolution, mock binding or the compiled sheet's cascade.
+4. **No per-app, per-route or per-screen style `if`s.**
+5. **A picture is not proof.** A PNG recapture, a `--capture` run, a placeholder count or an agent's summary does not show a visual match. Claim a match only with independent DOM evidence of the mounted card.
+6. If a task seems to need a library parser, stop: add `needs-decision` to the issue with the question and do not write the parser.
 
 ## Code rules
 
