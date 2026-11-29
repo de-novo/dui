@@ -2,6 +2,13 @@
 
 [English](../en/style-loss-causes.md) · [简体中文](../zh-CN/style-loss-causes.md) · [한국어](../ko/style-loss-causes.md)
 
+## Built CSS cascade replacement (#404)
+
+| Question | Root cause | Evidence and decision |
+|---|---|---|
+| Does substituting selector specificity preserve the v1 model? | The existing extractor gives an unrecognized sibling selector maximum weight. Library specificity places `#home` above `.missing + .card`. | The original records four unresolved padding edges. Both candidates record four 12px edges and point to a different declaration. Chrome also computed 12px at both widths. Keep the v1 behavior until uncertainty and source provenance are preserved. [Fixture](https://github.com/de-novo/dui/issues/404#issuecomment-7213701875) · [Measured outputs](https://github.com/de-novo/dui/issues/404#issuecomment-7218235319) |
+| What does a working Servo matcher cost in WASM? | The previous caller allowed dead-code elimination to remove the matcher. | That caller occupied 33,609 bytes. The size and build-time cost of reachable matching code are open. A paired measurement needs an exported call that executes both a matching and a nonmatching input. [WASM build record](https://github.com/de-novo/dui/issues/404#issuecomment-7212944179) |
+
 ## Causes in the paired-save experiment
 
 | Stage | Evidence and consequence | Repair site or open question |
