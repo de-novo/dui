@@ -1,0 +1,132 @@
+{
+  "role": "invalidation-shared-instance-control",
+  "pin": "0234313be1325619abf88a34d38d9b38507963cc",
+  "fixture": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+  "rows": 40,
+  "componentAgrees": 40,
+  "screenAgrees": {
+    "route": 20,
+    "neutral": 0
+  },
+  "parentAgrees": 0,
+  "editedScreenAgrees": 0,
+  "wireMatchesEvent": 40,
+  "extraShareOneToken": 40,
+  "editedTokenDiffers": 40,
+  "uniform": {
+    "routeReason": true,
+    "neutralReason": true,
+    "routeComponents": true,
+    "neutralComponents": true,
+    "routeScreens": true,
+    "neutralScreens": true,
+    "returned": true,
+    "stale": true,
+    "renders": true
+  },
+  "routeReason": "route-file-closure",
+  "neutralReason": "neutral-fact-and-inherited",
+  "routeComponents": [
+    "src/features/errors/forbidden.tsx#ForbiddenError",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+  ],
+  "neutralComponents": [
+    "src/components/ui/button.tsx#Button",
+    "src/features/errors/forbidden.tsx#ForbiddenError",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+  ],
+  "returned": [
+    "route:/403",
+    "route:/errors/forbidden",
+    "route:/errors/internal-server-error",
+    "route:/errors/maintenance-error",
+    "route:/errors/not-found",
+    "route:/errors/unauthorized"
+  ],
+  "stale": [
+    "route:/errors/forbidden",
+    "route:/errors/internal-server-error",
+    "route:/errors/maintenance-error",
+    "route:/errors/not-found",
+    "route:/errors/unauthorized"
+  ],
+  "renders": [
+    "src/features/errors/forbidden.tsx#ForbiddenError",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+    "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+  ],
+  "sharedComponents": [
+    {
+      "componentId": "src/routes/_authenticated/errors/$error.tsx#RouteComponent",
+      "instances": [
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ]
+    }
+  ],
+  "routeScreens": [
+    "route:/403",
+    "route:/errors/forbidden",
+    "route:/errors/internal-server-error",
+    "route:/errors/maintenance-error",
+    "route:/errors/not-found",
+    "route:/errors/unauthorized"
+  ],
+  "neutralScreens": [
+    "route:/",
+    "route:/401",
+    "route:/403",
+    "route:/404",
+    "route:/500",
+    "route:/503",
+    "route:/apps",
+    "route:/chats",
+    "route:/clerk/user-management",
+    "route:/errors/forbidden",
+    "route:/errors/internal-server-error",
+    "route:/errors/maintenance-error",
+    "route:/errors/not-found",
+    "route:/errors/unauthorized",
+    "route:/tasks",
+    "route:/users"
+  ],
+  "neutralScreensNotReturned": [
+    "route:/",
+    "route:/401",
+    "route:/404",
+    "route:/500",
+    "route:/503",
+    "route:/apps",
+    "route:/chats",
+    "route:/clerk/user-management",
+    "route:/tasks",
+    "route:/users"
+  ],
+  "routeFiles": [
+    "src/features/errors/forbidden.tsx",
+    "src/main.tsx",
+    "src/routeTree.gen.ts",
+    "src/routes/(errors)/403.tsx",
+    "src/routes/_authenticated/errors/$error.tsx"
+  ],
+  "extraScreenRoots": [
+    "src/features/apps/index.tsx#Apps",
+    "src/features/chats/index.tsx#Chats",
+    "src/features/dashboard/index.tsx#Dashboard",
+    "src/features/errors/general-error.tsx#GeneralError",
+    "src/features/errors/maintenance-error.tsx#MaintenanceError",
+    "src/features/errors/not-found-error.tsx#NotFoundError",
+    "src/features/errors/unauthorized-error.tsx#UnauthorisedError",
+    "src/features/tasks/index.tsx#Tasks",
+    "src/features/users/index.tsx#Users",
+    "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+  ],
+  "buttonIsScreenRoot": false,
+  "mounted": 29
+}

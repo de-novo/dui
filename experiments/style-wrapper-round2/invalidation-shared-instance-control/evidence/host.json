@@ -1,0 +1,57 @@
+{
+  "vm": "bx_b2433yv3",
+  "name": "dui-render-forms",
+  "type": "small",
+  "inbound": "boat-only",
+  "url": null,
+  "desktopUrl": null,
+  "resume": {
+    "at": "2026-11-29T22:08:01Z",
+    "flags": ["--no-env", "--ttl", "1800"],
+    "preStartCounts": {"minute": 0, "hour": 3, "day": 11},
+    "caps": {"minute": 8, "hour": 45, "day": 150},
+    "vmHoursRemaining": 296.08,
+    "vmHoursIncluded": 555.56,
+    "hoursFloor": 55.56,
+    "nextStartDollars": 0
+  },
+  "python": "3.12.3",
+  "commands": [
+    {
+      "id": "cmd_te2nj1te79mr",
+      "at": "2026-11-29T22:08:44.658Z",
+      "exit": 0,
+      "role": "extract pack under /tmp"
+    },
+    {
+      "id": "cmd_fiiljpgxbvap",
+      "at": "2026-11-29T22:08:49.072Z",
+      "exit": 0,
+      "role": "python3 -m unittest control_test",
+      "tests": 3,
+      "durationSeconds": 0.005
+    },
+    {
+      "id": "cmd_x6gatwj6unnc",
+      "at": "2026-11-29T22:08:54.088Z",
+      "exit": 0,
+      "role": "python3 control.py",
+      "reportSha256": "b9189e2d72512176d0d379b202cd5d8faee3e1b4e30a02583606f1d2c6031cad",
+      "reportBytes": 3934
+    }
+  ],
+  "push": {"code": "inbound_closed", "status": 403},
+  "publicPort": false,
+  "stop": {
+    "id": "stop_1e0d9bede3a0e0cc",
+    "requestedAt": "2026-11-29T22:09:01.262Z",
+    "endedAt": "2026-11-29T22:09:03.188Z",
+    "forced": false,
+    "status": "completed",
+    "state": "stopped",
+    "lastSnapshotStatus": "completed",
+    "snapshotVerifiedAt": "2026-11-29T22:09:03.074Z",
+    "stoppedAt": "2026-11-29T22:09:03.152Z"
+  },
+  "notUsed": "bx_8n7e9nby"
+}
