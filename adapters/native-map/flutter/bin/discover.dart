@@ -113,6 +113,8 @@ Future<Map<String, Object>> discover(String directory) async {
       scan.limitations.add(
         'No supported Flutter route table was found under lib/.',
       );
+    } else {
+      scan.discoverEdges();
     }
     return scan.report();
   } finally {
@@ -133,9 +135,59 @@ bool _hasPackageConfig(String root) {
 
 typedef _Call = ({String type, Map<String, Expression> args, Expression node});
 
+typedef _ScreenRecord = ({
+  Map<String, Object> screen,
+  Set<ClassElement> rootWidgets,
+  Expression? builder,
+});
+
+typedef _TargetBranch = ({
+  String kind,
+  bool exact,
+  String raw,
+  List<({bool dynamic, String text})> segments,
+  List<String> conditions,
+});
+
 class _Index extends RecursiveAstVisitor<void> {
   _Index(this.scan);
   final _Scan scan;
+
+  @override
+  void visitClassDeclaration(ClassDeclaration node) {
+    final element = node.declaredFragment?.element;
+    if (element is ClassElement) {
+      scan.classes[element] = node;
+      final superclass = node.extendsClause?.superclass;
+      if (superclass != null && superclass.name.lexeme == 'State') {
+        final typeArg = superclass.typeArguments?.arguments.firstOrNull;
+        if (typeArg is NamedType && typeArg.element is ClassElement) {
+          (scan.stateClasses[typeArg.element as ClassElement] ??= {}).add(
+            element,
+          );
+        }
+      }
+    }
+    super.visitClassDeclaration(node);
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    final element = node.declaredFragment?.element;
+    if (element is ExecutableElement) {
+      scan.functions[element] = node.functionExpression.body;
+    }
+    super.visitFunctionDeclaration(node);
+  }
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    final element = node.declaredFragment?.element;
+    if (element is ExecutableElement) {
+      scan.functions[element] = node.body;
+    }
+    super.visitMethodDeclaration(node);
+  }
 
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
@@ -178,9 +230,34 @@ class _Scan {
   final String root;
   final units = <AstNode, ResolvedUnitResult>{};
   final initializers = <VariableElement, Expression>{};
+  final classes = <ClassElement, ClassDeclaration>{};
+  final stateClasses = <ClassElement, Set<ClassElement>>{};
+  final functions = <ExecutableElement, FunctionBody>{};
   final roots = <_Call>[];
   final screens = <String, Map<String, Object>>{};
+  final screenRecords = <String, _ScreenRecord>{};
+  final edges = <String, Map<String, Object>>{};
+  final unresolvedEdges = <String, Map<String, Object>>{};
   final limitations = <String>{};
+
+  static const goRouterPathMethods = {
+    'go',
+    'push',
+    'pushReplacement',
+    'replace',
+  };
+  static const goRouterNamedMethods = {
+    'goNamed',
+    'pushNamed',
+    'pushReplacementNamed',
+    'replaceNamed',
+  };
+  static const navigatorNamedMethods = {
+    'pushNamed',
+    'pushReplacementNamed',
+    'popAndPushNamed',
+    'pushNamedAndRemoveUntil',
+  };
 
   static const routerTypes = {
     'GoRouter',
@@ -315,7 +392,7 @@ class _Scan {
       return;
     }
     final home = call.args['home'];
-    if (home != null) addScreen('/', home, null);
+    if (home != null) addScreen('/', home, null, builder: home);
     final routes = call.args['routes'];
     if (routes != null) collection(routes, '', null, false, call.node, {});
     if (call.args.containsKey('onGenerateRoute') ||
@@ -337,6 +414,7 @@ class _Scan {
     String? condition, {
     String? name,
     bool dynamicPath = false,
+    Expression? builder,
   }) {
     final unit = units[node.root]!;
     final screen = <String, Object>{
@@ -347,7 +425,22 @@ class _Scan {
       if (condition != null) 'condition': condition,
       if (dynamicPath) 'dynamic': true,
     };
-    screens[jsonEncode(screen)] = screen;
+    final key = jsonEncode(screen);
+    screens[key] = screen;
+    final widgets = <ClassElement>{};
+    if (builder != null) {
+      _collectBuilderWidgets(builder, widgets, {});
+    }
+    final existing = screenRecords[key];
+    if (existing != null) {
+      existing.rootWidgets.addAll(widgets);
+    } else {
+      screenRecords[key] = (
+        screen: screen,
+        rootWidgets: widgets,
+        builder: builder,
+      );
+    }
   }
 
   void collection(
@@ -411,7 +504,7 @@ class _Scan {
       if (path == null || !path.startsWith('/')) {
         limit(entry, 'Named route does not have a static absolute path.');
       } else {
-        addScreen(path, entry.key, condition);
+        addScreen(path, entry.key, condition, builder: entry.value);
       }
       return;
     }
@@ -439,6 +532,7 @@ class _Scan {
           condition,
           name: stringValue(route.args['name']),
           dynamicPath: path.split('/').any((s) => s.startsWith(':')),
+          builder: route.args['builder'] ?? route.args['pageBuilder'],
         );
       } else if (!route.args.containsKey('redirect')) {
         limit(entry, 'No page builder found for route.');
@@ -456,6 +550,582 @@ class _Scan {
       collection(children, path, condition, true, entry, active);
   }
 
+  Map<String, Object> _screenRef(Map<String, Object> screen) => {
+        'path': screen['path']!,
+        'name': screen['name']!,
+        'source': screen['source']!,
+        'line': screen['line']!,
+      };
+
+  String _collapse(String text, [int max = 160]) {
+    final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return clean.length > max ? '${clean.substring(0, max - 1)}…' : clean;
+  }
+
+  ClassElement? _constructedProjectClass(AstNode node) {
+    if (node is InstanceCreationExpression) {
+      final el =
+          node.constructorName.type.element ??
+          node.constructorName.element?.enclosingElement;
+      if (el is ClassElement && classes.containsKey(el)) return el;
+    } else if (node is MethodInvocation) {
+      final el = node.methodName.element;
+      if (el is ClassElement && classes.containsKey(el)) return el;
+      if (el is ConstructorElement &&
+          el.enclosingElement is ClassElement &&
+          classes.containsKey(el.enclosingElement)) {
+        return el.enclosingElement as ClassElement;
+      }
+    }
+    return null;
+  }
+
+  void _collectBuilderWidgets(
+    Expression expr,
+    Set<ClassElement> out,
+    Set<AstNode> seen,
+  ) {
+    if (!seen.add(expr)) return;
+    if (expr is ParenthesizedExpression) {
+      _collectBuilderWidgets(expr.expression, out, seen);
+      return;
+    }
+    if (expr is FunctionExpression) {
+      _collectBodyReturnedWidgets(expr.body, out, seen);
+      return;
+    }
+    if (expr is Identifier) {
+      final el = expr.element;
+      if (el is ExecutableElement) {
+        final body = functions[el];
+        if (body != null) {
+          _collectBodyReturnedWidgets(body, out, seen);
+          return;
+        }
+      }
+      final init = initializers[variable(expr)];
+      if (init != null) {
+        _collectBuilderWidgets(init, out, seen);
+        return;
+      }
+    }
+    final cls = _constructedProjectClass(expr);
+    if (cls != null) {
+      out.add(cls);
+      return;
+    }
+    expr.accept(_WidgetFinder(this, out));
+  }
+
+  void _collectBodyReturnedWidgets(
+    FunctionBody body,
+    Set<ClassElement> out,
+    Set<AstNode> seen,
+  ) {
+    if (body is ExpressionFunctionBody) {
+      _collectBuilderWidgets(body.expression, out, seen);
+    } else if (body is BlockFunctionBody) {
+      body.block.accept(_ReturnWidgetFinder(this, out, seen));
+    }
+  }
+
+  Set<ClassElement> _childWidgetsOf(ClassElement widget) {
+    final children = <ClassElement>{};
+    final nodes = <AstNode>[
+      if (classes[widget] case final decl?) decl,
+      for (final st in stateClasses[widget] ?? const <ClassElement>{})
+        if (classes[st] case final stDecl?) stDecl,
+    ];
+    for (final decl in nodes) {
+      decl.accept(_WidgetFinder(this, children));
+    }
+    children.remove(widget);
+    children.removeAll(stateClasses[widget] ?? const <ClassElement>{});
+    return children;
+  }
+
+  bool _importsGoRouter(CompilationUnit unit) =>
+      unit.directives.whereType<ImportDirective>().any(
+        (d) => d.uri.stringValue?.startsWith('package:go_router/') ?? false,
+      );
+
+  bool _importsFlutter(CompilationUnit unit) =>
+      unit.directives.whereType<ImportDirective>().any((d) {
+        final uri = d.uri.stringValue;
+        return uri != null &&
+            (uri.startsWith('package:flutter/') ||
+                uri.startsWith('package:material_ui/') ||
+                uri.startsWith('package:cupertino_ui/'));
+      });
+
+  bool _isGoRouterReceiver(Expression? target, bool fileHasGoRouter) {
+    if (!fileHasGoRouter || target == null) return false;
+    if (target is ParenthesizedExpression) {
+      return _isGoRouterReceiver(target.expression, fileHasGoRouter);
+    }
+    if (target is SimpleIdentifier) {
+      final name = target.name;
+      if (name == 'context' || name == 'router' || name == 'goRouter') {
+        return true;
+      }
+      final typeName = target.staticType?.element?.name;
+      if (typeName == 'BuildContext' || typeName == 'GoRouter') return true;
+      final init = initializers[variable(target)];
+      if (init != null && call(init)?.type == 'GoRouter') return true;
+      return false;
+    }
+    if (target is MethodInvocation &&
+        target.methodName.name == 'of' &&
+        target.target is SimpleIdentifier &&
+        (target.target as SimpleIdentifier).name == 'GoRouter') {
+      return true;
+    }
+    final typeName = target.staticType?.element?.name;
+    return typeName == 'BuildContext' || typeName == 'GoRouter';
+  }
+
+  ({String mode, Expression targetExpr})? _matchNavCall(
+    MethodInvocation node,
+    bool hasGoRouter,
+    bool hasFlutter,
+  ) {
+    final name = node.methodName.name;
+    final positional = node.argumentList.arguments
+        .whereType<Expression>()
+        .toList();
+    if (goRouterPathMethods.contains(name) &&
+        positional.isNotEmpty &&
+        _isGoRouterReceiver(node.target, hasGoRouter)) {
+      return (mode: 'path', targetExpr: positional.first);
+    }
+    if (goRouterNamedMethods.contains(name) &&
+        positional.isNotEmpty &&
+        _isGoRouterReceiver(node.target, hasGoRouter)) {
+      return (mode: 'name', targetExpr: positional.first);
+    }
+    if (hasFlutter && navigatorNamedMethods.contains(name)) {
+      final target = node.target;
+      if (target is SimpleIdentifier &&
+          target.name == 'Navigator' &&
+          positional.length >= 2) {
+        return (mode: 'path', targetExpr: positional[1]);
+      }
+      if (target is MethodInvocation &&
+          target.methodName.name == 'of' &&
+          target.target is SimpleIdentifier &&
+          (target.target as SimpleIdentifier).name == 'Navigator' &&
+          positional.isNotEmpty) {
+        return (mode: 'path', targetExpr: positional.first);
+      }
+    }
+    return null;
+  }
+
+  List<_TargetBranch> _evalPathTargets(
+    Expression expr,
+    List<String> conds,
+    Set<AstNode> seen,
+  ) {
+    if (expr is ParenthesizedExpression) {
+      return _evalPathTargets(expr.expression, conds, seen);
+    }
+    if (expr is ConditionalExpression) {
+      final test = _collapse(expr.condition.toSource(), 80);
+      return [
+        ..._evalPathTargets(expr.thenExpression, [...conds, test], seen),
+        ..._evalPathTargets(expr.elseExpression, [...conds, '!($test)'], seen),
+      ];
+    }
+    final constant = stringValue(expr);
+    if (constant != null) {
+      return [
+        (
+          kind: 'pattern',
+          exact: true,
+          raw: constant,
+          segments: const [],
+          conditions: conds,
+        ),
+      ];
+    }
+    if (expr is StringInterpolation ||
+        expr is AdjacentStrings ||
+        (expr is BinaryExpression && expr.operator.lexeme == '+')) {
+      final built = _buildInterpolatedPattern(expr, seen);
+      if (built != null) {
+        return [
+          (
+            kind: 'pattern',
+            exact: built.exact,
+            raw: built.raw,
+            segments: built.segments,
+            conditions: conds,
+          ),
+        ];
+      }
+      return [
+        (
+          kind: 'dynamic',
+          exact: false,
+          raw: _collapse(expr.toSource()),
+          segments: const [],
+          conditions: conds,
+        ),
+      ];
+    }
+    if (expr is MethodInvocation && seen.add(expr)) {
+      final el = expr.methodName.element;
+      if (el is ExecutableElement) {
+        final body = functions[el];
+        final returned = _singleReturnExpression(body);
+        if (returned != null) {
+          final result = _evalPathTargets(returned, conds, seen);
+          seen.remove(expr);
+          return result;
+        }
+      }
+      seen.remove(expr);
+    }
+    final init = initializers[variable(expr)];
+    if (init != null && seen.add(init)) {
+      final result = _evalPathTargets(init, conds, seen);
+      seen.remove(init);
+      return result;
+    }
+    return [
+      (
+        kind: 'dynamic',
+        exact: false,
+        raw: _collapse(expr.toSource()),
+        segments: const [],
+        conditions: conds,
+      ),
+    ];
+  }
+
+  List<_TargetBranch> _evalNameTargets(
+    Expression expr,
+    List<String> conds,
+    Set<AstNode> seen,
+  ) {
+    if (expr is ParenthesizedExpression) {
+      return _evalNameTargets(expr.expression, conds, seen);
+    }
+    if (expr is ConditionalExpression) {
+      final test = _collapse(expr.condition.toSource(), 80);
+      return [
+        ..._evalNameTargets(expr.thenExpression, [...conds, test], seen),
+        ..._evalNameTargets(expr.elseExpression, [...conds, '!($test)'], seen),
+      ];
+    }
+    final constant = stringValue(expr);
+    if (constant != null) {
+      return [
+        (
+          kind: 'literal',
+          exact: true,
+          raw: constant,
+          segments: const [],
+          conditions: conds,
+        ),
+      ];
+    }
+    final init = initializers[variable(expr)];
+    if (init != null && seen.add(init)) {
+      final result = _evalNameTargets(init, conds, seen);
+      seen.remove(init);
+      return result;
+    }
+    return [
+      (
+        kind: 'dynamic',
+        exact: false,
+        raw: _collapse(expr.toSource()),
+        segments: const [],
+        conditions: conds,
+      ),
+    ];
+  }
+
+  Expression? _singleReturnExpression(FunctionBody? body) {
+    if (body is ExpressionFunctionBody) return body.expression;
+    if (body is BlockFunctionBody &&
+        body.block.statements.length == 1 &&
+        body.block.statements.single is ReturnStatement) {
+      return (body.block.statements.single as ReturnStatement).expression;
+    }
+    return null;
+  }
+
+  ({bool exact, String raw, List<({bool dynamic, String text})> segments})?
+  _buildInterpolatedPattern(Expression expr, Set<AstNode> seen) {
+    const dynToken = '\x00DYN\x00';
+    final buffer = StringBuffer();
+    var hasDynamic = false;
+
+    void append(Expression part) {
+      if (part is ParenthesizedExpression) {
+        append(part.expression);
+        return;
+      }
+      final lit = stringValue(part);
+      if (lit != null) {
+        buffer.write(lit);
+        return;
+      }
+      if (part is SimpleStringLiteral) {
+        buffer.write(part.value);
+        return;
+      }
+      if (part is StringInterpolation) {
+        for (final el in part.elements) {
+          if (el is InterpolationString) {
+            buffer.write(el.value);
+          } else if (el is InterpolationExpression) {
+            final sub = stringValue(el.expression);
+            if (sub != null) {
+              buffer.write(sub);
+            } else {
+              buffer.write(dynToken);
+              hasDynamic = true;
+            }
+          }
+        }
+        return;
+      }
+      if (part is AdjacentStrings) {
+        for (final s in part.strings) {
+          append(s);
+        }
+        return;
+      }
+      if (part is BinaryExpression && part.operator.lexeme == '+') {
+        append(part.leftOperand);
+        append(part.rightOperand);
+        return;
+      }
+      buffer.write(dynToken);
+      hasDynamic = true;
+    }
+
+    append(expr);
+    final full = buffer.toString();
+    final pathPart = full.split(RegExp(r'[?#]')).first;
+    if (!hasDynamic) {
+      return (exact: true, raw: pathPart, segments: const []);
+    }
+    if (!pathPart.startsWith('/')) return null;
+    final rawSegs = pathPart.split('/').where((s) => s.isNotEmpty).toList();
+    final segments = <({bool dynamic, String text})>[];
+    for (final seg in rawSegs) {
+      if (seg == dynToken) {
+        segments.add((dynamic: true, text: '*'));
+      } else if (seg.contains(dynToken)) {
+        return null;
+      } else {
+        segments.add((dynamic: false, text: seg));
+      }
+    }
+    if (!segments.any((s) => !s.dynamic)) return null;
+    final display =
+        '/${segments.map((s) => s.dynamic ? ':param' : s.text).join('/')}';
+    return (exact: false, raw: display, segments: segments);
+  }
+
+  List<Map<String, Object>> _matchPathScreens(_TargetBranch branch) {
+    final all = screens.values.toList();
+    if (branch.exact) {
+      final clean = branch.raw.split(RegExp(r'[?#]')).first;
+      if (!clean.startsWith('/')) return const [];
+      final normalized =
+          '/${clean.split('/').where((s) => s.isNotEmpty).join('/')}';
+      final exact = all.where((s) => s['path'] == normalized).toList();
+      if (exact.isNotEmpty) return exact;
+      final segs = normalized.split('/').where((s) => s.isNotEmpty).toList();
+      return all.where((s) {
+        final routeSegs = (s['path'] as String)
+            .split('/')
+            .where((p) => p.isNotEmpty)
+            .toList();
+        if (routeSegs.length != segs.length) return false;
+        for (var i = 0; i < routeSegs.length; i++) {
+          if (routeSegs[i].startsWith(':')) continue;
+          if (routeSegs[i] != segs[i]) return false;
+        }
+        return true;
+      }).toList();
+    }
+    final segs = branch.segments;
+    return all.where((s) {
+      final routeSegs = (s['path'] as String)
+          .split('/')
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (routeSegs.length != segs.length) return false;
+      for (var i = 0; i < routeSegs.length; i++) {
+        if (segs[i].dynamic) {
+          if (!routeSegs[i].startsWith(':')) return false;
+        } else if (routeSegs[i] != segs[i].text) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  List<Map<String, Object>> _matchNamedScreens(String name) =>
+      screens.values.where((s) => s['name'] == name).toList();
+
+  void discoverEdges() {
+    final widgetChildren = <ClassElement, Set<ClassElement>>{
+      for (final cls in classes.keys) cls: _childWidgetsOf(cls),
+    };
+    for (final record in screenRecords.values) {
+      final fromRef = _screenRef(record.screen);
+      if (record.builder case final builder?) {
+        _scanNavInNode(builder, fromRef, const []);
+      }
+      final visited = <ClassElement>{};
+      final queue = <({ClassElement widget, List<String> via})>[
+        for (final w in record.rootWidgets)
+          (widget: w, via: [if (w.name case final n?) n]),
+      ];
+      for (var i = 0; i < queue.length; i++) {
+        final item = queue[i];
+        if (!visited.add(item.widget)) continue;
+        final decls = <AstNode>[
+          if (classes[item.widget] case final d?) d,
+          for (final st in stateClasses[item.widget] ?? const <ClassElement>{})
+            if (classes[st] case final sd?) sd,
+        ];
+        for (final decl in decls) {
+          _scanNavInNode(decl, fromRef, item.via);
+        }
+        final children = (widgetChildren[item.widget] ?? const <ClassElement>{})
+            .toList()
+          ..sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
+        for (final child in children) {
+          if (!visited.contains(child)) {
+            queue.add((
+              widget: child,
+              via: [...item.via, if (child.name case final n?) n],
+            ));
+          }
+        }
+      }
+    }
+  }
+
+  void _scanNavInNode(
+    AstNode rootNode,
+    Map<String, Object> fromRef,
+    List<String> via,
+  ) {
+    final unit = rootNode.root as CompilationUnit;
+    final hasGoRouter = _importsGoRouter(unit);
+    final hasFlutter = _importsFlutter(unit);
+    if (!hasGoRouter && !hasFlutter) return;
+    rootNode.accept(
+      _NavCallScanner(this, fromRef, via, hasGoRouter, hasFlutter),
+    );
+  }
+
+  void _recordNavCall(
+    MethodInvocation node,
+    Map<String, Object> fromRef,
+    List<String> via,
+    String mode,
+    Expression targetExpr,
+    List<String> conds,
+  ) {
+    final unit = units[node.root]!;
+    final source = p.relative(unit.path, from: root).split(p.separator).join('/');
+    final line = unit.lineInfo.getLocation(node.offset).lineNumber;
+    final callText = _collapse(node.toSource());
+    final branches = mode == 'name'
+        ? _evalNameTargets(targetExpr, conds, {})
+        : _evalPathTargets(targetExpr, conds, {});
+    for (final branch in branches) {
+      final condition = branch.conditions.isEmpty
+          ? null
+          : branch.conditions.join(' && ');
+      if (branch.kind == 'dynamic') {
+        final unresolved = <String, Object>{
+          'from': fromRef,
+          'navigationKind': 'navigate',
+          'source': source,
+          'line': line,
+          'call': callText,
+          'reason': 'dynamic-target',
+          'detail':
+              'Navigation target `${branch.raw}` cannot be statically resolved.',
+          if (condition != null) 'condition': condition,
+          if (via.isNotEmpty) 'via': via,
+        };
+        unresolvedEdges[jsonEncode(unresolved)] = unresolved;
+        continue;
+      }
+      final matches = mode == 'name'
+          ? _matchNamedScreens(branch.raw)
+          : _matchPathScreens(branch);
+      if (matches.length == 1) {
+        final targetScreen = matches.single;
+        final edge = <String, Object>{
+          'from': fromRef,
+          'to': _screenRef(targetScreen),
+          'navigationKind': 'navigate',
+          'source': source,
+          'line': line,
+          'call': callText,
+          'target': mode == 'name'
+              ? targetScreen['name']!
+              : targetScreen['path']!,
+          if (condition != null) 'condition': condition,
+          if (via.isNotEmpty) 'via': via,
+        };
+        edges[jsonEncode(edge)] = edge;
+      } else if (matches.isEmpty) {
+        final unresolved = <String, Object>{
+          'from': fromRef,
+          'navigationKind': 'navigate',
+          'source': source,
+          'line': line,
+          'call': callText,
+          'target': branch.raw,
+          'reason': 'unknown-target',
+          'detail':
+              'Route `${branch.raw}` does not match any declared screen.',
+          if (condition != null) 'condition': condition,
+          if (via.isNotEmpty) 'via': via,
+        };
+        unresolvedEdges[jsonEncode(unresolved)] = unresolved;
+      } else {
+        final sortedMatches = matches.toList()
+          ..sort(
+            (a, b) =>
+                (a['path'] as String).compareTo(b['path'] as String) != 0
+                    ? (a['path'] as String).compareTo(b['path'] as String)
+                    : (a['line'] as int).compareTo(b['line'] as int),
+          );
+        final unresolved = <String, Object>{
+          'from': fromRef,
+          'navigationKind': 'navigate',
+          'source': source,
+          'line': line,
+          'call': callText,
+          'target': branch.raw,
+          'reason': 'ambiguous-target',
+          'detail':
+              'Route `${branch.raw}` matches ${matches.length} declared screens.',
+          'candidates': sortedMatches.map(_screenRef).toList(),
+          if (condition != null) 'condition': condition,
+          if (via.isNotEmpty) 'via': via,
+        };
+        unresolvedEdges[jsonEncode(unresolved)] = unresolved;
+      }
+    }
+  }
+
   Map<String, Object> report() {
     final ordered = screens.values.toList();
     ordered.sort((a, b) {
@@ -465,6 +1135,135 @@ class _Scan {
       }
       return (a['line'] as int).compareTo(b['line'] as int);
     });
-    return {'screens': ordered, 'limitations': limitations.toList()..sort()};
+    final orderedEdges = edges.values.toList()
+      ..sort((a, b) {
+        final fromA = a['from'] as Map<String, Object>;
+        final fromB = b['from'] as Map<String, Object>;
+        final toA = a['to'] as Map<String, Object>;
+        final toB = b['to'] as Map<String, Object>;
+        for (final cmp in [
+          (fromA['path'] as String).compareTo(fromB['path'] as String),
+          (toA['path'] as String).compareTo(toB['path'] as String),
+          (a['source'] as String).compareTo(b['source'] as String),
+          (a['line'] as int).compareTo(b['line'] as int),
+          (a['call'] as String).compareTo(b['call'] as String),
+        ]) {
+          if (cmp != 0) return cmp;
+        }
+        return 0;
+      });
+    final orderedUnresolved = unresolvedEdges.values.toList()
+      ..sort((a, b) {
+        for (final cmp in [
+          (a['source'] as String).compareTo(b['source'] as String),
+          (a['line'] as int).compareTo(b['line'] as int),
+          (a['reason'] as String).compareTo(b['reason'] as String),
+          (a['call'] as String).compareTo(b['call'] as String),
+        ]) {
+          if (cmp != 0) return cmp;
+        }
+        return 0;
+      });
+    return {
+      'screens': ordered,
+      'edges': orderedEdges,
+      'unresolvedEdges': orderedUnresolved,
+      'limitations': limitations.toList()..sort(),
+    };
+  }
+}
+
+class _WidgetFinder extends RecursiveAstVisitor<void> {
+  _WidgetFinder(this.scan, this.out);
+  final _Scan scan;
+  final Set<ClassElement> out;
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    final cls = scan._constructedProjectClass(node);
+    if (cls != null) out.add(cls);
+    super.visitInstanceCreationExpression(node);
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final cls = scan._constructedProjectClass(node);
+    if (cls != null) out.add(cls);
+    super.visitMethodInvocation(node);
+  }
+}
+
+class _ReturnWidgetFinder extends RecursiveAstVisitor<void> {
+  _ReturnWidgetFinder(this.scan, this.out, this.seen);
+  final _Scan scan;
+  final Set<ClassElement> out;
+  final Set<AstNode> seen;
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    if (node.expression case final expr?) {
+      scan._collectBuilderWidgets(expr, out, seen);
+    }
+  }
+}
+
+class _NavCallScanner extends RecursiveAstVisitor<void> {
+  _NavCallScanner(
+    this.scan,
+    this.fromRef,
+    this.via,
+    this.hasGoRouter,
+    this.hasFlutter,
+  );
+  final _Scan scan;
+  final Map<String, Object> fromRef;
+  final List<String> via;
+  final bool hasGoRouter;
+  final bool hasFlutter;
+  final List<String> _conditions = [];
+
+  @override
+  void visitIfStatement(IfStatement node) {
+    final test = scan._collapse(node.expression.toSource(), 80);
+    node.expression.accept(this);
+    _conditions.add(test);
+    node.thenStatement.accept(this);
+    _conditions.removeLast();
+    if (node.elseStatement case final alternate?) {
+      _conditions.add('!($test)');
+      alternate.accept(this);
+      _conditions.removeLast();
+    }
+  }
+
+  @override
+  void visitConditionalExpression(ConditionalExpression node) {
+    final test = scan._collapse(node.condition.toSource(), 80);
+    node.condition.accept(this);
+    _conditions.add(test);
+    node.thenExpression.accept(this);
+    _conditions.removeLast();
+    _conditions.add('!($test)');
+    node.elseExpression.accept(this);
+    _conditions.removeLast();
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final matched = scan._matchNavCall(node, hasGoRouter, hasFlutter);
+    if (matched != null) {
+      scan._recordNavCall(
+        node,
+        fromRef,
+        via,
+        matched.mode,
+        matched.targetExpr,
+        List<String>.of(_conditions),
+      );
+    }
+    super.visitMethodInvocation(node);
   }
 }

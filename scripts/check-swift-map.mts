@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = process.env.DUI_BIN || join(root, "target/debug/dui");
@@ -12,6 +13,7 @@ const fixture = join(root, "fixtures/swiftui-map");
 const home = mkdtempSync(join(tmpdir(), "dui-swift-map-"));
 
 type Node = {
+  id: string;
   label: string;
   nativeSource: {
     name: string;
@@ -20,6 +22,23 @@ type Node = {
     dynamic?: boolean;
     condition?: string;
   };
+};
+
+type Edge = {
+  source: string;
+  target: string;
+  kind: string;
+  navigationKind: string;
+  provenance: string;
+  evidence: { source: string; line: number; call: string; condition?: string }[];
+};
+
+type UnresolvedRelation = {
+  from?: string;
+  source: string;
+  line: number;
+  reason: string;
+  call: string;
 };
 
 try {
@@ -68,8 +87,48 @@ try {
     `${file}/HomeView.swift:51: destination is returned by \`FactoryView.make\`, whose result type the index does not record.`,
   ]);
   assert.equal(run.screenDiscovery.kind, "native-source");
+
+  const nameById = new Map(
+    (graph.nodes as Node[]).map((node) => [node.id, node.nativeSource.name]),
+  );
+  const edges = (graph.edges as Edge[])
+    .map((edge) => {
+      assert.equal(edge.kind, "linksTo");
+      assert.equal(edge.provenance, "extracted");
+      const ev = edge.evidence[0]!;
+      return [
+        `${nameById.get(edge.source)}->${nameById.get(edge.target)}`,
+        edge.navigationKind,
+        `${ev.source}:${ev.line}`,
+        ev.condition ?? "unconditional",
+      ].join(" ");
+    })
+    .sort();
+  assert.deepEqual(edges, [
+    `HomeView->ComposeView present ${file}/HomeView.swift:31 unconditional`,
+    `HomeView->DetailView link ${file}/HomeView.swift:13 unconditional`,
+    `HomeView->HelpView present ${file}/HomeView.swift:44 unconditional`,
+    `HomeView->ItemView navigate ${file}/HomeView.swift:28 unconditional`,
+    `HomeView->LoginView present ${file}/HomeView.swift:37 !(signedIn)`,
+    `HomeView->ProfileView link ${file}/HomeView.swift:16 unconditional`,
+    `HomeView->WelcomeView present ${file}/HomeView.swift:37 signedIn`,
+    `LegacyViewController->HostedView present ${file}/LegacyViewController.swift:7 unconditional`,
+    `RootView->HomeView link ${file}/RootView.swift:6 unconditional`,
+    `RootView->SettingsView link ${file}/RootView.swift:9 unconditional`,
+  ]);
+  assert.equal(run.screenDiscovery.resolvedRelations, edges.length);
+  const unresolved = (run.screenDiscovery.unresolvedRelations as UnresolvedRelation[])
+    .map((u) => `${nameById.get(u.from ?? "")}:${u.source}:${u.line}:${u.reason}`)
+    .sort();
+  assert.deepEqual(unresolved, [
+    `HomeView:${file}/HomeView.swift:23:type-erased-destination`,
+    `HomeView:${file}/HomeView.swift:51:opaque-destination`,
+  ]);
+  const overview = decodeOverview(graph);
+  assert.equal(overview.screens.length, screens.length);
+  assert.equal(overview.links.length, edges.length);
   console.log(
-    `SwiftUI map: ${screens.length} declarations from the index store, 2 stated limitations, zero captures.`,
+    `SwiftUI map: ${screens.length} declarations, ${edges.length} source-proven edges, ${unresolved.length} unresolved relations, 2 stated limitations, zero captures.`,
   );
 } finally {
   rmSync(home, { recursive: true, force: true });

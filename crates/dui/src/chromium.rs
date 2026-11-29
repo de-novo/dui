@@ -446,7 +446,214 @@ impl CdpWriter {
 struct ProxyDone {
     visit: u64,
     url: String,
+    record_evidence: bool,
+    record_api_error: bool,
     outcome: std::result::Result<u16, String>,
+}
+
+fn is_api_resource_type(resource_type: Option<&str>) -> bool {
+    matches!(resource_type, Some("Fetch" | "XHR"))
+}
+
+fn is_static_asset_path(path: &str) -> bool {
+    let path_only = path.split(['?', '#']).next().unwrap_or(path);
+    let last_segment = path_only.rsplit('/').next().unwrap_or("");
+    let Some((_, ext)) = last_segment.rsplit_once('.') else {
+        return false;
+    };
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "html"
+            | "htm"
+            | "css"
+            | "js"
+            | "mjs"
+            | "cjs"
+            | "map"
+            | "wasm"
+            | "ico"
+            | "png"
+            | "jpg"
+            | "jpeg"
+            | "gif"
+            | "webp"
+            | "avif"
+            | "bmp"
+            | "svg"
+            | "woff"
+            | "woff2"
+            | "ttf"
+            | "otf"
+            | "eot"
+            | "mp4"
+            | "webm"
+            | "ogv"
+            | "mov"
+            | "mp3"
+            | "wav"
+            | "ogg"
+            | "m4a"
+            | "flac"
+            | "vtt"
+            | "webmanifest"
+    )
+}
+
+struct PausedRequest<'a> {
+    url: &'a str,
+    http_method: &'a str,
+    resource_type: Option<&'a str>,
+    allowed_origin: &'a str,
+    api_mode: ApiMode,
+    api_base_url: Option<&'a str>,
+    api_proxy_prefixes: &'a [String],
+    allow_mutations: bool,
+    in_html_snapshot: bool,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum PausedRequestAction {
+    Proxy {
+        target_url: String,
+        live_api_label: Option<String>,
+        record_evidence: bool,
+    },
+    Continue {
+        attach_api_headers: bool,
+        live_api_label: Option<String>,
+        record_evidence: bool,
+    },
+    BlockMutation {
+        label: String,
+    },
+    BlockCrossOrigin,
+}
+
+fn classify_paused_request(req: &PausedRequest<'_>) -> PausedRequestAction {
+    let same_origin_rel = req
+        .url
+        .strip_prefix(req.allowed_origin)
+        .filter(|rest| rest.starts_with('/'));
+    let is_same_origin = same_origin_rel.is_some();
+    let is_api_resource = is_api_resource_type(req.resource_type);
+
+    let matches_proxy_prefix = same_origin_rel.is_some_and(|rel| {
+        req.api_proxy_prefixes
+            .iter()
+            .any(|prefix| rel.starts_with(prefix.as_str()))
+    });
+    let api_base_rel = if req.api_mode != ApiMode::Mock {
+        req.api_base_url.and_then(|base| {
+            req.url
+                .strip_prefix(base)
+                .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+    } else {
+        None
+    };
+    let is_live_api_origin = api_base_rel.is_some();
+    let api_base_is_same_origin = req.api_base_url == Some(req.allowed_origin);
+
+    let proxied_target = if req.api_mode != ApiMode::Mock
+        && matches_proxy_prefix
+        && let (Some(base), Some(rel)) = (req.api_base_url, same_origin_rel)
+    {
+        Some((format!("{base}{rel}"), rel.to_owned()))
+    } else {
+        None
+    };
+
+    if req.in_html_snapshot {
+        if let Some((target_url, _)) = proxied_target
+            && !api_base_is_same_origin
+        {
+            return PausedRequestAction::Proxy {
+                target_url,
+                live_api_label: None,
+                record_evidence: false,
+            };
+        }
+        if is_same_origin || is_live_api_origin {
+            return PausedRequestAction::Continue {
+                attach_api_headers: false,
+                live_api_label: None,
+                record_evidence: false,
+            };
+        }
+        return PausedRequestAction::BlockCrossOrigin;
+    }
+
+    let label_for_same_origin = same_origin_rel.map(str::to_owned);
+    let label_for_api_origin = api_base_rel.map(|rel| {
+        if rel.is_empty() {
+            "/".to_owned()
+        } else {
+            rel.to_owned()
+        }
+    });
+
+    let is_same_origin_api_traffic = is_same_origin
+        && is_api_resource
+        && same_origin_rel.is_some_and(|rel| !is_static_asset_path(rel))
+        && (req.api_proxy_prefixes.is_empty() || matches_proxy_prefix);
+
+    let is_cross_origin_api_traffic = !is_same_origin
+        && is_live_api_origin
+        && is_api_resource
+        && api_base_rel.is_some_and(|rel| !is_static_asset_path(rel));
+
+    let is_live_api_traffic = match req.api_mode {
+        ApiMode::Mock => false,
+        ApiMode::Live => is_same_origin_api_traffic || is_cross_origin_api_traffic,
+        ApiMode::Hybrid => {
+            (is_same_origin_api_traffic && (matches_proxy_prefix || is_live_api_origin))
+                || is_cross_origin_api_traffic
+        }
+    };
+
+    let live_api_label = if is_live_api_traffic {
+        label_for_same_origin.or(label_for_api_origin)
+    } else {
+        None
+    };
+
+    let is_safe_method = matches!(req.http_method, "GET" | "HEAD" | "OPTIONS");
+    if let Some(ref label) = live_api_label
+        && !req.allow_mutations
+        && !is_safe_method
+    {
+        return PausedRequestAction::BlockMutation {
+            label: label.clone(),
+        };
+    }
+
+    if let Some((target_url, _)) = proxied_target
+        && (!api_base_is_same_origin || live_api_label.is_some())
+    {
+        return PausedRequestAction::Proxy {
+            target_url,
+            live_api_label,
+            record_evidence: true,
+        };
+    }
+
+    if is_live_api_origin {
+        return PausedRequestAction::Continue {
+            attach_api_headers: live_api_label.is_some(),
+            live_api_label,
+            record_evidence: true,
+        };
+    }
+
+    if is_same_origin {
+        return PausedRequestAction::Continue {
+            attach_api_headers: false,
+            live_api_label,
+            record_evidence: true,
+        };
+    }
+
+    PausedRequestAction::BlockCrossOrigin
 }
 
 fn decode_chunked(input: &[u8]) -> Vec<u8> {
@@ -514,6 +721,7 @@ pub struct Browser {
     api_provenance: BTreeMap<String, &'static str>,
     requests: std::collections::BTreeSet<String>,
     auth_flow_cache: Option<dui_core::auth::AuthSessionBundle>,
+    in_html_snapshot: bool,
 }
 
 impl Drop for Browser {
@@ -591,6 +799,7 @@ impl Browser {
             api_provenance: Default::default(),
             requests: Default::default(),
             auth_flow_cache: None,
+            in_html_snapshot: false,
         })
     }
     fn send(&mut self, session: Option<&str>, method: &str, params: Value) -> Result<u64> {
@@ -599,14 +808,16 @@ impl Browser {
     /// Record live proxy requests that finished since the last check.
     fn drain_proxy(&mut self) {
         while let Ok(done) = self.proxy_done.1.try_recv() {
-            if done.visit != self.visit {
+            if done.visit != self.visit || !done.record_evidence {
                 continue;
             }
             self.proxy_pending.remove(&done.url);
             match done.outcome {
                 Ok(status) => {
                     self.responses.insert(done.url.clone(), status);
-                    self.note_api_status(&done.url, status);
+                    if done.record_api_error {
+                        self.note_api_status(&done.url, status);
+                    }
                 }
                 Err(reason) => {
                     self.proxy_failures.insert(done.url, reason);
@@ -663,13 +874,13 @@ impl Browser {
                 }
                 _ => {}
             }
-            if msg["method"] == "Network.responseReceived" {
+            if !self.in_html_snapshot && msg["method"] == "Network.responseReceived" {
                 let response = &msg["params"]["response"];
                 if let (Some(url), Some(code)) =
                     (response["url"].as_str(), response["status"].as_u64())
                 {
                     self.responses.insert(url.to_owned(), code as u16);
-                    if matches!(msg["params"]["type"].as_str(), Some("Fetch" | "XHR")) {
+                    if is_api_resource_type(msg["params"]["type"].as_str()) {
                         self.note_api_status(url, code as u16);
                     }
                     self.response_ids
@@ -680,9 +891,10 @@ impl Browser {
                 let p = &msg["params"];
                 let url = p["request"]["url"].as_str().unwrap_or("");
                 let http_method = p["request"]["method"].as_str().unwrap_or("GET");
-                let is_api_resource = matches!(p["resourceType"].as_str(), Some("Fetch" | "XHR"));
+                let resource_type = p["resourceType"].as_str();
+                let is_api_resource = is_api_resource_type(resource_type);
                 let session = msg["sessionId"].as_str();
-                let use_mocks = self.api_mode != ApiMode::Live;
+                let use_mocks = !self.in_html_snapshot && self.api_mode != ApiMode::Live;
 
                 let url_no_query = url.split('?').next().unwrap_or(url);
                 if use_mocks
@@ -722,41 +934,20 @@ impl Browser {
                     continue;
                 }
 
-                let is_same_origin = url
-                    .strip_prefix(&self.allowed_origin)
-                    .is_some_and(|rest| rest.starts_with('/'));
-                let proxied_target = if self.api_mode != ApiMode::Mock
-                    && is_same_origin
-                    && let Some(base) = &self.api_base_url
-                    && let Some(rel) = url.strip_prefix(&self.allowed_origin)
-                    && self
-                        .api_proxy_prefixes
-                        .iter()
-                        .any(|prefix| rel.starts_with(prefix.as_str()))
-                {
-                    Some((format!("{base}{rel}"), rel.to_owned()))
-                } else {
-                    None
-                };
-                let is_live_api_origin = self.api_mode != ApiMode::Mock
-                    && self.api_base_url.as_deref().is_some_and(|base| {
-                        url.strip_prefix(base)
-                            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-                    });
+                let action = classify_paused_request(&PausedRequest {
+                    url,
+                    http_method,
+                    resource_type,
+                    allowed_origin: &self.allowed_origin,
+                    api_mode: self.api_mode,
+                    api_base_url: self.api_base_url.as_deref(),
+                    api_proxy_prefixes: &self.api_proxy_prefixes,
+                    allow_mutations: self.allow_mutations,
+                    in_html_snapshot: self.in_html_snapshot,
+                });
 
-                if proxied_target.is_some() || is_live_api_origin {
-                    let label = proxied_target
-                        .as_ref()
-                        .map(|(_, rel)| rel.clone())
-                        .or_else(|| {
-                            self.api_base_url
-                                .as_deref()
-                                .and_then(|b| url.strip_prefix(b))
-                                .map(str::to_owned)
-                        })
-                        .unwrap_or_else(|| url.to_owned());
-                    let is_safe_method = matches!(http_method, "GET" | "HEAD" | "OPTIONS");
-                    if is_api_resource && !self.allow_mutations && !is_safe_method {
+                match action {
+                    PausedRequestAction::BlockMutation { label } => {
                         self.blocked_mutations
                             .insert(format!("{http_method} {label}"));
                         self.api_provenance.insert(label, "blocked-mutation");
@@ -765,12 +956,20 @@ impl Browser {
                             "Fetch.failRequest",
                             json!({"requestId":p["requestId"],"errorReason":"BlockedByClient"}),
                         )?;
-                        continue;
                     }
-                    self.requests.insert(url.to_owned());
-                    self.live_api_requests.insert(label.clone());
-                    self.api_provenance.insert(label, "live-api");
-                    if let Some((rewritten, _)) = proxied_target {
+                    PausedRequestAction::Proxy {
+                        target_url,
+                        live_api_label,
+                        record_evidence,
+                    } => {
+                        if record_evidence {
+                            self.requests.insert(url.to_owned());
+                        }
+                        let record_api_error = record_evidence && live_api_label.is_some();
+                        if let Some(label) = live_api_label {
+                            self.live_api_requests.insert(label.clone());
+                            self.api_provenance.insert(label, "live-api");
+                        }
                         // The page's own headers (including Authorization) and body go
                         // upstream, with configured `apiHeaders` on top. A worker thread
                         // answers the paused request, so the capture loop keeps running and
@@ -811,10 +1010,12 @@ impl Browser {
                             p["requestId"].clone(),
                         );
                         let session = session.map(str::to_owned);
-                        self.proxy_pending.insert(page_url.clone());
+                        if record_evidence {
+                            self.proxy_pending.insert(page_url.clone());
+                        }
                         std::thread::spawn(move || {
                             let outcome =
-                                forward_live_http(&rewritten, &method, &headers, body.as_deref());
+                                forward_live_http(&target_url, &method, &headers, body.as_deref());
                             let reply = match &outcome {
                                 Ok((status, response_headers, body)) => (
                                     "Fetch.fulfillRequest",
@@ -840,16 +1041,35 @@ impl Browser {
                             let _ = done.send(ProxyDone {
                                 visit,
                                 url: page_url,
+                                record_evidence,
+                                record_api_error,
                                 outcome: outcome.map(|(status, _, _)| status),
                             });
                         });
-                    } else {
+                    }
+                    PausedRequestAction::Continue {
+                        attach_api_headers,
+                        live_api_label,
+                        record_evidence,
+                    } => {
+                        if record_evidence {
+                            self.requests.insert(url.to_owned());
+                        }
+                        if let Some(label) = live_api_label {
+                            self.live_api_requests.insert(label.clone());
+                            self.api_provenance.insert(label, "live-api");
+                        }
                         let mut cont = json!({"requestId": p["requestId"]});
-                        if !self.api_headers.is_empty() {
+                        if attach_api_headers && !self.api_headers.is_empty() {
                             let mut merged: BTreeMap<String, String> = BTreeMap::new();
                             if let Some(orig) = p["request"]["headers"].as_object() {
                                 for (k, v) in orig {
-                                    if let Some(vs) = v.as_str() {
+                                    if let Some(vs) = v.as_str()
+                                        && !self
+                                            .api_headers
+                                            .iter()
+                                            .any(|(name, _)| name.eq_ignore_ascii_case(k))
+                                    {
                                         merged.insert(k.clone(), vs.to_owned());
                                     }
                                 }
@@ -866,27 +1086,13 @@ impl Browser {
                         }
                         self.send(session, "Fetch.continueRequest", cont)?;
                     }
-                } else if is_same_origin {
-                    self.requests.insert(url.to_owned());
-                    if self.api_mode == ApiMode::Live && is_api_resource {
-                        let label = url
-                            .strip_prefix(&self.allowed_origin)
-                            .unwrap_or(url)
-                            .to_owned();
-                        self.live_api_requests.insert(label.clone());
-                        self.api_provenance.insert(label, "live-api");
+                    PausedRequestAction::BlockCrossOrigin => {
+                        self.send(
+                            session,
+                            "Fetch.failRequest",
+                            json!({"requestId":p["requestId"],"errorReason":"BlockedByClient"}),
+                        )?;
                     }
-                    self.send(
-                        session,
-                        "Fetch.continueRequest",
-                        json!({"requestId":p["requestId"]}),
-                    )?;
-                } else {
-                    self.send(
-                        session,
-                        "Fetch.failRequest",
-                        json!({"requestId":p["requestId"],"errorReason":"BlockedByClient"}),
-                    )?;
                 }
             }
             if msg["id"].as_u64() == Some(wanted) {
@@ -1025,6 +1231,7 @@ impl Browser {
         self.live_api_requests.clear();
         self.blocked_mutations.clear();
         self.api_provenance.clear();
+        self.in_html_snapshot = false;
         self.api_mode = ApiMode::from_spec(spec);
         self.allow_mutations = spec["allowMutations"].as_bool().unwrap_or(false);
         self.api_base_url = spec["apiBaseUrl"]
@@ -1186,6 +1393,7 @@ impl Browser {
     /// after capture, with the other snapshots of the run (`snapshot_render_back`). Failures are
     /// recorded, never fatal: the PNG is the evidence.
     fn html_snapshot(&mut self, s: Option<&str>, width: u32, out_dir: &Path) -> Value {
+        self.in_html_snapshot = true;
         let taken = self
             .call(
                 s,
@@ -1197,6 +1405,7 @@ impl Browser {
                 }),
             )
             .map(|r| r["result"]["value"].clone());
+        self.in_html_snapshot = false;
         let snapshot = match taken {
             Ok(value) if value["html"].is_string() => value,
             Ok(value) => {
@@ -2418,6 +2627,7 @@ pub fn capture_login_session(
         api_provenance: Default::default(),
         requests: Default::default(),
         auth_flow_cache: None,
+        in_html_snapshot: false,
     };
 
     let deadline = std::time::Instant::now() + timeout;
@@ -2549,7 +2759,10 @@ pub(crate) static BROWSER_LAUNCHES: std::sync::atomic::AtomicU64 =
 
 #[cfg(test)]
 mod tests {
-    use super::playwright_candidates;
+    use super::{
+        ApiMode, PausedRequest, PausedRequestAction, classify_paused_request, is_static_asset_path,
+        playwright_candidates,
+    };
 
     #[test]
     fn playwright_cache_prefers_the_newest_full_chromium_over_headless_shells() {
@@ -2582,5 +2795,375 @@ mod tests {
         assert!(first.ends_with(
             "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
         ));
+    }
+
+    #[test]
+    fn same_origin_api_base_does_not_label_documents_or_static_assets_as_live_api() {
+        let origin = "http://127.0.0.1:4321";
+        let no_prefixes: Vec<String> = Vec::new();
+        for (path, resource_type) in [
+            ("/", Some("Document")),
+            ("/dashboard", Some("Document")),
+            ("/_next/static/chunks/app.js", Some("Script")),
+            ("/_next/static/chunks/app.js?dpl=1", Some("Fetch")),
+            ("/_next/static/css/app.css", Some("Stylesheet")),
+            ("/fonts/inter.woff2", Some("Font")),
+            ("/fonts/Inter.WOFF2?v=2", Some("Fetch")),
+            ("/images/hero.png", Some("Image")),
+            ("/images/hero.png?w=640", Some("Fetch")),
+            ("/media/clip.mp4", Some("Media")),
+            ("/favicon.ico", Some("Other")),
+            ("/favicon.ico", Some("Image")),
+            ("/favicon.ico", Some("Fetch")),
+            ("/site.webmanifest", Some("Manifest")),
+        ] {
+            let url = format!("{origin}{path}");
+            let action = classify_paused_request(&PausedRequest {
+                url: &url,
+                http_method: "GET",
+                resource_type,
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &no_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            });
+            assert_eq!(
+                action,
+                PausedRequestAction::Continue {
+                    attach_api_headers: false,
+                    live_api_label: None,
+                    record_evidence: true,
+                },
+                "expected non-API classification for {path} ({resource_type:?})"
+            );
+        }
+
+        for (path, resource_type) in [
+            ("/api/ping", Some("Fetch")),
+            ("/api/status", Some("XHR")),
+            ("/api/users?format=png", Some("Fetch")),
+            ("/api/config.json", Some("Fetch")),
+            ("/api/v1.0/users", Some("Fetch")),
+            ("/trpc/user.getProfile", Some("Fetch")),
+            ("/graphql", Some("Fetch")),
+        ] {
+            let url = format!("{origin}{path}");
+            let action = classify_paused_request(&PausedRequest {
+                url: &url,
+                http_method: "GET",
+                resource_type,
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &no_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            });
+            assert_eq!(
+                action,
+                PausedRequestAction::Continue {
+                    attach_api_headers: true,
+                    live_api_label: Some(path.to_owned()),
+                    record_evidence: true,
+                },
+                "expected live-api classification for {path} ({resource_type:?})"
+            );
+        }
+
+        let blocked = classify_paused_request(&PausedRequest {
+            url: &format!("{origin}/api/mutate"),
+            http_method: "POST",
+            resource_type: Some("Fetch"),
+            allowed_origin: origin,
+            api_mode: ApiMode::Live,
+            api_base_url: Some(origin),
+            api_proxy_prefixes: &no_prefixes,
+            allow_mutations: false,
+            in_html_snapshot: false,
+        });
+        assert_eq!(
+            blocked,
+            PausedRequestAction::BlockMutation {
+                label: "/api/mutate".to_owned(),
+            }
+        );
+
+        let allowed = classify_paused_request(&PausedRequest {
+            url: &format!("{origin}/api/mutate"),
+            http_method: "POST",
+            resource_type: Some("Fetch"),
+            allowed_origin: origin,
+            api_mode: ApiMode::Live,
+            api_base_url: Some(origin),
+            api_proxy_prefixes: &no_prefixes,
+            allow_mutations: true,
+            in_html_snapshot: false,
+        });
+        assert_eq!(
+            allowed,
+            PausedRequestAction::Continue {
+                attach_api_headers: true,
+                live_api_label: Some("/api/mutate".to_owned()),
+                record_evidence: true,
+            }
+        );
+    }
+
+    #[test]
+    fn proxy_prefixes_and_broad_root_prefix_preserve_non_api_classification() {
+        let origin = "http://127.0.0.1:4321";
+        let api_prefixes = vec!["/api/".to_owned()];
+
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{origin}/api/ping"),
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Proxy {
+                target_url: format!("{origin}/api/ping"),
+                live_api_label: Some("/api/ping".to_owned()),
+                record_evidence: true,
+            }
+        );
+
+        // With an explicit prefix configured, non-prefixed same-origin fetches (e.g. route
+        // prefetches) are not labeled as live-api.
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{origin}/dashboard?_rsc=abc"),
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Continue {
+                attach_api_headers: false,
+                live_api_label: None,
+                record_evidence: true,
+            }
+        );
+
+        // Even with an overly broad "/" prefix on same-origin apiBaseUrl, documents and chunks
+        // stay non-API and are not proxied back to the same origin.
+        let root_prefix = vec!["/".to_owned()];
+        for (path, resource_type) in [
+            ("/", Some("Document")),
+            ("/_next/static/chunks/app.js", Some("Script")),
+            ("/favicon.ico", Some("Other")),
+        ] {
+            assert_eq!(
+                classify_paused_request(&PausedRequest {
+                    url: &format!("{origin}{path}"),
+                    http_method: "GET",
+                    resource_type,
+                    allowed_origin: origin,
+                    api_mode: ApiMode::Live,
+                    api_base_url: Some(origin),
+                    api_proxy_prefixes: &root_prefix,
+                    allow_mutations: false,
+                    in_html_snapshot: false,
+                }),
+                PausedRequestAction::Continue {
+                    attach_api_headers: false,
+                    live_api_label: None,
+                    record_evidence: true,
+                }
+            );
+        }
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{origin}/api/ping"),
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &root_prefix,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Proxy {
+                target_url: format!("{origin}/api/ping"),
+                live_api_label: Some("/api/ping".to_owned()),
+                record_evidence: true,
+            }
+        );
+    }
+
+    #[test]
+    fn html_snapshot_fetches_and_cross_origin_non_api_requests_never_record_live_api() {
+        let origin = "http://127.0.0.1:4321";
+        let remote_api = "http://127.0.0.1:5000";
+        let api_prefixes = vec!["/api/".to_owned()];
+        let no_prefixes: Vec<String> = Vec::new();
+
+        // Snapshot asset inlining fetches (even extensionless URLs) are never recorded as evidence.
+        for path in [
+            "/fonts/inter.woff2",
+            "/_next/image?url=%2Fhero.png&w=640",
+            "/avatar/123",
+        ] {
+            assert_eq!(
+                classify_paused_request(&PausedRequest {
+                    url: &format!("{origin}{path}"),
+                    http_method: "GET",
+                    resource_type: Some("Fetch"),
+                    allowed_origin: origin,
+                    api_mode: ApiMode::Live,
+                    api_base_url: None,
+                    api_proxy_prefixes: &no_prefixes,
+                    allow_mutations: false,
+                    in_html_snapshot: true,
+                }),
+                PausedRequestAction::Continue {
+                    attach_api_headers: false,
+                    live_api_label: None,
+                    record_evidence: false,
+                }
+            );
+        }
+
+        // Cross-origin proxied image still proxies during snapshot or page load, without live-api.
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{origin}/api/avatar.png"),
+                http_method: "GET",
+                resource_type: Some("Image"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(remote_api),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Proxy {
+                target_url: format!("{remote_api}/api/avatar.png"),
+                live_api_label: None,
+                record_evidence: true,
+            }
+        );
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{origin}/api/avatar"),
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(remote_api),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: true,
+            }),
+            PausedRequestAction::Proxy {
+                target_url: format!("{remote_api}/api/avatar"),
+                live_api_label: None,
+                record_evidence: false,
+            }
+        );
+
+        // Cross-origin API fetch is live-api, while CORS preflight and static images are not.
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{remote_api}/items"),
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Hybrid,
+                api_base_url: Some(remote_api),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Continue {
+                attach_api_headers: true,
+                live_api_label: Some("/items".to_owned()),
+                record_evidence: true,
+            }
+        );
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{remote_api}/items"),
+                http_method: "OPTIONS",
+                resource_type: Some("Preflight"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(remote_api),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Continue {
+                attach_api_headers: false,
+                live_api_label: None,
+                record_evidence: true,
+            }
+        );
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{remote_api}/logo.png"),
+                http_method: "GET",
+                resource_type: Some("Image"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(remote_api),
+                api_proxy_prefixes: &api_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Continue {
+                attach_api_headers: false,
+                live_api_label: None,
+                record_evidence: true,
+            }
+        );
+
+        // Mock mode never emits live-api provenance, and unknown origins stay blocked.
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: &format!("{origin}/api/ping"),
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Mock,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &no_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::Continue {
+                attach_api_headers: false,
+                live_api_label: None,
+                record_evidence: true,
+            }
+        );
+        assert_eq!(
+            classify_paused_request(&PausedRequest {
+                url: "https://third-party.example/api/ping",
+                http_method: "GET",
+                resource_type: Some("Fetch"),
+                allowed_origin: origin,
+                api_mode: ApiMode::Live,
+                api_base_url: Some(origin),
+                api_proxy_prefixes: &no_prefixes,
+                allow_mutations: false,
+                in_html_snapshot: false,
+            }),
+            PausedRequestAction::BlockCrossOrigin
+        );
+        assert!(is_static_asset_path("/_next/static/chunks/app.js"));
+        assert!(!is_static_asset_path("/api/config.json"));
     }
 }

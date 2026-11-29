@@ -595,32 +595,45 @@ impl SqliteStore {
         }
 
         let mut edges = Vec::new();
-        let mut source_pairs = BTreeSet::new();
+        let mut seen_edges = BTreeSet::new();
         for raw in graph["edges"].as_array().into_iter().flatten() {
             if raw["kind"] != "linksTo" {
                 continue;
             }
-            let Some(from_path) = raw["source"].as_str().and_then(|id| {
-                source_paths
-                    .get(id)
-                    .copied()
-                    .or_else(|| id.strip_prefix("route:"))
-            }) else {
+            let endpoints = if let (Some(from_id), Some(to_id)) = (
+                raw["source"].as_str().and_then(|s| ScreenId::parse(s).ok()),
+                raw["target"].as_str().and_then(|s| ScreenId::parse(s).ok()),
+            ) && native_screens.contains_key(&from_id)
+                && native_screens.contains_key(&to_id)
+            {
+                Some((from_id, to_id))
+            } else if let (Some(from_path), Some(to_path)) = (
+                raw["source"].as_str().and_then(|id| {
+                    source_paths
+                        .get(id)
+                        .copied()
+                        .or_else(|| id.strip_prefix("route:"))
+                }),
+                raw["target"].as_str().and_then(|id| {
+                    source_paths
+                        .get(id)
+                        .copied()
+                        .or_else(|| id.strip_prefix("route:"))
+                }),
+            ) && screens_by_path.contains_key(from_path)
+                && screens_by_path.contains_key(to_path)
+            {
+                Some((Screen::derive_id(from_path), Screen::derive_id(to_path)))
+            } else {
+                None
+            };
+            let Some((from_id, to_id)) = endpoints else {
                 continue;
             };
-            let Some(to_path) = raw["target"].as_str().and_then(|id| {
-                source_paths
-                    .get(id)
-                    .copied()
-                    .or_else(|| id.strip_prefix("route:"))
-            }) else {
-                continue;
-            };
-            if !screens_by_path.contains_key(from_path) || !screens_by_path.contains_key(to_path) {
-                continue;
-            }
-            // SQLite stores one extracted relation per pair. The archive keeps each TSX trigger.
-            if !source_paths.is_empty() && !source_pairs.insert((from_path, to_path)) {
+            // SQLite stores one extracted relation per pair. The archive keeps each trigger.
+            if (!source_paths.is_empty() || !native_screens.is_empty())
+                && !seen_edges.insert((from_id.clone(), to_id.clone()))
+            {
                 continue;
             }
             let mut observed_widths = BTreeSet::new();
@@ -631,12 +644,8 @@ impl SqliteStore {
             }
             edges.push(Edge::discovered(
                 run_id.clone(),
-                EdgeEndpoint::Screen {
-                    screen_id: Screen::derive_id(from_path),
-                },
-                EdgeEndpoint::Screen {
-                    screen_id: Screen::derive_id(to_path),
-                },
+                EdgeEndpoint::Screen { screen_id: from_id },
+                EdgeEndpoint::Screen { screen_id: to_id },
                 raw["selector"].as_str().map(str::to_owned),
                 observed_widths,
             ));
@@ -2115,6 +2124,119 @@ mod tests {
                 .load_run(&RunId::parse("0002-t2").unwrap())
                 .unwrap()
                 .is_some()
+        );
+    }
+
+    #[test]
+    fn imports_native_source_map_edges_into_sqlite() {
+        let tmp = tempfile::tempdir().unwrap();
+        let run_dir = tmp.path().join("projects/p1/runs/0001-native");
+        fs::create_dir_all(&run_dir).unwrap();
+        let home_decl = dui_core::model::capture::NativeSource {
+            name: "Home".into(),
+            source: "src/Routes.tsx".into(),
+            line: std::num::NonZeroU32::new(10),
+            project_scope: None,
+            condition: None,
+            dynamic: false,
+        };
+        let settings_decl = dui_core::model::capture::NativeSource {
+            name: "Settings".into(),
+            source: "src/Routes.tsx".into(),
+            line: std::num::NonZeroU32::new(20),
+            project_scope: None,
+            condition: None,
+            dynamic: false,
+        };
+        let home = Screen::new(
+            "/",
+            ScreenOrigin::Native {
+                declaration: home_decl.clone(),
+            },
+        )
+        .unwrap();
+        let settings = Screen::new(
+            "/settings",
+            ScreenOrigin::Native {
+                declaration: settings_decl.clone(),
+            },
+        )
+        .unwrap();
+        let discovery = json!({
+            "kind": "native-source",
+            "declared": 2,
+            "resolvedRelations": 1,
+            "unresolvedRelations": [],
+            "limitations": [],
+        });
+        fs::write(
+            run_dir.join("snapshot.json"),
+            serde_json::to_vec(&json!({
+                "id": "0001-native",
+                "projectRoot": "/repo/native-app",
+                "projectName": "native-app",
+                "timestampMs": 1000,
+                "dirty": false,
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            run_dir.join("report.json"),
+            serde_json::to_vec(&json!({
+                "screenDiscovery": discovery,
+                "sourceFiles": ["src/Routes.tsx", "src/Home.tsx"],
+                "cells": [],
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            run_dir.join("graph.json"),
+            serde_json::to_vec(&json!({
+                "nodes": [
+                    {"id": home.id(), "kind": "screen", "label": home.path(), "nativeSource": home_decl},
+                    {"id": settings.id(), "kind": "screen", "label": settings.path(), "nativeSource": settings_decl},
+                ],
+                "overview": [],
+                "cells": [],
+                "edges": [{
+                    "source": home.id(),
+                    "target": settings.id(),
+                    "kind": "linksTo",
+                    "origin": "syntax",
+                    "provenance": "extracted",
+                    "navigationKind": "navigate",
+                    "location": {"file": "src/Home.tsx", "line": 12},
+                    "selector": "src/Home.tsx:12 · navigation.navigate(\"Settings\")",
+                    "evidence": [{
+                        "source": "src/Home.tsx",
+                        "line": 12,
+                        "call": "navigation.navigate(\"Settings\")",
+                        "navigationKind": "navigate",
+                        "target": "Settings",
+                    }],
+                }],
+                "screenDiscovery": discovery,
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
+        assert!(store.import_run_dir(&run_dir).unwrap());
+        let loaded = store
+            .load_run(&RunId::parse("0001-native").unwrap())
+            .unwrap()
+            .expect("loaded native run");
+        assert_eq!(loaded.screens().len(), 2);
+        assert_eq!(loaded.edges().len(), 1);
+        let edge = &loaded.edges()[0];
+        assert_eq!(edge.from().screen_id(), home.id());
+        assert_eq!(edge.to().screen_id(), settings.id());
+        assert_eq!(
+            edge.selector(),
+            Some("src/Home.tsx:12 · navigation.navigate(\"Settings\")")
         );
     }
 }

@@ -1,0 +1,10 @@
+{
+  "host": "command",
+  "command": ["node", "server.mjs"],
+  "port": 4179,
+  "path": "/",
+  "widths": [768],
+  "readySelector": "[data-testid=same-origin-ready]",
+  "apiMode": "live",
+  "apiBaseUrl": "http://127.0.0.1:4179"
+}

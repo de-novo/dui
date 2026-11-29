@@ -547,6 +547,94 @@ export class Filter extends UI.Component {
   assert.equal(unrelatedReport.screenDiscovery?.kind, "html-source");
   assert.equal(unrelatedReport.sourceEntry, "index.html");
 
+  // Electron apps with static renderer roots map both pages and reciprocal links via the
+  // browserless HTML path without requiring Chromium, while keeping `--capture` opt-in (#433).
+  const electronApp = join(stage, "electron-static");
+  mkdirSync(join(electronApp, "out", "renderer"), { recursive: true });
+  writeFileSync(
+    join(electronApp, "out", "renderer", "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Electron Desktop</title></head><body>
+<h1>Workspace Studio</h1>
+<p id="version">loading...</p>
+<nav><a href="/preferences.html">Preferences</a></nav>
+<script>window.electronAPI.getAppVersion().then((v) => { document.getElementById("version").textContent = "Electron " + v; });</script>
+</body></html>`,
+  );
+  writeFileSync(
+    join(electronApp, "out", "renderer", "preferences.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Preferences</title></head><body>
+<h1>Desktop Preferences</h1>
+<a href="/">Back to Workspace</a>
+</body></html>`,
+  );
+  writeFileSync(
+    join(electronApp, "dui.json"),
+    JSON.stringify({
+      host: "electron",
+      rendererRoot: "out/renderer",
+      widths: [1024, 1440],
+      routeSelector: "a[href]",
+      ipcMocks: { getAppVersion: "45.0.0" },
+    }),
+  );
+  const electronMapped = await map([electronApp], "home-electron");
+  assert.equal(electronMapped.report.browser, null);
+  assert.deepEqual(electronMapped.report.discoveredRoutes, ["/preferences.html"]);
+  assert.equal(electronMapped.report.coverage.planned, 4);
+  assert.equal(electronMapped.report.coverage.captured, 0);
+  assert.ok(
+    electronMapped.report.cells.every(
+      (c) => c.status === "unverified" && c.reason === "not-rendered" && !c.image,
+    ),
+  );
+  assert.ok(
+    electronMapped.report.screenDiscovery.limitations?.some((l) =>
+      /Electron main process/i.test(l),
+    ),
+  );
+  const electronGraph = JSON.parse(
+    readFileSync(join(electronMapped.report.output, "graph.json"), "utf8"),
+  ) as {
+    sourceModel?: string;
+    nodes: { id: string; kind: string }[];
+    edges: { source: string; target: string; kind: string }[];
+  };
+  assert.equal(electronGraph.sourceModel, "source-model.json");
+  assert.deepEqual(
+    electronGraph.nodes
+      .filter((n) => n.kind === "screen")
+      .map((n) => n.id)
+      .sort(),
+    ["route:/", "route:/preferences.html"],
+  );
+  assert.deepEqual(
+    electronGraph.edges
+      .filter((e) => e.kind === "linksTo")
+      .map((e) => [e.source, e.target])
+      .sort(),
+    [
+      ["route:/", "route:/preferences.html"],
+      ["route:/preferences.html", "route:/"],
+    ],
+  );
+  const electronCaptureMissing = spawnSync(binary, ["map", electronApp, "--capture"], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      HOME: join(stage, "home-electron"),
+      DUI_CHROMIUM: join(stage, "no-browser"),
+    },
+  });
+  assert.equal(electronCaptureMissing.status, 5, electronCaptureMissing.stderr);
+  const electronCaptureReply = JSON.parse(electronCaptureMissing.stdout) as {
+    status: string;
+    surface: string;
+    reason: string;
+  };
+  assert.equal(electronCaptureReply.status, "unrenderable");
+  assert.equal(electronCaptureReply.surface, "electron-desktop");
+  assert.equal(electronCaptureReply.reason, "no-browser");
+
   console.log(
     JSON.stringify({ ok: true, buildDirMs: built.ms, buildDirAgainMs: again.ms, urlMs: url.ms }),
   );

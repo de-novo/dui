@@ -78,14 +78,10 @@ pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
             .iter()
             .any(|key| report["coverage"][key].as_u64() != Some(0))
         || graph["screenDiscovery"] != report["screenDiscovery"]
-        || [
-            &report["cells"],
-            &graph["overview"],
-            &graph["cells"],
-            &graph["edges"],
-        ]
-        .iter()
-        .any(|items| !items.as_array().is_some_and(Vec::is_empty))
+        || [&report["cells"], &graph["overview"], &graph["cells"]]
+            .iter()
+            .any(|items| !items.as_array().is_some_and(Vec::is_empty))
+        || !graph["edges"].is_array()
     {
         return Err(invalid("expected a source-only native screen map"));
     }
@@ -113,6 +109,7 @@ pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
         }
         *label_counts.entry(path.to_owned()).or_insert(0_usize) += 1;
     }
+    validate_source_edges(&graph, &declarations)?;
     archive::publish(snapshot, |out| {
         fs::create_dir_all(out).map_err(io)?;
         let mut cells = Vec::new();
@@ -187,6 +184,30 @@ impl Capture {
             "observation": {"path": self.observed_path, "width": self.width}
         }))
     }
+}
+
+fn validate_source_edges(
+    graph: &serde_json::Value,
+    declarations: &BTreeMap<ScreenId, String>,
+) -> Result<(), Error> {
+    for edge in graph["edges"]
+        .as_array()
+        .ok_or_else(|| invalid("missing edges in source map"))?
+    {
+        let valid = edge["kind"] == "linksTo"
+            && edge["source"]
+                .as_str()
+                .and_then(|id| ScreenId::parse(id).ok())
+                .is_some_and(|id| declarations.contains_key(&id))
+            && edge["target"]
+                .as_str()
+                .and_then(|id| ScreenId::parse(id).ok())
+                .is_some_and(|id| declarations.contains_key(&id));
+        if !valid {
+            return Err(invalid("invalid navigation edge in source map"));
+        }
+    }
+    Ok(())
 }
 
 fn concrete_route(observed: &str, declaration: &str) -> bool {
@@ -269,5 +290,27 @@ mod tests {
         assert_eq!(png_dimensions(&source).expect("valid PNG"), (2, 3));
         fs::write(&source, &bytes[..bytes.len() - 12]).expect("truncate PNG");
         assert!(png_dimensions(&source).is_err());
+    }
+
+    #[test]
+    fn validates_source_proven_edges_against_declared_screens() {
+        let a = Screen::derive_id("/a");
+        let b = Screen::derive_id("/b");
+        let missing = Screen::derive_id("/missing");
+        let declarations = BTreeMap::from([(a.clone(), "/a".into()), (b.clone(), "/b".into())]);
+        let ok_graph = json!({
+            "edges": [{"source": a, "target": b, "kind": "linksTo"}]
+        });
+        assert!(validate_source_edges(&ok_graph, &declarations).is_ok());
+
+        let bad_target = json!({
+            "edges": [{"source": a, "target": missing, "kind": "linksTo"}]
+        });
+        assert!(validate_source_edges(&bad_target, &declarations).is_err());
+
+        let bad_kind = json!({
+            "edges": [{"source": a, "target": b, "kind": "renders"}]
+        });
+        assert!(validate_source_edges(&bad_kind, &declarations).is_err());
     }
 }
