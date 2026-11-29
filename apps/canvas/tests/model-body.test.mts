@@ -1,0 +1,610 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  drawModel,
+  safeModelElementTag,
+  type Model,
+  type ModelNode,
+} from "../src/features/model/modelDocument.ts";
+
+function escapeHtml(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function escapeAttr(text: string): string {
+  return escapeHtml(text).replaceAll('"', "&quot;");
+}
+
+function camelToKebab(name: string): string {
+  return name.replace(/[A-Z]/g, (ch) => "-" + ch.toLowerCase());
+}
+
+class FakeFragment {
+  children: (FakeElement | string)[] = [];
+  append(...nodes: (FakeElement | FakeFragment | string)[]) {
+    for (const node of nodes) {
+      if (node instanceof FakeFragment) this.children.push(...node.children);
+      else this.children.push(node);
+    }
+  }
+}
+
+class FakeStyle {
+  private entries = new Map<string, string>();
+  setProperty(key: string, value: string) {
+    this.entries.set(key, value);
+  }
+  getPropertyValue(key: string) {
+    return this.entries.get(key) ?? "";
+  }
+  toCssText(): string {
+    return [...this.entries.entries()].map(([k, v]) => `${k}:${v}`).join(";");
+  }
+}
+
+function makeStyleProxy(backing: FakeStyle): Record<string, unknown> {
+  return new Proxy(backing, {
+    get(target, prop, receiver) {
+      if (prop in target) return Reflect.get(target, prop, receiver);
+      if (typeof prop === "string") return target.getPropertyValue(camelToKebab(prop));
+      return undefined;
+    },
+    set(target, prop, value) {
+      if (typeof prop === "string" && typeof value === "string") {
+        target.setProperty(camelToKebab(prop), value);
+        return true;
+      }
+      return false;
+    },
+  }) as unknown as Record<string, unknown>;
+}
+
+const voidTags = new Set(["meta", "br", "hr", "img", "input"]);
+
+class FakeElement {
+  tagName: string;
+  attrs = new Map<string, string>();
+  classes = new Set<string>();
+  children: (FakeElement | string)[] = [];
+  private styleBacking = new FakeStyle();
+  style = makeStyleProxy(this.styleBacking);
+  dataset: Record<string, string>;
+  classList = {
+    add: (...names: string[]) => {
+      for (const name of names) if (name) this.classes.add(name);
+    },
+  };
+  tabIndex = 0;
+
+  constructor(tag: string) {
+    this.tagName = tag;
+    this.dataset = new Proxy<Record<string, string>>(
+      {},
+      {
+        set: (_target, prop, value) => {
+          if (typeof prop === "string") {
+            this.attrs.set("data-" + camelToKebab(prop), String(value));
+            return true;
+          }
+          return false;
+        },
+        get: (_target, prop) =>
+          typeof prop === "string" ? this.attrs.get("data-" + camelToKebab(prop)) : undefined,
+      },
+    );
+  }
+
+  get className() {
+    return [...this.classes].join(" ");
+  }
+  set className(value: string) {
+    this.classes = new Set(value.split(/\s+/).filter(Boolean));
+  }
+  get httpEquiv() {
+    return this.attrs.get("http-equiv") ?? "";
+  }
+  set httpEquiv(value: string) {
+    this.attrs.set("http-equiv", value);
+  }
+  get content() {
+    return this.attrs.get("content") ?? "";
+  }
+  set content(value: string) {
+    this.attrs.set("content", value);
+  }
+  get src() {
+    return this.attrs.get("src") ?? "";
+  }
+  set src(value: string) {
+    this.attrs.set("src", value);
+  }
+  get textContent(): string {
+    return this.children.map((c) => (typeof c === "string" ? c : c.textContent)).join("");
+  }
+  set textContent(value: string) {
+    this.children = value ? [value] : [];
+  }
+
+  setAttribute(name: string, value: string) {
+    if (name === "class") this.className = value;
+    else this.attrs.set(name, value);
+  }
+
+  append(...nodes: (FakeElement | FakeFragment | string)[]) {
+    for (const node of nodes) {
+      if (node instanceof FakeFragment) this.children.push(...node.children);
+      else this.children.push(node);
+    }
+  }
+
+  get innerHTML(): string {
+    return this.children
+      .map((child) => {
+        if (typeof child === "string") {
+          return this.tagName === "style" ? child : escapeHtml(child);
+        }
+        return child.outerHTML;
+      })
+      .join("");
+  }
+
+  get outerHTML(): string {
+    const attrs = new Map(this.attrs);
+    if (this.classes.size) attrs.set("class", [...this.classes].join(" "));
+    const styleText = this.styleBacking.toCssText();
+    if (styleText) attrs.set("style", styleText);
+    const attrStr = [...attrs.entries()].map(([k, v]) => ` ${k}="${escapeAttr(v)}"`).join("");
+    if (voidTags.has(this.tagName)) return `<${this.tagName}${attrStr}>`;
+    return `<${this.tagName}${attrStr}>${this.innerHTML}</${this.tagName}>`;
+  }
+}
+
+class FakeImageElement extends FakeElement {}
+class FakeInputElement extends FakeElement {}
+class FakeButtonElement extends FakeElement {}
+
+function createFakeDocument() {
+  const html = new FakeElement("html");
+  const head = new FakeElement("head");
+  const body = new FakeElement("body");
+  html.append(head, body);
+  return {
+    documentElement: html,
+    head,
+    body,
+    createElement(tag: string) {
+      if (tag === "img") return new FakeImageElement(tag);
+      if (tag === "input") return new FakeInputElement(tag);
+      if (tag === "button") return new FakeButtonElement(tag);
+      return new FakeElement(tag);
+    },
+    createElementNS(_ns: string, tag: string) {
+      return new FakeElement(tag);
+    },
+    createDocumentFragment() {
+      return new FakeFragment();
+    },
+  };
+}
+
+function withMockDom<T>(fn: () => T): T {
+  const g = globalThis as Record<string, unknown>;
+  const saved = {
+    document: g.document,
+    getComputedStyle: g.getComputedStyle,
+    CSS: g.CSS,
+    HTMLImageElement: g.HTMLImageElement,
+    HTMLInputElement: g.HTMLInputElement,
+    HTMLButtonElement: g.HTMLButtonElement,
+  };
+  g.document = {
+    documentElement: new FakeElement("html"),
+    implementation: { createHTMLDocument: () => createFakeDocument() },
+  };
+  g.getComputedStyle = () => ({ fontSize: "16px" });
+  g.CSS = { supports: () => true };
+  g.HTMLImageElement = FakeImageElement;
+  g.HTMLInputElement = FakeInputElement;
+  g.HTMLButtonElement = FakeButtonElement;
+  try {
+    return fn();
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete g[key];
+      else g[key] = value;
+    }
+  }
+}
+
+function modelWithRoot(root: ModelNode, documentStyle?: Model["documentStyle"]): Model {
+  return {
+    schemaVersion: 1,
+    ...(documentStyle ? { documentStyle } : {}),
+    components: [{ id: "src/Page.tsx#Page", name: "Page", root }],
+  };
+}
+
+test("safeModelElementTag maps body to a safe div container and rejects document and unknown tags", () => {
+  assert.equal(safeModelElementTag("body"), "div");
+  for (const safe of [
+    "header",
+    "nav",
+    "main",
+    "section",
+    "article",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "dialog",
+    "footer",
+    "div",
+    "p",
+    "a",
+  ]) {
+    assert.equal(safeModelElementTag(safe), safe);
+  }
+  for (const rejected of [
+    "html",
+    "head",
+    "script",
+    "style",
+    "iframe",
+    "object",
+    "embed",
+    "meta",
+    "link",
+    "base",
+    "canvas",
+    "x-widget",
+    "CustomCard",
+    "BODY",
+    "",
+    undefined,
+  ]) {
+    assert.equal(safeModelElementTag(rejected), undefined, String(rejected));
+  }
+});
+
+test("modeled body root preserves children, styles, and props as a safe div in iframe and shadow markup", () => {
+  const model = modelWithRoot({
+    id: "Page@0",
+    kind: "element",
+    tag: "body",
+    props: { "data-page": { kind: "literal", value: "examples" } },
+    style: [
+      {
+        property: "background",
+        value: { kind: "color", value: "#0b0b0e" },
+        from: { text: "background-color: #0b0b0e;" },
+      },
+      {
+        property: "color",
+        value: { kind: "color", value: "#f4f4f6" },
+        from: { text: "color: #f4f4f6;" },
+      },
+    ],
+    children: [
+      {
+        id: "Page@0.0",
+        kind: "element",
+        tag: "header",
+        children: [{ id: "Page@0.0.0", kind: "text", parts: [{ kind: "literal", value: "Nav" }] }],
+      },
+      {
+        id: "Page@0.1",
+        kind: "element",
+        tag: "main",
+        children: [
+          {
+            id: "Page@0.1.0",
+            kind: "element",
+            tag: "h1",
+            children: [
+              {
+                id: "Page@0.1.0.0",
+                kind: "text",
+                parts: [{ kind: "literal", value: "Real-world examples" }],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "Page@0.2",
+        kind: "element",
+        tag: "footer",
+        children: [{ id: "Page@0.2.0", kind: "text", parts: [{ kind: "literal", value: "End" }] }],
+      },
+    ],
+  });
+
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  assert.deepEqual(result.unresolved, []);
+  assert.doesNotMatch(result.markup, /\[body\]/);
+  assert.doesNotMatch(result.html, /\[body\]/);
+  assert.doesNotMatch(result.markup, /<body\b/i);
+  assert.match(result.markup, /<div class="dui-document-body"><div data-model-node="Page@0"/);
+  assert.match(result.markup, /data-page="examples"/);
+  assert.match(result.markup, /<header data-model-node="Page@0\.0">Nav<\/header>/);
+  assert.match(result.markup, /<h1 data-model-node="Page@0\.1\.0">Real-world examples<\/h1>/);
+  assert.match(result.markup, /<footer data-model-node="Page@0\.2">End<\/footer>/);
+  // Iframe html has exactly one outer <body> with margin:0 and the modeled body as an inner <div>.
+  assert.equal((result.html.match(/<body\b/gi) ?? []).length, 1);
+  assert.match(result.html, /body\{margin:0\}/);
+  assert.match(result.html, /<body><div data-model-node="Page@0"/);
+  assert.match(result.html, /<h1 data-model-node="Page@0\.1\.0">Real-world examples<\/h1>/);
+});
+
+test("html/head/script wrappers unwrap body children safely and createElement body never emits raw body", () => {
+  const htmlDocModel = modelWithRoot({
+    id: "Doc@0",
+    kind: "element",
+    tag: "html",
+    children: [
+      {
+        id: "Doc@0.0",
+        kind: "element",
+        tag: "head",
+        children: [
+          {
+            id: "Doc@0.0.0",
+            kind: "element",
+            tag: "title",
+            children: [
+              {
+                id: "Doc@0.0.0.0",
+                kind: "text",
+                parts: [{ kind: "literal", value: "HeadTitle" }],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "Doc@0.1",
+        kind: "element",
+        tag: "body",
+        children: [
+          {
+            id: "Doc@0.1.0",
+            kind: "element",
+            tag: "main",
+            children: [
+              { id: "Doc@0.1.0.0", kind: "text", parts: [{ kind: "literal", value: "Visible" }] },
+            ],
+          },
+          {
+            id: "Doc@0.1.1",
+            kind: "element",
+            tag: "script",
+            children: [
+              {
+                id: "Doc@0.1.1.0",
+                kind: "text",
+                parts: [{ kind: "literal", value: "alert(1)" }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const docRes = withMockDom(() => drawModel(htmlDocModel, "src/Page.tsx#Page", { width: 1440 }));
+  assert.deepEqual(docRes.unresolved, []);
+  assert.doesNotMatch(docRes.markup, /<html\b|<head\b|<body\b|<script\b/i);
+  assert.doesNotMatch(docRes.markup, /HeadTitle|alert\(1\)/);
+  assert.match(
+    docRes.markup,
+    /<div data-model-node="Doc@0\.1"><main data-model-node="Doc@0\.1\.0">Visible<\/main><\/div>/,
+  );
+  assert.equal((docRes.html.match(/<body\b/gi) ?? []).length, 1);
+
+  const propsChildrenModel = modelWithRoot({
+    id: "BodyProp@0",
+    kind: "element",
+    tag: "body",
+    props: {
+      children: {
+        kind: "nodeValue",
+        node: {
+          id: "BodyProp@0.prop",
+          kind: "element",
+          tag: "section",
+          children: [
+            {
+              id: "BodyProp@0.prop.0",
+              kind: "text",
+              parts: [{ kind: "literal", value: "FromChildrenProp" }],
+            },
+          ],
+        },
+      },
+    },
+  });
+  const propRes = withMockDom(() =>
+    drawModel(propsChildrenModel, "src/Page.tsx#Page", { width: 390 }),
+  );
+  assert.deepEqual(propRes.unresolved, []);
+  assert.match(
+    propRes.markup,
+    /<div data-model-node="BodyProp@0"><section data-model-node="BodyProp@0\.prop">FromChildrenProp<\/section><\/div>/,
+  );
+  assert.equal((propRes.html.match(/<body\b/gi) ?? []).length, 1);
+
+  const createElModel = modelWithRoot({
+    id: "Ce@0",
+    kind: "createElement",
+    tag: { kind: "literal", value: "html" } as unknown as string,
+    children: [
+      {
+        id: "Ce@0.0",
+        kind: "createElement",
+        tag: { kind: "literal", value: "head" } as unknown as string,
+        children: [
+          { id: "Ce@0.0.0", kind: "text", parts: [{ kind: "literal", value: "HeadText" }] },
+        ],
+      },
+      {
+        id: "Ce@0.1",
+        kind: "createElement",
+        tag: { kind: "literal", value: "body" } as unknown as string,
+        props: { "data-shell": { kind: "literal", value: "app" } },
+        children: [
+          {
+            id: "Ce@0.1.0",
+            kind: "element",
+            tag: "p",
+            children: [
+              { id: "Ce@0.1.0.0", kind: "text", parts: [{ kind: "literal", value: "BodyChild" }] },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const ceRes = withMockDom(() => drawModel(createElModel, "src/Page.tsx#Page", { width: 390 }));
+  assert.deepEqual(ceRes.unresolved, []);
+  assert.doesNotMatch(ceRes.markup, /<html\b|<head\b|<body\b|HeadText/i);
+  assert.match(
+    ceRes.markup,
+    /<div data-model-node="Ce@0\.1" data-shell="app"><p data-model-node="Ce@0\.1\.0">BodyChild<\/p><\/div>/,
+  );
+  assert.equal((ceRes.html.match(/<body\b/gi) ?? []).length, 1);
+  assert.match(ceRes.html, /<body><div data-model-node="Ce@0\.1" data-shell="app">/);
+});
+
+test("unknown and unsafe elements keep documented placeholder fallback without leaking children", () => {
+  const model = modelWithRoot({
+    id: "Neg@0",
+    kind: "element",
+    tag: "body",
+    children: [
+      {
+        id: "Neg@0.0",
+        kind: "element",
+        tag: "x-widget",
+        children: [
+          {
+            id: "Neg@0.0.0",
+            kind: "element",
+            tag: "p",
+            children: [
+              { id: "Neg@0.0.0.0", kind: "text", parts: [{ kind: "literal", value: "Secret1" }] },
+            ],
+          },
+        ],
+      },
+      {
+        id: "Neg@0.1",
+        kind: "element",
+        tag: "iframe",
+        children: [
+          { id: "Neg@0.1.0", kind: "text", parts: [{ kind: "literal", value: "Secret2" }] },
+        ],
+      },
+      {
+        id: "Neg@0.2",
+        kind: "element",
+        tag: "CustomCard",
+        children: [
+          { id: "Neg@0.2.0", kind: "text", parts: [{ kind: "literal", value: "Secret3" }] },
+        ],
+      },
+      {
+        id: "Neg@0.3",
+        kind: "createElement",
+        tag: { kind: "literal", value: "script" } as unknown as string,
+        children: [
+          { id: "Neg@0.3.0", kind: "text", parts: [{ kind: "literal", value: "Secret4" }] },
+        ],
+      },
+      {
+        id: "Neg@0.4",
+        kind: "element",
+        tag: "body",
+        module: "external/layout",
+        children: [
+          { id: "Neg@0.4.0", kind: "text", parts: [{ kind: "literal", value: "ModuleBody" }] },
+        ],
+      },
+    ],
+  });
+
+  const res = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  for (const secret of ["Secret1", "Secret2", "Secret3", "Secret4"]) {
+    assert.doesNotMatch(res.markup, new RegExp(secret));
+    assert.doesNotMatch(res.html, new RegExp(secret));
+  }
+  assert.doesNotMatch(res.markup, /<x-widget|<iframe|<CustomCard|<script/i);
+  assert.match(res.markup, /<small class="dui-placeholder">\[x-widget\]<\/small>/);
+  assert.match(res.markup, /<small class="dui-placeholder">\[iframe\]<\/small>/);
+  assert.match(res.markup, /<small class="dui-placeholder">\[CustomCard\]<\/small>/);
+  assert.match(res.markup, /<small class="dui-placeholder">\["script"\]<\/small>/);
+  assert.match(
+    res.markup,
+    /<span data-model-node="Neg@0\.4" data-model-module="external\/layout body">ModuleBody<\/span>/,
+  );
+  assert.deepEqual(res.unresolved, ["x-widget", "iframe", "CustomCard", '"script"']);
+});
+
+test("modeled body container preserves #421 root font sizing and rem isolation across iframe and shadow", () => {
+  const model = modelWithRoot(
+    {
+      id: "Font@0",
+      kind: "element",
+      tag: "body",
+      children: [
+        {
+          id: "Font@0.0",
+          kind: "element",
+          tag: "div",
+          style: [
+            {
+              property: "width",
+              value: { kind: "length", value: 8, unit: "rem" },
+              from: { text: "width: 8rem;" },
+            },
+          ],
+          children: [
+            { id: "Font@0.0.0", kind: "text", parts: [{ kind: "literal", value: "Box" }] },
+          ],
+        },
+      ],
+    },
+    {
+      root: {
+        style: [
+          {
+            property: "fontSize",
+            value: { kind: "length", value: 62.5, unit: "percent" },
+            from: { text: "font-size: 62.5%;" },
+          },
+        ],
+      },
+      body: {
+        style: [
+          {
+            property: "color",
+            value: { kind: "color", value: "#f4f4f6" },
+            from: { text: "color: #f4f4f6;" },
+          },
+        ],
+      },
+    },
+  );
+
+  const res = withMockDom(() =>
+    drawModel(model, "src/Page.tsx#Page", { width: 390, initialFontSize: 16 }),
+  );
+  assert.match(res.html, /html\{font-family:system-ui,sans-serif;font-size:10px\}/);
+  assert.match(res.html, /body\{margin:0;color:#f4f4f6\}/);
+  assert.match(res.html, /data-model-node="Font@0\.0" style="width:8rem"/);
+  assert.match(res.markup, /:host\{font-family:system-ui,sans-serif;font-size:10px\}/);
+  assert.match(res.markup, /\.dui-document-body\{color:#f4f4f6\}/);
+  assert.match(res.markup, /data-model-node="Font@0\.0" style="width:80px"/);
+});
