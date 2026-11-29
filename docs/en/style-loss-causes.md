@@ -12,6 +12,27 @@
 
 [M1 host](../../experiments/style-wrapper-round2/android-grid-source/evidence/host.txt) · [Full-frame counts](../../experiments/style-wrapper-round2/android-grid-source/evidence/results.json) · [Column controls](../../experiments/style-wrapper-round2/android-grid-source/evidence/column-placement.json) · [390 comparison](../../experiments/style-wrapper-round2/android-grid-source/evidence/plate-paired-390.png) · [1440 comparison](../../experiments/style-wrapper-round2/android-grid-source/evidence/plate-paired-1440.png) · [Earlier Linux build](../../experiments/style-wrapper-round2/android-grid-source/evidence/linux-sdk34/gradle.txt)
 
+## Loss diagnoses for the published v1 fixtures
+
+The counts below refer to the candidates scored in the checklist at 390 and 1440. The stock-card and intervention measurements later in this document use different inputs.
+
+| Platform and meaning | 390 / 1440 | Cause, control and remaining uncertainty |
+|---|---|---|
+| Web `flow.block` | 3200/3200 | Mapping discards the two adjoining margins. Preserving both lets Chrome collapse them to 24px and restores the frame. [Evidence](../../experiments/style-wrapper-round2/web-layout-plates/README.md) |
+| Web `layout.axis` | 386/4557 | Flex basis, grow, shrink and alignment are lost. Replaying them restores both full frames. The 390px crop excludes the icon. [Evidence](../../experiments/style-wrapper-round2/web-layout-plates/README.md) |
+| Web `scroll.axis` | 4320/4320 | The port loses two-axis overflow and its 8px margin. Clipping alone leaves 1,280 pixels. Restoring both gives zero. [Evidence](../../experiments/style-wrapper-round2/web-layout-losses/README.md) |
+| Web `control.action` | 836/836 | The registered button preserves disabled. The card still inherits its font and measures 55.28×25px. The isolated UA-font, disabled arm matches the 46.39×21px reference. [Evidence](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
+| Web `navigation.destination` | 623/623 | The planner rejects the element selector and drops the 12px right margin. Replaying that margin restores every pixel. Adding href alone moves zero pixels. Local dispatch follows the stored destination. [Evidence](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
+| Web `length.resolve` | 0/0 | The CSS replay looks correct while its em fact names the containing block. Independent controls distinguish the element font for width from the parent font for font-size. [Evidence](../../experiments/style-wrapper-round2/web-length-bases/native-reference/README.md) |
+| iOS `flow.inline` | 3145/3145 | The RTL label aligns right while the concatenated SwiftUI text stays left. Translating the ink 129px still leaves 2,567 differing pixels. [Evidence](../../experiments/style-wrapper-round2/ios-inline/README.md) |
+| iOS `text.run` | 778/778 | The wrapped text has three ink bands and 2,367 ink pixels on each side. Glyph pixels differ within that layout. The single-word control matches. The raster or shaping contribution remains unresolved. [Evidence](../../experiments/style-wrapper-round2/ios/README.md) |
+| Android `navigation.destination` | 224/224 | The archive route reaches the correct destination. Compose paints the 16px mark before offset. The View uses 4px margins on both axes. The other route aligns the marks and matches. [Evidence](../../experiments/style-wrapper-round2/android-list-nav-independent/README.md) |
+| macOS `control.edit` | 2465/2465 | Both editors accept the same edit and reject it when disabled. SwiftUI paints a rounded field and AppKit a square bezel. Inspect control chrome independently of the value. [Evidence](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+| macOS `list.items` | 24440/24440 | Inserted row keys agree. AppKit row origins are 10pt below SwiftUI (10, 32, 54 versus 0, 22, 44). Preserve toolkit row insets when comparing paint. [Evidence](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+| macOS `navigation.destination` | 59052/59052 | Selection and detail color agree. Sidebar chrome differs and only SwiftUI paints the argument mark. The measurement does not apportion the count between them. [Evidence](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+
+## Earlier fixture measurements
+
 Each row identifies the earliest evidenced failure and its visible consequence. A whole-frame count can include several causes. A proposed cause needs an isolated intervention before assigning the full difference to it. Web counts use a maximum RGB-channel delta above 20. [Web measurements](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [Extraction assertions](../../experiments/run39-rule-fixtures/evidence/results.json) · [Card reset and element handling](../../apps/canvas/src/features/model/modelDocument.ts)
 
 | Fixture | Stage and cause | Evidence | Impact | Repair site or discriminating test |

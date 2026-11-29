@@ -12,6 +12,27 @@
 
 [M1 환경](../../experiments/style-wrapper-round2/android-grid-source/evidence/host.txt) · [전체 프레임 측정값](../../experiments/style-wrapper-round2/android-grid-source/evidence/results.json) · [열 병합 대조군](../../experiments/style-wrapper-round2/android-grid-source/evidence/column-placement.json) · [390 비교](../../experiments/style-wrapper-round2/android-grid-source/evidence/plate-paired-390.png) · [1440 비교](../../experiments/style-wrapper-round2/android-grid-source/evidence/plate-paired-1440.png) · [이전 Linux 빌드](../../experiments/style-wrapper-round2/android-grid-source/evidence/linux-sdk34/gradle.txt)
 
+## v1 체크리스트의 손실 판정 근거
+
+아래 수치는 390·1440에서 체크리스트 판정에 사용한 후보의 전체 프레임 오차다. 뒤에 나오는 기존 카드와 개별 수정 대조군은 입력 조건이 다르다.
+
+| 플랫폼과 의미 | 390 / 1440 | 원인·대조군·남은 불확실성 |
+|---|---|---|
+| Web `flow.block` | 3200/3200 | 매핑에서 서로 맞닿은 두 마진이 빠진다. 두 값을 보존하면 Chrome이 24px로 병합하고 프레임이 일치한다. [근거](../../experiments/style-wrapper-round2/web-layout-plates/README.md) |
+| Web `layout.axis` | 386/4557 | flex basis·grow·shrink와 정렬이 빠진다. 이 필드를 복원하면 두 전체 프레임이 일치한다. 390px 화면의 고정 크롭에는 아이콘이 들어오지 않는다. [근거](../../experiments/style-wrapper-round2/web-layout-plates/README.md) |
+| Web `scroll.axis` | 4320/4320 | 스크롤 영역에서 두 축의 overflow와 8px 마진이 빠진다. 클리핑만 복원하면 1,280픽셀이 남고 마진도 복원하면 0이 된다. [근거](../../experiments/style-wrapper-round2/web-layout-losses/README.md) |
+| Web `control.action` | 836/836 | 등록된 버튼은 disabled를 보존한다. 카드에서 글꼴을 상속해 크기가 55.28×25px가 된다. 브라우저 기본 글꼴과 disabled를 함께 적용한 대조군은 정답의 46.39×21px와 일치한다. [근거](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
+| Web `navigation.destination` | 623/623 | 계획 생성기가 요소 선택자를 처리하지 못해 오른쪽 마진 12px가 빠진다. 마진 복원 시 차이는 0이다. href만 추가해도 픽셀은 그대로이며 로컬 이동은 저장된 목적지를 따른다. [근거](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
+| Web `length.resolve` | 0/0 | CSS 재생 결과는 일치하지만 em의 기준을 포함 블록으로 기록한다. 독립 대조군에서 width의 em은 요소 글꼴, font-size의 em은 부모 글꼴을 따랐다. [근거](../../experiments/style-wrapper-round2/web-length-bases/native-reference/README.md) |
+| iOS `flow.inline` | 3145/3145 | RTL 레이블은 오른쪽에 정렬되고 결합한 SwiftUI 텍스트는 왼쪽에 남는다. 잉크를 129px 옮겨도 2,567픽셀 차이가 남는다. [근거](../../experiments/style-wrapper-round2/ios-inline/README.md) |
+| iOS `text.run` | 778/778 | 줄바꿈한 텍스트는 양쪽 모두 잉크 띠 3개, 잉크 2,367픽셀이다. 이 배치에서 글리프 픽셀이 다르고 한 단어 대조군은 일치한다. 래스터와 셰이핑 각각의 기여도는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
+| Android `navigation.destination` | 224/224 | archive 경로는 올바른 목적지에 도달한다. Compose는 offset 적용 전에 16px 사각형을 칠하고 View는 두 축에 4px 마진을 준다. 사각형 위치가 같은 other 경로는 일치한다. [근거](../../experiments/style-wrapper-round2/android-list-nav-independent/README.md) |
+| macOS `control.edit` | 2465/2465 | 양쪽 모두 동일한 편집을 받아들이고 비활성 상태에서는 거부한다. SwiftUI는 둥근 필드를, AppKit은 사각 테두리를 그린다. 값과 별도로 컨트롤 외형을 검증한다. [근거](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+| macOS `list.items` | 24440/24440 | 삽입 후 행 키는 일치한다. AppKit 행 시작점(10, 32, 54pt)이 SwiftUI(0, 22, 44pt)보다 10pt 낮다. 그리기 비교에서 툴킷의 행 안쪽 여백을 보존한다. [근거](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+| macOS `navigation.destination` | 59052/59052 | 선택과 상세 화면 색상은 일치한다. 사이드바 외형이 다르고 인자 표식은 SwiftUI만 그린다. 이 측정에서는 두 원인의 픽셀 수를 따로 집계하지 않았다. [근거](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+
+## 이전 픽스처 측정
+
 아래 표는 처음 확인할 수 있는 실패 단계와 관측한 결과를 구분한다. 같은 픽셀 수가 나와도 원인이 같다고 가정하지 않는다. 단일 변수를 바꾼 대조 실험이 없는 경우 픽셀 전체를 한 원인에 귀속하지 않는다. 웹 수치는 RGB 채널 차이 20 초과 기준이다. [웹 원자료](../../experiments/wrapper-followup/web-measure/evidence/results.json) · [추출 결과](../../experiments/run39-rule-fixtures/evidence/results.json) · [카드 기본 스타일과 노드 처리](../../apps/canvas/src/features/model/modelDocument.ts)
 
 | 픽스처 | 단계와 원인 | 관측 근거 | 영향 | 수정 지점 또는 판별 실험 |
