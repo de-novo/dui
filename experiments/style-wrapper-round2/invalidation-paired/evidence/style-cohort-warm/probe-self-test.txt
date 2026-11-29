@@ -1,0 +1,1 @@
+{"ok":true,"chrome":"/usr/bin/google-chrome","checks":{"hexNormalizes":true,"rgbNormalizes":true,"namedNormalizes":true,"markupSubstringMisses":true,"computedHeadingHits":true,"coveredHeadingMisses":true,"unrelatedObservesTargetAndHome":true,"unrelatedRejectsMovedHome":true,"sentinelInStyleMisses":true},"normalized":"rgb(180, 35, 24)"}

@@ -1,0 +1,28 @@
+{
+  "role": "restored-layout-hit-test",
+  "source": "unedited base serve of the fresh full-lane map, after the style cohort restored the site",
+  "output": "/home/user/h3-style-cohort-warm/evidence/style/full/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795985370874-dLks8g",
+  "probe": "center of h1 getBoundingClientRect, then document.elementFromPoint and shadowRoot.elementFromPoint",
+  "widths": [
+    {
+      "width": 1440,
+      "rows": [
+        {"identity": "route:/examples.html", "selected": false, "color": "rgb(244, 244, 246)", "w": 146, "h": 9, "x": 521, "y": 447, "inView": true, "top": "DIV.approximate-model-frame", "cardContainsTop": true, "inner": "DIV", "innerIsHeading": false},
+        {"identity": "route:/", "selected": true, "color": "rgb(244, 244, 246)", "w": 146, "h": 19, "x": 855, "y": 91, "inView": true, "top": "DIV.approximate-model-frame", "cardContainsTop": true, "inner": "DIV", "innerIsHeading": false},
+        {"identity": "route:/architecture.html", "selected": false, "color": "rgb(244, 244, 246)", "w": 146, "h": 9, "x": 855, "y": 327, "inView": true, "top": "DIV.approximate-model-frame", "cardContainsTop": true, "inner": "DIV", "innerIsHeading": false},
+        {"identity": "route:/cli.html", "selected": false, "color": "rgb(244, 244, 246)", "w": 146, "h": 9, "x": 855, "y": 567, "inView": true, "top": "DIV.approximate-model-frame", "cardContainsTop": true, "inner": "DIV", "innerIsHeading": false},
+        {"identity": "route:/examples.html#overlay:manifest-dialog", "selected": false, "w": 0, "h": 0, "inView": false, "innerIsHeading": false}
+      ]
+    },
+    {
+      "width": 390,
+      "rows": [
+        {"identity": "", "selected": true, "color": "rgb(244, 244, 246)", "w": 322, "h": 119, "x": 195, "y": 459, "inView": true, "top": "DIV.approximate-model-frame", "cardContainsTop": true, "inner": "DIV", "innerIsHeading": false},
+        {"identity": "", "selected": false, "color": "rgb(244, 244, 246)", "w": 322, "h": 60, "x": 195, "y": 1356, "inView": false},
+        {"identity": "", "selected": false, "color": "rgb(244, 244, 246)", "w": 322, "h": 30, "x": 195, "y": 2269, "inView": false},
+        {"identity": "", "selected": false, "color": "rgb(244, 244, 246)", "w": 322, "h": 60, "x": 195, "y": 3211, "inView": false},
+        {"identity": "", "selected": false, "w": 0, "h": 0, "inView": false}
+      ]
+    }
+  ]
+}

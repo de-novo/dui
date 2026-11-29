@@ -1,0 +1,1458 @@
+{
+  "role": "invalidation-paired-score",
+  "warmExcludesFirst": true,
+  "lanes": {
+    "full": {
+      "population": "style-controls",
+      "groups": [
+        {
+          "width": 1440,
+          "n": 4,
+          "rejectedIncomplete": 0,
+          "unmeasured": 1,
+          "visible": 0,
+          "within66": 0,
+          "modelAgrees": 4,
+          "warmN": 0,
+          "warmMedianMs": null,
+          "warmP95Ms": null,
+          "p95ExcludesMisses": true,
+          "p95ExcludesFirst": true,
+          "firstMs": null,
+          "firstTimeClass": "miss",
+          "firstIsP95": false,
+          "firstEqualsWarmP95": false,
+          "renderUnique": [
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        },
+        {
+          "width": 390,
+          "n": 4,
+          "rejectedIncomplete": 0,
+          "unmeasured": 1,
+          "visible": 0,
+          "within66": 0,
+          "modelAgrees": 4,
+          "warmN": 0,
+          "warmMedianMs": null,
+          "warmP95Ms": null,
+          "p95ExcludesMisses": true,
+          "p95ExcludesFirst": true,
+          "firstMs": null,
+          "firstTimeClass": "miss",
+          "firstIsP95": false,
+          "firstEqualsWarmP95": false,
+          "renderUnique": [
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        }
+      ]
+    },
+    "route": {
+      "population": "style-controls",
+      "groups": [
+        {
+          "width": 1440,
+          "n": 4,
+          "rejectedIncomplete": 0,
+          "unmeasured": 1,
+          "visible": 0,
+          "within66": 0,
+          "modelAgrees": 4,
+          "warmN": 0,
+          "warmMedianMs": null,
+          "warmP95Ms": null,
+          "p95ExcludesMisses": true,
+          "p95ExcludesFirst": true,
+          "firstMs": null,
+          "firstTimeClass": "miss",
+          "firstIsP95": false,
+          "firstEqualsWarmP95": false,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        },
+        {
+          "width": 390,
+          "n": 4,
+          "rejectedIncomplete": 0,
+          "unmeasured": 1,
+          "visible": 0,
+          "within66": 0,
+          "modelAgrees": 4,
+          "warmN": 0,
+          "warmMedianMs": null,
+          "warmP95Ms": null,
+          "p95ExcludesMisses": true,
+          "p95ExcludesFirst": true,
+          "firstMs": null,
+          "firstTimeClass": "miss",
+          "firstIsP95": false,
+          "firstEqualsWarmP95": false,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        }
+      ]
+    },
+    "neutral": {
+      "population": "style-controls",
+      "groups": [
+        {
+          "width": 1440,
+          "n": 4,
+          "rejectedIncomplete": 0,
+          "unmeasured": 1,
+          "visible": 0,
+          "within66": 0,
+          "modelAgrees": 4,
+          "warmN": 0,
+          "warmMedianMs": null,
+          "warmP95Ms": null,
+          "p95ExcludesMisses": true,
+          "p95ExcludesFirst": true,
+          "firstMs": null,
+          "firstTimeClass": "miss",
+          "firstIsP95": false,
+          "firstEqualsWarmP95": false,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        },
+        {
+          "width": 390,
+          "n": 4,
+          "rejectedIncomplete": 0,
+          "unmeasured": 1,
+          "visible": 0,
+          "within66": 0,
+          "modelAgrees": 4,
+          "warmN": 0,
+          "warmMedianMs": null,
+          "warmP95Ms": null,
+          "p95ExcludesMisses": true,
+          "p95ExcludesFirst": true,
+          "firstMs": null,
+          "firstTimeClass": "miss",
+          "firstIsP95": false,
+          "firstEqualsWarmP95": false,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "changedIds": [
+    {
+      "workload": "style-controls",
+      "width": 1440,
+      "id": "inherited-style",
+      "index": 2,
+      "lanes": {
+        "full": [
+          "/examples.html",
+          "/",
+          "/architecture.html",
+          "/cli.html"
+        ],
+        "route": [
+          "/examples.html",
+          "/",
+          "/architecture.html",
+          "/cli.html"
+        ],
+        "neutral": [
+          "/examples.html",
+          "/",
+          "/architecture.html",
+          "/cli.html"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 1440,
+      "id": "local-style",
+      "index": 1,
+      "lanes": {
+        "full": [
+          "/"
+        ],
+        "route": [
+          "/"
+        ],
+        "neutral": [
+          "/"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 1440,
+      "id": "shared-file",
+      "index": 3,
+      "lanes": {
+        "full": [
+          "/examples.html",
+          "/",
+          "/architecture.html",
+          "/cli.html",
+          "/examples.html#overlay:manifest-dialog"
+        ],
+        "route": [
+          "/examples.html",
+          "/",
+          "/architecture.html",
+          "/cli.html",
+          "/examples.html#overlay:manifest-dialog"
+        ],
+        "neutral": [
+          "/examples.html",
+          "/",
+          "/architecture.html",
+          "/cli.html",
+          "/examples.html#overlay:manifest-dialog"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 1440,
+      "id": "unrelated",
+      "index": 4,
+      "lanes": {
+        "full": [
+          "/examples.html",
+          "/examples.html#overlay:manifest-dialog"
+        ],
+        "route": [
+          "/examples.html",
+          "/examples.html#overlay:manifest-dialog"
+        ],
+        "neutral": [
+          "/examples.html",
+          "/examples.html#overlay:manifest-dialog"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 390,
+      "id": "inherited-style",
+      "index": 2,
+      "lanes": {
+        "full": [
+          "route:/",
+          "route:/architecture.html",
+          "route:/cli.html",
+          "route:/examples.html"
+        ],
+        "route": [
+          "route:/",
+          "route:/architecture.html",
+          "route:/cli.html",
+          "route:/examples.html"
+        ],
+        "neutral": [
+          "route:/",
+          "route:/architecture.html",
+          "route:/cli.html",
+          "route:/examples.html"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 390,
+      "id": "local-style",
+      "index": 1,
+      "lanes": {
+        "full": [
+          "route:/"
+        ],
+        "route": [
+          "route:/"
+        ],
+        "neutral": [
+          "route:/"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 390,
+      "id": "shared-file",
+      "index": 3,
+      "lanes": {
+        "full": [
+          "route:/",
+          "route:/architecture.html",
+          "route:/cli.html",
+          "route:/examples.html",
+          "route:/examples.html#overlay:manifest-dialog"
+        ],
+        "route": [
+          "route:/",
+          "route:/architecture.html",
+          "route:/cli.html",
+          "route:/examples.html",
+          "route:/examples.html#overlay:manifest-dialog"
+        ],
+        "neutral": [
+          "route:/",
+          "route:/architecture.html",
+          "route:/cli.html",
+          "route:/examples.html",
+          "route:/examples.html#overlay:manifest-dialog"
+        ]
+      }
+    },
+    {
+      "workload": "style-controls",
+      "width": 390,
+      "id": "unrelated",
+      "index": 4,
+      "lanes": {
+        "full": [
+          "route:/examples.html",
+          "route:/examples.html#overlay:manifest-dialog"
+        ],
+        "route": [
+          "route:/examples.html",
+          "route:/examples.html#overlay:manifest-dialog"
+        ],
+        "neutral": [
+          "route:/examples.html",
+          "route:/examples.html#overlay:manifest-dialog"
+        ]
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "id": "inherited-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html"
+      ],
+      "fullChangedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "route-css-global",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "id": "inherited-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html"
+      ],
+      "fullChangedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "neutral-opaque-stylesheet",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "id": "local-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/"
+      ],
+      "fullChangedIds": [
+        "/"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "id": "local-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/"
+      ],
+      "fullChangedIds": [
+        "/"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "id": "shared-file",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "route-css-global",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "id": "shared-file",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "/examples.html",
+        "/",
+        "/architecture.html",
+        "/cli.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "neutral-opaque-stylesheet",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "id": "unrelated",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "unmeasured",
+      "fullTimeClass": "unmeasured",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "unmeasured",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [
+        "architecture.html#document",
+        "cli.html#document",
+        "index.html#document"
+      ],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "route-file-closure",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": true,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "id": "unrelated",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "unmeasured",
+      "fullTimeClass": "unmeasured",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "unmeasured",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "/examples.html",
+        "/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [
+        "architecture.html#document",
+        "cli.html#document",
+        "index.html#document"
+      ],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "neutral-changed-facts",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": true,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "id": "inherited-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html"
+      ],
+      "fullChangedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "route-css-global",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "id": "inherited-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html"
+      ],
+      "fullChangedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "neutral-opaque-stylesheet",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "id": "local-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/"
+      ],
+      "fullChangedIds": [
+        "route:/"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "id": "local-style",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/"
+      ],
+      "fullChangedIds": [
+        "route:/"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "id": "shared-file",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "route-css-global",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "id": "shared-file",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "miss",
+      "fullTimeClass": "miss",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "miss",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "index.html#document",
+        "architecture.html#document",
+        "cli.html#document",
+        "examples.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/",
+        "route:/architecture.html",
+        "route:/cli.html",
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "neutral-opaque-stylesheet",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": false,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "route",
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "id": "unrelated",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "unmeasured",
+      "fullTimeClass": "unmeasured",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "unmeasured",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "route-file-closure",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": true,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    },
+    {
+      "workload": "style-controls",
+      "lane": "neutral",
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "id": "unrelated",
+      "pairComplete": true,
+      "fullMs": null,
+      "laneMs": null,
+      "fullRecordedMs": null,
+      "recordedMs": null,
+      "timeClass": "unmeasured",
+      "fullTimeClass": "unmeasured",
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "unmeasured",
+      "visible": false,
+      "modelAgrees": true,
+      "changedIds": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "fullChangedIds": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "staleCards": [],
+      "extraCards": [],
+      "missingRenders": [],
+      "extraRenders": [],
+      "repeatedRenders": [],
+      "uniqueRenders": [
+        "examples.html#document",
+        "examples.html#dialog-manifest-dialog"
+      ],
+      "serverScreens": [
+        "route:/examples.html",
+        "route:/examples.html#overlay:manifest-dialog"
+      ],
+      "serverReason": "neutral-changed-facts",
+      "observation": {
+        "targetChanged": false,
+        "homeStable": true,
+        "source": "recorded"
+      },
+      "expectedRenderers": null,
+      "selectiveMissing": null,
+      "selectiveExtra": null,
+      "selectiveRepeated": null,
+      "fullModelAgrees": true,
+      "baseModelHash": null,
+      "mappingKnown": false,
+      "speedClaimReason": "not-measured",
+      "speedClaimAllowed": false
+    }
+  ],
+  "duplicateKeys": []
+}

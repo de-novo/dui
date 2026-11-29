@@ -1,0 +1,971 @@
+{
+  "role": "invalidation-paired-run",
+  "lane": "neutral",
+  "project": "/home/user/h3-invalidation-paired/checkout/site",
+  "screen": "route:/",
+  "deadlineMs": 7000,
+  "population": "style-controls",
+  "baseModelHash": "0b5c4acee4fe07d1a4c4ec34787b904810367becc12b34f63286d003d0d19a0d",
+  "baseModelBytes": 4246536,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "id": "local-style",
+          "index": 1,
+          "first": true,
+          "file": "index.html",
+          "expect": "color",
+          "visible": false,
+          "timeClass": "miss",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Make the code the single source of truth for development and UI.",
+              "headingColor": "rgb(180, 35, 24)"
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": false
+          },
+          "wire": {
+            "revision": 1,
+            "kind": "patch",
+            "parseMs": 1.2999999998137355,
+            "parseEnd": 1795985493185,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 25.023026,
+          "freshHash": "4b3250ec89d9a2060b76138c8045d0010044c7fd0c67e2008624d8b151764c99",
+          "freshError": null,
+          "watcherHash": "4b3250ec89d9a2060b76138c8045d0010044c7fd0c67e2008624d8b151764c99",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "inherited-style",
+          "index": 2,
+          "first": false,
+          "file": "style.css",
+          "expect": "inherited-color",
+          "visible": false,
+          "timeClass": "miss",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "/examples.html",
+              "headingText": "Real-world examples, zero boilerplate.",
+              "headingColor": "rgb(29, 78, 216)"
+            },
+            {
+              "id": "/",
+              "headingText": "Make the code the single source of truth for development and UI.",
+              "headingColor": "rgb(29, 78, 216)"
+            },
+            {
+              "id": "/architecture.html",
+              "headingText": "Five crates. Strict dependency direction.",
+              "headingColor": "rgb(29, 78, 216)"
+            },
+            {
+              "id": "/cli.html",
+              "headingText": "CLI & MCP Reference",
+              "headingColor": "rgb(29, 78, 216)"
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": false
+          },
+          "wire": {
+            "revision": 3,
+            "kind": "patch",
+            "parseMs": 3.900000000372529,
+            "parseEnd": 1795985500499.3,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-opaque-stylesheet"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.888639,
+          "freshHash": "7a87cb859ed24609e39c13b0acbe78637b287a24843c2c80b60ccf4a9278c1a1",
+          "freshError": null,
+          "watcherHash": "7a87cb859ed24609e39c13b0acbe78637b287a24843c2c80b60ccf4a9278c1a1",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "shared-file",
+          "index": 3,
+          "first": false,
+          "file": "style.css",
+          "expect": "shared-color",
+          "visible": false,
+          "timeClass": "miss",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "/examples.html",
+              "headingText": "Real-world examples, zero boilerplate.",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "/",
+              "headingText": "Make the code the single source of truth for development and UI.",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "/architecture.html",
+              "headingText": "Five crates. Strict dependency direction.",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "/cli.html",
+              "headingText": "CLI & MCP Reference",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "/examples.html#overlay:manifest-dialog",
+              "headingText": "",
+              "headingColor": ""
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": false
+          },
+          "wire": {
+            "revision": 5,
+            "kind": "patch",
+            "parseMs": 3.1000000005587935,
+            "parseEnd": 1795985507798.3,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-opaque-stylesheet"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.959512999999998,
+          "freshHash": "5c84b1dbe173576697e63207ed661c1f1d244fe1a8baaf98c8b07283b9517c7f",
+          "freshError": null,
+          "watcherHash": "5c84b1dbe173576697e63207ed661c1f1d244fe1a8baaf98c8b07283b9517c7f",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "unrelated",
+          "index": 4,
+          "first": false,
+          "file": "examples.html",
+          "expect": "mounted-home-unchanged",
+          "visible": false,
+          "timeClass": "unmeasured",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "/examples.html",
+              "headingText": "Real-world examples, zero boilerplate. Unrelated probe.",
+              "headingColor": "rgb(244, 244, 246)"
+            },
+            {
+              "id": "/examples.html#overlay:manifest-dialog",
+              "headingText": "",
+              "headingColor": ""
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": true
+          },
+          "wire": {
+            "revision": 7,
+            "kind": "patch",
+            "parseMs": 0.599999999627471,
+            "parseEnd": 1795985515075.7,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document"
+            ],
+            "affectedFiles": [
+              "examples.html"
+            ],
+            "affectedScreens": [
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-changed-facts"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.30982,
+          "freshHash": "15262813a5e335c0f24ccc4ec9f196f0b0d6d645b7c152e655203ecd4b322102",
+          "freshError": null,
+          "watcherHash": "15262813a5e335c0f24ccc4ec9f196f0b0d6d645b7c152e655203ecd4b322102",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "id": "local-style",
+          "index": 1,
+          "first": true,
+          "file": "index.html",
+          "expect": "color",
+          "visible": false,
+          "timeClass": "miss",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Make the code the single source of truth for development and UI.",
+              "headingColor": "rgb(180, 35, 24)"
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": false
+          },
+          "wire": {
+            "revision": 9,
+            "kind": "patch",
+            "parseMs": 1.2999999998137355,
+            "parseEnd": 1795985523197.7998,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.966579999999997,
+          "freshHash": "4b3250ec89d9a2060b76138c8045d0010044c7fd0c67e2008624d8b151764c99",
+          "freshError": null,
+          "watcherHash": "4b3250ec89d9a2060b76138c8045d0010044c7fd0c67e2008624d8b151764c99",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "inherited-style",
+          "index": 2,
+          "first": false,
+          "file": "style.css",
+          "expect": "inherited-color",
+          "visible": false,
+          "timeClass": "miss",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Make the code the single source of truth for development and UI.",
+              "headingColor": "rgb(29, 78, 216)"
+            },
+            {
+              "id": "route:/architecture.html",
+              "headingText": "Five crates. Strict dependency direction.",
+              "headingColor": "rgb(29, 78, 216)"
+            },
+            {
+              "id": "route:/cli.html",
+              "headingText": "CLI & MCP Reference",
+              "headingColor": "rgb(29, 78, 216)"
+            },
+            {
+              "id": "route:/examples.html",
+              "headingText": "Real-world examples, zero boilerplate.",
+              "headingColor": "rgb(29, 78, 216)"
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": false
+          },
+          "wire": {
+            "revision": 11,
+            "kind": "patch",
+            "parseMs": 2.8999999994412065,
+            "parseEnd": 1795985530503.0999,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-opaque-stylesheet"
+          },
+          "parsedFiles": 5,
+          "extractMs": 22.404259999999997,
+          "freshHash": "7a87cb859ed24609e39c13b0acbe78637b287a24843c2c80b60ccf4a9278c1a1",
+          "freshError": null,
+          "watcherHash": "7a87cb859ed24609e39c13b0acbe78637b287a24843c2c80b60ccf4a9278c1a1",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "shared-file",
+          "index": 3,
+          "first": false,
+          "file": "style.css",
+          "expect": "shared-color",
+          "visible": false,
+          "timeClass": "miss",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Make the code the single source of truth for development and UI.",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "route:/architecture.html",
+              "headingText": "Five crates. Strict dependency direction.",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "route:/cli.html",
+              "headingText": "CLI & MCP Reference",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "route:/examples.html",
+              "headingText": "Real-world examples, zero boilerplate.",
+              "headingColor": "rgb(180, 35, 24)"
+            },
+            {
+              "id": "route:/examples.html#overlay:manifest-dialog",
+              "headingText": "",
+              "headingColor": ""
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": false
+          },
+          "wire": {
+            "revision": 13,
+            "kind": "patch",
+            "parseMs": 2.900000000372529,
+            "parseEnd": 1795985537771.2,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-opaque-stylesheet"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.990458,
+          "freshHash": "5c84b1dbe173576697e63207ed661c1f1d244fe1a8baaf98c8b07283b9517c7f",
+          "freshError": null,
+          "watcherHash": "5c84b1dbe173576697e63207ed661c1f1d244fe1a8baaf98c8b07283b9517c7f",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "unrelated",
+          "index": 4,
+          "first": false,
+          "file": "examples.html",
+          "expect": "mounted-home-unchanged",
+          "visible": false,
+          "timeClass": "unmeasured",
+          "totalMs": null,
+          "saveToDomMs": null,
+          "renders": [
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "cardRenderers": [
+            {
+              "card": "/",
+              "renderer": "index.html#document"
+            },
+            {
+              "card": "/architecture.html",
+              "renderer": "architecture.html#document"
+            },
+            {
+              "card": "/cli.html",
+              "renderer": "cli.html#document"
+            },
+            {
+              "card": "/examples.html",
+              "renderer": "examples.html#document"
+            },
+            {
+              "card": "/examples.html#overlay:manifest-dialog",
+              "renderer": "examples.html#dialog-manifest-dialog"
+            }
+          ],
+          "changedCards": [
+            {
+              "id": "route:/examples.html",
+              "headingText": "Real-world examples, zero boilerplate. Unrelated probe.",
+              "headingColor": "rgb(244, 244, 246)"
+            },
+            {
+              "id": "route:/examples.html#overlay:manifest-dialog",
+              "headingText": "",
+              "headingColor": ""
+            }
+          ],
+          "observation": {
+            "targetChanged": false,
+            "homeStable": true
+          },
+          "wire": {
+            "revision": 15,
+            "kind": "patch",
+            "parseMs": 0.599999999627471,
+            "parseEnd": 1795985545030.7998,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document"
+            ],
+            "affectedFiles": [
+              "examples.html"
+            ],
+            "affectedScreens": [
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-changed-facts"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.095316,
+          "freshHash": "15262813a5e335c0f24ccc4ec9f196f0b0d6d645b7c152e655203ecd4b322102",
+          "freshError": null,
+          "watcherHash": "15262813a5e335c0f24ccc4ec9f196f0b0d6d645b7c152e655203ecd4b322102",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,783 @@
+{
+  "role": "frozen-route-component-map",
+  "extractor": "cardRenderersFromModel",
+  "searched": [
+    "/home/user/h3-invalidation-paired/evidence",
+    "/home/user/h3-invalidation-workloads"
+  ],
+  "candidateFiles": 236,
+  "workloads": [
+    {
+      "id": "dui-site",
+      "available": true,
+      "bytes": 4246536,
+      "copies": 12,
+      "archiveSha256": "a34ba41038ff459f0c8ddbe68e48b938c9f456898bb43ec9daf626bb416e5b16",
+      "archiveSha256Expected": null,
+      "archiveAgrees": null,
+      "canonicalHash": "0b5c4acee4fe07d1a4c4ec34787b904810367becc12b34f63286d003d0d19a0d",
+      "canonicalHashExpected": "0b5c4acee4fe07d1a4c4ec34787b904810367becc12b34f63286d003d0d19a0d",
+      "canonicalAgrees": true,
+      "hashKind": "paired-canonical-no-strip",
+      "identicalCopies": true,
+      "source": "/home/user/h3-invalidation-paired/evidence/style/full/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795982364128-CH8bgb/source-model.json",
+      "sourcesSample": [
+        "/home/user/h3-invalidation-paired/evidence/style/full/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795982364128-CH8bgb/source-model.json",
+        "/home/user/h3-invalidation-paired/evidence/style/full/maps/base.json",
+        "/home/user/h3-invalidation-paired/evidence/style/neutral/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795982430144-vMVSZc/source-model.json",
+        "/home/user/h3-invalidation-paired/evidence/style/neutral/maps/base.json",
+        "/home/user/h3-invalidation-paired/evidence/style/route/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795982397114-dDImNN/source-model.json",
+        "/home/user/h3-invalidation-paired/evidence/style/route/maps/base.json"
+      ],
+      "diagnosis": {
+        "reason": "ok",
+        "screenCount": 5,
+        "emptyRoute": 0,
+        "missingComponent": 0,
+        "distinctRoutes": 5,
+        "conflictCount": 0,
+        "conflictRoutes": [],
+        "screenKeys": [
+          "component",
+          "id",
+          "location",
+          "name",
+          "origin",
+          "route"
+        ]
+      },
+      "pairs": [
+        {
+          "id": "route:/",
+          "route": "/",
+          "component": "index.html#document"
+        },
+        {
+          "id": "route:/architecture.html",
+          "route": "/architecture.html",
+          "component": "architecture.html#document"
+        },
+        {
+          "id": "route:/cli.html",
+          "route": "/cli.html",
+          "component": "cli.html#document"
+        },
+        {
+          "id": "route:/examples.html",
+          "route": "/examples.html",
+          "component": "examples.html#document"
+        },
+        {
+          "id": "route:/examples.html#overlay:manifest-dialog",
+          "route": "/examples.html#overlay:manifest-dialog",
+          "component": "examples.html#dialog-manifest-dialog"
+        }
+      ],
+      "pairCount": 5,
+      "reason": "verified",
+      "fileSha256": "a34ba41038ff459f0c8ddbe68e48b938c9f456898bb43ec9daf626bb416e5b16",
+      "strippedCanonicalHash": "0b5c4acee4fe07d1a4c4ec34787b904810367becc12b34f63286d003d0d19a0d",
+      "strippedCanonicalExpected": null,
+      "strippedCanonicalAgrees": null,
+      "canonicalNote": null,
+      "idDiffersFromRoute": 5,
+      "fields": [
+        "id",
+        "route",
+        "component"
+      ]
+    },
+    {
+      "id": "astro-paper",
+      "available": true,
+      "bytes": 15642613,
+      "copies": 5,
+      "archiveSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+      "archiveSha256Expected": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+      "archiveAgrees": true,
+      "canonicalHash": "f5f3abfdf10050d27b957ef5499a0d782f991cb1b3c654816e2939c4501613d9",
+      "canonicalHashExpected": "f5f3abfdf10050d27b957ef5499a0d782f991cb1b3c654816e2939c4501613d9",
+      "canonicalAgrees": true,
+      "hashKind": "file-archive",
+      "identicalCopies": true,
+      "source": "/home/user/h3-invalidation-workloads/evidence/astro-paper/support/full/home/.dui/projects/6f83e57b81d840fe9d2f0662124059f0a0c1dfd7d9cde0c1a348652adb681e2c/runs/0001795983591708-EK8aaC/source-model.json",
+      "sourcesSample": [
+        "/home/user/h3-invalidation-workloads/evidence/astro-paper/support/full/home/.dui/projects/6f83e57b81d840fe9d2f0662124059f0a0c1dfd7d9cde0c1a348652adb681e2c/runs/0001795983591708-EK8aaC/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/astro-paper/support-cold-map/full/home/.dui/projects/6f83e57b81d840fe9d2f0662124059f0a0c1dfd7d9cde0c1a348652adb681e2c/runs/0001795983369280-oALpki/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/astro-paper/text/full/home/.dui/projects/6f83e57b81d840fe9d2f0662124059f0a0c1dfd7d9cde0c1a348652adb681e2c/runs/0001795983863997-vy2011/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/astro-paper/text/neutral/home/.dui/projects/6f83e57b81d840fe9d2f0662124059f0a0c1dfd7d9cde0c1a348652adb681e2c/runs/0001795983917955-51rDju/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/astro-paper/text/route/home/.dui/projects/6f83e57b81d840fe9d2f0662124059f0a0c1dfd7d9cde0c1a348652adb681e2c/runs/0001795983891888-vnbfYH/source-model.json"
+      ],
+      "diagnosis": {
+        "reason": "ok",
+        "screenCount": 45,
+        "emptyRoute": 0,
+        "missingComponent": 0,
+        "distinctRoutes": 45,
+        "conflictCount": 0,
+        "conflictRoutes": [],
+        "screenKeys": [
+          "component",
+          "id",
+          "location",
+          "name",
+          "origin",
+          "route"
+        ]
+      },
+      "pairs": [
+        {
+          "id": "route:/",
+          "route": "/",
+          "component": "astro:/"
+        },
+        {
+          "id": "route:/404",
+          "route": "/404",
+          "component": "astro:/404"
+        },
+        {
+          "id": "route:/about",
+          "route": "/about",
+          "component": "astro:/about"
+        },
+        {
+          "id": "route:/archives",
+          "route": "/archives",
+          "component": "astro:/archives"
+        },
+        {
+          "id": "route:/posts",
+          "route": "/posts",
+          "component": "astro:/posts"
+        },
+        {
+          "id": "route:/posts/2",
+          "route": "/posts/2",
+          "component": "astro:/posts/2"
+        },
+        {
+          "id": "route:/posts/3",
+          "route": "/posts/3",
+          "component": "astro:/posts/3"
+        },
+        {
+          "id": "route:/posts/4",
+          "route": "/posts/4",
+          "component": "astro:/posts/4"
+        },
+        {
+          "id": "route:/posts/5",
+          "route": "/posts/5",
+          "component": "astro:/posts/5"
+        },
+        {
+          "id": "route:/posts/adding-new-posts-in-astropaper-theme",
+          "route": "/posts/adding-new-posts-in-astropaper-theme",
+          "component": "astro:/posts/adding-new-posts-in-astropaper-theme"
+        },
+        {
+          "id": "route:/posts/astro-paper-2",
+          "route": "/posts/astro-paper-2",
+          "component": "astro:/posts/astro-paper-2"
+        },
+        {
+          "id": "route:/posts/astro-paper-v3",
+          "route": "/posts/astro-paper-v3",
+          "component": "astro:/posts/astro-paper-v3"
+        },
+        {
+          "id": "route:/posts/astro-paper-v4",
+          "route": "/posts/astro-paper-v4",
+          "component": "astro:/posts/astro-paper-v4"
+        },
+        {
+          "id": "route:/posts/astro-paper-v5",
+          "route": "/posts/astro-paper-v5",
+          "component": "astro:/posts/astro-paper-v5"
+        },
+        {
+          "id": "route:/posts/astro-paper-v6",
+          "route": "/posts/astro-paper-v6",
+          "component": "astro:/posts/astro-paper-v6"
+        },
+        {
+          "id": "route:/posts/customizing-astropaper-theme-color-schemes",
+          "route": "/posts/customizing-astropaper-theme-color-schemes",
+          "component": "astro:/posts/customizing-astropaper-theme-color-schemes"
+        },
+        {
+          "id": "route:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+          "route": "/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+          "component": "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts"
+        },
+        {
+          "id": "route:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+          "route": "/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+          "component": "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog"
+        },
+        {
+          "id": "route:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+          "route": "/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+          "component": "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react"
+        },
+        {
+          "id": "route:/posts/examples/tailwind-typography",
+          "route": "/posts/examples/tailwind-typography",
+          "component": "astro:/posts/examples/tailwind-typography"
+        },
+        {
+          "id": "route:/posts/how-to-add-latex-equations-in-blog-posts",
+          "route": "/posts/how-to-add-latex-equations-in-blog-posts",
+          "component": "astro:/posts/how-to-add-latex-equations-in-blog-posts"
+        },
+        {
+          "id": "route:/posts/how-to-configure-astropaper-theme",
+          "route": "/posts/how-to-configure-astropaper-theme",
+          "component": "astro:/posts/how-to-configure-astropaper-theme"
+        },
+        {
+          "id": "route:/posts/how-to-integrate-giscus-comments",
+          "route": "/posts/how-to-integrate-giscus-comments",
+          "component": "astro:/posts/how-to-integrate-giscus-comments"
+        },
+        {
+          "id": "route:/posts/how-to-update-dependencies",
+          "route": "/posts/how-to-update-dependencies",
+          "component": "astro:/posts/how-to-update-dependencies"
+        },
+        {
+          "id": "route:/posts/predefined-color-schemes",
+          "route": "/posts/predefined-color-schemes",
+          "component": "astro:/posts/predefined-color-schemes"
+        },
+        {
+          "id": "route:/posts/setting-dates-via-git-hooks",
+          "route": "/posts/setting-dates-via-git-hooks",
+          "component": "astro:/posts/setting-dates-via-git-hooks"
+        },
+        {
+          "id": "route:/search",
+          "route": "/search",
+          "component": "astro:/search"
+        },
+        {
+          "id": "route:/tags",
+          "route": "/tags",
+          "component": "astro:/tags"
+        },
+        {
+          "id": "route:/tags/astro",
+          "route": "/tags/astro",
+          "component": "astro:/tags/astro"
+        },
+        {
+          "id": "route:/tags/blog",
+          "route": "/tags/blog",
+          "component": "astro:/tags/blog"
+        },
+        {
+          "id": "route:/tags/color-schemes",
+          "route": "/tags/color-schemes",
+          "component": "astro:/tags/color-schemes"
+        },
+        {
+          "id": "route:/tags/configuration",
+          "route": "/tags/configuration",
+          "component": "astro:/tags/configuration"
+        },
+        {
+          "id": "route:/tags/contextapi",
+          "route": "/tags/contextapi",
+          "component": "astro:/tags/contextapi"
+        },
+        {
+          "id": "route:/tags/docs",
+          "route": "/tags/docs",
+          "component": "astro:/tags/docs"
+        },
+        {
+          "id": "route:/tags/docs/2",
+          "route": "/tags/docs/2",
+          "component": "astro:/tags/docs/2"
+        },
+        {
+          "id": "route:/tags/faq",
+          "route": "/tags/faq",
+          "component": "astro:/tags/faq"
+        },
+        {
+          "id": "route:/tags/headlesscms",
+          "route": "/tags/headlesscms",
+          "component": "astro:/tags/headlesscms"
+        },
+        {
+          "id": "route:/tags/javascript",
+          "route": "/tags/javascript",
+          "component": "astro:/tags/javascript"
+        },
+        {
+          "id": "route:/tags/nextjs",
+          "route": "/tags/nextjs",
+          "component": "astro:/tags/nextjs"
+        },
+        {
+          "id": "route:/tags/reactjs",
+          "route": "/tags/reactjs",
+          "component": "astro:/tags/reactjs"
+        },
+        {
+          "id": "route:/tags/release",
+          "route": "/tags/release",
+          "component": "astro:/tags/release"
+        },
+        {
+          "id": "route:/tags/release/2",
+          "route": "/tags/release/2",
+          "component": "astro:/tags/release/2"
+        },
+        {
+          "id": "route:/tags/styled-components",
+          "route": "/tags/styled-components",
+          "component": "astro:/tags/styled-components"
+        },
+        {
+          "id": "route:/tags/tailwindcss",
+          "route": "/tags/tailwindcss",
+          "component": "astro:/tags/tailwindcss"
+        },
+        {
+          "id": "route:/tags/typescript",
+          "route": "/tags/typescript",
+          "component": "astro:/tags/typescript"
+        }
+      ],
+      "pairCount": 45,
+      "reason": "verified",
+      "fileSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+      "strippedCanonicalHash": "f5f3abfdf10050d27b957ef5499a0d782f991cb1b3c654816e2939c4501613d9",
+      "strippedCanonicalExpected": "f5f3abfdf10050d27b957ef5499a0d782f991cb1b3c654816e2939c4501613d9",
+      "strippedCanonicalAgrees": true,
+      "canonicalNote": null,
+      "idDiffersFromRoute": 45,
+      "fields": [
+        "id",
+        "route",
+        "component"
+      ]
+    },
+    {
+      "id": "shadcn-admin",
+      "available": true,
+      "bytes": 3771971,
+      "copies": 6,
+      "archiveSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+      "archiveSha256Expected": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+      "archiveAgrees": true,
+      "canonicalHash": "315c78a0c1754a16e376e9f847b5ca6a67135bb646a07826768ebdd2d505ef27",
+      "canonicalHashExpected": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "canonicalAgrees": false,
+      "hashKind": "file-archive",
+      "identicalCopies": true,
+      "source": "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/support/full/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795983678077-iLn9Pv/source-model.json",
+      "sourcesSample": [
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/support/full/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795983678077-iLn9Pv/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/support-diag-count/full/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795983652597-pR03bW/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/support-first/full/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795983599986-NWZSuE/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/text/full/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795984142370-JEBXIn/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/text/neutral/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795984174021-p9GnDi/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/text/route/home/.dui/projects/d69c209bca09f3db32d94da136201c54310cb3c914cb8ebc09e079bbd6b8f23c/runs/0001795984158189-6ABTnx/source-model.json"
+      ],
+      "diagnosis": {
+        "reason": "ok",
+        "screenCount": 29,
+        "emptyRoute": 0,
+        "missingComponent": 0,
+        "distinctRoutes": 29,
+        "conflictCount": 0,
+        "conflictRoutes": [],
+        "screenKeys": [
+          "component",
+          "id",
+          "location",
+          "name",
+          "origin",
+          "route"
+        ]
+      },
+      "pairs": [
+        {
+          "id": "route:/",
+          "route": "/",
+          "component": "src/features/dashboard/index.tsx#Dashboard"
+        },
+        {
+          "id": "route:/401",
+          "route": "/401",
+          "component": "src/features/errors/unauthorized-error.tsx#UnauthorisedError"
+        },
+        {
+          "id": "route:/403",
+          "route": "/403",
+          "component": "src/features/errors/forbidden.tsx#ForbiddenError"
+        },
+        {
+          "id": "route:/404",
+          "route": "/404",
+          "component": "src/features/errors/not-found-error.tsx#NotFoundError"
+        },
+        {
+          "id": "route:/500",
+          "route": "/500",
+          "component": "src/features/errors/general-error.tsx#GeneralError"
+        },
+        {
+          "id": "route:/503",
+          "route": "/503",
+          "component": "src/features/errors/maintenance-error.tsx#MaintenanceError"
+        },
+        {
+          "id": "route:/apps",
+          "route": "/apps",
+          "component": "src/features/apps/index.tsx#Apps"
+        },
+        {
+          "id": "route:/chats",
+          "route": "/chats",
+          "component": "src/features/chats/index.tsx#Chats"
+        },
+        {
+          "id": "route:/clerk/sign-in",
+          "route": "/clerk/sign-in",
+          "component": "src/routes/clerk/(auth)/sign-in.tsx#Route"
+        },
+        {
+          "id": "route:/clerk/sign-up",
+          "route": "/clerk/sign-up",
+          "component": "src/routes/clerk/(auth)/sign-up.tsx#Route"
+        },
+        {
+          "id": "route:/clerk/user-management",
+          "route": "/clerk/user-management",
+          "component": "src/routes/clerk/_authenticated/user-management.tsx#UserManagement"
+        },
+        {
+          "id": "route:/errors/forbidden",
+          "route": "/errors/forbidden",
+          "component": "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+        },
+        {
+          "id": "route:/errors/internal-server-error",
+          "route": "/errors/internal-server-error",
+          "component": "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+        },
+        {
+          "id": "route:/errors/maintenance-error",
+          "route": "/errors/maintenance-error",
+          "component": "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+        },
+        {
+          "id": "route:/errors/not-found",
+          "route": "/errors/not-found",
+          "component": "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+        },
+        {
+          "id": "route:/errors/unauthorized",
+          "route": "/errors/unauthorized",
+          "component": "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+        },
+        {
+          "id": "route:/forgot-password",
+          "route": "/forgot-password",
+          "component": "src/features/auth/forgot-password/index.tsx#ForgotPassword"
+        },
+        {
+          "id": "route:/help-center",
+          "route": "/help-center",
+          "component": "src/components/coming-soon.tsx#ComingSoon"
+        },
+        {
+          "id": "route:/otp",
+          "route": "/otp",
+          "component": "src/features/auth/otp/index.tsx#Otp"
+        },
+        {
+          "id": "route:/settings",
+          "route": "/settings",
+          "component": "src/features/settings/profile/index.tsx#SettingsProfile"
+        },
+        {
+          "id": "route:/settings/account",
+          "route": "/settings/account",
+          "component": "src/features/settings/account/index.tsx#SettingsAccount"
+        },
+        {
+          "id": "route:/settings/appearance",
+          "route": "/settings/appearance",
+          "component": "src/features/settings/appearance/index.tsx#SettingsAppearance"
+        },
+        {
+          "id": "route:/settings/display",
+          "route": "/settings/display",
+          "component": "src/features/settings/display/index.tsx#SettingsDisplay"
+        },
+        {
+          "id": "route:/settings/notifications",
+          "route": "/settings/notifications",
+          "component": "src/features/settings/notifications/index.tsx#SettingsNotifications"
+        },
+        {
+          "id": "route:/sign-in",
+          "route": "/sign-in",
+          "component": "src/features/auth/sign-in/index.tsx#SignIn"
+        },
+        {
+          "id": "route:/sign-in-2",
+          "route": "/sign-in-2",
+          "component": "src/features/auth/sign-in/sign-in-2.tsx#SignIn2"
+        },
+        {
+          "id": "route:/sign-up",
+          "route": "/sign-up",
+          "component": "src/features/auth/sign-up/index.tsx#SignUp"
+        },
+        {
+          "id": "route:/tasks",
+          "route": "/tasks",
+          "component": "src/features/tasks/index.tsx#Tasks"
+        },
+        {
+          "id": "route:/users",
+          "route": "/users",
+          "component": "src/features/users/index.tsx#Users"
+        }
+      ],
+      "pairCount": 29,
+      "reason": "verified",
+      "fileSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+      "strippedCanonicalHash": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "strippedCanonicalExpected": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "strippedCanonicalAgrees": true,
+      "canonicalNote": "archiveSha256 is the file hash. The recorded baseModelHash is the stripped canonical hash, not the paired no-strip hash.",
+      "idDiffersFromRoute": 29,
+      "fields": [
+        "id",
+        "route",
+        "component"
+      ]
+    },
+    {
+      "id": "shadcn-store",
+      "available": true,
+      "bytes": 7581348,
+      "copies": 4,
+      "archiveSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+      "archiveSha256Expected": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+      "archiveAgrees": true,
+      "canonicalHash": "4f5c0a06b97083b704568ee8399fafdebaf6d4f788eb89ec2c5982fc9f482127",
+      "canonicalHashExpected": null,
+      "canonicalAgrees": null,
+      "hashKind": "file-archive",
+      "identicalCopies": true,
+      "source": "/home/user/h3-invalidation-workloads/evidence/shadcn-store/support/full/home/.dui/projects/b0536ee25fa4071597c68ffb75013e45bdc6b39f1038ad6f3175872ee4cd543c/runs/0001795983603012-Xzzodj/source-model.json",
+      "sourcesSample": [
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-store/support/full/home/.dui/projects/b0536ee25fa4071597c68ffb75013e45bdc6b39f1038ad6f3175872ee4cd543c/runs/0001795983603012-Xzzodj/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-store/text/full/home/.dui/projects/b0536ee25fa4071597c68ffb75013e45bdc6b39f1038ad6f3175872ee4cd543c/runs/0001795983982380-ecRk79/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-store/text/neutral/home/.dui/projects/b0536ee25fa4071597c68ffb75013e45bdc6b39f1038ad6f3175872ee4cd543c/runs/0001795984089056-GKsC9t/source-model.json",
+        "/home/user/h3-invalidation-workloads/evidence/shadcn-store/text/route/home/.dui/projects/b0536ee25fa4071597c68ffb75013e45bdc6b39f1038ad6f3175872ee4cd543c/runs/0001795984036522-AWdQkK/source-model.json"
+      ],
+      "diagnosis": {
+        "reason": "ok",
+        "screenCount": 32,
+        "emptyRoute": 0,
+        "missingComponent": 0,
+        "distinctRoutes": 32,
+        "conflictCount": 0,
+        "conflictRoutes": [],
+        "screenKeys": [
+          "component",
+          "id",
+          "location",
+          "name",
+          "origin",
+          "route"
+        ]
+      },
+      "pairs": [
+        {
+          "id": "route:/",
+          "route": "/",
+          "component": "next-app-router:/#route"
+        },
+        {
+          "id": "route:/analytics",
+          "route": "/analytics",
+          "component": "next-app-router:/analytics#route"
+        },
+        {
+          "id": "route:/calendar",
+          "route": "/calendar",
+          "component": "next-app-router:/calendar#route"
+        },
+        {
+          "id": "route:/chat",
+          "route": "/chat",
+          "component": "next-app-router:/chat#route"
+        },
+        {
+          "id": "route:/errors/forbidden",
+          "route": "/errors/forbidden",
+          "component": "next-app-router:/errors/forbidden#route"
+        },
+        {
+          "id": "route:/errors/internal-server-error",
+          "route": "/errors/internal-server-error",
+          "component": "next-app-router:/errors/internal-server-error#route"
+        },
+        {
+          "id": "route:/errors/not-found",
+          "route": "/errors/not-found",
+          "component": "next-app-router:/errors/not-found#route"
+        },
+        {
+          "id": "route:/errors/unauthorized",
+          "route": "/errors/unauthorized",
+          "component": "next-app-router:/errors/unauthorized#route"
+        },
+        {
+          "id": "route:/errors/under-maintenance",
+          "route": "/errors/under-maintenance",
+          "component": "next-app-router:/errors/under-maintenance#route"
+        },
+        {
+          "id": "route:/faqs",
+          "route": "/faqs",
+          "component": "next-app-router:/faqs#route"
+        },
+        {
+          "id": "route:/forgot-password",
+          "route": "/forgot-password",
+          "component": "next-app-router:/forgot-password#route"
+        },
+        {
+          "id": "route:/forgot-password-2",
+          "route": "/forgot-password-2",
+          "component": "next-app-router:/forgot-password-2#route"
+        },
+        {
+          "id": "route:/forgot-password-3",
+          "route": "/forgot-password-3",
+          "component": "next-app-router:/forgot-password-3#route"
+        },
+        {
+          "id": "route:/landing",
+          "route": "/landing",
+          "component": "next-app-router:/landing#route"
+        },
+        {
+          "id": "route:/mail",
+          "route": "/mail",
+          "component": "next-app-router:/mail#route"
+        },
+        {
+          "id": "route:/notifications",
+          "route": "/notifications",
+          "component": "next-app-router:/notifications#route"
+        },
+        {
+          "id": "route:/pricing",
+          "route": "/pricing",
+          "component": "next-app-router:/pricing#route"
+        },
+        {
+          "id": "route:/settings",
+          "route": "/settings",
+          "component": "next-app-router:/settings#route"
+        },
+        {
+          "id": "route:/settings/account",
+          "route": "/settings/account",
+          "component": "next-app-router:/settings/account#route"
+        },
+        {
+          "id": "route:/settings/appearance",
+          "route": "/settings/appearance",
+          "component": "next-app-router:/settings/appearance#route"
+        },
+        {
+          "id": "route:/settings/connections",
+          "route": "/settings/connections",
+          "component": "next-app-router:/settings/connections#route"
+        },
+        {
+          "id": "route:/settings/notifications",
+          "route": "/settings/notifications",
+          "component": "next-app-router:/settings/notifications#route"
+        },
+        {
+          "id": "route:/settings/profile",
+          "route": "/settings/profile",
+          "component": "next-app-router:/settings/profile#route"
+        },
+        {
+          "id": "route:/sign-in",
+          "route": "/sign-in",
+          "component": "next-app-router:/sign-in#route"
+        },
+        {
+          "id": "route:/sign-in-2",
+          "route": "/sign-in-2",
+          "component": "next-app-router:/sign-in-2#route"
+        },
+        {
+          "id": "route:/sign-in-3",
+          "route": "/sign-in-3",
+          "component": "next-app-router:/sign-in-3#route"
+        },
+        {
+          "id": "route:/sign-up",
+          "route": "/sign-up",
+          "component": "next-app-router:/sign-up#route"
+        },
+        {
+          "id": "route:/sign-up-2",
+          "route": "/sign-up-2",
+          "component": "next-app-router:/sign-up-2#route"
+        },
+        {
+          "id": "route:/sign-up-3",
+          "route": "/sign-up-3",
+          "component": "next-app-router:/sign-up-3#route"
+        },
+        {
+          "id": "route:/tasks",
+          "route": "/tasks",
+          "component": "next-app-router:/tasks#route"
+        },
+        {
+          "id": "route:/users",
+          "route": "/users",
+          "component": "next-app-router:/users#route"
+        },
+        {
+          "id": "route:/users/:id",
+          "route": "/users/:id",
+          "component": "next-app-router:/users/:id#route"
+        }
+      ],
+      "pairCount": 32,
+      "reason": "verified",
+      "fileSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+      "strippedCanonicalHash": "01a52e7b538b87ed32229dbcd81ba478a7e3aba29ad6679f1dfefe030c630643",
+      "strippedCanonicalExpected": "01a52e7b538b87ed32229dbcd81ba478a7e3aba29ad6679f1dfefe030c630643",
+      "strippedCanonicalAgrees": true,
+      "canonicalNote": null,
+      "idDiffersFromRoute": 32,
+      "fields": [
+        "id",
+        "route",
+        "component"
+      ]
+    }
+  ]
+}
