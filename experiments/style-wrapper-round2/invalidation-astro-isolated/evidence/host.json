@@ -1,0 +1,44 @@
+{
+  "vm": "bx_8n7e9nby",
+  "name": "dui-render-web",
+  "hostname": "box-node-d8bc9dd9a9528233",
+  "resume": "2026-11-29T23:02:00Z",
+  "flags": ["--no-env", "--ttl", "1800"],
+  "nextStartDollars": 0,
+  "includedHoursRemaining": 295.93,
+  "startCountsBeforeResume": "0/6/17",
+  "readyUrl": null,
+  "desktopUrl": null,
+  "inbound": "boat-only",
+  "chrome": "151.0.7922.108",
+  "node": "v24.22.1",
+  "binarySha256": "e99f2134b802270d2aec069b55cabb53c6900f0e108934f8e306df3baefe8fd0",
+  "resultSha256": "5102909eda5fa3f3f9305d0d39e3373cfc52784e2afabe2f47265dab0e1c1b99",
+  "resultBytes": 632546,
+  "sourceSha256": "26ac8407b2959a5f09ca09a3da7f322b014c00a0e34b13dad06133512b433bc9",
+  "localCopyVerifiedBeforeStop": true,
+  "stop": {
+    "id": "stop_55bf43d1ddd9e73a",
+    "forced": false,
+    "status": "completed",
+    "requestedAt": "2026-11-29T23:04:42.269Z",
+    "endedAt": "2026-11-29T23:04:42.778Z",
+    "stoppedAt": "2026-11-29T23:04:42.741Z",
+    "error": null
+  },
+  "snapshot": {
+    "id": "103d27b9-3ca1-4f3c-8175-94789f86a991",
+    "status": "completed",
+    "createdAt": "2026-11-29T23:04:19.694Z",
+    "completedAt": "2026-11-29T23:04:22.032Z",
+    "verifiedAt": "2026-11-29T23:04:22.032Z",
+    "generation": 114,
+    "treeContains": [
+      "/h3-astro-isolated/evidence/result.json",
+      "/h3-astro-isolated/evidence/source-sha.txt"
+    ],
+    "note": "This is the snapshot boat reports after the stop. Its createdAt is before the stop request. The stop did not publish a later snapshot id. The result file was already on disk and hash-matched locally before that request."
+  },
+  "url": null,
+  "state": "stopped"
+}
