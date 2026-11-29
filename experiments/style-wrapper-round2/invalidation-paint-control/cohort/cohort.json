@@ -1,0 +1,1117 @@
+{
+  "role": "invalidation-paint-control-cohort",
+  "clock": {
+    "start": "Node performance.timeOrigin + performance.now() when writeFileSync returns",
+    "end": "the second requestAnimationFrame after the cheap edit condition and readableTarget === true are both true",
+    "colorCondition": "selected in-view home h1 computed color equals the browser-normalized sentinel",
+    "unrelatedCondition": "examples sentinel text has readableTarget true and the home heading text and color are unchanged",
+    "unresolved": "readableTarget null or false, offscreen geometry, a withheld paint stack, or a missed edit stays totalMs null",
+    "excludedFromClock": "screenshot encoding, fresh model extraction, and historical rows",
+    "observer": "experiments/app-native-benchmark/visibility/observer.mjs at 44e69f0067a142d111af61d7faa27ac08814e7cb",
+    "observerSha256": "64a0063a4703967c44fbca8e09428348c007d87219aee9ef5d36c237fa8b2b8e"
+  },
+  "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "probeSha256": "55d88bb43416fd66946f59a70e5bfeb346a54ad2b8abed53af541c4f1328ec71",
+  "deadlineMs": 7000,
+  "lanes": [
+    {
+      "lane": "full",
+      "mapOutput": "/home/user/h3-paint-control/cohort/full/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795986639674-aXfjAP",
+      "widths": [
+        {
+          "width": 1440,
+          "height": 920,
+          "samples": [
+            {
+              "id": "local-style",
+              "index": 1,
+              "first": true,
+              "width": 1440,
+              "lane": "full",
+              "expect": "color",
+              "timeClass": "measured",
+              "totalMs": 1105.83642578125,
+              "saveToDomMs": 685.4365234375,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.053805,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "inherited-style",
+              "index": 2,
+              "first": false,
+              "width": 1440,
+              "lane": "full",
+              "expect": "inherited-color",
+              "timeClass": "measured",
+              "totalMs": 167.915771484375,
+              "saveToDomMs": 146.015625,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(29, 78, 216)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.475967,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "shared-file",
+              "index": 3,
+              "first": false,
+              "width": 1440,
+              "lane": "full",
+              "expect": "shared-color",
+              "timeClass": "measured",
+              "totalMs": 224.097900390625,
+              "saveToDomMs": 136.997802734375,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 21.32494,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "unrelated",
+              "index": 4,
+              "first": false,
+              "width": 1440,
+              "lane": "full",
+              "expect": "mounted-home-unchanged",
+              "timeClass": "measured",
+              "totalMs": 173.263427734375,
+              "saveToDomMs": 90.463623046875,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(244, 244, 246)",
+              "homeStable": true,
+              "geometricFraction": 1,
+              "scrolledVisibility": false,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 21.022031,
+              "pixelAcquisitionMs": null
+            }
+          ],
+          "pixelAcquisition": {
+            "pixelAcquisitionMs": 49.8919350000001,
+            "clip": {
+              "x": 782,
+              "y": 82,
+              "width": 147,
+              "height": 19
+            }
+          }
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "samples": [
+            {
+              "id": "local-style",
+              "index": 1,
+              "first": true,
+              "width": 390,
+              "lane": "full",
+              "expect": "color",
+              "timeClass": "measured",
+              "totalMs": 148.60888671875,
+              "saveToDomMs": 107.908935546875,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 25.381394,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "inherited-style",
+              "index": 2,
+              "first": false,
+              "width": 390,
+              "lane": "full",
+              "expect": "inherited-color",
+              "timeClass": "measured",
+              "totalMs": 156.3623046875,
+              "saveToDomMs": 115.762451171875,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(29, 78, 216)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 20.605791,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "shared-file",
+              "index": 3,
+              "first": false,
+              "width": 390,
+              "lane": "full",
+              "expect": "shared-color",
+              "timeClass": "measured",
+              "totalMs": 158.648193359375,
+              "saveToDomMs": 122.248291015625,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 21.735097,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "unrelated",
+              "index": 4,
+              "first": false,
+              "width": 390,
+              "lane": "full",
+              "expect": "mounted-home-unchanged",
+              "timeClass": "unresolved",
+              "totalMs": null,
+              "saveToDomMs": null,
+              "within66": false,
+              "visible": false,
+              "reason": "geometry",
+              "readableTarget": false,
+              "hitTestCandidate": false,
+              "readability": "geometry",
+              "legacyPasses": false,
+              "computedColor": "rgb(244, 244, 246)",
+              "homeStable": true,
+              "geometricFraction": 0,
+              "scrolledVisibility": true,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 21.132118,
+              "pixelAcquisitionMs": null
+            }
+          ],
+          "pixelAcquisition": {
+            "pixelAcquisitionMs": 35.392132000000856,
+            "clip": {
+              "x": 33,
+              "y": 459,
+              "width": 324,
+              "height": 121
+            }
+          }
+        }
+      ]
+    },
+    {
+      "lane": "route",
+      "mapOutput": "/home/user/h3-paint-control/cohort/route/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795986652230-VdO7hv",
+      "widths": [
+        {
+          "width": 1440,
+          "height": 920,
+          "samples": [
+            {
+              "id": "local-style",
+              "index": 1,
+              "first": true,
+              "width": 1440,
+              "lane": "route",
+              "expect": "color",
+              "timeClass": "measured",
+              "totalMs": 990.032470703125,
+              "saveToDomMs": 600.83251953125,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document"
+              ],
+              "uniqueRenders": [
+                "index.html#document"
+              ],
+              "extractMs": 21.788518,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "inherited-style",
+              "index": 2,
+              "first": false,
+              "width": 1440,
+              "lane": "route",
+              "expect": "inherited-color",
+              "timeClass": "measured",
+              "totalMs": 281.527587890625,
+              "saveToDomMs": 148.7275390625,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(29, 78, 216)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 21.468539,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "shared-file",
+              "index": 3,
+              "first": false,
+              "width": 1440,
+              "lane": "route",
+              "expect": "shared-color",
+              "timeClass": "measured",
+              "totalMs": 210.221435546875,
+              "saveToDomMs": 145.92138671875,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 24.538353999999998,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "unrelated",
+              "index": 4,
+              "first": false,
+              "width": 1440,
+              "lane": "route",
+              "expect": "mounted-home-unchanged",
+              "timeClass": "measured",
+              "totalMs": 192.271484375,
+              "saveToDomMs": 101.071533203125,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(244, 244, 246)",
+              "homeStable": true,
+              "geometricFraction": 1,
+              "scrolledVisibility": false,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.034558999999998,
+              "pixelAcquisitionMs": null
+            }
+          ],
+          "pixelAcquisition": {
+            "pixelAcquisitionMs": 149.9623849999989,
+            "clip": {
+              "x": 782,
+              "y": 82,
+              "width": 147,
+              "height": 19
+            }
+          }
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "samples": [
+            {
+              "id": "local-style",
+              "index": 1,
+              "first": true,
+              "width": 390,
+              "lane": "route",
+              "expect": "color",
+              "timeClass": "measured",
+              "totalMs": 166.505126953125,
+              "saveToDomMs": 106.105224609375,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document"
+              ],
+              "uniqueRenders": [
+                "index.html#document"
+              ],
+              "extractMs": 22.292804,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "inherited-style",
+              "index": 2,
+              "first": false,
+              "width": 390,
+              "lane": "route",
+              "expect": "inherited-color",
+              "timeClass": "measured",
+              "totalMs": 169.755615234375,
+              "saveToDomMs": 132.255615234375,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(29, 78, 216)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.740103,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "shared-file",
+              "index": 3,
+              "first": false,
+              "width": 390,
+              "lane": "route",
+              "expect": "shared-color",
+              "timeClass": "measured",
+              "totalMs": 190.7255859375,
+              "saveToDomMs": 148.025634765625,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.171105,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "unrelated",
+              "index": 4,
+              "first": false,
+              "width": 390,
+              "lane": "route",
+              "expect": "mounted-home-unchanged",
+              "timeClass": "unresolved",
+              "totalMs": null,
+              "saveToDomMs": null,
+              "within66": false,
+              "visible": false,
+              "reason": "geometry",
+              "readableTarget": false,
+              "hitTestCandidate": false,
+              "readability": "geometry",
+              "legacyPasses": false,
+              "computedColor": "rgb(244, 244, 246)",
+              "homeStable": true,
+              "geometricFraction": 0,
+              "scrolledVisibility": true,
+              "renders": [
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 23.40502,
+              "pixelAcquisitionMs": null
+            }
+          ],
+          "pixelAcquisition": {
+            "pixelAcquisitionMs": 48.22331800000029,
+            "clip": {
+              "x": 33,
+              "y": 459,
+              "width": 324,
+              "height": 121
+            }
+          }
+        }
+      ]
+    },
+    {
+      "lane": "neutral",
+      "mapOutput": "/home/user/h3-paint-control/cohort/neutral/home/.dui/projects/6e6da11eb3f632d8806ab9cfebc98d1e30650d71cda05ee22586f4871ca8c269/runs/0001795986665076-OSKvRR",
+      "widths": [
+        {
+          "width": 1440,
+          "height": 920,
+          "samples": [
+            {
+              "id": "local-style",
+              "index": 1,
+              "first": true,
+              "width": 1440,
+              "lane": "neutral",
+              "expect": "color",
+              "timeClass": "measured",
+              "totalMs": 1171.281982421875,
+              "saveToDomMs": 735.382080078125,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document"
+              ],
+              "uniqueRenders": [
+                "index.html#document"
+              ],
+              "extractMs": 22.602044000000003,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "inherited-style",
+              "index": 2,
+              "first": false,
+              "width": 1440,
+              "lane": "neutral",
+              "expect": "inherited-color",
+              "timeClass": "measured",
+              "totalMs": 235.45263671875,
+              "saveToDomMs": 154.652587890625,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(29, 78, 216)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 24.918968,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "shared-file",
+              "index": 3,
+              "first": false,
+              "width": 1440,
+              "lane": "neutral",
+              "expect": "shared-color",
+              "timeClass": "measured",
+              "totalMs": 213.656494140625,
+              "saveToDomMs": 143.756591796875,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.243792,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "unrelated",
+              "index": 4,
+              "first": false,
+              "width": 1440,
+              "lane": "neutral",
+              "expect": "mounted-home-unchanged",
+              "timeClass": "measured",
+              "totalMs": 196.8173828125,
+              "saveToDomMs": 115.517333984375,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(244, 244, 246)",
+              "homeStable": true,
+              "geometricFraction": 1,
+              "scrolledVisibility": false,
+              "renders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 25.418585,
+              "pixelAcquisitionMs": null
+            }
+          ],
+          "pixelAcquisition": {
+            "pixelAcquisitionMs": 135.35581300000194,
+            "clip": {
+              "x": 782,
+              "y": 82,
+              "width": 147,
+              "height": 19
+            }
+          }
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "samples": [
+            {
+              "id": "local-style",
+              "index": 1,
+              "first": true,
+              "width": 390,
+              "lane": "neutral",
+              "expect": "color",
+              "timeClass": "measured",
+              "totalMs": 164.519287109375,
+              "saveToDomMs": 110.8193359375,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog",
+                "index.html#document"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog",
+                "index.html#document"
+              ],
+              "extractMs": 23.644899,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "inherited-style",
+              "index": 2,
+              "first": false,
+              "width": 390,
+              "lane": "neutral",
+              "expect": "inherited-color",
+              "timeClass": "measured",
+              "totalMs": 171.677734375,
+              "saveToDomMs": 130.977783203125,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(29, 78, 216)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.349721,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "shared-file",
+              "index": 3,
+              "first": false,
+              "width": 390,
+              "lane": "neutral",
+              "expect": "shared-color",
+              "timeClass": "measured",
+              "totalMs": 179.427490234375,
+              "saveToDomMs": 137.32763671875,
+              "within66": false,
+              "visible": true,
+              "reason": null,
+              "readableTarget": true,
+              "hitTestCandidate": true,
+              "readability": "readable",
+              "legacyPasses": false,
+              "computedColor": "rgb(180, 35, 24)",
+              "homeStable": null,
+              "geometricFraction": null,
+              "scrolledVisibility": null,
+              "renders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "index.html#document",
+                "architecture.html#document",
+                "cli.html#document",
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.212293000000003,
+              "pixelAcquisitionMs": null
+            },
+            {
+              "id": "unrelated",
+              "index": 4,
+              "first": false,
+              "width": 390,
+              "lane": "neutral",
+              "expect": "mounted-home-unchanged",
+              "timeClass": "unresolved",
+              "totalMs": null,
+              "saveToDomMs": null,
+              "within66": false,
+              "visible": false,
+              "reason": "geometry",
+              "readableTarget": false,
+              "hitTestCandidate": false,
+              "readability": "geometry",
+              "legacyPasses": false,
+              "computedColor": "rgb(244, 244, 246)",
+              "homeStable": true,
+              "geometricFraction": 0,
+              "scrolledVisibility": true,
+              "renders": [
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "uniqueRenders": [
+                "examples.html#document",
+                "examples.html#dialog-manifest-dialog"
+              ],
+              "extractMs": 22.789496,
+              "pixelAcquisitionMs": null
+            }
+          ],
+          "pixelAcquisition": {
+            "pixelAcquisitionMs": 36.637548999999126,
+            "clip": {
+              "x": 33,
+              "y": 459,
+              "width": 324,
+              "height": 121
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "restored": true,
+  "groups": [
+    {
+      "lane": "full",
+      "widths": [
+        {
+          "width": 1440,
+          "n": 4,
+          "measured": 4,
+          "unresolved": [],
+          "within66": 0,
+          "firstMs": 1105.83642578125,
+          "firstTimeClass": "measured",
+          "warmN": 3,
+          "warmMedianMs": 173.263427734375,
+          "warmP95Ms": 224.097900390625,
+          "pixelAcquisitionMs": 49.8919350000001
+        },
+        {
+          "width": 390,
+          "n": 4,
+          "measured": 3,
+          "unresolved": [
+            {
+              "id": "unrelated",
+              "reason": "geometry",
+              "readability": "geometry"
+            }
+          ],
+          "within66": 0,
+          "firstMs": 148.60888671875,
+          "firstTimeClass": "measured",
+          "warmN": 2,
+          "warmMedianMs": 157.5052490234375,
+          "warmP95Ms": 158.648193359375,
+          "pixelAcquisitionMs": 35.392132000000856
+        }
+      ]
+    },
+    {
+      "lane": "route",
+      "widths": [
+        {
+          "width": 1440,
+          "n": 4,
+          "measured": 4,
+          "unresolved": [],
+          "within66": 0,
+          "firstMs": 990.032470703125,
+          "firstTimeClass": "measured",
+          "warmN": 3,
+          "warmMedianMs": 210.221435546875,
+          "warmP95Ms": 281.527587890625,
+          "pixelAcquisitionMs": 149.9623849999989
+        },
+        {
+          "width": 390,
+          "n": 4,
+          "measured": 3,
+          "unresolved": [
+            {
+              "id": "unrelated",
+              "reason": "geometry",
+              "readability": "geometry"
+            }
+          ],
+          "within66": 0,
+          "firstMs": 166.505126953125,
+          "firstTimeClass": "measured",
+          "warmN": 2,
+          "warmMedianMs": 180.2406005859375,
+          "warmP95Ms": 190.7255859375,
+          "pixelAcquisitionMs": 48.22331800000029
+        }
+      ]
+    },
+    {
+      "lane": "neutral",
+      "widths": [
+        {
+          "width": 1440,
+          "n": 4,
+          "measured": 4,
+          "unresolved": [],
+          "within66": 0,
+          "firstMs": 1171.281982421875,
+          "firstTimeClass": "measured",
+          "warmN": 3,
+          "warmMedianMs": 213.656494140625,
+          "warmP95Ms": 235.45263671875,
+          "pixelAcquisitionMs": 135.35581300000194
+        },
+        {
+          "width": 390,
+          "n": 4,
+          "measured": 3,
+          "unresolved": [
+            {
+              "id": "unrelated",
+              "reason": "geometry",
+              "readability": "geometry"
+            }
+          ],
+          "within66": 0,
+          "firstMs": 164.519287109375,
+          "firstTimeClass": "measured",
+          "warmN": 2,
+          "warmMedianMs": 175.5526123046875,
+          "warmP95Ms": 179.427490234375,
+          "pixelAcquisitionMs": 36.637548999999126
+        }
+      ]
+    }
+  ]
+}
