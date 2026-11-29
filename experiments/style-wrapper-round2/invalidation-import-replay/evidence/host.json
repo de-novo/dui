@@ -1,0 +1,25 @@
+{
+  "measuredOn": "2026-11-29T23:23:07.874Z",
+  "vm": "bx_8n7e9nby",
+  "name": "dui-render-web",
+  "resume": "2026-11-29T23:21:09Z",
+  "flags": ["--no-env", "--ttl", "2700"],
+  "nextStartDollars": 0,
+  "vmHoursRemaining": 295.87,
+  "includedHoursFloor": 55.56,
+  "startsBeforeResume": {"minute": 0, "hour": 6, "day": 19},
+  "inbound": "boat-only",
+  "url": null,
+  "desktopUrl": null,
+  "stop": {
+    "id": "stop_e6ea157d4e873d48",
+    "forced": false,
+    "status": "completed",
+    "endedAt": "2026-11-29T23:25:05.814Z"
+  },
+  "snapshot": {
+    "status": "completed",
+    "verifiedAt": "2026-11-29T23:25:05.706Z"
+  },
+  "otherHost": "bx_b2433yv3 was not resumed, stopped, or forked"
+}

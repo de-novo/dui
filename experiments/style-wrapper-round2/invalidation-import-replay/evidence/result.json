@@ -1,0 +1,464 @@
+{
+  "role": "invalidation-import-replay",
+  "productPin": "0234313be1325619abf88a34d38d9b38507963cc",
+  "fixture": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+  "stockBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "restoredBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "replayBinarySha256": "f540b5cfe109649c6c684f24b2f067a198076c211251379e9e4104fb67415431",
+  "hotReloadSha256": "068fd19c80c03d6b9eab896db777e34e403b5c0e88c4084298155ca7cd44e6df",
+  "invalidationSymbol": "select_invalidation",
+  "assetExtensions": [
+    "tsx",
+    "ts",
+    "css"
+  ],
+  "lane": "full",
+  "arms": {
+    "stock": {
+      "failure": null,
+      "restored": true,
+      "phases": {
+        "base": {
+          "pass": true,
+          "hash": {
+            "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": null,
+          "parsedFiles": null,
+          "changedFiles": null,
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "title": {
+          "pass": true,
+          "hash": {
+            "watcher": "1eb4c93ebbdd52141d5f17c61af28560459b5200308444af6419eac247ef059a",
+            "fresh": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c"
+          },
+          "equal": false,
+          "diagnostics": {
+            "watcher": 16,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "repeat": {
+          "pass": true,
+          "hash": {
+            "watcher": "b348708e93785e760ec68972e37c5f8ca52925e2dc5cc612ec163314b0df2914",
+            "fresh": "f46ad91ef1d83b8834aff09b2cfb091288ee45b1f850b3818f9ba41012db6322"
+          },
+          "equal": false,
+          "diagnostics": {
+            "watcher": 16,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "restoreTitle": {
+          "pass": true,
+          "hash": {
+            "watcher": "3660cf29d667a8a83b5a9247c3fc7a2ee8c2063a55154bba44d53d0a4bf13498",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": false,
+          "diagnostics": {
+            "watcher": 16,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "unresolvedAdded": {
+          "pass": true,
+          "hash": {
+            "watcher": "62c679d4328f79ce1a7b4be6425c3a878de682c6d3ffaa5d5057eb9edc9be124",
+            "fresh": "c7d6cc833487780aebbdd32426d9c8b3964966dc5ee25197233971eb7b0eb4a8"
+          },
+          "equal": false,
+          "diagnostics": {
+            "watcher": 17,
+            "fresh": 21
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 1,
+            "fresh": 1
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "dependencyAppears": {
+          "pass": true,
+          "hash": {
+            "watcher": "c6cd3ac3171e26a1fad03ecf99901414ccfd2681239d12cf14144473c3634970",
+            "fresh": "c6cd3ac3171e26a1fad03ecf99901414ccfd2681239d12cf14144473c3634970"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 208,
+          "parsedFiles": [
+            "src/features/errors/import-replay-absent.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/import-replay-absent.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "importRemoved": {
+          "pass": true,
+          "hash": {
+            "watcher": "3660cf29d667a8a83b5a9247c3fc7a2ee8c2063a55154bba44d53d0a4bf13498",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": false,
+          "diagnostics": {
+            "watcher": 16,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "fixtureRestored": {
+          "pass": true,
+          "hash": {
+            "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 208,
+          "parsedFiles": [],
+          "changedFiles": [
+            "src/features/errors/import-replay-absent.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        }
+      }
+    },
+    "replay": {
+      "failure": null,
+      "restored": true,
+      "phases": {
+        "base": {
+          "pass": true,
+          "hash": {
+            "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": null,
+          "parsedFiles": null,
+          "changedFiles": null,
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "title": {
+          "pass": true,
+          "hash": {
+            "watcher": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c",
+            "fresh": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "repeat": {
+          "pass": true,
+          "hash": {
+            "watcher": "f46ad91ef1d83b8834aff09b2cfb091288ee45b1f850b3818f9ba41012db6322",
+            "fresh": "f46ad91ef1d83b8834aff09b2cfb091288ee45b1f850b3818f9ba41012db6322"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "restoreTitle": {
+          "pass": true,
+          "hash": {
+            "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "unresolvedAdded": {
+          "pass": true,
+          "hash": {
+            "watcher": "c7d6cc833487780aebbdd32426d9c8b3964966dc5ee25197233971eb7b0eb4a8",
+            "fresh": "c7d6cc833487780aebbdd32426d9c8b3964966dc5ee25197233971eb7b0eb4a8"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 21,
+            "fresh": 21
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 1,
+            "fresh": 1
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "dependencyAppears": {
+          "pass": true,
+          "hash": {
+            "watcher": "c6cd3ac3171e26a1fad03ecf99901414ccfd2681239d12cf14144473c3634970",
+            "fresh": "c6cd3ac3171e26a1fad03ecf99901414ccfd2681239d12cf14144473c3634970"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 208,
+          "parsedFiles": [
+            "src/features/errors/import-replay-absent.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/import-replay-absent.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "importRemoved": {
+          "pass": true,
+          "hash": {
+            "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": 207,
+          "parsedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "changedFiles": [
+            "src/features/errors/forbidden.tsx"
+          ],
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        },
+        "fixtureRestored": {
+          "pass": true,
+          "hash": {
+            "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+            "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+          },
+          "equal": true,
+          "diagnostics": {
+            "watcher": 20,
+            "fresh": 20
+          },
+          "reusedFiles": null,
+          "parsedFiles": null,
+          "changedFiles": null,
+          "absent": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "duplicates": {
+            "watcher": 0,
+            "fresh": 0
+          },
+          "reasons": []
+        }
+      }
+    }
+  }
+}

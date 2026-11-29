@@ -1,0 +1,2831 @@
+{
+  "role": "invalidation-import-replay",
+  "measuredOn": "2026-11-29T23:23:07.874Z",
+  "arm": "stock",
+  "project": "/home/user/h3-invalidation-import-replay/fixture",
+  "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+  "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "revision": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+  "phases": {
+    "base": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+        "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+      },
+      "canonicalBytes": {
+        "watcher": 1556622,
+        "fresh": 1556622
+      },
+      "equal": true,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 20,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": null,
+      "parsedFiles": null,
+      "changedFiles": null,
+      "paths": [],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "revision": 0,
+      "mapFileSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd"
+    },
+    "title": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "1eb4c93ebbdd52141d5f17c61af28560459b5200308444af6419eac247ef059a",
+        "fresh": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c"
+      },
+      "canonicalBytes": {
+        "watcher": 1555959,
+        "fresh": 1556619
+      },
+      "equal": false,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 16,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 0,
+            "located": 0
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": 207,
+      "parsedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "changedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "paths": [
+        {
+          "path": "diagnostics",
+          "left": 16,
+          "right": 20
+        }
+      ],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    },
+    "repeat": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "b348708e93785e760ec68972e37c5f8ca52925e2dc5cc612ec163314b0df2914",
+        "fresh": "f46ad91ef1d83b8834aff09b2cfb091288ee45b1f850b3818f9ba41012db6322"
+      },
+      "canonicalBytes": {
+        "watcher": 1555959,
+        "fresh": 1556619
+      },
+      "equal": false,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 16,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 0,
+            "located": 0
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": 207,
+      "parsedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "changedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "paths": [
+        {
+          "path": "diagnostics",
+          "left": 16,
+          "right": 20
+        }
+      ],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    },
+    "restoreTitle": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "3660cf29d667a8a83b5a9247c3fc7a2ee8c2063a55154bba44d53d0a4bf13498",
+        "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+      },
+      "canonicalBytes": {
+        "watcher": 1555962,
+        "fresh": 1556622
+      },
+      "equal": false,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 16,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 0,
+            "located": 0
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": 207,
+      "parsedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "changedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "paths": [
+        {
+          "path": "diagnostics",
+          "left": 16,
+          "right": 20
+        }
+      ],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    },
+    "unresolvedAdded": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "62c679d4328f79ce1a7b4be6425c3a878de682c6d3ffaa5d5057eb9edc9be124",
+        "fresh": "c7d6cc833487780aebbdd32426d9c8b3964966dc5ee25197233971eb7b0eb4a8"
+      },
+      "canonicalBytes": {
+        "watcher": 1556133,
+        "fresh": 1556793
+      },
+      "equal": false,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 17,
+        "fresh": 21
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 0,
+            "located": 0
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 1,
+        "fresh": 1
+      },
+      "reusedFiles": 207,
+      "parsedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "changedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "paths": [
+        {
+          "path": "diagnostics",
+          "left": 17,
+          "right": 21
+        }
+      ],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./import-replay-absent",
+          "file": "src/features/errors/forbidden.tsx",
+          "line": 1,
+          "column": 8
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./import-replay-absent",
+          "file": "src/features/errors/forbidden.tsx",
+          "line": 1,
+          "column": 8
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    },
+    "dependencyAppears": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "c6cd3ac3171e26a1fad03ecf99901414ccfd2681239d12cf14144473c3634970",
+        "fresh": "c6cd3ac3171e26a1fad03ecf99901414ccfd2681239d12cf14144473c3634970"
+      },
+      "canonicalBytes": {
+        "watcher": 1556837,
+        "fresh": 1556837
+      },
+      "equal": true,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 20,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": 208,
+      "parsedFiles": [
+        "src/features/errors/import-replay-absent.tsx"
+      ],
+      "changedFiles": [
+        "src/features/errors/import-replay-absent.tsx"
+      ],
+      "paths": [],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    },
+    "importRemoved": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "3660cf29d667a8a83b5a9247c3fc7a2ee8c2063a55154bba44d53d0a4bf13498",
+        "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+      },
+      "canonicalBytes": {
+        "watcher": 1555962,
+        "fresh": 1556622
+      },
+      "equal": false,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 16,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./convo.json",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 0,
+            "located": 0
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 0,
+            "located": 0
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": 207,
+      "parsedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "changedFiles": [
+        "src/features/errors/forbidden.tsx"
+      ],
+      "paths": [
+        {
+          "path": "diagnostics",
+          "left": 16,
+          "right": 20
+        }
+      ],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    },
+    "fixtureRestored": {
+      "pass": true,
+      "reasons": [],
+      "hash": {
+        "watcher": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+        "fresh": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4"
+      },
+      "canonicalBytes": {
+        "watcher": 1556622,
+        "fresh": 1556622
+      },
+      "equal": true,
+      "withoutDiagnosticsEqual": true,
+      "diagnostics": {
+        "watcher": 20,
+        "fresh": 20
+      },
+      "historical": {
+        "watcher": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ],
+        "fresh": [
+          {
+            "message": "./data/convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./convo.json",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-dark.png",
+            "count": 1,
+            "located": 1
+          },
+          {
+            "message": "./assets/dashboard-light.png",
+            "count": 1,
+            "located": 1
+          }
+        ]
+      },
+      "duplicates": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "absent": {
+        "watcher": 0,
+        "fresh": 0
+      },
+      "reusedFiles": 208,
+      "parsedFiles": [],
+      "changedFiles": [
+        "src/features/errors/import-replay-absent.tsx"
+      ],
+      "paths": [],
+      "freshDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "watcherDiagnostics": [
+        {
+          "code": "parse-error",
+          "message": "Source contains syntax the parser could not read",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./data/convo.json",
+          "file": "src/features/chats/index.tsx",
+          "line": 31,
+          "column": 31
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./convo.json",
+          "file": "src/features/chats/data/chat-types.ts",
+          "line": 1,
+          "column": 36
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-dark.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 4,
+          "column": 27
+        },
+        {
+          "code": "unresolved-import",
+          "message": "./assets/dashboard-light.png",
+          "file": "src/features/auth/sign-in/sign-in-2.tsx",
+          "line": 5,
+          "column": 28
+        },
+        {
+          "code": "unsupported-stylesheet",
+          "message": "Cannot parse built CSS: src/styles/index.css",
+          "file": null,
+          "line": null,
+          "column": null
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 53,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 54,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/tasks/components/tasks-table.tsx",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 48,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 49,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 50,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "code": "unsupported-table-factory",
+          "message": "table factory binding could not be reread; table data remains unknown",
+          "file": "src/features/users/components/users-table.tsx",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tw-animate-css: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "code": "unsupported-font-resource",
+          "message": "src/styles/tailwindcss: imported stylesheet is unavailable",
+          "file": "src/styles/index.css",
+          "line": 1,
+          "column": 1
+        }
+      ]
+    }
+  },
+  "failure": null,
+  "restored": true,
+  "mapFileSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+  "restoreCheck": {
+    "forbiddenSha256": "5451c13f3f0bcdcbfb70283bde8daa1032670d402263ec1bb884c681702bdd3e",
+    "forbiddenOriginalSha256": "5451c13f3f0bcdcbfb70283bde8daa1032670d402263ec1bb884c681702bdd3e",
+    "dependencyPresent": false
+  }
+}
