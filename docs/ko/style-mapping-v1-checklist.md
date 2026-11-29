@@ -8,7 +8,7 @@
 - [x] 두 너비에서 독립 픽셀 픽스처 64칸을 검증했다. 웹·iOS·Android·macOS 각각 16/16이다. 마지막 칸인 Android 비지연 Grid는 M1 Robolectric Canvas에서 두 너비 모두 1,944픽셀 차이가 났다. [Grid](../../experiments/style-wrapper-round2/android-grid-source/evidence/results.json)
 - [x] 재사용 규칙의 프로젝트 전용 분기·경로·픽스처 의존성을 점검했다. M1에서 관리 대상 검사 15개와 자체 테스트 5개가 통과했다. 점검한 재사용 매핑 파일 40개에서 위반은 0건이었다. [M1 검사 결과](../../experiments/style-wrapper-round2/android-grid-source/evidence/independence.json) [프로젝트 비종속 검사](../../experiments/platform-style-rules/independence-audit.md) 커밋 `03ebc6f`의 소스로 재검증했을 때는 재사용 파일 39개에서 위반 0건이었다. 작업 트리 검사에는 미추적 파일 `field-shapes/read.mjs`도 포함됐다. [커밋 기준 검사](../../experiments/platform-style-rules/evidence/independence-03ebc6f.json)
 - [x] 연구 레지스트리에서 WinUI·WPF·GTK·GPUI의 의미 16개 매핑을 활성화했다. Electron·Tauri의 문서 영역은 웹 규칙을 재사용한다. Boat에서 레지스트리 테스트 7개, 비종속성 검사 테스트 5개, 검사 항목 15개가 통과했다. 네이티브 그리기 연산 4개는 미지원 진단을 반환한다. 네이티브 픽셀 검증은 남아 있다. [데스크톱 검증](../../experiments/platform-style-rules/evidence/desktop-activation.md)
-- [ ] 동일 입력에서 전체·라우트 단위·중립 필드 단위 갱신을 비교한다. 과거 라우트 기준선은 80건 중 45건이 66ms 이내였다. [실험 절차](style-wrapper-study.md) 첫 비교에서는 dui-site의 편집·뷰포트 조합 20/80건을 측정했다. 제목을 바꾼 모든 경우에 라우트와 중립 필드 방식은 같은 홈 카드 하나를 다시 그렸다. 나머지 세 앱은 미측정이다. [동일 입력 비교](../../experiments/style-wrapper-round2/invalidation-paired/README.md)
+- [ ] 전체·라우트 단위 갱신과 대조해 중립 필드 단위 갱신을 검증한다. 세 방식에서 80개 조합을 모두 측정했다. 66ms 이내 화면 반영은 전체 12/80, 라우트 14/80, 중립 필드 15/80이었다. 모델 일치까지 요구하면 각각 2/80, 4/80, 5/80이다. admin 감시 모델에는 진단 4개가 빠졌다. Astro 비교에는 편집 전 소스 상태를 썼고, 라우트 방식은 고정 버전의 파일 의존 관계를 따랐다. 실제 재렌더 대상의 독립 검증은 남아 있다. [동일 입력 비교](../../experiments/style-wrapper-round2/invalidation-workloads/README.md#four-workload-interpretation)
 
 ## 픽셀 검증표
 

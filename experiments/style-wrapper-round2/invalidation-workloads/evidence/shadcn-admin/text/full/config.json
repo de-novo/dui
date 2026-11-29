@@ -1,0 +1,106 @@
+{
+  "role": "invalidation-workloads-config",
+  "population": "historical-text",
+  "workload": "shadcn-admin",
+  "revision": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+  "lane": "full",
+  "deadline": 7000,
+  "screen": "route:/403",
+  "display": "Access Forbidden",
+  "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+  "expectedBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "project": "/home/user/h3-invalidation-workloads/fixtures/shadcn-admin",
+  "mapArgs": [
+    "--entry",
+    "src/main.tsx"
+  ],
+  "archiveSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+  "archiveBytes": 3771971,
+  "out": "/home/user/h3-invalidation-workloads/evidence/shadcn-admin/text/full",
+  "widths": [
+    1440,
+    390
+  ],
+  "edits": [
+    {
+      "id": "01",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "02",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "03",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "04",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "05",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "06",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "07",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "08",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "09",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "10",
+      "file": "src/features/errors/forbidden.tsx",
+      "needle": ">Access Forbidden<",
+      "replacement": ">{marker}<",
+      "trace": true,
+      "expect": "visible"
+    }
+  ]
+}

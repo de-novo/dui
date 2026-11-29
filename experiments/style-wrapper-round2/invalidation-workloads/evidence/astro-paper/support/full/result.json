@@ -1,0 +1,634 @@
+{
+  "role": "invalidation-workloads-run",
+  "workload": "astro-paper",
+  "lane": "full",
+  "project": "/home/user/h3-invalidation-workloads/fixtures/astro-paper",
+  "revision": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+  "screen": "route:/",
+  "deadlineMs": 7000,
+  "population": "support-save",
+  "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "expectedBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "binaryAgrees": true,
+  "baseModelHash": "f5f3abfdf10050d27b957ef5499a0d782f991cb1b3c654816e2939c4501613d9",
+  "baseFileSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+  "baseModelBytes": 15642613,
+  "archiveSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+  "archiveShaAgrees": true,
+  "chrome": "151.0.7922.108",
+  "failure": null,
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "displayBefore": true,
+      "mounted": [
+        {
+          "id": "route:/",
+          "selected": true
+        },
+        {
+          "id": "route:/404",
+          "selected": false
+        },
+        {
+          "id": "route:/about",
+          "selected": false
+        },
+        {
+          "id": "route:/archives",
+          "selected": false
+        },
+        {
+          "id": "route:/posts",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/2",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/3",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/4",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/5",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/adding-new-posts-in-astropaper-theme",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/astro-paper-2",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/astro-paper-v3",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/astro-paper-v4",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/astro-paper-v5",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/astro-paper-v6",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/customizing-astropaper-theme-color-schemes",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/examples/tailwind-typography",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/how-to-add-latex-equations-in-blog-posts",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/how-to-configure-astropaper-theme",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/how-to-integrate-giscus-comments",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/how-to-update-dependencies",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/predefined-color-schemes",
+          "selected": false
+        },
+        {
+          "id": "route:/posts/setting-dates-via-git-hooks",
+          "selected": false
+        },
+        {
+          "id": "route:/search",
+          "selected": false
+        },
+        {
+          "id": "route:/tags",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/astro",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/blog",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/color-schemes",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/configuration",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/contextapi",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/docs",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/docs/2",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/faq",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/headlesscms",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/javascript",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/nextjs",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/reactjs",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/release",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/release/2",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/styled-components",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/tailwindcss",
+          "selected": false
+        },
+        {
+          "id": "route:/tags/typescript",
+          "selected": false
+        }
+      ],
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "src/pages/index.astro",
+          "marker": "Trace 1440 01",
+          "visible": true,
+          "totalMs": 1220.35546875,
+          "saveToDomMs": 769.055419921875,
+          "renders": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "uniqueRenders": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/404",
+            "route:/about",
+            "route:/archives",
+            "route:/posts",
+            "route:/posts/2",
+            "route:/posts/3",
+            "route:/posts/4",
+            "route:/posts/5",
+            "route:/posts/adding-new-posts-in-astropaper-theme",
+            "route:/posts/astro-paper-2",
+            "route:/posts/astro-paper-v3",
+            "route:/posts/astro-paper-v4",
+            "route:/posts/astro-paper-v5",
+            "route:/posts/astro-paper-v6",
+            "route:/posts/customizing-astropaper-theme-color-schemes",
+            "route:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "route:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "route:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "route:/posts/examples/tailwind-typography",
+            "route:/posts/how-to-add-latex-equations-in-blog-posts",
+            "route:/posts/how-to-configure-astropaper-theme",
+            "route:/posts/how-to-integrate-giscus-comments",
+            "route:/posts/how-to-update-dependencies",
+            "route:/posts/predefined-color-schemes",
+            "route:/posts/setting-dates-via-git-hooks",
+            "route:/search",
+            "route:/tags",
+            "route:/tags/astro",
+            "route:/tags/blog",
+            "route:/tags/color-schemes",
+            "route:/tags/configuration",
+            "route:/tags/contextapi",
+            "route:/tags/docs",
+            "route:/tags/docs/2",
+            "route:/tags/faq",
+            "route:/tags/headlesscms",
+            "route:/tags/javascript",
+            "route:/tags/nextjs",
+            "route:/tags/reactjs",
+            "route:/tags/release",
+            "route:/tags/release/2",
+            "route:/tags/styled-components",
+            "route:/tags/tailwindcss",
+            "route:/tags/typescript"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 1440 01",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 1,
+            "kind": "patch",
+            "parseMs": 0.5,
+            "parseEnd": 1795983594110.8,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/404",
+              "route:/about",
+              "route:/archives",
+              "route:/posts",
+              "route:/posts/2",
+              "route:/posts/3",
+              "route:/posts/4",
+              "route:/posts/5",
+              "route:/posts/adding-new-posts-in-astropaper-theme",
+              "route:/posts/astro-paper-2",
+              "route:/posts/astro-paper-v3",
+              "route:/posts/astro-paper-v4",
+              "route:/posts/astro-paper-v5",
+              "route:/posts/astro-paper-v6",
+              "route:/posts/customizing-astropaper-theme-color-schemes",
+              "route:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+              "route:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+              "route:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+              "route:/posts/examples/tailwind-typography",
+              "route:/posts/how-to-add-latex-equations-in-blog-posts",
+              "route:/posts/how-to-configure-astropaper-theme",
+              "route:/posts/how-to-integrate-giscus-comments",
+              "route:/posts/how-to-update-dependencies",
+              "route:/posts/predefined-color-schemes",
+              "route:/posts/setting-dates-via-git-hooks",
+              "route:/search",
+              "route:/tags",
+              "route:/tags/astro",
+              "route:/tags/blog",
+              "route:/tags/color-schemes",
+              "route:/tags/configuration",
+              "route:/tags/contextapi",
+              "route:/tags/docs",
+              "route:/tags/docs/2",
+              "route:/tags/faq",
+              "route:/tags/headlesscms",
+              "route:/tags/javascript",
+              "route:/tags/nextjs",
+              "route:/tags/reactjs",
+              "route:/tags/release",
+              "route:/tags/release/2",
+              "route:/tags/styled-components",
+              "route:/tags/tailwindcss",
+              "route:/tags/typescript"
+            ],
+            "affectedComponents": [
+              "astro:/",
+              "astro:/404",
+              "astro:/about",
+              "astro:/archives",
+              "astro:/posts",
+              "astro:/posts/2",
+              "astro:/posts/3",
+              "astro:/posts/4",
+              "astro:/posts/5",
+              "astro:/posts/adding-new-posts-in-astropaper-theme",
+              "astro:/posts/astro-paper-2",
+              "astro:/posts/astro-paper-v3",
+              "astro:/posts/astro-paper-v4",
+              "astro:/posts/astro-paper-v5",
+              "astro:/posts/astro-paper-v6",
+              "astro:/posts/customizing-astropaper-theme-color-schemes",
+              "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+              "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+              "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+              "astro:/posts/examples/tailwind-typography",
+              "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+              "astro:/posts/how-to-configure-astropaper-theme",
+              "astro:/posts/how-to-integrate-giscus-comments",
+              "astro:/posts/how-to-update-dependencies",
+              "astro:/posts/predefined-color-schemes",
+              "astro:/posts/setting-dates-via-git-hooks",
+              "astro:/search",
+              "astro:/tags",
+              "astro:/tags/astro",
+              "astro:/tags/blog",
+              "astro:/tags/color-schemes",
+              "astro:/tags/configuration",
+              "astro:/tags/contextapi",
+              "astro:/tags/docs",
+              "astro:/tags/docs/2",
+              "astro:/tags/faq",
+              "astro:/tags/headlesscms",
+              "astro:/tags/javascript",
+              "astro:/tags/nextjs",
+              "astro:/tags/reactjs",
+              "astro:/tags/release",
+              "astro:/tags/release/2",
+              "astro:/tags/styled-components",
+              "astro:/tags/tailwindcss",
+              "astro:/tags/typescript"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "astro:/",
+              "astro:/404",
+              "astro:/about",
+              "astro:/archives",
+              "astro:/posts",
+              "astro:/posts/2",
+              "astro:/posts/3",
+              "astro:/posts/4",
+              "astro:/posts/5",
+              "astro:/posts/adding-new-posts-in-astropaper-theme",
+              "astro:/posts/astro-paper-2",
+              "astro:/posts/astro-paper-v3",
+              "astro:/posts/astro-paper-v4",
+              "astro:/posts/astro-paper-v5",
+              "astro:/posts/astro-paper-v6",
+              "astro:/posts/customizing-astropaper-theme-color-schemes",
+              "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+              "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+              "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+              "astro:/posts/examples/tailwind-typography",
+              "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+              "astro:/posts/how-to-configure-astropaper-theme",
+              "astro:/posts/how-to-integrate-giscus-comments",
+              "astro:/posts/how-to-update-dependencies",
+              "astro:/posts/predefined-color-schemes",
+              "astro:/posts/setting-dates-via-git-hooks",
+              "astro:/search",
+              "astro:/tags",
+              "astro:/tags/astro",
+              "astro:/tags/blog",
+              "astro:/tags/color-schemes",
+              "astro:/tags/configuration",
+              "astro:/tags/contextapi",
+              "astro:/tags/docs",
+              "astro:/tags/docs/2",
+              "astro:/tags/faq",
+              "astro:/tags/headlesscms",
+              "astro:/tags/javascript",
+              "astro:/tags/nextjs",
+              "astro:/tags/reactjs",
+              "astro:/tags/release",
+              "astro:/tags/release/2",
+              "astro:/tags/styled-components",
+              "astro:/tags/tailwindcss",
+              "astro:/tags/typescript"
+            ],
+            "affectedFiles": [
+              "dist/404.html",
+              "dist/about/index.html",
+              "dist/archives/index.html",
+              "dist/index.html",
+              "dist/posts/2/index.html",
+              "dist/posts/3/index.html",
+              "dist/posts/4/index.html",
+              "dist/posts/5/index.html",
+              "dist/posts/adding-new-posts-in-astropaper-theme/index.html",
+              "dist/posts/astro-paper-2/index.html",
+              "dist/posts/astro-paper-v3/index.html",
+              "dist/posts/astro-paper-v4/index.html",
+              "dist/posts/astro-paper-v5/index.html",
+              "dist/posts/astro-paper-v6/index.html",
+              "dist/posts/customizing-astropaper-theme-color-schemes/index.html",
+              "dist/posts/dynamic-og-image-generation-in-astropaper-blog-posts/index.html",
+              "dist/posts/examples/how-do-i-develop-my-portfolio-and-blog/index.html",
+              "dist/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react/index.html",
+              "dist/posts/examples/tailwind-typography/index.html",
+              "dist/posts/how-to-add-latex-equations-in-blog-posts/index.html",
+              "dist/posts/how-to-configure-astropaper-theme/index.html",
+              "dist/posts/how-to-integrate-giscus-comments/index.html",
+              "dist/posts/how-to-update-dependencies/index.html",
+              "dist/posts/index.html",
+              "dist/posts/predefined-color-schemes/index.html",
+              "dist/posts/setting-dates-via-git-hooks/index.html",
+              "dist/search/index.html",
+              "dist/tags/astro/index.html",
+              "dist/tags/blog/index.html",
+              "dist/tags/color-schemes/index.html",
+              "dist/tags/configuration/index.html",
+              "dist/tags/contextapi/index.html",
+              "dist/tags/docs/2/index.html",
+              "dist/tags/docs/index.html",
+              "dist/tags/faq/index.html",
+              "dist/tags/headlesscms/index.html",
+              "dist/tags/index.html",
+              "dist/tags/javascript/index.html",
+              "dist/tags/nextjs/index.html",
+              "dist/tags/reactjs/index.html",
+              "dist/tags/release/2/index.html",
+              "dist/tags/release/index.html",
+              "dist/tags/styled-components/index.html",
+              "dist/tags/tailwindcss/index.html",
+              "dist/tags/typescript/index.html",
+              "src/pages/404.astro",
+              "src/pages/about.astro",
+              "src/pages/archives/index.astro",
+              "src/pages/index.astro",
+              "src/pages/posts/[...page].astro",
+              "src/pages/search.astro",
+              "src/pages/tags/[tag]/[...page].astro",
+              "src/pages/tags/index.astro"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/404",
+              "route:/about",
+              "route:/archives",
+              "route:/posts",
+              "route:/posts/2",
+              "route:/posts/3",
+              "route:/posts/4",
+              "route:/posts/5",
+              "route:/posts/adding-new-posts-in-astropaper-theme",
+              "route:/posts/astro-paper-2",
+              "route:/posts/astro-paper-v3",
+              "route:/posts/astro-paper-v4",
+              "route:/posts/astro-paper-v5",
+              "route:/posts/astro-paper-v6",
+              "route:/posts/customizing-astropaper-theme-color-schemes",
+              "route:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+              "route:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+              "route:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+              "route:/posts/examples/tailwind-typography",
+              "route:/posts/how-to-add-latex-equations-in-blog-posts",
+              "route:/posts/how-to-configure-astropaper-theme",
+              "route:/posts/how-to-integrate-giscus-comments",
+              "route:/posts/how-to-update-dependencies",
+              "route:/posts/predefined-color-schemes",
+              "route:/posts/setting-dates-via-git-hooks",
+              "route:/search",
+              "route:/tags",
+              "route:/tags/astro",
+              "route:/tags/blog",
+              "route:/tags/color-schemes",
+              "route:/tags/configuration",
+              "route:/tags/contextapi",
+              "route:/tags/docs",
+              "route:/tags/docs/2",
+              "route:/tags/faq",
+              "route:/tags/headlesscms",
+              "route:/tags/javascript",
+              "route:/tags/nextjs",
+              "route:/tags/reactjs",
+              "route:/tags/release",
+              "route:/tags/release/2",
+              "route:/tags/styled-components",
+              "route:/tags/tailwindcss",
+              "route:/tags/typescript"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 53,
+          "extractMs": 237.90936200000002,
+          "freshHash": "0f8121ba3453beff3751fb2861faafda74309a1099ea53c4b523160c86a58158",
+          "freshKind": "astro-source-state",
+          "freshFileSha256": null,
+          "freshError": null,
+          "watcherHash": "0f8121ba3453beff3751fb2861faafda74309a1099ea53c4b523160c86a58158",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    }
+  ]
+}

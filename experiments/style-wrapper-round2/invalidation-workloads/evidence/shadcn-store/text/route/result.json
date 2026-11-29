@@ -1,0 +1,2296 @@
+{
+  "role": "invalidation-workloads-run",
+  "workload": "shadcn-store",
+  "lane": "route",
+  "project": "/home/user/h3-invalidation-workloads/fixtures/shadcn-store",
+  "revision": "148234476980e909d85cd857f4e25ad3407c01bc",
+  "screen": "route:/users",
+  "deadlineMs": 7000,
+  "population": "historical-text",
+  "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "expectedBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "binaryAgrees": true,
+  "baseModelHash": "01a52e7b538b87ed32229dbcd81ba478a7e3aba29ad6679f1dfefe030c630643",
+  "baseFileSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+  "baseModelBytes": 7581348,
+  "archiveSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+  "archiveShaAgrees": true,
+  "chrome": "151.0.7922.108",
+  "failure": null,
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "displayBefore": true,
+      "mounted": [
+        {
+          "id": "route:/",
+          "selected": false
+        },
+        {
+          "id": "route:/analytics",
+          "selected": false
+        },
+        {
+          "id": "route:/calendar",
+          "selected": false
+        },
+        {
+          "id": "route:/chat",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/forbidden",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/internal-server-error",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/not-found",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/unauthorized",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/under-maintenance",
+          "selected": false
+        },
+        {
+          "id": "route:/faqs",
+          "selected": false
+        },
+        {
+          "id": "route:/forgot-password",
+          "selected": false
+        },
+        {
+          "id": "route:/forgot-password-2",
+          "selected": false
+        },
+        {
+          "id": "route:/forgot-password-3",
+          "selected": false
+        },
+        {
+          "id": "route:/landing",
+          "selected": false
+        },
+        {
+          "id": "route:/mail",
+          "selected": false
+        },
+        {
+          "id": "route:/notifications",
+          "selected": false
+        },
+        {
+          "id": "route:/pricing",
+          "selected": false
+        },
+        {
+          "id": "route:/settings",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/account",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/appearance",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/connections",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/notifications",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/profile",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-in",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-in-2",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-in-3",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-up",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-up-2",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-up-3",
+          "selected": false
+        },
+        {
+          "id": "route:/tasks",
+          "selected": false
+        },
+        {
+          "id": "route:/users",
+          "selected": true
+        },
+        {
+          "id": "route:/users/:id",
+          "selected": false
+        }
+      ],
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 01",
+          "visible": true,
+          "totalMs": 200.426513671875,
+          "saveToDomMs": 179.7265625,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 01",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 1,
+            "kind": "patch",
+            "parseMs": 0.2999999998137355,
+            "parseEnd": 1795984041125.5,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 121.321195,
+          "modelDiff": [],
+          "freshHash": "97f724a0663056adf2a30bf6365f36a92fc98d41dd8f28e71a5954553f99b074",
+          "freshKind": "dui-map",
+          "freshFileSha256": "62300bf2ccc29254f66dc34ccfa8f7f3db6d881fafee64ca17870352946a87ea",
+          "freshError": null,
+          "watcherHash": "97f724a0663056adf2a30bf6365f36a92fc98d41dd8f28e71a5954553f99b074",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "02",
+          "index": 2,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 02",
+          "visible": true,
+          "totalMs": 178.7109375,
+          "saveToDomMs": 159.510986328125,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 02",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 3,
+            "kind": "patch",
+            "parseMs": 0.3000000002793968,
+            "parseEnd": 1795984043499.1,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 108.94685199999999,
+          "modelDiff": [],
+          "freshHash": "1c35470cec821b686ae94a72ac80d3ebf61fd04305628a6e9f2a914ed2d64099",
+          "freshKind": "dui-map",
+          "freshFileSha256": "341ad2fc02300ec854b2068c48a707f3817f813c0240d25a20811fca2b1d24f7",
+          "freshError": null,
+          "watcherHash": "1c35470cec821b686ae94a72ac80d3ebf61fd04305628a6e9f2a914ed2d64099",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "03",
+          "index": 3,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 03",
+          "visible": true,
+          "totalMs": 182.87451171875,
+          "saveToDomMs": 162.474609375,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 03",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 5,
+            "kind": "patch",
+            "parseMs": 0.39999999990686774,
+            "parseEnd": 1795984045811.9001,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 110.216726,
+          "modelDiff": [],
+          "freshHash": "16863fa42419bf330ea5ad88c8ea32364cdbd77121cdbfb9fb787559959851ee",
+          "freshKind": "dui-map",
+          "freshFileSha256": "0976dfec15fd65b25e1df5403252ee78e0696cfc8996c98f492fa03fa18dc74c",
+          "freshError": null,
+          "watcherHash": "16863fa42419bf330ea5ad88c8ea32364cdbd77121cdbfb9fb787559959851ee",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "04",
+          "index": 4,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 04",
+          "visible": true,
+          "totalMs": 181.008056640625,
+          "saveToDomMs": 153.908203125,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 04",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 7,
+            "kind": "patch",
+            "parseMs": 0.2999999998137355,
+            "parseEnd": 1795984048106.5,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 106.610939,
+          "modelDiff": [],
+          "freshHash": "b175f6754e2055537711870f3c5092942d601f4a7b61ad34fc0c96b26835c685",
+          "freshKind": "dui-map",
+          "freshFileSha256": "32c55ef9b07a99398910c2b94eb888a4e45ee27b174bb67863985a296fd7133e",
+          "freshError": null,
+          "watcherHash": "b175f6754e2055537711870f3c5092942d601f4a7b61ad34fc0c96b26835c685",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "05",
+          "index": 5,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 05",
+          "visible": true,
+          "totalMs": 249.773681640625,
+          "saveToDomMs": 155.87353515625,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 05",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 9,
+            "kind": "patch",
+            "parseMs": 0.2999999998137355,
+            "parseEnd": 1795984050504,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 109.69542899999999,
+          "modelDiff": [],
+          "freshHash": "8ac2d021f9069531c8c8b5ae3de8f0cf5de08f82893b511a1665260135f5b945",
+          "freshKind": "dui-map",
+          "freshFileSha256": "33a98f33a0a933de19c2e43de443130b5448aca6e1370f21d0d16a6e9d2d4ca2",
+          "freshError": null,
+          "watcherHash": "8ac2d021f9069531c8c8b5ae3de8f0cf5de08f82893b511a1665260135f5b945",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "06",
+          "index": 6,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 06",
+          "visible": true,
+          "totalMs": 262.75244140625,
+          "saveToDomMs": 169.25244140625,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 06",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 11,
+            "kind": "patch",
+            "parseMs": 0.40000000037252903,
+            "parseEnd": 1795984052871.2,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 113.11246299999999,
+          "modelDiff": [],
+          "freshHash": "1fd0f433a433d28ef19f135156be276629963a1af93f02132bbc2c0049173a98",
+          "freshKind": "dui-map",
+          "freshFileSha256": "274c34688cef7d274faa6b6034344fa73e839f18d0f9d1e29133f821a901f2eb",
+          "freshError": null,
+          "watcherHash": "1fd0f433a433d28ef19f135156be276629963a1af93f02132bbc2c0049173a98",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "07",
+          "index": 7,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 07",
+          "visible": true,
+          "totalMs": 249.62890625,
+          "saveToDomMs": 160.828857421875,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 07",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 13,
+            "kind": "patch",
+            "parseMs": 0.40000000037252903,
+            "parseEnd": 1795984055258.7,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 109.10294800000001,
+          "modelDiff": [],
+          "freshHash": "7bf71c593f9afac781b3495033ff4f90137267a7eaddf8affb6dcc106b69ffa2",
+          "freshKind": "dui-map",
+          "freshFileSha256": "352f97c77a0db3e3865d5fe4626b614e4aa81e59ea5db4927defd89dbd67097a",
+          "freshError": null,
+          "watcherHash": "7bf71c593f9afac781b3495033ff4f90137267a7eaddf8affb6dcc106b69ffa2",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "08",
+          "index": 8,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 08",
+          "visible": true,
+          "totalMs": 173.7109375,
+          "saveToDomMs": 157.11083984375,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 08",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 15,
+            "kind": "patch",
+            "parseMs": 0.39999999990686774,
+            "parseEnd": 1795984057649.1,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 107.954734,
+          "modelDiff": [],
+          "freshHash": "5dd893dab002bb543974f2e4658e6125a8c245811943ef8892abb689857acf27",
+          "freshKind": "dui-map",
+          "freshFileSha256": "df61dd4c1874397f6ad25911678b270b1af0d2c0f07163f0e825fc3d30d9bdd4",
+          "freshError": null,
+          "watcherHash": "5dd893dab002bb543974f2e4658e6125a8c245811943ef8892abb689857acf27",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "09",
+          "index": 9,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 09",
+          "visible": true,
+          "totalMs": 182.598388671875,
+          "saveToDomMs": 162.198486328125,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 09",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 17,
+            "kind": "patch",
+            "parseMs": 0.40000000037252903,
+            "parseEnd": 1795984059947.2,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 111.31152399999999,
+          "modelDiff": [],
+          "freshHash": "913a0cc65bd39bdb2c330f10ee4f8b997fa8f76fb673af231d63c70ca46bd2d7",
+          "freshKind": "dui-map",
+          "freshFileSha256": "735924583bce507f2ddfcd714643fc3ee25213d8b82e93ce0cb8452dbd7ec68e",
+          "freshError": null,
+          "watcherHash": "913a0cc65bd39bdb2c330f10ee4f8b997fa8f76fb673af231d63c70ca46bd2d7",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "10",
+          "index": 10,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 1440 10",
+          "visible": true,
+          "totalMs": 259.384033203125,
+          "saveToDomMs": 161.583984375,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 1440 10",
+              "headingColor": "rgb(17, 17, 17)"
+            }
+          ],
+          "wire": {
+            "revision": 19,
+            "kind": "patch",
+            "parseMs": 0.40000000037252903,
+            "parseEnd": 1795984062266.7,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 109.51961200000001,
+          "modelDiff": [],
+          "freshHash": "4d3c8321bb392e44e4f3e21fd0c9f2ef11c54f5a5e6368e7491d4014bf0aebb0",
+          "freshKind": "dui-map",
+          "freshFileSha256": "c88f697ffb65a5a8100ac30fb42949e6452e4fa8543f5933c1e0d6ce2a0a241a",
+          "freshError": null,
+          "watcherHash": "4d3c8321bb392e44e4f3e21fd0c9f2ef11c54f5a5e6368e7491d4014bf0aebb0",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "displayBefore": true,
+      "mounted": [
+        {
+          "id": "route:/",
+          "selected": false
+        },
+        {
+          "id": "route:/analytics",
+          "selected": false
+        },
+        {
+          "id": "route:/calendar",
+          "selected": false
+        },
+        {
+          "id": "route:/chat",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/forbidden",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/internal-server-error",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/not-found",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/unauthorized",
+          "selected": false
+        },
+        {
+          "id": "route:/errors/under-maintenance",
+          "selected": false
+        },
+        {
+          "id": "route:/faqs",
+          "selected": false
+        },
+        {
+          "id": "route:/forgot-password",
+          "selected": false
+        },
+        {
+          "id": "route:/forgot-password-2",
+          "selected": false
+        },
+        {
+          "id": "route:/forgot-password-3",
+          "selected": false
+        },
+        {
+          "id": "route:/landing",
+          "selected": false
+        },
+        {
+          "id": "route:/mail",
+          "selected": false
+        },
+        {
+          "id": "route:/notifications",
+          "selected": false
+        },
+        {
+          "id": "route:/pricing",
+          "selected": false
+        },
+        {
+          "id": "route:/settings",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/account",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/appearance",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/connections",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/notifications",
+          "selected": false
+        },
+        {
+          "id": "route:/settings/profile",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-in",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-in-2",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-in-3",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-up",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-up-2",
+          "selected": false
+        },
+        {
+          "id": "route:/sign-up-3",
+          "selected": false
+        },
+        {
+          "id": "route:/tasks",
+          "selected": false
+        },
+        {
+          "id": "route:/users",
+          "selected": true
+        },
+        {
+          "id": "route:/users/:id",
+          "selected": false
+        }
+      ],
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 01",
+          "visible": true,
+          "totalMs": 144.769775390625,
+          "saveToDomMs": 142.669677734375,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 01",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 21,
+            "kind": "patch",
+            "parseMs": 0.3000000002793968,
+            "parseEnd": 1795984065935.7002,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 109.819365,
+          "modelDiff": [],
+          "freshHash": "31b96ce29e633c7a472d02e90da521d8027fbf4f9da3f93495c8b70474fc7e61",
+          "freshKind": "dui-map",
+          "freshFileSha256": "ada3695502dd6cb6feb6699cde8fa76f7f9830ae97d9ba0ee1109f9b86f9e3d4",
+          "freshError": null,
+          "watcherHash": "31b96ce29e633c7a472d02e90da521d8027fbf4f9da3f93495c8b70474fc7e61",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "02",
+          "index": 2,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 02",
+          "visible": true,
+          "totalMs": 152.427734375,
+          "saveToDomMs": 130.32763671875,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 02",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 23,
+            "kind": "patch",
+            "parseMs": 0.5,
+            "parseEnd": 1795984068185.3,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 108.943602,
+          "modelDiff": [],
+          "freshHash": "620f270dd8b1e5a0a49a7c5c8e9532a2c8d86469426179c8772ad168530cafd0",
+          "freshKind": "dui-map",
+          "freshFileSha256": "d85b974ee0f963a2727b4fa0d7f82941ebb18c9371042867ecd90acd661fc415",
+          "freshError": null,
+          "watcherHash": "620f270dd8b1e5a0a49a7c5c8e9532a2c8d86469426179c8772ad168530cafd0",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "03",
+          "index": 3,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 03",
+          "visible": true,
+          "totalMs": 145.537109375,
+          "saveToDomMs": 131.63720703125,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 03",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 25,
+            "kind": "patch",
+            "parseMs": 0.2999999998137355,
+            "parseEnd": 1795984070493,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 108.058761,
+          "modelDiff": [],
+          "freshHash": "57f2f52c85081aa660b7b08ffeec7cd5fcb22360eb562c680e2f9f68f7e42b37",
+          "freshKind": "dui-map",
+          "freshFileSha256": "5dd891dd11a05df2a3b5b656680bee32df9454c79f128d97ca0a8756db8318a6",
+          "freshError": null,
+          "watcherHash": "57f2f52c85081aa660b7b08ffeec7cd5fcb22360eb562c680e2f9f68f7e42b37",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "04",
+          "index": 4,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 04",
+          "visible": true,
+          "totalMs": 146.074462890625,
+          "saveToDomMs": 129.474365234375,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 04",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 27,
+            "kind": "patch",
+            "parseMs": 0.2999999998137355,
+            "parseEnd": 1795984072758.6,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 109.13364,
+          "modelDiff": [],
+          "freshHash": "f7b70392474015e9a3bac7dbf684569d3fbf2ecfdd9aaef8cd017753e9073cc7",
+          "freshKind": "dui-map",
+          "freshFileSha256": "46528e7acf48edf056600ad927efde2223aeec7a01061c299333c5943a7a2f7c",
+          "freshError": null,
+          "watcherHash": "f7b70392474015e9a3bac7dbf684569d3fbf2ecfdd9aaef8cd017753e9073cc7",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "05",
+          "index": 5,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 05",
+          "visible": true,
+          "totalMs": 139.0546875,
+          "saveToDomMs": 130.0546875,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 05",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 29,
+            "kind": "patch",
+            "parseMs": 0.39999999990686774,
+            "parseEnd": 1795984074998.2002,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 108.615308,
+          "modelDiff": [],
+          "freshHash": "529e4009c03d5cab688ce95194ce9f0df26edf290b8c0c297fe18a30d53e1f39",
+          "freshKind": "dui-map",
+          "freshFileSha256": "d5e8d56b5d4ce0a05aace090677f0e85e4a9474db36e3b9b95f3a277e81580ff",
+          "freshError": null,
+          "watcherHash": "529e4009c03d5cab688ce95194ce9f0df26edf290b8c0c297fe18a30d53e1f39",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "06",
+          "index": 6,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 06",
+          "visible": true,
+          "totalMs": 146.1904296875,
+          "saveToDomMs": 135.1904296875,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 06",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 31,
+            "kind": "patch",
+            "parseMs": 0.39999999990686774,
+            "parseEnd": 1795984077229.9001,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 109.078358,
+          "modelDiff": [],
+          "freshHash": "f19da8c062e3450aaec9116db0fc0161211d0561b2d75e87ddaf3cb1840320c3",
+          "freshKind": "dui-map",
+          "freshFileSha256": "35790b3800e72cdf8e562a717c8770329daad9dfdec827062634c5036499b50f",
+          "freshError": null,
+          "watcherHash": "f19da8c062e3450aaec9116db0fc0161211d0561b2d75e87ddaf3cb1840320c3",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "07",
+          "index": 7,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 07",
+          "visible": true,
+          "totalMs": 145.173095703125,
+          "saveToDomMs": 131.27294921875,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 07",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 33,
+            "kind": "patch",
+            "parseMs": 0.3000000002793968,
+            "parseEnd": 1795984079493.8,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 107.994654,
+          "modelDiff": [],
+          "freshHash": "69afc8c99df865f6609de3283b42563e92fba0af67c2bcd5321a700ba0eb8d10",
+          "freshKind": "dui-map",
+          "freshFileSha256": "8a4a2997bd0fd505f8c0e9e33057bccd1a19e380385ec4d0e88434593bec2ce8",
+          "freshError": null,
+          "watcherHash": "69afc8c99df865f6609de3283b42563e92fba0af67c2bcd5321a700ba0eb8d10",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "08",
+          "index": 8,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 08",
+          "visible": true,
+          "totalMs": 153.160400390625,
+          "saveToDomMs": 131.360595703125,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 08",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 35,
+            "kind": "patch",
+            "parseMs": 0.3000000002793968,
+            "parseEnd": 1795984081734.7002,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 110.249186,
+          "modelDiff": [],
+          "freshHash": "238adcdd00e10d6df13cf8fb026a15a6d478869d719eac09e8a08bec97da4258",
+          "freshKind": "dui-map",
+          "freshFileSha256": "209a1256c75b34fa80b37322c163be1b0c8e7f66116e4c9cc0bdab94b5c7cffc",
+          "freshError": null,
+          "watcherHash": "238adcdd00e10d6df13cf8fb026a15a6d478869d719eac09e8a08bec97da4258",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "09",
+          "index": 9,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 09",
+          "visible": true,
+          "totalMs": 149.525390625,
+          "saveToDomMs": 132.2255859375,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 09",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 37,
+            "kind": "patch",
+            "parseMs": 0.3000000002793968,
+            "parseEnd": 1795984083989.3,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 108.155236,
+          "modelDiff": [],
+          "freshHash": "14127d3e95ee05288e68dd4bfc123c56cc2d6cbea9f1a81c12fa81aef8674597",
+          "freshKind": "dui-map",
+          "freshFileSha256": "6764e40cf3bd27ad4b6a8456c049d562eddb09b7b85d440a8b0d516dfed80a1d",
+          "freshError": null,
+          "watcherHash": "14127d3e95ee05288e68dd4bfc123c56cc2d6cbea9f1a81c12fa81aef8674597",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "10",
+          "index": 10,
+          "first": false,
+          "file": "features/users/users-page.tsx",
+          "marker": "Trace 390 10",
+          "visible": true,
+          "totalMs": 151.44580078125,
+          "saveToDomMs": 129.845947265625,
+          "renders": [
+            "next-app-router:/users#route"
+          ],
+          "uniqueRenders": [
+            "next-app-router:/users#route"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/analytics",
+            "route:/calendar",
+            "route:/chat",
+            "route:/errors/forbidden",
+            "route:/errors/internal-server-error",
+            "route:/errors/not-found",
+            "route:/errors/unauthorized",
+            "route:/errors/under-maintenance",
+            "route:/faqs",
+            "route:/forgot-password",
+            "route:/forgot-password-2",
+            "route:/forgot-password-3",
+            "route:/landing",
+            "route:/mail",
+            "route:/notifications",
+            "route:/pricing",
+            "route:/settings",
+            "route:/settings/account",
+            "route:/settings/appearance",
+            "route:/settings/connections",
+            "route:/settings/notifications",
+            "route:/settings/profile",
+            "route:/sign-in",
+            "route:/sign-in-2",
+            "route:/sign-in-3",
+            "route:/sign-up",
+            "route:/sign-up-2",
+            "route:/sign-up-3",
+            "route:/tasks",
+            "route:/users",
+            "route:/users/:id"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/users",
+              "headingText": "Trace 390 10",
+              "headingColor": "rgb(25, 25, 25)"
+            }
+          ],
+          "wire": {
+            "revision": 39,
+            "kind": "patch",
+            "parseMs": 0.3000000002793968,
+            "parseEnd": 1795984086302.3,
+            "ready": true,
+            "lane": "route",
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "app/(shell)/users/page.tsx#Page",
+              "features/users/users-page.tsx#UsersPage",
+              "next-app-router:/users#route"
+            ],
+            "affectedFiles": [
+              "app/(shell)/users/page.tsx",
+              "features/users/users-page.tsx"
+            ],
+            "affectedScreens": [
+              "route:/users"
+            ],
+            "kind": "invalidation-set",
+            "lane": "route",
+            "reason": "route-file-closure"
+          },
+          "parsedFiles": 1,
+          "extractMs": 108.67894,
+          "modelDiff": [],
+          "freshHash": "8858a90687503cce52c235de0a5b7637bc406888cd374981ac6f6051e3d19ff0",
+          "freshKind": "dui-map",
+          "freshFileSha256": "a18458bd3858b9d948928c119b700061594be4944ceb95cb3a91c882776881d9",
+          "freshError": null,
+          "watcherHash": "8858a90687503cce52c235de0a5b7637bc406888cd374981ac6f6051e3d19ff0",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    }
+  ]
+}

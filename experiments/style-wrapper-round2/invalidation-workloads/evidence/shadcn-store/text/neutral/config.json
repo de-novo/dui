@@ -1,0 +1,103 @@
+{
+  "role": "invalidation-workloads-config",
+  "population": "historical-text",
+  "workload": "shadcn-store",
+  "revision": "148234476980e909d85cd857f4e25ad3407c01bc",
+  "lane": "neutral",
+  "deadline": 7000,
+  "screen": "route:/users",
+  "display": "Users",
+  "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+  "expectedBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "project": "/home/user/h3-invalidation-workloads/fixtures/shadcn-store",
+  "mapArgs": [],
+  "archiveSha256": "c808f2435d4162e36e873f152f2bfae33b906a8e3e8c4fd7d76df299e781281a",
+  "archiveBytes": 7581348,
+  "out": "/home/user/h3-invalidation-workloads/evidence/shadcn-store/text/neutral",
+  "widths": [
+    1440,
+    390
+  ],
+  "edits": [
+    {
+      "id": "01",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "02",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "03",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "04",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "05",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "06",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "07",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "08",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "09",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    },
+    {
+      "id": "10",
+      "file": "features/users/users-page.tsx",
+      "needle": "title=\"Users\"",
+      "replacement": "title=\"{marker}\"",
+      "trace": true,
+      "expect": "visible"
+    }
+  ]
+}

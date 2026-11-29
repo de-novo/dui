@@ -1,0 +1,30 @@
+{
+  "role": "invalidation-workloads-config",
+  "population": "support-save",
+  "workload": "astro-paper",
+  "revision": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+  "lane": "full",
+  "deadline": 7000,
+  "screen": "route:/",
+  "display": "Mingalaba",
+  "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+  "expectedBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "project": "/home/user/h3-invalidation-workloads/fixtures/astro-paper",
+  "mapArgs": [],
+  "archiveSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+  "archiveBytes": 15642613,
+  "out": "/home/user/h3-invalidation-workloads/evidence/astro-paper/support/full",
+  "widths": [
+    1440
+  ],
+  "edits": [
+    {
+      "id": "01",
+      "file": "src/pages/index.astro",
+      "needle": "Mingalaba",
+      "replacement": "{marker}",
+      "trace": true,
+      "expect": "visible"
+    }
+  ]
+}
