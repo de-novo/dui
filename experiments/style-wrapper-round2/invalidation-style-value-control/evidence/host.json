@@ -1,0 +1,88 @@
+{
+  "vm": "bx_b2433yv3",
+  "name": "dui-render-forms",
+  "type": "small",
+  "billingMultiplier": 0.5,
+  "inbound": "boat-only",
+  "url": null,
+  "desktopUrl": null,
+  "resume": {
+    "loggedAt": "2026-11-29T23:00:34Z",
+    "flags": ["--no-env", "--ttl", "1800"],
+    "preStartCounts": {"minute": 0, "hour": 5, "day": 16, "source": "boat-starts.log"},
+    "apiStartsUsed": {"minute": 0, "hour": 4, "day": 11},
+    "caps": {"minute": 8, "hour": 45, "day": 150},
+    "vmHoursRemaining": 295.94,
+    "vmHoursIncluded": 555.56,
+    "hoursFloor": 55.56,
+    "nextStartDollars": 0,
+    "activeSandboxes": 0,
+    "priorSnapshotVerifiedAt": "2026-11-29T22:44:09.094Z"
+  },
+  "ready": {
+    "resumeEventState": "ready",
+    "beforeStop": "idle",
+    "url": null,
+    "desktopUrl": null,
+    "inbound": "boat-only",
+    "ttlSeconds": 1800,
+    "archiveAfter": "2026-11-29T23:30:35.970Z"
+  },
+  "python": "3.12.3",
+  "transfer": {
+    "ssh": {"code": "inbound_closed", "status": 403},
+    "push": {"code": "inbound_closed", "status": 403},
+    "execArchiveSha256": "318a532ef08d0adcea42e064f502d50d7d7163ecd7d4d518178005fe8fc29d09",
+    "remoteDir": "/tmp/style-value"
+  },
+  "commands": [
+    {
+      "id": "cmd_kgumx5bo6xln",
+      "at": "2026-11-29T23:01:34.107Z",
+      "exit": 0,
+      "role": "extract archive under /tmp/style-value"
+    },
+    {
+      "id": "cmd_zst5ps8agf75",
+      "at": "2026-11-29T23:01:42.128Z",
+      "exit": 0,
+      "role": "python3 -m unittest control_test",
+      "tests": 9,
+      "durationSeconds": 0.271
+    },
+    {
+      "id": "cmd_kr9dewxmx6l6",
+      "at": "2026-11-29T23:01:42.713Z",
+      "exit": 0,
+      "role": "python3 control.py",
+      "reportSha256": "8ff58158e1dd40b01e3fc4da99a641d267f3d8fb84ebb6af650cd91d0afd25d1",
+      "reportBytes": 18254
+    }
+  ],
+  "publicPort": false,
+  "stop": {
+    "id": "stop_6f4f502b4b9ef988",
+    "requestedAt": "2026-11-29T23:01:59.976Z",
+    "endedAt": "2026-11-29T23:02:01.714Z",
+    "forced": false,
+    "status": "completed",
+    "state": "stopped",
+    "lastSnapshotStatus": "completed",
+    "snapshotVerifiedAt": "2026-11-29T23:02:01.647Z",
+    "stoppedAt": "2026-11-29T23:02:01.683Z",
+    "url": null,
+    "desktopUrl": null,
+    "inbound": "boat-only"
+  },
+  "afterStop": {
+    "nextStartDollars": 0,
+    "vmHoursRemaining": 295.93,
+    "activeSandboxes": 1,
+    "otherSandbox": {
+      "id": "bx_8n7e9nby",
+      "name": "dui-render-web",
+      "state": "idle",
+      "action": "not resumed or stopped by this run"
+    }
+  }
+}

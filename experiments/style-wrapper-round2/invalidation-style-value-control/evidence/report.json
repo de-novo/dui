@@ -1,0 +1,588 @@
+{
+  "role": "invalidation-style-value-control",
+  "productPin": "0234313be1325619abf88a34d38d9b38507963cc",
+  "overlay": "experiments/style-wrapper-round2/invalidation-paired/overlay.py select_invalidation",
+  "transcription": "experiments/style-wrapper-round2/invalidation-admin-button-cause/cause.py neutral_stages",
+  "intervention": "Ignore only declaration source positions when deciding whether a style change fans out through contained component instances. Compare property, value, when, from.syntax, from.text, and list order. Leave those fields, and from.location, stored on the model.",
+  "inputs": {
+    "beforeGz": "experiments/style-wrapper-round2/invalidation-admin-button-cause/evidence/before.json.gz",
+    "afterGz": "experiments/style-wrapper-round2/invalidation-admin-button-cause/evidence/after.json.gz",
+    "beforeGzSha256": "a4d54b10b90342df5fa0008c937ff3af411860c45a3ee5544f6ab709ac7484f0",
+    "afterGzSha256": "a2340156001f24d9aa2bcba1f0c64a94a655b967a020611e903dcfd402ee8451",
+    "editedFile": "src/features/errors/forbidden.tsx",
+    "scanChanged": [
+      "src/features/errors/forbidden.tsx"
+    ]
+  },
+  "inventory": {
+    "declarationCount": 750,
+    "keys": [
+      "from",
+      "property",
+      "value"
+    ],
+    "fromKeys": [
+      "location",
+      "syntax",
+      "text"
+    ],
+    "whenCount": 0,
+    "importantCount": 0,
+    "priorityCount": 0,
+    "prioritySupported": false,
+    "orderSupported": true
+  },
+  "provenanceRetained": {
+    "modelsUnchanged": true,
+    "beforeDigest": "08ec6435b62d6c7819e44bfcbc68679cb570847db50fdee128fdf51731611ca7",
+    "afterDigest": "980024ef49eac62a5119c7118bf2800a613e5cdcd221da764d7b9b90a4b16e39",
+    "witnessBefore": {
+      "path": "root.style[0]",
+      "property": "height",
+      "syntax": "class",
+      "text": "h-svh",
+      "location": {
+        "file": "src/features/errors/forbidden.tsx",
+        "line": 8,
+        "column": 21,
+        "start": 246,
+        "end": 251
+      }
+    },
+    "witnessAfterReport": {
+      "path": "root.style[0]",
+      "property": "height",
+      "syntax": "class",
+      "text": "h-svh",
+      "location": {
+        "file": "src/features/errors/forbidden.tsx",
+        "line": 8,
+        "column": 21,
+        "start": 246,
+        "end": 251
+      }
+    },
+    "witnessAgrees": true
+  },
+  "titleOnly": {
+    "pair": "committed frozen before.json.gz against after.json.gz",
+    "positionDelta": {
+      "aligned": true,
+      "unequalStyleElements": 2,
+      "equalOnceDeclarationPositionsAreIgnored": 2,
+      "locationDeltas": [
+        -3,
+        0
+      ]
+    },
+    "old": {
+      "reason": "neutral-fact-and-inherited",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "components": [
+        "src/components/ui/button.tsx#Button",
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/",
+        "route:/401",
+        "route:/403",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "inheritedInserts": [
+        {
+          "id": "src/components/ui/button.tsx#Button",
+          "from": "src/features/errors/forbidden.tsx#ForbiddenError"
+        }
+      ],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "inherited-walk",
+      "screensDependingOnButton": [
+        "route:/",
+        "route:/401",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "new": {
+      "reason": "neutral-fact-and-shared",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [],
+      "components": [
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "inheritedInserts": [],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "absent",
+      "screensDependingOnButton": [],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "componentsOnlyInOld": [
+      "src/components/ui/button.tsx#Button"
+    ],
+    "componentsOnlyInNew": [],
+    "screensOnlyInOld": [
+      "route:/",
+      "route:/401",
+      "route:/404",
+      "route:/500",
+      "route:/503",
+      "route:/apps",
+      "route:/chats",
+      "route:/clerk/user-management",
+      "route:/tasks",
+      "route:/users"
+    ],
+    "screensOnlyInNew": [],
+    "mappedDeclarationPositionsAloneMatchTheIntervention": true
+  },
+  "valueChange": {
+    "pair": "frozen after model against a copy whose resolved color value changed",
+    "edit": {
+      "path": "root.children[0].children[2].style[1]",
+      "property": "color",
+      "token": "src/styles/theme.css#--color-muted-foreground",
+      "fromText": "text-muted-foreground",
+      "fromSyntax": "class",
+      "location": {
+        "file": "src/features/errors/forbidden.tsx",
+        "line": 12,
+        "column": 35,
+        "start": 509,
+        "end": 530
+      },
+      "resolvedBefore": "#62748e",
+      "resolvedAfter": "#112233"
+    },
+    "extracted": false,
+    "old": {
+      "reason": "neutral-fact-and-inherited",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "components": [
+        "src/components/ui/button.tsx#Button",
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/",
+        "route:/401",
+        "route:/403",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "inheritedInserts": [
+        {
+          "id": "src/components/ui/button.tsx#Button",
+          "from": "src/features/errors/forbidden.tsx#ForbiddenError"
+        }
+      ],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "inherited-walk",
+      "screensDependingOnButton": [
+        "route:/",
+        "route:/401",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "new": {
+      "reason": "neutral-fact-and-inherited",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "components": [
+        "src/components/ui/button.tsx#Button",
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/",
+        "route:/401",
+        "route:/403",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "inheritedInserts": [
+        {
+          "id": "src/components/ui/button.tsx#Button",
+          "from": "src/features/errors/forbidden.tsx#ForbiddenError"
+        }
+      ],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "inherited-walk",
+      "screensDependingOnButton": [
+        "route:/",
+        "route:/401",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "componentsOnlyInOld": [],
+    "componentsOnlyInNew": [],
+    "screensOnlyInOld": [],
+    "screensOnlyInNew": []
+  },
+  "order": {
+    "pair": "frozen after model against a copy whose two direction declarations were swapped",
+    "edit": {
+      "path": "root.children[0]",
+      "indexes": [
+        4,
+        7
+      ],
+      "before": [
+        {
+          "index": 4,
+          "value": "row",
+          "fromText": "flex",
+          "location": {
+            "file": "src/features/errors/forbidden.tsx",
+            "line": 9,
+            "column": 30,
+            "start": 283,
+            "end": 287
+          }
+        },
+        {
+          "index": 7,
+          "value": "column",
+          "fromText": "flex-col",
+          "location": {
+            "file": "src/features/errors/forbidden.tsx",
+            "line": 9,
+            "column": 49,
+            "start": 302,
+            "end": 310
+          }
+        }
+      ],
+      "after": [
+        {
+          "index": 4,
+          "value": "column",
+          "fromText": "flex-col",
+          "location": {
+            "file": "src/features/errors/forbidden.tsx",
+            "line": 9,
+            "column": 49,
+            "start": 302,
+            "end": 310
+          }
+        },
+        {
+          "index": 7,
+          "value": "row",
+          "fromText": "flex",
+          "location": {
+            "file": "src/features/errors/forbidden.tsx",
+            "line": 9,
+            "column": 30,
+            "start": 283,
+            "end": 287
+          }
+        }
+      ],
+      "winnerBefore": "column",
+      "winnerAfter": "row",
+      "renderer": "apps/canvas/src/features/model/modelDocument.ts applies each declaration with setProperty in list order. direction maps to flex-direction, so the later declaration wins."
+    },
+    "extracted": false,
+    "old": {
+      "reason": "neutral-fact-and-inherited",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "components": [
+        "src/components/ui/button.tsx#Button",
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/",
+        "route:/401",
+        "route:/403",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "inheritedInserts": [
+        {
+          "id": "src/components/ui/button.tsx#Button",
+          "from": "src/features/errors/forbidden.tsx#ForbiddenError"
+        }
+      ],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "inherited-walk",
+      "screensDependingOnButton": [
+        "route:/",
+        "route:/401",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "new": {
+      "reason": "neutral-fact-and-inherited",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "components": [
+        "src/components/ui/button.tsx#Button",
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/",
+        "route:/401",
+        "route:/403",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "inheritedInserts": [
+        {
+          "id": "src/components/ui/button.tsx#Button",
+          "from": "src/features/errors/forbidden.tsx#ForbiddenError"
+        }
+      ],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "inherited-walk",
+      "screensDependingOnButton": [
+        "route:/",
+        "route:/401",
+        "route:/404",
+        "route:/500",
+        "route:/503",
+        "route:/apps",
+        "route:/chats",
+        "route:/clerk/user-management",
+        "route:/tasks",
+        "route:/users"
+      ],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "componentsOnlyInOld": [],
+    "componentsOnlyInNew": [],
+    "screensOnlyInOld": [],
+    "screensOnlyInNew": [],
+    "orderDiscarded": {
+      "reason": "neutral-fact-and-shared",
+      "direct": [
+        "src/features/errors/forbidden.tsx#ForbiddenError"
+      ],
+      "styleGate": [],
+      "components": [
+        "src/features/errors/forbidden.tsx#ForbiddenError",
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "screens": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "inheritedInserts": [],
+      "sharedInserts": [
+        "src/routes/_authenticated/errors/$error.tsx#RouteComponent"
+      ],
+      "buttonInsertedBy": "absent",
+      "screensDependingOnButton": [],
+      "screensWithoutButton": [
+        "route:/403",
+        "route:/errors/forbidden",
+        "route:/errors/internal-server-error",
+        "route:/errors/maintenance-error",
+        "route:/errors/not-found",
+        "route:/errors/unauthorized"
+      ],
+      "stageAgreesWithIndependentPredicates": true
+    },
+    "sameProjectedDeclarationMultiset": true
+  },
+  "priority": {
+    "supported": false,
+    "reason": "Schema v1 styleDeclaration stores property, value, optional when, and from. The frozen admin declarations have property, value, and from. None has when, important, or priority, so a same-value priority change cannot be represented on this pair."
+  },
+  "limitations": [
+    "The value and order pairs are edits of the frozen after model inside this process. They are not new extractor output.",
+    "Priority and importance are absent, so this run has no priority counterexample.",
+    "when is compared when present. This frozen model has no when on a declaration.",
+    "The shared-importer step is unchanged. A closed style gate still selects RouteComponent and the six route screens.",
+    "The fan-out walks component instances contained by ForbiddenError. It is not a computed CSS inherit walk.",
+    "from.syntax and from.text stay in the comparison. A provenance-text change with the same value and order would still open the gate.",
+    "No product source was edited and no save-to-visible time was measured."
+  ]
+}
