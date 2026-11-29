@@ -69,11 +69,15 @@ M0 审核页面的五种状态在 375、768 和 1280 px 下全部通过验证，
 | v0.0.9 | **Android · 桌面 · 设计缺陷检测与开发者工具级元素检查器。** 新增 Android 适配器（`adb screencap` + `uiautomator`/Semantics → `RenderNodeSnapshot`，[#102](https://github.com/de-novo/dui/issues/102)）、Electron 45 宿主 + GPUI AccessKit 渲染树 Diff（[#103](https://github.com/de-novo/dui/issues/103)）、Radix UI / shadcn 规则包 + Next.js 16 宿主（[#104](https://github.com/de-novo/dui/issues/104)）、多标签页并行捕获 + 基于 `renderTree` 的自动设计缺陷与无障碍诊断（溢出、重叠、文本截断、对比度不足、触控目标过小、间距与对齐偏差——人类在画布上直观查看，AI 通过 CLI/MCP 获取结构化 JSON，[#105](https://github.com/de-novo/dui/issues/105)），以及在画布上查看任意元素属性、宽高、外边距、内边距与间距标尺的开发者工具级元素检查器（[#106](https://github.com/de-novo/dui/issues/106)）。 |
 | v0.1.0 | **跨平台移动端捕获与编译器预言机基础。** 新增 iOS Simulator（`xcrun simctl` + XCUI）捕获、通用认证会话（`storageState.json` / `POST authFlow`）、PR Markdown Diff 输出、React Native / Expo Router / Ink `tsc` 规则包、共享编译器预言机 IR 与 6 个官方工具链探测（`dui toolchains`：`tsc`、`rustc`、`go`、`swiftc`、`kotlinc`、`dart`）。 |
 | v0.2.0 | **框架无关路由树、全页真实比例节点、模态框自动捕获与客观事实核心。** 按页面完整高度（含嵌套滚动容器）捕获并按真实宽高比排列画布与桌面节点（[#147](https://github.com/de-novo/dui/issues/147)），通过 WAI-ARIA 导航展开与官方编译器路由注册表实现框架无关路由树发现、零配置 `dui scan` 与多宿主 `dui map`（[#149](https://github.com/de-novo/dui/issues/149)、[#153](https://github.com/de-novo/dui/issues/153)），对齐 GPUI 桌面原生 macOS `TitleBar` 与避障走廊连线（[#155](https://github.com/de-novo/dui/issues/155)、[#159](https://github.com/de-novo/dui/issues/159)），基于 WAI-ARIA 自动捕获模态框/抽屉并以子叠加层节点展示（[#157](https://github.com/de-novo/dui/issues/157)），并移除硬编码的全局设计缺陷启发式规则与过早的 iframe 实时挂载，使 `dui` 严格报告客观渲染证据（[#163](https://github.com/de-novo/dui/issues/163)、[#169](https://github.com/de-novo/dui/issues/169)）。 |
-| v0.3.0 | **插件化设计系统一致性校验（`DESIGN.md` / 插件）与基于代码的画布渲染。** 保持 `dui-core` 严格输出客观事实，在 `dui.json` 中提供可选插件架构接入自有 `DESIGN.md`、W3C Design Tokens 或自定义审计插件（[#167](https://github.com/de-novo/dui/issues/167)）。画布的默认画面是 dui 近似渲染器根据带版本模型绘制的结果，而不是位图截图。该渲染器是置于小型接口之后的最小 TypeScript/DOM 实现，因此之后可以替换。 |
+| v0.3.0 | **插件化设计系统一致性校验（`DESIGN.md` / 插件）与基于代码的画布渲染。** 保持 `dui-core` 严格输出客观事实，在 `dui.json` 中提供可选插件架构接入自有 `DESIGN.md`、W3C Design Tokens 或自定义审计插件（[#167](https://github.com/de-novo/dui/issues/167)）。画布的默认画面是 dui 近似渲染器根据带版本模型绘制的结果，而不是位图截图。该渲染器是置于小型接口之后的最小 TypeScript/DOM 实现，因此之后可以替换。 网页样式只来自应用编译后的 CSS（[编译层级](#compile-level)）。 |
 
 <a id="default-pipeline"></a>
 
 **默认流水线（2026-11-27 决定）。** 目标是屏幕及其关系的地图，而不是现场演示业务逻辑。默认路径必须能在任一操作系统上运行，且不得依赖特定渲染引擎。源码被解析为抽象语法树，再组装为带版本的 JSON 模型，并由 dui 自己的近似渲染器绘制。模型包含屏幕、组件及其 props、跳转、代码位置、数据槽位、已声明状态及其依赖的 UI 分支、列表项 schema、字段到 UI 的绑定、中立样式属性，以及保留 token 名称的 token 层（供日后映射为 Figma 变量）。仅在运行时可知的值保持为占位。评审者可以在 UI 中更改槽位、状态和列表数量，而无需运行处理函数或访问网络。保存的值集日后可以成为 Figma 变体。
+
+<a id="compile-level"></a>
+
+**编译层级（2026-11-30 锁定）。** v0.3.0 只在编译层级上继续。编译层级包括应用自身的 TypeScript 与打包器编译、生产网页构建、CSS 编译，以及由此产出的 JS、CSS、HTML 和 SVG 产物。网页样式只来自应用构建实际输出的 CSS，或指向该产物的 `--built-css`。类名与这份编译后 CSS 中的选择器匹配。移除特定库专用的样式、类名和图标解析器（[#530](https://github.com/de-novo/dui/issues/530)），也移除源 CSS 路径（`@apply`、`@theme`、`@utility`，以及被当作构建样式表读取的源 `styles.css` 或 `globals.css`）。不为其他库、源 CSS 或新的特例编写替代解析器。缺少编译后 CSS 时，样式保持 unresolved。该规则通过 [#529](https://github.com/de-novo/dui/issues/529) 写入文档。默认画面仍是 dui 自己的渲染器，捕获仍是可选验证，模型保持 schema 版本 1。三个生产屏幕和 66 ms 热重载目标在 [#502](https://github.com/de-novo/dui/issues/502) 中验证。
 
 一种新语言只需要一个适配器，把它映射到该模型：布局元素、已声明状态与数据、导航，以及样式语法。模型、近似渲染器、热重载和 Figma 导出均可复用。
 
@@ -133,7 +137,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | 1. Schema | v0.2.x | 将屏幕、组件、跳转、代码位置、槽位、已声明状态与分支、列表项 schema、字段到 UI 的绑定、中立样式属性（spacing、color、typography、radius、size、layout），以及保留 token 名称的 token 层，冻结为带版本的 JSON 模型。 | 一个包含样式属性和 token 名称的示例通过 schema 校验。已完成：[源码模型，schema 版本 1](source-model.md)。 |
 | 2. Browserless default map | v0.2.x | 默认情况下 `dui map` 和 `dui open` 不再启动浏览器。`--capture` 和 `dui run` 仍用于校验。 | 无浏览器的 CI 运行能给出屏幕和跳转，且现有截图检查仍然通过。在同一示例上测量截图路径与 AST 路径的端到端地图生成时间（冷启动和增量），并记录数字。AST 默认路径必须明显更快。在测量之前不要公布目标时间。 |
-| 3. AST extractors | v0.2.x–v0.3.0 | 从源码提取模型。先做 TypeScript/TSX，再做可在任一操作系统上运行的 Swift syntax only。类型检查器或编译器索引是可选项。每个适配器把布局、状态、导航和样式语法映射到模型。 | 通过默认的无浏览器 AST 路径提取每个固定的[网页 JSX/CSS 基础用例](https://github.com/de-novo/dui/issues/441)，逐项记录模型断言结果。 |
+| 3. AST extractors | v0.2.x–v0.3.0 | 从源码提取模型。先做 TypeScript/TSX，再做可在任一操作系统上运行的 Swift syntax only。类型检查器或编译器索引是可选项。每个适配器把布局、状态、导航和样式映射到模型。在网页上，样式来自应用编译后的 CSS（[编译层级](#compile-level)）。 | 通过默认的无浏览器 AST 路径提取每个固定的[网页 JSX/CSS 基础用例](https://github.com/de-novo/dui/issues/441)，逐项记录模型断言结果。 |
 | 4. Approximate renderer | v0.3.0 | 仅根据模型绘制卡片，包括其样式属性。使用置于小型渲染器接口之后的最小 TypeScript/DOM 渲染器。标注为近似。不要把模型或业务逻辑放进渲染器。 | 在 1440×920 和 390×844 下将仅从模型绘制的卡片与 Chrome 比较。用例须在两种尺寸下通过全部必测项。公布全套通过率，首次测量后提出目标值。仅在显式验证时启动 Chrome。 |
 | 5. Hot reload | v0.3.0 | 监视文件（与 Vite 同一思路），只重新解析变更部分，只补丁受影响的模型节点，再用近似渲染器重绘。跟踪 import 图，使依赖所改文件的屏幕一并更新。无需重新构建应用，也不启动浏览器。 | 从文件写入完成计时，到受影响卡片首次显示预期变化的帧为止。在两种尺寸下报告中位数、p95 和漏更新次数，并列出视觉一致性结果。 |
 | 6. Slots, state, and lists | v0.3.0 | 在 UI 中切换槽位值、已声明状态和列表数量（0、1、many）。根据列表项 schema 自动生成 mock 项。隐藏或未知类型保持为占位。 | 切换 `isOpen` 或列表数量时，画面在无网络、无处理函数的情况下变化。已保存的值集会保留。 |
