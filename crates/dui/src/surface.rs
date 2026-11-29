@@ -1,4 +1,4 @@
-use crate::{Reply, analysis, ports::TypeOracle, typescript::TypeScript};
+use crate::{Reply, analysis, failure, ports::TypeOracle, replay::io, typescript::TypeScript};
 use dui_core::surface::{
     MapSurfaceResolution, ProjectSurfaceSignals, SURFACE_GPUI_DESKTOP, SURFACE_VITE_WEB,
     SupportTier, SurfaceCapabilities, SurfaceDescriptor, SurfaceKind, UnrenderableReason,
@@ -72,11 +72,21 @@ pub(crate) fn probe_project_surface_signals(
     }
 }
 
+pub(crate) fn read_project_profile(project: &Path) -> Result<Value, (u8, Value)> {
+    let profile: Value = match fs::read(project.join("dui.json")) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|e| failure(2, &format!("invalid dui.json: {e}")))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => json!({}),
+        Err(e) => return Err(io(e)),
+    };
+    if !profile.is_object() {
+        return Err(failure(2, "dui.json must be an object"));
+    }
+    Ok(profile)
+}
+
 pub(crate) fn detect_map_surface(project: &Path) -> Result<Option<Value>, (u8, Value)> {
-    let profile: Value = fs::read(project.join("dui.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_else(|| json!({}));
+    let profile = read_project_profile(project)?;
     let signals = probe_project_surface_signals(project, &profile);
     match classify_map_surface(&profile, &signals) {
         MapSurfaceResolution::ExplicitHost => {
@@ -466,5 +476,27 @@ mod tests {
         assert_eq!(first["compiler"], "none");
         assert_eq!(first["path"], "/home");
         assert_eq!(first["facts"], json!([]));
+    }
+
+    #[test]
+    fn detect_map_surface_rejects_invalid_or_non_object_dui_json() {
+        let malformed = tempfile::tempdir().expect("tempdir");
+        fs::write(malformed.path().join("dui.json"), "{not-json").expect("write malformed");
+        let (code, body) =
+            detect_map_surface(malformed.path()).expect_err("malformed dui.json must fail");
+        assert_eq!(code, 2);
+        assert!(
+            body["reason"]
+                .as_str()
+                .is_some_and(|r| r.contains("invalid dui.json")),
+            "unexpected body: {body}"
+        );
+
+        let array_profile = tempfile::tempdir().expect("tempdir");
+        fs::write(array_profile.path().join("dui.json"), "[]").expect("write array");
+        let (code, body) =
+            detect_map_surface(array_profile.path()).expect_err("array dui.json must fail");
+        assert_eq!(code, 2);
+        assert_eq!(body["reason"], "dui.json must be an object");
     }
 }
