@@ -439,6 +439,255 @@ fn preview_uses_only_the_returned_translator_and_its_resource_coordinates() {
 }
 
 #[test]
+fn one_catalog_key_edit_matches_cold_and_leaves_sibling_text() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    write(
+        root,
+        "i18n.json",
+        r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"en","targets":["nl"]},"buckets":{"json":{"include":["locales/[locale]/common.json"]}}}"#,
+    );
+    write(
+        root,
+        "locales/en/common.json",
+        r#"{"title":"English title","note":"English note"}"#,
+    );
+    write(
+        root,
+        "locales/nl/common.json",
+        r#"{"title":"Nederlandse titel","note":"Nederlandse notitie"}"#,
+    );
+    write(
+        root,
+        "App.tsx",
+        r#"import {useTranslation} from "react-i18next";
+export function Heading(){const {t}=useTranslation("common");return <h1>{t("title")}</h1>;}
+export function Aside(){const {t}=useTranslation("common");return <p>{t("note")}</p>;}
+export function Dynamic(props:{name:string}){const {t}=useTranslation("common");return <p>{t(props.name)}</p>;}
+"#,
+    );
+    let entry = root.join("App.tsx");
+    let mut cache = ParseCache::default();
+    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
+    let root_of = |model: &dui_core::source_model::SourceModel, name: &str| {
+        serde_json::to_string(
+            &model
+                .components
+                .iter()
+                .find(|component| component.name == name)
+                .unwrap_or_else(|| panic!("{name}"))
+                .root,
+        )
+        .expect("json")
+    };
+    let initial_aside = root_of(&initial, "Aside");
+    write(
+        root,
+        "locales/en/common.json",
+        r#"{"title":"Updated title","note":"English note"}"#,
+    );
+    write(
+        root,
+        "locales/nl/common.json",
+        r#"{"title":"Bijgewerkte titel","note":"Nederlandse notitie"}"#,
+    );
+    let (warm, _) = extract_incremental(root, &entry, &mut cache).expect("warm");
+    let cold = extract(root, &entry).expect("cold");
+    assert_eq!(warm, cold);
+    assert_eq!(root_of(&warm, "Aside"), initial_aside);
+    assert_ne!(root_of(&warm, "Heading"), root_of(&initial, "Heading"));
+    assert!(root_of(&warm, "Heading").contains("Updated title"));
+    assert!(root_of(&warm, "Heading").contains("Bijgewerkte titel"));
+    write(root, "locales/en/common.json", "{");
+    let (broken, _) = extract_incremental(root, &entry, &mut cache).expect("broken");
+    assert_eq!(broken, extract(root, &entry).expect("broken cold"));
+    write(
+        root,
+        "locales/en/common.json",
+        r#"{"title":"Updated title","note":"English note"}"#,
+    );
+    let (restored, _) = extract_incremental(root, &entry, &mut cache).expect("restored");
+    assert_eq!(restored, extract(root, &entry).expect("restored cold"));
+    assert!(root_of(&restored, "Heading").contains("Updated title"));
+    assert_eq!(root_of(&restored, "Aside"), initial_aside);
+}
+
+#[test]
+fn catalog_key_presence_dynamic_sibling_and_recovery_match_cold() {
+    let temp = tempfile::tempdir().expect("temp");
+    let root = temp.path();
+    let config = r#"{"$schema":"https://lingo.dev/schema/i18n.json","locale":{"source":"en","targets":["nl"]},"buckets":{"json":{"include":["locales/[locale]/common.json"]}}}"#;
+    write(root, "i18n.json", config);
+    write(
+        root,
+        "hook.ts",
+        "import {createInstance} from 'i18next';export function useLabels(){const i=createInstance();return {t: i.getFixedT('nl','common')};}",
+    );
+    write(
+        root,
+        "App.tsx",
+        r#"import {useTranslation} from "react-i18next";
+import {useLabels} from "./hook";
+export function Heading(){const {t}=useTranslation("common");return <h1>{t("title")}</h1>;}
+export function Aside(){const {t}=useTranslation("common");return <p>{t("note")}</p>;}
+export function Mixed(props:{name:string}){const {t}=useTranslation("common");return <div><h1>{t("title")}</h1><p>{t(props.name)}</p></div>;}
+export function Dynamic(props:{name:string}){const {t}=useTranslation("common");return <p>{t(props.name)}</p>;}
+export function Interpolated(props:{name:string}){const {t}=useTranslation("common");return <p>{t("title",{name:props.name})}</p>;}
+export function FixedTitle(){const {t}=useLabels();return <h1>{t("title")}</h1>;}
+"#,
+    );
+    let entry = root.join("App.tsx");
+    let mut cache = ParseCache::default();
+    let root_of = |model: &dui_core::source_model::SourceModel, name: &str| {
+        serde_json::to_string(
+            &model
+                .components
+                .iter()
+                .find(|component| component.name == name)
+                .unwrap_or_else(|| panic!("{name}"))
+                .root,
+        )
+        .expect("json")
+    };
+    let catalogs = |en: &str, nl: &str| {
+        write(root, "locales/en/common.json", en);
+        write(root, "locales/nl/common.json", nl);
+    };
+    let warm_cold = |cache: &mut ParseCache| {
+        let (warm, _) = extract_incremental(root, &entry, cache).expect("warm");
+        let cold = extract(root, &entry).expect("cold");
+        assert_eq!(warm, cold);
+        warm
+    };
+    catalogs(
+        r#"{"note":"English note","spare":"spare-en"}"#,
+        r#"{"note":"Nederlandse notitie","spare":"spare-nl"}"#,
+    );
+    let missing = warm_cold(&mut cache);
+    let missing_heading = root_of(&missing, "Heading");
+    let missing_fixed = root_of(&missing, "FixedTitle");
+    let missing_aside = root_of(&missing, "Aside");
+    let missing_dynamic = root_of(&missing, "Dynamic");
+    let missing_interpolated = root_of(&missing, "Interpolated");
+    let missing_mixed = root_of(&missing, "Mixed");
+    assert!(missing_heading.contains("Unresolved translation: title"));
+    assert!(missing_fixed.contains("Unresolved translation: title"));
+    assert!(missing_interpolated.contains("Unresolved translation: title"));
+    assert!(missing_dynamic.contains("Unresolved translation: dynamic key"));
+    assert!(missing_mixed.contains("Unresolved translation: dynamic key"));
+    assert!(missing_aside.contains("English note"));
+    catalogs(
+        r#"{"title":"","note":"English note","spare":"spare-en"}"#,
+        r#"{"title":"","note":"Nederlandse notitie","spare":"spare-nl"}"#,
+    );
+    let empty = warm_cold(&mut cache);
+    let empty_heading = root_of(&empty, "Heading");
+    let empty_fixed = root_of(&empty, "FixedTitle");
+    let empty_mixed = root_of(&empty, "Mixed");
+    assert_ne!(empty_heading, missing_heading);
+    assert!(empty_heading.contains("\"en\":\"\"") && empty_heading.contains("\"nl\":\"\""));
+    assert!(!empty_heading.contains("Unresolved translation: title"));
+    assert_ne!(empty_fixed, missing_fixed);
+    assert!(empty_fixed.contains("\"value\":\"\""));
+    assert!(!empty_fixed.contains("Unresolved translation: title"));
+    assert_ne!(empty_mixed, missing_mixed);
+    assert!(empty_mixed.contains("\"en\":\"\""));
+    assert!(empty_mixed.contains("Unresolved translation: dynamic key"));
+    assert_eq!(root_of(&empty, "Aside"), missing_aside);
+    assert_eq!(root_of(&empty, "Dynamic"), missing_dynamic);
+    assert_eq!(root_of(&empty, "Interpolated"), missing_interpolated);
+    catalogs(
+        r#"{"title":0,"note":"English note","spare":"spare-en"}"#,
+        r#"{"title":0,"note":"Nederlandse notitie","spare":"spare-nl"}"#,
+    );
+    let number = warm_cold(&mut cache);
+    assert_ne!(root_of(&number, "Heading"), empty_heading);
+    assert!(root_of(&number, "Heading").contains("Unresolved translation: title"));
+    assert!(root_of(&number, "FixedTitle").contains("Unresolved translation: title"));
+    assert_eq!(root_of(&number, "Aside"), missing_aside);
+    assert_eq!(root_of(&number, "Dynamic"), missing_dynamic);
+    assert_eq!(root_of(&number, "Interpolated"), missing_interpolated);
+    catalogs(
+        r#"{"note":"English note","spare":"spare-en"}"#,
+        r#"{"note":"Nederlandse notitie","spare":"spare-nl"}"#,
+    );
+    let removed = warm_cold(&mut cache);
+    assert_eq!(root_of(&removed, "Heading"), missing_heading);
+    assert_eq!(root_of(&removed, "FixedTitle"), missing_fixed);
+    assert_eq!(root_of(&removed, "Mixed"), missing_mixed);
+    assert_eq!(root_of(&removed, "Aside"), missing_aside);
+    assert_eq!(root_of(&removed, "Dynamic"), missing_dynamic);
+    catalogs(
+        r#"{"title":"Hello {name}","note":"English note","spare":"spare-en"}"#,
+        r#"{"title":"Hallo {name}","note":"Nederlandse notitie","spare":"spare-nl"}"#,
+    );
+    let braces = warm_cold(&mut cache);
+    assert!(root_of(&braces, "Heading").contains("Unresolved translation: title"));
+    assert!(!root_of(&braces, "Heading").contains("Hello {name}"));
+    assert!(root_of(&braces, "FixedTitle").contains("Unresolved translation: title"));
+    assert!(!root_of(&braces, "FixedTitle").contains("Hallo {name}"));
+    assert_eq!(root_of(&braces, "Interpolated"), missing_interpolated);
+    assert_eq!(root_of(&braces, "Dynamic"), missing_dynamic);
+    assert_eq!(root_of(&braces, "Aside"), missing_aside);
+    catalogs(
+        r#"{"title":"Updated title","note":"English note","spare":"spare-en"}"#,
+        r#"{"title":"Bijgewerkte titel","note":"Nederlandse notitie","spare":"spare-nl"}"#,
+    );
+    let valued = warm_cold(&mut cache);
+    let valued_heading = root_of(&valued, "Heading");
+    let valued_fixed = root_of(&valued, "FixedTitle");
+    let valued_mixed = root_of(&valued, "Mixed");
+    assert!(
+        valued_heading.contains("Updated title") && valued_heading.contains("Bijgewerkte titel")
+    );
+    assert!(valued_fixed.contains("Bijgewerkte titel"));
+    assert!(!valued_fixed.contains("Updated title"));
+    assert!(valued_mixed.contains("Updated title"));
+    assert!(valued_mixed.contains("Unresolved translation: dynamic key"));
+    assert!(!root_of(&valued, "Interpolated").contains("Updated title"));
+    assert_eq!(root_of(&valued, "Interpolated"), missing_interpolated);
+    assert_eq!(root_of(&valued, "Dynamic"), missing_dynamic);
+    assert_eq!(root_of(&valued, "Aside"), missing_aside);
+    catalogs(
+        r#"{"title":"Updated title","note":"English note","spare":"other-en"}"#,
+        r#"{"title":"Bijgewerkte titel","note":"Nederlandse notitie","spare":"other-nl"}"#,
+    );
+    let unrelated = warm_cold(&mut cache);
+    assert_eq!(root_of(&unrelated, "Heading"), valued_heading);
+    assert_eq!(root_of(&unrelated, "FixedTitle"), valued_fixed);
+    assert_eq!(root_of(&unrelated, "Mixed"), valued_mixed);
+    assert_eq!(root_of(&unrelated, "Aside"), missing_aside);
+    assert_eq!(root_of(&unrelated, "Dynamic"), missing_dynamic);
+    assert_eq!(root_of(&unrelated, "Interpolated"), missing_interpolated);
+    write(root, "locales/en/common.json", "{");
+    let broken = warm_cold(&mut cache);
+    assert_eq!(root_of(&broken, "Dynamic"), missing_dynamic);
+    assert!(root_of(&broken, "FixedTitle").contains("Bijgewerkte titel"));
+    catalogs(
+        r#"{"title":"Updated title","note":"English note","spare":"other-en"}"#,
+        r#"{"title":"Bijgewerkte titel","note":"Nederlandse notitie","spare":"other-nl"}"#,
+    );
+    let recovered = warm_cold(&mut cache);
+    assert_eq!(root_of(&recovered, "Heading"), valued_heading);
+    assert_eq!(root_of(&recovered, "FixedTitle"), valued_fixed);
+    assert_eq!(root_of(&recovered, "Mixed"), valued_mixed);
+    assert_eq!(root_of(&recovered, "Aside"), missing_aside);
+    assert_eq!(root_of(&recovered, "Dynamic"), missing_dynamic);
+    write(root, "i18n.json", "{");
+    let unconfigured = warm_cold(&mut cache);
+    assert!(!root_of(&unconfigured, "Heading").contains("Updated title"));
+    assert!(!root_of(&unconfigured, "FixedTitle").contains("Bijgewerkte titel"));
+    write(root, "i18n.json", config);
+    let configured = warm_cold(&mut cache);
+    assert_eq!(root_of(&configured, "Heading"), valued_heading);
+    assert_eq!(root_of(&configured, "FixedTitle"), valued_fixed);
+    assert_eq!(root_of(&configured, "Mixed"), valued_mixed);
+    assert_eq!(root_of(&configured, "Dynamic"), missing_dynamic);
+    assert_eq!(root_of(&configured, "Interpolated"), missing_interpolated);
+    assert_eq!(root_of(&configured, "Aside"), missing_aside);
+}
+
+#[test]
 fn jsx_const_edits_match_a_fresh_extraction() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path();

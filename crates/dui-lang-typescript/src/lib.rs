@@ -2043,6 +2043,35 @@ fn dependency_content_hash(files: &Files, closure: &[String]) -> String {
     format!("{:x}", hasher.finalize())
 }
 
+fn dependency_content_hash_excluding(
+    files: &Files,
+    closure: &[String],
+    skip: &BTreeSet<String>,
+) -> String {
+    let mut hasher = Sha256::new();
+    for dependency in closure {
+        if skip.contains(dependency) {
+            continue;
+        }
+        hash_part(&mut hasher, dependency);
+        if let Some(file) = files.get(dependency) {
+            hash_part(&mut hasher, &file.sha256);
+            for module in file.json_modules.values() {
+                if skip.contains(&module.path) {
+                    continue;
+                }
+                hash_part(&mut hasher, &module.path);
+                hash_part(&mut hasher, &module.sha256);
+            }
+            for (request, target) in &file.reexports {
+                hash_part(&mut hasher, request);
+                hash_part(&mut hasher, target);
+            }
+        }
+    }
+    format!("{:x}", hasher.finalize())
+}
+
 fn semantic_fingerprint(
     files: &Files,
     dependency_hash: &str,
@@ -2595,12 +2624,27 @@ fn extract_in_context_impl(
         }
     }
     let component_render_start = Instant::now();
+    let mut render_reused: u64 = 0;
+    let mut render_fresh: u64 = 0;
     for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
         let file_render_start = Instant::now();
         let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
+        // Locale catalog bytes are not part of the file fingerprint. A component records the
+        // static keys it rendered and stays cached until one of those values, including
+        // presence, changes. A non-literal key is an opaque unresolved translation and does
+        // not read catalog bytes, so it does not invalidate this component.
+        let dependency_hash = if let Some(preview) = preview {
+            dependency_content_hash_excluding(
+                &files,
+                &dependency_closures[&file.path],
+                preview.catalog_paths(),
+            )
+        } else {
+            dependency_hashes[&file.path].clone()
+        };
         let mut fingerprint = semantic_fingerprint(
             &files,
-            &dependency_hashes[&file.path],
+            &dependency_hash,
             &entry,
             artifact.as_deref(),
             &sheet_order,
@@ -2610,8 +2654,11 @@ fn extract_in_context_impl(
             tailwind,
         );
         if let Some(p) = preview {
-            for hash in p.files.values() {
-                fingerprint.push_str(hash)
+            for (path, hash) in &p.files {
+                if p.catalog_paths().contains(path) {
+                    continue;
+                }
+                fingerprint.push_str(hash);
             }
             if let Some(owner) = model.files.iter_mut().find(|f| f.path == file.path) {
                 owner
@@ -2621,22 +2668,40 @@ fn extract_in_context_impl(
                 owner.imports.dedup();
             }
         }
-        if let Some(cached) = cache
-            .rendered
-            .get(&file.path)
-            .filter(|cached| cached.cacheable && cached.fingerprint == fingerprint)
-        {
-            model.components.extend(cached.components.iter().cloned());
-            model.edges.extend(cached.edges.iter().cloned());
-            log_render_file(&file.path, true, file_render_start);
-            continue;
-        }
-        let component_start = model.components.len();
-        let screen_start = model.screens.len();
-        let edge_start = model.edges.len();
-        let diagnostic_start = model.diagnostics.len();
+        let mut parts = Vec::new();
+        let mut saw_screen = false;
+        let mut file_reused = 0u64;
+        let mut file_fresh = 0u64;
         for (name, f) in file.functions() {
             let id = format!("{}#{name}", file.path);
+            let reused = cache.rendered.get(&file.path).and_then(|cached| {
+                if !cached.cacheable || cached.fingerprint != fingerprint {
+                    return None;
+                }
+                cached
+                    .parts
+                    .iter()
+                    .find(|part| part.components.iter().any(|component| component.id == id))
+                    .filter(|part| {
+                        preview.is_none_or(|preview| preview.dependency_current(&part.catalog))
+                    })
+                    .cloned()
+            });
+            if let Some(part) = reused {
+                model.components.extend(part.components.iter().cloned());
+                model.edges.extend(part.edges.iter().cloned());
+                model.diagnostics.extend(part.diagnostics.iter().cloned());
+                parts.push(part);
+                file_reused += 1;
+                continue;
+            }
+            if let Some(preview) = preview {
+                preview.clear_use();
+            }
+            let component_start = model.components.len();
+            let screen_start = model.screens.len();
+            let edge_start = model.edges.len();
+            let diagnostic_start = model.diagnostics.len();
             let mut slot_values = binding_signatures
                 .get(&id)
                 .unwrap_or(&signatures[&id])
@@ -2693,21 +2758,38 @@ fn extract_in_context_impl(
                 slots: slot_values,
                 root,
             });
+            if model.screens.len() > screen_start {
+                saw_screen = true;
+            }
+            let catalog = match preview {
+                Some(preview) => preview.dependency(&preview.snapshot_use()),
+                None => catalog_preview::CatalogDependency::None,
+            };
+            parts.push(syntax::RenderedPart {
+                components: model.components[component_start..].to_vec(),
+                edges: model.edges[edge_start..].to_vec(),
+                diagnostics: model.diagnostics[diagnostic_start..].to_vec(),
+                catalog,
+            });
+            file_fresh += 1;
         }
-        let components = model.components[component_start..].to_vec();
-        let screens = model.screens[screen_start..].to_vec();
-        let edges = model.edges[edge_start..].to_vec();
-        let diagnostics = model.diagnostics[diagnostic_start..].to_vec();
         cache.rendered.insert(
             file.path.clone(),
             syntax::RenderedFile {
                 fingerprint,
-                cacheable: screens.is_empty() && diagnostics.is_empty(),
-                components,
-                edges,
+                cacheable: !saw_screen,
+                parts,
             },
         );
-        log_render_file(&file.path, false, file_render_start);
+        render_reused += file_reused;
+        render_fresh += file_fresh;
+        log_render_file(&file.path, file_fresh == 0, file_render_start);
+    }
+    if timing_enabled() {
+        eprintln!(
+            "{{\"kind\":\"render-reuse\",\"reused\":{},\"rendered\":{}}}",
+            render_reused, render_fresh
+        );
     }
     log_extract_phase("component_model_render", component_render_start);
     materialize_tanstack_tables(
