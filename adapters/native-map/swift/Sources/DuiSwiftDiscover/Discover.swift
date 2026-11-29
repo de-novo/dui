@@ -15,8 +15,39 @@ public struct Screen: Encodable, Hashable {
     public var condition: String?
 }
 
+public struct ScreenRef: Encodable, Hashable {
+    public var path: String
+    public var name: String
+    public var source: String
+    public var line: Int
+}
+
+public struct Edge: Encodable, Hashable {
+    public var from: ScreenRef
+    public var to: ScreenRef
+    public var navigationKind: String
+    public var source: String
+    public var line: Int
+    public var call: String
+    public var target: String
+    public var condition: String?
+}
+
+public struct UnresolvedEdge: Encodable, Hashable {
+    public var from: ScreenRef?
+    public var navigationKind: String
+    public var source: String
+    public var line: Int
+    public var call: String
+    public var reason: String
+    public var detail: String
+    public var condition: String?
+}
+
 public struct Report: Encodable {
     public var screens: [Screen] = []
+    public var edges: [Edge] = []
+    public var unresolvedEdges: [UnresolvedEdge] = []
     public var limitations: [String] = []
 }
 
@@ -31,6 +62,10 @@ struct Rule: Sendable {
     let callee: @Sendable (Symbol) -> Bool
     /// Argument labels that hold the destination, in the resolved signature.
     let destinations: Set<String>
+    /// Navigation relation kind emitted when the enclosing type is itself a screen.
+    var navigationKind = "link"
+    /// Whether calls matching this rule can produce a screen-to-screen edge.
+    var emitsEdge = true
     /// Each top-level child is its own screen (tab containers).
     var eachChild = false
     /// A stack root is usually the enclosing view's own inline content, so only resolved view
@@ -49,17 +84,16 @@ func viewModifier(_ names: [String]) -> @Sendable (Symbol) -> Bool {
 }
 
 let rules: [Rule] = [
-    Rule(callee: constructor(of: "11WindowGroupV"), destinations: ["content", "makeContent"]),
-    Rule(callee: constructor(of: "15NavigationStackV"), destinations: ["root", "content"], quiet: true),
-    Rule(callee: constructor(of: "14NavigationViewV"), destinations: ["content"], quiet: true),
-    Rule(callee: constructor(of: "13DocumentGroupV"), destinations: ["editor", "viewer"]),
-    Rule(callee: constructor(of: "14NavigationLinkV"), destinations: ["destination"]),
-    Rule(callee: constructor(of: "7TabViewV"), destinations: ["content"], eachChild: true),
-    Rule(callee: constructor(of: "3TabV"), destinations: ["content"]),
-    Rule(
-        callee: viewModifier(["navigationDestination", "sheet", "fullScreenCover", "popover"]),
-        destinations: ["destination", "content"]),
-    Rule(callee: constructor(of: "19UIHostingControllerC"), destinations: ["rootView"]),
+    Rule(callee: constructor(of: "11WindowGroupV"), destinations: ["content", "makeContent"], emitsEdge: false),
+    Rule(callee: constructor(of: "15NavigationStackV"), destinations: ["root", "content"], emitsEdge: false, quiet: true),
+    Rule(callee: constructor(of: "14NavigationViewV"), destinations: ["content"], emitsEdge: false, quiet: true),
+    Rule(callee: constructor(of: "13DocumentGroupV"), destinations: ["editor", "viewer"], emitsEdge: false),
+    Rule(callee: constructor(of: "14NavigationLinkV"), destinations: ["destination"], navigationKind: "link"),
+    Rule(callee: constructor(of: "7TabViewV"), destinations: ["content"], navigationKind: "link", eachChild: true),
+    Rule(callee: constructor(of: "3TabV"), destinations: ["content"], navigationKind: "link"),
+    Rule(callee: viewModifier(["navigationDestination"]), destinations: ["destination", "content"], navigationKind: "navigate"),
+    Rule(callee: viewModifier(["sheet", "fullScreenCover", "popover"]), destinations: ["destination", "content"], navigationKind: "present"),
+    Rule(callee: constructor(of: "19UIHostingControllerC"), destinations: ["rootView"], navigationKind: "present"),
 ]
 
 /// SwiftUI wrappers whose content is the screen itself.
@@ -86,15 +120,47 @@ struct Target {
     var condition: String?
 }
 
+struct PendingEdge: Hashable {
+    var fromUSR: String
+    var toUSR: String
+    var navigationKind: String
+    var source: String
+    var line: Int
+    var call: String
+    var condition: String?
+    var allowSelf: Bool
+}
+
+struct PendingUnresolvedEdge: Hashable {
+    var fromUSR: String?
+    var navigationKind: String
+    var source: String
+    var line: Int
+    var call: String
+    var reason: String
+    var detail: String
+    var condition: String?
+}
+
+struct ActiveCall {
+    var fromUSR: String?
+    var navigationKind: String
+    var call: String
+    var emitsEdge: Bool
+}
+
 struct Scan {
     let index: Index
     let root: String
     lazy var views = index.conformers(of: USR.view)
     var found: [String: Screen] = [:]
+    var pendingEdges: Set<PendingEdge> = []
+    var pendingUnresolved: Set<PendingUnresolvedEdge> = []
     var limitations: Set<String> = []
     /// Project properties and functions being followed, to stop at recursion.
     var following: Set<String> = []
     var quiet = false
+    var activeCall: ActiveCall?
     var parsed: [String: Site] = [:]
 
     init(index: Index, root: String) {
@@ -124,8 +190,21 @@ struct Scan {
             } else {
                 children = [argument]
             }
+            let ownerUSR = rule.emitsEdge ? site.enclosingTypeUSR(of: Syntax(call)) : nil
+            let callToken = site.nameToken(of: call.calledExpression)
+            let callPos = callToken?.positionAfterSkippingLeadingTrivia ?? call.positionAfterSkippingLeadingTrivia
+            let callLine = site.converter.location(for: callPos).line
+            let callLabel = callSummary(call, fallbackName: symbol.name)
             quiet = rule.quiet
-            defer { quiet = false }
+            activeCall = ActiveCall(
+                fromUSR: ownerUSR,
+                navigationKind: rule.navigationKind,
+                call: callLabel,
+                emitsEdge: rule.emitsEdge)
+            defer {
+                quiet = false
+                activeCall = nil
+            }
             for child in children {
                 // A Tab inside a TabView is matched by its own rule.
                 if rule.eachChild, let tab = child.as(FunctionCallExprSyntax.self),
@@ -135,6 +214,17 @@ struct Scan {
                 }
                 for target in targets(of: child, site: site, dynamic: false, condition: nil) {
                     add(target.usr, dynamic: target.dynamic, condition: target.condition)
+                    if let fromUSR = ownerUSR {
+                        pendingEdges.insert(PendingEdge(
+                            fromUSR: fromUSR,
+                            toUSR: target.usr,
+                            navigationKind: rule.navigationKind,
+                            source: relative(site.file),
+                            line: callLine,
+                            call: callLabel,
+                            condition: target.condition,
+                            allowSelf: !rule.quiet))
+                    }
                 }
             }
         }
@@ -170,7 +260,7 @@ struct Scan {
                     }
                 } else if site.type(at: base) != nil {
                     // `X.make(...)`: the index does not record what a static member returns.
-                    limit(site, call, "is returned by `\(call.calledExpression.trimmedDescription)`, whose result type the index does not record")
+                    limit(site, call, "is returned by `\(call.calledExpression.trimmedDescription)`, whose result type the index does not record", code: "opaque-destination", condition: condition)
                     return []
                 } else {
                     // A modifier chain (`X().navigationTitle(...)`) presents its receiver.
@@ -181,7 +271,7 @@ struct Scan {
                 if let followed = follow(call.calledExpression, site: site, dynamic: dynamic, condition: condition) {
                     return followed
                 }
-                limit(site, call, "is produced by `\(call.calledExpression.trimmedDescription)` at runtime")
+                limit(site, call, "is produced by `\(call.calledExpression.trimmedDescription)` at runtime", code: "dynamic-destination", condition: condition)
                 return []
             }
             if views.contains(type.usr) {
@@ -196,9 +286,9 @@ struct Scan {
                 }
             }
             if type.usr == swiftUI + "7AnyViewV" {
-                limit(site, call, "is type-erased with AnyView")
+                limit(site, call, "is type-erased with AnyView", code: "type-erased-destination", condition: condition)
             } else {
-                limit(site, call, "is inline `\(type.name)` content, not a screen type")
+                limit(site, call, "is inline `\(type.name)` content, not a screen type", code: "inline-destination", condition: condition)
             }
             return []
         }
@@ -210,7 +300,7 @@ struct Scan {
         if let followed = follow(expr, site: site, dynamic: dynamic, condition: condition) {
             return followed
         }
-        limit(site, expr, "is chosen at runtime (`\(expr.trimmedDescription.prefix(60))`)")
+        limit(site, expr, "is chosen at runtime (`\(expr.trimmedDescription.prefix(60))`)", code: "dynamic-destination", condition: condition)
         return []
     }
 
@@ -257,10 +347,21 @@ struct Scan {
         return out
     }
 
-    mutating func limit(_ site: Site, _ node: some SyntaxProtocol, _ reason: String) {
+    mutating func limit(_ site: Site, _ node: some SyntaxProtocol, _ reason: String, code: String, condition: String?) {
         if quiet { return }
         let line = site.converter.location(for: node.positionAfterSkippingLeadingTrivia).line
         limitations.insert("\(relative(site.file)):\(line): destination \(reason).")
+        if let active = activeCall, active.emitsEdge {
+            pendingUnresolved.insert(PendingUnresolvedEdge(
+                fromUSR: active.fromUSR,
+                navigationKind: active.navigationKind,
+                source: relative(site.file),
+                line: line,
+                call: active.call,
+                reason: code,
+                detail: "Destination \(reason).",
+                condition: condition))
+        }
     }
 
     /// Declared in the project's own sources, not in a dependency checkout or the SDK.
@@ -288,11 +389,70 @@ struct Scan {
         file.hasPrefix(root + "/") ? String(file.dropFirst(root.count + 1)) : file
     }
 
+    func ref(_ screen: Screen) -> ScreenRef {
+        ScreenRef(path: screen.path, name: screen.name, source: screen.source, line: screen.line)
+    }
+
     mutating func report() -> Report {
-        Report(
+        var resolvedEdges: Set<Edge> = []
+        for pending in pendingEdges {
+            guard let fromScreen = found[pending.fromUSR], let toScreen = found[pending.toUSR] else { continue }
+            if !pending.allowSelf && pending.fromUSR == pending.toUSR { continue }
+            resolvedEdges.insert(Edge(
+                from: ref(fromScreen),
+                to: ref(toScreen),
+                navigationKind: pending.navigationKind,
+                source: pending.source,
+                line: pending.line,
+                call: pending.call,
+                target: toScreen.path,
+                condition: pending.condition))
+        }
+        var unresolved: Set<UnresolvedEdge> = []
+        for pending in pendingUnresolved {
+            let fromRef = pending.fromUSR.flatMap { found[$0] }.map(ref)
+            unresolved.insert(UnresolvedEdge(
+                from: fromRef,
+                navigationKind: pending.navigationKind,
+                source: pending.source,
+                line: pending.line,
+                call: pending.call,
+                reason: pending.reason,
+                detail: pending.detail,
+                condition: pending.condition))
+        }
+        return Report(
             screens: found.values.sorted { ($0.path, $0.line) < ($1.path, $1.line) },
+            edges: resolvedEdges.sorted {
+                ($0.from.path, $0.to.path, $0.source, $0.line, $0.call, $0.condition ?? "")
+                    < ($1.from.path, $1.to.path, $1.source, $1.line, $1.call, $1.condition ?? "")
+            },
+            unresolvedEdges: unresolved.sorted {
+                ($0.source, $0.line, $0.reason, $0.call, $0.detail)
+                    < ($1.source, $1.line, $1.reason, $1.call, $1.detail)
+            },
             limitations: limitations.sorted())
     }
+}
+
+func callSummary(_ call: FunctionCallExprSyntax, fallbackName: String) -> String {
+    let head: String
+    if let member = call.calledExpression.as(MemberAccessExprSyntax.self) {
+        head = "." + member.declName.baseName.text
+    } else {
+        head = call.calledExpression.trimmedDescription
+    }
+    let args = call.arguments.map { arg in
+        if let label = arg.label?.text {
+            return "\(label): \(arg.expression.trimmedDescription)"
+        }
+        return arg.expression.trimmedDescription
+    }.joined(separator: ", ")
+    let raw = args.isEmpty ? head : "\(head)(\(args))"
+    let collapsed = raw.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if collapsed.isEmpty { return fallbackName }
+    return collapsed.count > 160 ? String(collapsed.prefix(159)) + "…" : collapsed
 }
 
 func join(_ outer: String?, _ inner: String) -> String {
@@ -429,6 +589,47 @@ struct Site {
     func type(at callee: ExprSyntax) -> Symbol? {
         guard let token = nameToken(of: callee) else { return nil }
         return occurrences(at: token).first { [.struct, .class, .enum].contains($0.symbol.kind) }?.symbol
+    }
+
+    /// The USR of the enclosing nominal type (struct/class/enum, or the type extended by an extension).
+    func enclosingTypeUSR(of node: Syntax) -> String? {
+        var current = node.parent
+        while let parent = current {
+            if let decl = parent.as(StructDeclSyntax.self) {
+                return typeDefinitionUSR(at: decl.name)
+            }
+            if let decl = parent.as(ClassDeclSyntax.self) {
+                return typeDefinitionUSR(at: decl.name)
+            }
+            if let decl = parent.as(EnumDeclSyntax.self) {
+                return typeDefinitionUSR(at: decl.name)
+            }
+            if let ext = parent.as(ExtensionDeclSyntax.self), let token = typeNameToken(of: ext.extendedType) {
+                let occs = occurrences(at: token)
+                if let sym = occs.first(where: { [.struct, .class, .enum].contains($0.symbol.kind) })?.symbol {
+                    return sym.usr
+                }
+                if let extSym = occs.first(where: { $0.symbol.kind == .extension })?.symbol,
+                    let target = index.extended(extSym).first
+                {
+                    return target.usr
+                }
+            }
+            current = parent.parent
+        }
+        return nil
+    }
+
+    func typeDefinitionUSR(at token: TokenSyntax) -> String? {
+        occurrences(at: token)
+            .first { [.struct, .class, .enum].contains($0.symbol.kind) && $0.roles.contains(.definition) }?
+            .symbol.usr
+    }
+
+    func typeNameToken(of type: TypeSyntax) -> TokenSyntax? {
+        if let id = type.as(IdentifierTypeSyntax.self) { return id.name }
+        if let member = type.as(MemberTypeSyntax.self) { return member.name }
+        return nil
     }
 }
 

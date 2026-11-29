@@ -5,12 +5,13 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
     process::{Command, Output},
 };
 
+pub(crate) mod edges;
 pub(crate) mod previews;
 pub(crate) mod swift;
 type Error = (u8, Value);
@@ -71,8 +72,14 @@ struct Route {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Inventory {
     screens: Vec<Route>,
+    #[serde(default)]
+    edges: Vec<edges::RawEdge>,
+    #[serde(default)]
+    unresolved_edges: Vec<edges::RawUnresolvedEdge>,
+    #[serde(default)]
     limitations: Vec<String>,
 }
 
@@ -98,6 +105,8 @@ impl Adapter {
             Self::Declared => {
                 return Ok(Inventory {
                     screens: vec![],
+                    edges: vec![],
+                    unresolved_edges: vec![],
                     limitations: vec![],
                 });
             }
@@ -195,6 +204,7 @@ impl Inventory {
         let mut nodes = Vec::new();
         let mut sources = BTreeSet::new();
         let mut ids = BTreeSet::new();
+        let mut screen_ids = BTreeMap::new();
         for route in &self.screens {
             let source = &route.declaration;
             let screen = Screen::new(
@@ -204,6 +214,13 @@ impl Inventory {
                 },
             )
             .map_err(io)?;
+            let key: edges::ScreenKey = (
+                route.path.clone(),
+                source.name.clone(),
+                source.source.clone(),
+                source.line.map(std::num::NonZeroU32::get),
+            );
+            screen_ids.entry(key).or_insert_with(|| screen.id().clone());
             if !ids.insert(screen.id().clone()) {
                 continue;
             }
@@ -219,13 +236,131 @@ impl Inventory {
             );
             nodes.push(node);
         }
-        let discovery =
-            json!({"kind":"native-source", "declared":nodes.len(), "limitations":self.limitations});
-        let graph = json!({"nodes":nodes, "overview":[], "cells":[], "edges":[], "screenDiscovery":discovery});
-        let report = json!({"screenDiscovery":discovery, "sourceFiles":sources, "cells":[],
-            "coverage":crate::coverage::base(&[])});
+        let relations = edges::compile(&screen_ids, &self.edges, &self.unresolved_edges);
+        sources.extend(relations.evidence_sources);
+        let discovery = json!({
+            "kind": "native-source",
+            "declared": nodes.len(),
+            "resolvedRelations": relations.edges.len(),
+            "unresolvedRelations": relations.unresolved,
+            "limitations": self.limitations,
+        });
+        let graph = json!({
+            "nodes": nodes,
+            "overview": [],
+            "cells": [],
+            "edges": relations.edges,
+            "screenDiscovery": discovery,
+        });
+        let report = json!({
+            "screenDiscovery": discovery,
+            "sourceFiles": sources,
+            "cells": [],
+            "coverage": crate::coverage::base(&[]),
+        });
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::num::NonZeroU32;
+
+    #[test]
+    fn archive_emits_evidence_backed_edges_and_unresolved_reasons() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("app");
+        let out = dir.path().join("out");
+        fs::create_dir_all(&project).expect("project dir");
+        let home_decl = NativeSource {
+            name: "Home".into(),
+            source: "src/Stack.tsx".into(),
+            line: NonZeroU32::new(5),
+            project_scope: None,
+            condition: None,
+            dynamic: false,
+        };
+        let detail_decl = NativeSource {
+            name: "Detail".into(),
+            source: "src/Stack.tsx".into(),
+            line: NonZeroU32::new(6),
+            project_scope: None,
+            condition: None,
+            dynamic: false,
+        };
+        let home_ref = edges::ScreenRef {
+            path: "/".into(),
+            name: "Home".into(),
+            source: "src/Stack.tsx".into(),
+            line: NonZeroU32::new(5),
+        };
+        let detail_ref = edges::ScreenRef {
+            path: "/detail".into(),
+            name: "Detail".into(),
+            source: "src/Stack.tsx".into(),
+            line: NonZeroU32::new(6),
+        };
+        let inventory = Inventory {
+            screens: vec![
+                Route {
+                    path: "/".into(),
+                    declaration: home_decl,
+                },
+                Route {
+                    path: "/detail".into(),
+                    declaration: detail_decl,
+                },
+            ],
+            edges: vec![edges::RawEdge {
+                from: home_ref.clone(),
+                to: detail_ref.clone(),
+                navigation_kind: edges::NavigationKind::Navigate,
+                source: "src/Home.tsx".into(),
+                line: NonZeroU32::new(12).expect("line"),
+                call: "navigation.navigate(\"Detail\")".into(),
+                target: "Detail".into(),
+                condition: None,
+                via: vec![],
+            }],
+            unresolved_edges: vec![edges::RawUnresolvedEdge {
+                from: Some(home_ref),
+                navigation_kind: edges::NavigationKind::Navigate,
+                source: "src/Home.tsx".into(),
+                line: NonZeroU32::new(18).expect("line"),
+                call: "navigation.navigate(nextRoute)".into(),
+                reason: "dynamic-target".into(),
+                detail: "Navigation target `nextRoute` cannot be statically resolved.".into(),
+                target: None,
+                candidates: vec![],
+                condition: None,
+                via: vec![],
+            }],
+            limitations: vec![],
+        };
+
+        let report = inventory.archive(&out, &project).expect("archive");
+        let graph = crate::replay::read(&out.join("graph.json")).expect("graph");
+        assert_eq!(report["screenDiscovery"], graph["screenDiscovery"]);
+        assert_eq!(report["screenDiscovery"]["declared"], 2);
+        assert_eq!(report["screenDiscovery"]["resolvedRelations"], 1);
+        assert_eq!(
+            report["screenDiscovery"]["unresolvedRelations"]
+                .as_array()
+                .map(Vec::len),
+            Some(1)
+        );
+        assert_eq!(graph["edges"].as_array().map(Vec::len), Some(1));
+        assert_eq!(graph["edges"][0]["kind"], "linksTo");
+        assert_eq!(graph["edges"][0]["provenance"], "extracted");
+        assert_eq!(graph["edges"][0]["evidence"][0]["source"], "src/Home.tsx");
+        assert_eq!(graph["edges"][0]["evidence"][0]["line"], 12);
+        assert!(
+            report["sourceFiles"]
+                .as_array()
+                .is_some_and(|files| files.iter().any(|f| f == "src/Home.tsx"))
+        );
     }
 }

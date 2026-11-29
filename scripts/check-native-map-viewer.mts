@@ -148,7 +148,7 @@ export async function verifyNativeMapViewer(archiveDir: string) {
         } else {
           assert.equal(
             await evaluate(
-              "document.querySelectorAll('.inspector img, .inspector .cell-row, .inspector > label select').length",
+              "document.querySelectorAll('.inspector img, .inspector .cell-row:not(.link-row), .inspector > label select').length",
             ),
             0,
           );
