@@ -6,7 +6,7 @@ use crate::{Reply, analysis, archive, failure, ports::Renderer, replay::io};
 use serde_json::{Value, json};
 use std::{
     any::Any,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{Read, Write},
     net::TcpStream,
@@ -356,6 +356,156 @@ pub(crate) fn project_model(
         edges,
         discovery,
     }
+}
+
+/// Merge unique string limitations into `discovery["limitations"]` while preserving order.
+pub(crate) fn merge_limitations(discovery: &mut Value, additions: &[String]) {
+    let mut seen = BTreeSet::new();
+    let mut merged = Vec::new();
+    for existing in discovery["limitations"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if seen.insert(existing.to_owned()) {
+            merged.push(json!(existing));
+        }
+    }
+    for note in additions {
+        if seen.insert(note.clone()) {
+            merged.push(json!(note));
+        }
+    }
+    discovery["limitations"] = Value::Array(merged);
+}
+
+/// Attach a static HTML extraction (`source-model.json`, bounded media assets, projected screen
+/// metadata and reciprocal `linksTo` edges) onto a planned archive written in `out`.
+pub(crate) fn integrate_extraction(
+    project: &Path,
+    entry: &Path,
+    extraction: &dui_lang_html::Extraction,
+    out: &Path,
+    report: &mut Value,
+    extra_limitations: &[String],
+) -> Result<(), (u8, Value)> {
+    let model = &extraction.model;
+    fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
+    copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
+
+    let projection = project_model(model);
+    let source_entry = project_relative_entry(project, entry);
+    let mut discovery = report
+        .get("screenDiscovery")
+        .filter(|value| value.is_object())
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    discovery["kind"] = json!("html-source");
+    if discovery.get("mode").and_then(Value::as_str).is_none() {
+        discovery["mode"] = json!("html-source");
+    }
+    discovery["declared"] = projection.discovery["declared"].clone();
+    discovery["resolvedRelations"] = projection.discovery["resolvedRelations"].clone();
+    discovery["unresolvedRelations"] = projection.discovery["unresolvedRelations"].clone();
+    discovery["diagnostics"] = projection.discovery["diagnostics"].clone();
+    let projection_limits: Vec<String> = projection.discovery["limitations"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    merge_limitations(&mut discovery, &projection_limits);
+    merge_limitations(&mut discovery, extra_limitations);
+
+    let graph_path = out.join("graph.json");
+    let mut graph: Value =
+        serde_json::from_slice(&fs::read(&graph_path).map_err(io)?).map_err(io)?;
+    let mut node_ids: BTreeSet<String> = graph["nodes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|node| node["id"].as_str().map(str::to_owned))
+        .collect();
+    if let Some(nodes) = graph["nodes"].as_array_mut() {
+        for projected in projection.nodes {
+            let Some(id) = projected["id"].as_str().map(str::to_owned) else {
+                continue;
+            };
+            if let Some(existing) = nodes
+                .iter_mut()
+                .find(|node| node["id"].as_str() == Some(id.as_str()))
+            {
+                for key in ["name", "component", "location"] {
+                    if let Some(value) = projected.get(key) {
+                        existing[key] = value.clone();
+                    }
+                }
+            } else {
+                node_ids.insert(id);
+                nodes.push(projected);
+            }
+        }
+    }
+    if let Some(edges) = graph["edges"].as_array_mut() {
+        for projected in projection.edges {
+            let Some(source) = projected["source"].as_str() else {
+                continue;
+            };
+            let Some(target) = projected["target"].as_str() else {
+                continue;
+            };
+            if source == target || !node_ids.contains(source) || !node_ids.contains(target) {
+                continue;
+            }
+            if let Some(existing) = edges.iter_mut().find(|edge| {
+                edge["kind"] == "linksTo"
+                    && edge["source"].as_str() == Some(source)
+                    && edge["target"].as_str() == Some(target)
+            }) {
+                for key in ["modelEdge", "navigationKind", "location"] {
+                    if existing.get(key).is_none()
+                        && let Some(value) = projected.get(key)
+                    {
+                        existing[key] = value.clone();
+                    }
+                }
+                if existing.get("origin").is_none()
+                    && let Some(origin) = projected.get("origin")
+                {
+                    existing["origin"] = origin.clone();
+                }
+            } else {
+                edges.push(projected);
+            }
+        }
+    }
+    graph["sourceModel"] = json!("source-model.json");
+    if let Some(entry_rel) = &source_entry {
+        graph["sourceEntry"] = json!(entry_rel);
+    }
+    graph["screenDiscovery"] = discovery.clone();
+    analysis::store(&graph_path, &graph)?;
+
+    report["sourceModel"] = json!("source-model.json");
+    if let Some(entry_rel) = source_entry {
+        report["sourceEntry"] = json!(entry_rel);
+    }
+    report["screenDiscovery"] = discovery;
+    let mut source_files: BTreeSet<String> = report["sourceFiles"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    for file in &model.files {
+        source_files.insert(file.path.clone());
+    }
+    report["sourceFiles"] = json!(source_files.into_iter().collect::<Vec<_>>());
+    analysis::store(&out.join("report.json"), report)?;
+    Ok(())
 }
 
 /// Publish a static HTML source model archive without starting a host or browser.
