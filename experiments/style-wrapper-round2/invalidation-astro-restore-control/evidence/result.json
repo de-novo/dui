@@ -1,0 +1,4093 @@
+{
+  "role": "invalidation-astro-restore-control",
+  "priorTimings": {
+    "source": "experiments/style-wrapper-round2/invalidation-workloads/README.md and experiments/style-wrapper-round2/invalidation-astro-cause/README.md",
+    "retained": true,
+    "recomputed": false,
+    "astroPaper": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+    "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+    "archiveSha256": "714e13842cacb8b25fe7b2a5a55c8274ce6047e10c70ee1cac0663f84dae55bc",
+    "archiveBytes": 15642613,
+    "pauseMs": 150,
+    "fullLane1440": {
+      "medianMs": 974.793,
+      "p95Ms": 1199.383,
+      "within66": "0/10"
+    },
+    "fullLane390": {
+      "medianMs": 400.969,
+      "p95Ms": 455.22,
+      "within66": "0/10"
+    },
+    "warmExtractMs": {
+      "min": 200.871,
+      "max": 263.005
+    },
+    "fullLaneSamples": 20,
+    "singleWalkSamples": 2,
+    "twoWalkSamples": 18,
+    "storedRevisions": "The stored full-lane wire revisions are the odd numbers. Consecutive stored revisions differ by 2."
+  },
+  "pins": {
+    "project": "/home/user/h3-astro-restore-control/fixture",
+    "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+    "expectedBinarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+    "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+    "revision": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+    "porcelain": "",
+    "indexSha256": "10969fe783dc7da10d561e489ec759b766d3b60986d86dec948df05cb04fdc57",
+    "needle": "Mingalaba",
+    "file": "src/pages/index.astro",
+    "lane": "full",
+    "width": 1440,
+    "height": 920,
+    "editsPerArm": 7,
+    "pauseMs": 150,
+    "deadlineMs": 8000,
+    "node": "v24.22.1",
+    "binaryAgrees": true,
+    "revisionAgrees": true,
+    "mapOutput": "/home/user/h3-astro-restore-control/evidence/home/.dui/projects/16b3142146d80b854a8d992f6679ae28ce07078e56457044b2763cb2aff77c7e/runs/0001795990602613-6DuvBz",
+    "serveUrl": "http://127.0.0.1:44857",
+    "chrome": "151.0.7922.108",
+    "indexSha256After": "10969fe783dc7da10d561e489ec759b766d3b60986d86dec948df05cb04fdc57"
+  },
+  "arms": [
+    {
+      "arm": "pause-150",
+      "startup": [
+        {
+          "kind": "snapshot",
+          "revision": 0,
+          "baseRevision": null,
+          "hasModel": true,
+          "hasPatch": false,
+          "hasGraphPatch": false,
+          "watch": "starting",
+          "affectedCount": null,
+          "parsedAt": 1795990604024,
+          "applyReturnedAt": 1795990604065
+        },
+        {
+          "kind": "unchanged",
+          "revision": 0,
+          "baseRevision": null,
+          "hasModel": false,
+          "hasPatch": false,
+          "hasGraphPatch": false,
+          "watch": "ready",
+          "affectedCount": null,
+          "parsedAt": 1795990604434,
+          "applyReturnedAt": 1795990604435
+        }
+      ],
+      "samples": [
+        {
+          "index": 1,
+          "warm": false,
+          "marker": "Trace 1440 01",
+          "visible": true,
+          "heading": "Trace 1440 01",
+          "armedAt": 1795990604631,
+          "editWriteAt": 1795990604632,
+          "editWriteDoneAt": 1795990604633,
+          "visibleAt": 1795990607119,
+          "domAt": 1795990606308,
+          "restoreWriteAt": 1795990607123,
+          "restoreWriteDoneAt": 1795990607123,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990604967,
+              "parseMs": 0.5,
+              "kind": "patch",
+              "revision": 1,
+              "statusRevision": 2,
+              "baseRevision": 0,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990604967,
+              "applyReturnedAt": 1795990604975
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 285.107177,
+              "diffMs": 6.762319,
+              "projectionMs": 26.339952,
+              "publishMs": 0.175308,
+              "scanMs": 0.583021,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 151,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 285.107177,
+            "diffMs": 6.762319,
+            "projectionMs": 26.339952,
+            "publishMs": 0.175308,
+            "scanMs": 0.583021,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 277.538095,
+            "diffMs": 5.318861,
+            "projectionMs": 25.215105,
+            "publishMs": 0.83359,
+            "scanMs": 1.209363,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 2,
+          "warm": true,
+          "marker": "Trace 1440 02",
+          "visible": true,
+          "heading": "Trace 1440 02",
+          "armedAt": 1795990607276,
+          "editWriteAt": 1795990607277,
+          "editWriteDoneAt": 1795990607277,
+          "visibleAt": 1795990608955,
+          "domAt": 1795990608366,
+          "restoreWriteAt": 1795990608958,
+          "restoreWriteDoneAt": 1795990608959,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990607500,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 2,
+              "statusRevision": 3,
+              "baseRevision": 1,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990607500,
+              "applyReturnedAt": 1795990607501
+            },
+            {
+              "parsedAt": 1795990607896,
+              "parseMs": 0.5,
+              "kind": "patch",
+              "revision": 3,
+              "statusRevision": 4,
+              "baseRevision": 2,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990607898,
+              "applyReturnedAt": 1795990607899
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript",
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 277.538095,
+              "diffMs": 5.318861,
+              "projectionMs": 25.215105,
+              "publishMs": 0.83359,
+              "scanMs": 1.209363,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            },
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 335.251522,
+              "diffMs": 10.242823,
+              "projectionMs": 28.146671,
+              "publishMs": 0.733372,
+              "scanMs": 1.10114,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 150,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 335.251522,
+            "diffMs": 10.242823,
+            "projectionMs": 28.146671,
+            "publishMs": 0.733372,
+            "scanMs": 1.10114,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 263.799861,
+            "diffMs": 5.032255999999999,
+            "projectionMs": 22.171436,
+            "publishMs": 0.611524,
+            "scanMs": 0.798635,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 3,
+          "warm": true,
+          "marker": "Trace 1440 03",
+          "visible": true,
+          "heading": "Trace 1440 03",
+          "armedAt": 1795990609111,
+          "editWriteAt": 1795990609112,
+          "editWriteDoneAt": 1795990609112,
+          "visibleAt": 1795990610114,
+          "domAt": 1795990610088,
+          "restoreWriteAt": 1795990610117,
+          "restoreWriteDoneAt": 1795990610118,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990609262,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 4,
+              "statusRevision": 5,
+              "baseRevision": 3,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990609262,
+              "applyReturnedAt": 1795990609263
+            },
+            {
+              "parsedAt": 1795990609578,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 5,
+              "statusRevision": 6,
+              "baseRevision": 4,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990609578,
+              "applyReturnedAt": 1795990609578
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript",
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 263.799861,
+              "diffMs": 5.032255999999999,
+              "projectionMs": 22.171436,
+              "publishMs": 0.611524,
+              "scanMs": 0.798635,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            },
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 266.940861,
+              "diffMs": 6.783672999999999,
+              "projectionMs": 24.914439,
+              "publishMs": 0.613788,
+              "scanMs": 1.0013839999999998,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 150,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 266.940861,
+            "diffMs": 6.783672999999999,
+            "projectionMs": 24.914439,
+            "publishMs": 0.613788,
+            "scanMs": 1.0013839999999998,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 330.069506,
+            "diffMs": 6.322952,
+            "projectionMs": 25.727952,
+            "publishMs": 0.76459,
+            "scanMs": 0.8408829999999999,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 4,
+          "warm": true,
+          "marker": "Trace 1440 04",
+          "visible": true,
+          "heading": "Trace 1440 04",
+          "armedAt": 1795990610270,
+          "editWriteAt": 1795990610271,
+          "editWriteDoneAt": 1795990610271,
+          "visibleAt": 1795990612405,
+          "domAt": 1795990611786,
+          "restoreWriteAt": 1795990612414,
+          "restoreWriteDoneAt": 1795990612414,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990610489,
+              "parseMs": 0.30000000004656613,
+              "kind": "patch",
+              "revision": 6,
+              "statusRevision": 7,
+              "baseRevision": 5,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990610489,
+              "applyReturnedAt": 1795990610490
+            },
+            {
+              "parsedAt": 1795990611001,
+              "parseMs": 0.30000000004656613,
+              "kind": "patch",
+              "revision": 7,
+              "statusRevision": 8,
+              "baseRevision": 6,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990611001,
+              "applyReturnedAt": 1795990611002
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript",
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 330.069506,
+              "diffMs": 6.322952,
+              "projectionMs": 25.727952,
+              "publishMs": 0.76459,
+              "scanMs": 0.8408829999999999,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            },
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 369.77808,
+              "diffMs": 6.5439549999999995,
+              "projectionMs": 25.871882999999997,
+              "publishMs": 0.7801699999999999,
+              "scanMs": 1.1415959999999998,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 151,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 369.77808,
+            "diffMs": 6.5439549999999995,
+            "projectionMs": 25.871882999999997,
+            "publishMs": 0.7801699999999999,
+            "scanMs": 1.1415959999999998,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 248.948119,
+            "diffMs": 5.102148,
+            "projectionMs": 22.258946,
+            "publishMs": 0.628677,
+            "scanMs": 0.584784,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 5,
+          "warm": true,
+          "marker": "Trace 1440 05",
+          "visible": true,
+          "heading": "Trace 1440 05",
+          "armedAt": 1795990612567,
+          "editWriteAt": 1795990612569,
+          "editWriteDoneAt": 1795990612569,
+          "visibleAt": 1795990614155,
+          "domAt": 1795990613534,
+          "restoreWriteAt": 1795990614158,
+          "restoreWriteDoneAt": 1795990614159,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990612701,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 8,
+              "statusRevision": 9,
+              "baseRevision": 7,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990612701,
+              "applyReturnedAt": 1795990612702
+            },
+            {
+              "parsedAt": 1795990613020,
+              "parseMs": 0.09999999997671694,
+              "kind": "patch",
+              "revision": 9,
+              "statusRevision": 10,
+              "baseRevision": 8,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990613020,
+              "applyReturnedAt": 1795990613020
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript",
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 248.948119,
+              "diffMs": 5.102148,
+              "projectionMs": 22.258946,
+              "publishMs": 0.628677,
+              "scanMs": 0.584784,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            },
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 266.579755,
+              "diffMs": 5.713642,
+              "projectionMs": 23.274687,
+              "publishMs": 0.6626299999999999,
+              "scanMs": 1.3161729999999998,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 150,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 266.579755,
+            "diffMs": 5.713642,
+            "projectionMs": 23.274687,
+            "publishMs": 0.6626299999999999,
+            "scanMs": 1.3161729999999998,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 259.677698,
+            "diffMs": 5.082542,
+            "projectionMs": 23.22625,
+            "publishMs": 0.673511,
+            "scanMs": 0.851514,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 6,
+          "warm": true,
+          "marker": "Trace 1440 06",
+          "visible": true,
+          "heading": "Trace 1440 06",
+          "armedAt": 1795990614311,
+          "editWriteAt": 1795990614312,
+          "editWriteDoneAt": 1795990614312,
+          "visibleAt": 1795990615777,
+          "domAt": 1795990615234,
+          "restoreWriteAt": 1795990615786,
+          "restoreWriteDoneAt": 1795990615787,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990614451,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 10,
+              "statusRevision": 11,
+              "baseRevision": 9,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990614451,
+              "applyReturnedAt": 1795990614452
+            },
+            {
+              "parsedAt": 1795990614776,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 11,
+              "statusRevision": 12,
+              "baseRevision": 10,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990614776,
+              "applyReturnedAt": 1795990614777
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript",
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 259.677698,
+              "diffMs": 5.082542,
+              "projectionMs": 23.22625,
+              "publishMs": 0.673511,
+              "scanMs": 0.851514,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            },
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 275.852372,
+              "diffMs": 5.909661,
+              "projectionMs": 23.754900999999997,
+              "publishMs": 0.695532,
+              "scanMs": 0.9790129999999999,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 150,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 275.852372,
+            "diffMs": 5.909661,
+            "projectionMs": 23.754900999999997,
+            "publishMs": 0.695532,
+            "scanMs": 0.9790129999999999,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 256.812596,
+            "diffMs": 5.0430589999999995,
+            "projectionMs": 23.747501,
+            "publishMs": 0.740937,
+            "scanMs": 0.636181,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 7,
+          "warm": true,
+          "marker": "Trace 1440 07",
+          "visible": true,
+          "heading": "Trace 1440 07",
+          "armedAt": 1795990615939,
+          "editWriteAt": 1795990615939,
+          "editWriteDoneAt": 1795990615940,
+          "visibleAt": 1795990617564,
+          "domAt": 1795990616990,
+          "restoreWriteAt": 1795990617567,
+          "restoreWriteDoneAt": 1795990617567,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990616085,
+              "parseMs": 0.2000000000698492,
+              "kind": "patch",
+              "revision": 12,
+              "statusRevision": 13,
+              "baseRevision": 11,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990616085,
+              "applyReturnedAt": 1795990616086
+            },
+            {
+              "parsedAt": 1795990616435,
+              "parseMs": 0.09999999997671694,
+              "kind": "patch",
+              "revision": 13,
+              "statusRevision": 14,
+              "baseRevision": 12,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990616435,
+              "applyReturnedAt": 1795990616436
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript",
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [],
+          "gapRenderIds": [],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 256.812596,
+              "diffMs": 5.0430589999999995,
+              "projectionMs": 23.747501,
+              "publishMs": 0.740937,
+              "scanMs": 0.636181,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            },
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 297.541252,
+              "diffMs": 6.342652,
+              "projectionMs": 27.665585,
+              "publishMs": 0.9565100000000001,
+              "scanMs": 1.082616,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [],
+          "gapMode": "pause-150",
+          "gapWaitMs": 150,
+          "gateVisible": null,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 297.541252,
+            "diffMs": 6.342652,
+            "projectionMs": 27.665585,
+            "publishMs": 0.9565100000000001,
+            "scanMs": 1.082616,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 257.479808,
+            "diffMs": 5.028803,
+            "projectionMs": 22.775624,
+            "publishMs": 0.748531,
+            "scanMs": 0.804466,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        }
+      ],
+      "drained": true
+    },
+    {
+      "arm": "wait-restored",
+      "startup": [
+        {
+          "kind": "snapshot",
+          "revision": 14,
+          "baseRevision": 13,
+          "hasModel": true,
+          "hasPatch": true,
+          "hasGraphPatch": true,
+          "watch": "ready",
+          "affectedCount": 45,
+          "parsedAt": 1795990619291,
+          "applyReturnedAt": 1795990619359
+        }
+      ],
+      "samples": [
+        {
+          "index": 1,
+          "warm": false,
+          "marker": "Trace 1440 01",
+          "visible": true,
+          "heading": "Trace 1440 01",
+          "armedAt": 1795990619895,
+          "editWriteAt": 1795990619895,
+          "editWriteDoneAt": 1795990619895,
+          "visibleAt": 1795990620661,
+          "domAt": 1795990620638,
+          "restoreWriteAt": 1795990620667,
+          "restoreWriteDoneAt": 1795990620667,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990620237,
+              "parseMs": 0.2999999999301508,
+              "kind": "patch",
+              "revision": 15,
+              "statusRevision": 16,
+              "baseRevision": 14,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990620237,
+              "applyReturnedAt": 1795990620238
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990621004,
+              "parseMs": 0.10000000009313226,
+              "kind": "patch",
+              "revision": 16,
+              "statusRevision": 17,
+              "baseRevision": 15,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990621005,
+              "applyReturnedAt": 1795990621006
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 301.5084,
+              "diffMs": 6.0404789999999995,
+              "projectionMs": 24.436589,
+              "publishMs": 0.705942,
+              "scanMs": 0.713997,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 292.886188,
+              "diffMs": 5.888083,
+              "projectionMs": 24.164831,
+              "publishMs": 7.379586,
+              "scanMs": 0.768379,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 831,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 301.5084,
+            "diffMs": 6.0404789999999995,
+            "projectionMs": 24.436589,
+            "publishMs": 0.705942,
+            "scanMs": 0.713997,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 292.886188,
+            "diffMs": 5.888083,
+            "projectionMs": 24.164831,
+            "publishMs": 7.379586,
+            "scanMs": 0.768379,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 2,
+          "warm": true,
+          "marker": "Trace 1440 02",
+          "visible": true,
+          "heading": "Trace 1440 02",
+          "armedAt": 1795990621500,
+          "editWriteAt": 1795990621501,
+          "editWriteDoneAt": 1795990621501,
+          "visibleAt": 1795990622742,
+          "domAt": 1795990622203,
+          "restoreWriteAt": 1795990622752,
+          "restoreWriteDoneAt": 1795990622752,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990621870,
+              "parseMs": 0.2999999999301508,
+              "kind": "patch",
+              "revision": 17,
+              "statusRevision": 18,
+              "baseRevision": 16,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990621870,
+              "applyReturnedAt": 1795990621871
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990623075,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 18,
+              "statusRevision": 19,
+              "baseRevision": 17,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990623075,
+              "applyReturnedAt": 1795990623076
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 323.892236,
+              "diffMs": 6.373072,
+              "projectionMs": 25.301492,
+              "publishMs": 3.242059,
+              "scanMs": 1.016052,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 288.782892,
+              "diffMs": 5.566152000000001,
+              "projectionMs": 24.3001,
+              "publishMs": 0.6782900000000001,
+              "scanMs": 0.990234,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 509,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 323.892236,
+            "diffMs": 6.373072,
+            "projectionMs": 25.301492,
+            "publishMs": 3.242059,
+            "scanMs": 1.016052,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 288.782892,
+            "diffMs": 5.566152000000001,
+            "projectionMs": 24.3001,
+            "publishMs": 0.6782900000000001,
+            "scanMs": 0.990234,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 3,
+          "warm": true,
+          "marker": "Trace 1440 03",
+          "visible": true,
+          "heading": "Trace 1440 03",
+          "armedAt": 1795990623266,
+          "editWriteAt": 1795990623267,
+          "editWriteDoneAt": 1795990623267,
+          "visibleAt": 1795990624664,
+          "domAt": 1795990624074,
+          "restoreWriteAt": 1795990624667,
+          "restoreWriteDoneAt": 1795990624667,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990623654,
+              "parseMs": 0.09999999997671694,
+              "kind": "patch",
+              "revision": 19,
+              "statusRevision": 20,
+              "baseRevision": 18,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990623654,
+              "applyReturnedAt": 1795990623655
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990624948,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 20,
+              "statusRevision": 21,
+              "baseRevision": 19,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990624948,
+              "applyReturnedAt": 1795990624949
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 339.578417,
+              "diffMs": 9.239501,
+              "projectionMs": 27.630877,
+              "publishMs": 0.583202,
+              "scanMs": 0.9818279999999999,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 239.810466,
+              "diffMs": 5.083439,
+              "projectionMs": 25.033246,
+              "publishMs": 0.884045,
+              "scanMs": 0.6307809999999999,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 446,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 339.578417,
+            "diffMs": 9.239501,
+            "projectionMs": 27.630877,
+            "publishMs": 0.583202,
+            "scanMs": 0.9818279999999999,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 239.810466,
+            "diffMs": 5.083439,
+            "projectionMs": 25.033246,
+            "publishMs": 0.884045,
+            "scanMs": 0.6307809999999999,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 4,
+          "warm": true,
+          "marker": "Trace 1440 04",
+          "visible": true,
+          "heading": "Trace 1440 04",
+          "armedAt": 1795990625120,
+          "editWriteAt": 1795990625121,
+          "editWriteDoneAt": 1795990625121,
+          "visibleAt": 1795990625928,
+          "domAt": 1795990625910,
+          "restoreWriteAt": 1795990625932,
+          "restoreWriteDoneAt": 1795990625933,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990625478,
+              "parseMs": 0.2000000000698492,
+              "kind": "patch",
+              "revision": 21,
+              "statusRevision": 22,
+              "baseRevision": 20,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990625478,
+              "applyReturnedAt": 1795990625479
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990626264,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 22,
+              "statusRevision": 23,
+              "baseRevision": 21,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990626264,
+              "applyReturnedAt": 1795990626265
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 317.296971,
+              "diffMs": 7.1074399999999995,
+              "projectionMs": 24.384835,
+              "publishMs": 0.628287,
+              "scanMs": 0.828993,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 294.091237,
+              "diffMs": 6.046443,
+              "projectionMs": 22.398927,
+              "publishMs": 0.5777720000000001,
+              "scanMs": 0.797093,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 698,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 317.296971,
+            "diffMs": 7.1074399999999995,
+            "projectionMs": 24.384835,
+            "publishMs": 0.628287,
+            "scanMs": 0.828993,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 294.091237,
+            "diffMs": 6.046443,
+            "projectionMs": 22.398927,
+            "publishMs": 0.5777720000000001,
+            "scanMs": 0.797093,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 5,
+          "warm": true,
+          "marker": "Trace 1440 05",
+          "visible": true,
+          "heading": "Trace 1440 05",
+          "armedAt": 1795990626632,
+          "editWriteAt": 1795990626633,
+          "editWriteDoneAt": 1795990626634,
+          "visibleAt": 1795990627803,
+          "domAt": 1795990627262,
+          "restoreWriteAt": 1795990627811,
+          "restoreWriteDoneAt": 1795990627811,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990626939,
+              "parseMs": 0.2999999999301508,
+              "kind": "patch",
+              "revision": 23,
+              "statusRevision": 24,
+              "baseRevision": 22,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990626939,
+              "applyReturnedAt": 1795990626940
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990628095,
+              "parseMs": 0.09999999997671694,
+              "kind": "patch",
+              "revision": 24,
+              "statusRevision": 25,
+              "baseRevision": 23,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990628095,
+              "applyReturnedAt": 1795990628096
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 272.227096,
+              "diffMs": 6.45542,
+              "projectionMs": 23.240473,
+              "publishMs": 0.659265,
+              "scanMs": 0.7367199999999999,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 244.289143,
+              "diffMs": 4.833893,
+              "projectionMs": 22.157739,
+              "publishMs": 0.528941,
+              "scanMs": 0.60898,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 456,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 272.227096,
+            "diffMs": 6.45542,
+            "projectionMs": 23.240473,
+            "publishMs": 0.659265,
+            "scanMs": 0.7367199999999999,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 244.289143,
+            "diffMs": 4.833893,
+            "projectionMs": 22.157739,
+            "publishMs": 0.528941,
+            "scanMs": 0.60898,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 6,
+          "warm": true,
+          "marker": "Trace 1440 06",
+          "visible": true,
+          "heading": "Trace 1440 06",
+          "armedAt": 1795990628268,
+          "editWriteAt": 1795990628269,
+          "editWriteDoneAt": 1795990628270,
+          "visibleAt": 1795990629571,
+          "domAt": 1795990629017,
+          "restoreWriteAt": 1795990629575,
+          "restoreWriteDoneAt": 1795990629575,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990628616,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 25,
+              "statusRevision": 26,
+              "baseRevision": 24,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990628616,
+              "applyReturnedAt": 1795990628617
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990629887,
+              "parseMs": 0.40000000002328306,
+              "kind": "patch",
+              "revision": 26,
+              "statusRevision": 27,
+              "baseRevision": 25,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990629887,
+              "applyReturnedAt": 1795990629888
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 300.433111,
+              "diffMs": 5.7135299999999996,
+              "projectionMs": 23.989791,
+              "publishMs": 0.7799900000000001,
+              "scanMs": 0.746558,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 270.79764,
+              "diffMs": 5.756571999999999,
+              "projectionMs": 27.957413,
+              "publishMs": 0.6669889999999999,
+              "scanMs": 0.853609,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 489,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 300.433111,
+            "diffMs": 5.7135299999999996,
+            "projectionMs": 23.989791,
+            "publishMs": 0.7799900000000001,
+            "scanMs": 0.746558,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 270.79764,
+            "diffMs": 5.756571999999999,
+            "projectionMs": 27.957413,
+            "publishMs": 0.6669889999999999,
+            "scanMs": 0.853609,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        },
+        {
+          "index": 7,
+          "warm": true,
+          "marker": "Trace 1440 07",
+          "visible": true,
+          "heading": "Trace 1440 07",
+          "armedAt": 1795990630065,
+          "editWriteAt": 1795990630066,
+          "editWriteDoneAt": 1795990630067,
+          "visibleAt": 1795990631338,
+          "domAt": 1795990630802,
+          "restoreWriteAt": 1795990631347,
+          "restoreWriteDoneAt": 1795990631347,
+          "windowResponses": [
+            {
+              "parsedAt": 1795990630412,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 27,
+              "statusRevision": 28,
+              "baseRevision": 26,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990630412,
+              "applyReturnedAt": 1795990630413
+            }
+          ],
+          "renderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "gapResponses": [
+            {
+              "parsedAt": 1795990631668,
+              "parseMs": 0.19999999995343387,
+              "kind": "patch",
+              "revision": 28,
+              "statusRevision": 29,
+              "baseRevision": 27,
+              "topBaseRevision": null,
+              "lane": "full",
+              "affectedCount": 45,
+              "affectedHash": "5655b260",
+              "hasPatch": true,
+              "hasGraphPatch": true,
+              "hasModel": false,
+              "watch": "ready",
+              "applyQueuedAt": 1795990631668,
+              "applyReturnedAt": 1795990631668
+            }
+          ],
+          "gapRenderIds": [
+            "astro:/",
+            "astro:/404",
+            "astro:/about",
+            "astro:/archives",
+            "astro:/posts",
+            "astro:/posts/2",
+            "astro:/posts/3",
+            "astro:/posts/4",
+            "astro:/posts/5",
+            "astro:/posts/adding-new-posts-in-astropaper-theme",
+            "astro:/posts/astro-paper-2",
+            "astro:/posts/astro-paper-v3",
+            "astro:/posts/astro-paper-v4",
+            "astro:/posts/astro-paper-v5",
+            "astro:/posts/astro-paper-v6",
+            "astro:/posts/customizing-astropaper-theme-color-schemes",
+            "astro:/posts/dynamic-og-image-generation-in-astropaper-blog-posts",
+            "astro:/posts/examples/how-do-i-develop-my-portfolio-and-blog",
+            "astro:/posts/examples/how-do-i-develop-my-terminal-portfolio-website-with-react",
+            "astro:/posts/examples/tailwind-typography",
+            "astro:/posts/how-to-add-latex-equations-in-blog-posts",
+            "astro:/posts/how-to-configure-astropaper-theme",
+            "astro:/posts/how-to-integrate-giscus-comments",
+            "astro:/posts/how-to-update-dependencies",
+            "astro:/posts/predefined-color-schemes",
+            "astro:/posts/setting-dates-via-git-hooks",
+            "astro:/search",
+            "astro:/tags",
+            "astro:/tags/astro",
+            "astro:/tags/blog",
+            "astro:/tags/color-schemes",
+            "astro:/tags/configuration",
+            "astro:/tags/contextapi",
+            "astro:/tags/docs",
+            "astro:/tags/docs/2",
+            "astro:/tags/faq",
+            "astro:/tags/headlesscms",
+            "astro:/tags/javascript",
+            "astro:/tags/nextjs",
+            "astro:/tags/reactjs",
+            "astro:/tags/release",
+            "astro:/tags/release/2",
+            "astro:/tags/styled-components",
+            "astro:/tags/tailwindcss",
+            "astro:/tags/typescript"
+          ],
+          "editEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 301.08094600000004,
+              "diffMs": 5.779796,
+              "projectionMs": 23.956671999999998,
+              "publishMs": 0.5566720000000001,
+              "scanMs": 0.764572,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "restoreEvents": [
+            {
+              "kind": "invalidation-set",
+              "lane": "full",
+              "reason": "full-every-card",
+              "affectedCount": 45,
+              "screenCount": 45
+            },
+            {
+              "kind": "hot-edit",
+              "extractionMs": 280.898036,
+              "diffMs": 5.032898,
+              "projectionMs": 23.103657,
+              "publishMs": 0.643455,
+              "scanMs": 0.684502,
+              "reusedFiles": 0,
+              "changedFiles": [
+                "src/pages/index.astro"
+              ],
+              "parsedFiles": 53
+            }
+          ],
+          "gapMode": "wait-restored",
+          "gapWaitMs": 496,
+          "gateVisible": true,
+          "editTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 301.08094600000004,
+            "diffMs": 5.779796,
+            "projectionMs": 23.956671999999998,
+            "publishMs": 0.5566720000000001,
+            "scanMs": 0.764572,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          },
+          "restoreTrace": {
+            "kind": "hot-edit",
+            "extractionMs": 280.898036,
+            "diffMs": 5.032898,
+            "projectionMs": 23.103657,
+            "publishMs": 0.643455,
+            "scanMs": 0.684502,
+            "reusedFiles": 0,
+            "changedFiles": [
+              "src/pages/index.astro"
+            ],
+            "parsedFiles": 53
+          }
+        }
+      ],
+      "drained": true
+    }
+  ],
+  "failure": null,
+  "restored": true,
+  "hotEdits": {
+    "paired": true,
+    "count": 28
+  },
+  "serverHotEdits": [
+    {
+      "kind": "hot-edit",
+      "extractionMs": 285.107177,
+      "diffMs": 6.762319,
+      "projectionMs": 26.339952,
+      "publishMs": 0.175308,
+      "scanMs": 0.583021,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 277.538095,
+      "diffMs": 5.318861,
+      "projectionMs": 25.215105,
+      "publishMs": 0.83359,
+      "scanMs": 1.209363,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 335.251522,
+      "diffMs": 10.242823,
+      "projectionMs": 28.146671,
+      "publishMs": 0.733372,
+      "scanMs": 1.10114,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 263.799861,
+      "diffMs": 5.032255999999999,
+      "projectionMs": 22.171436,
+      "publishMs": 0.611524,
+      "scanMs": 0.798635,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 266.940861,
+      "diffMs": 6.783672999999999,
+      "projectionMs": 24.914439,
+      "publishMs": 0.613788,
+      "scanMs": 1.0013839999999998,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 330.069506,
+      "diffMs": 6.322952,
+      "projectionMs": 25.727952,
+      "publishMs": 0.76459,
+      "scanMs": 0.8408829999999999,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 369.77808,
+      "diffMs": 6.5439549999999995,
+      "projectionMs": 25.871882999999997,
+      "publishMs": 0.7801699999999999,
+      "scanMs": 1.1415959999999998,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 248.948119,
+      "diffMs": 5.102148,
+      "projectionMs": 22.258946,
+      "publishMs": 0.628677,
+      "scanMs": 0.584784,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 266.579755,
+      "diffMs": 5.713642,
+      "projectionMs": 23.274687,
+      "publishMs": 0.6626299999999999,
+      "scanMs": 1.3161729999999998,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 259.677698,
+      "diffMs": 5.082542,
+      "projectionMs": 23.22625,
+      "publishMs": 0.673511,
+      "scanMs": 0.851514,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 275.852372,
+      "diffMs": 5.909661,
+      "projectionMs": 23.754900999999997,
+      "publishMs": 0.695532,
+      "scanMs": 0.9790129999999999,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 256.812596,
+      "diffMs": 5.0430589999999995,
+      "projectionMs": 23.747501,
+      "publishMs": 0.740937,
+      "scanMs": 0.636181,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 297.541252,
+      "diffMs": 6.342652,
+      "projectionMs": 27.665585,
+      "publishMs": 0.9565100000000001,
+      "scanMs": 1.082616,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 257.479808,
+      "diffMs": 5.028803,
+      "projectionMs": 22.775624,
+      "publishMs": 0.748531,
+      "scanMs": 0.804466,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 301.5084,
+      "diffMs": 6.0404789999999995,
+      "projectionMs": 24.436589,
+      "publishMs": 0.705942,
+      "scanMs": 0.713997,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 292.886188,
+      "diffMs": 5.888083,
+      "projectionMs": 24.164831,
+      "publishMs": 7.379586,
+      "scanMs": 0.768379,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 323.892236,
+      "diffMs": 6.373072,
+      "projectionMs": 25.301492,
+      "publishMs": 3.242059,
+      "scanMs": 1.016052,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 288.782892,
+      "diffMs": 5.566152000000001,
+      "projectionMs": 24.3001,
+      "publishMs": 0.6782900000000001,
+      "scanMs": 0.990234,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 339.578417,
+      "diffMs": 9.239501,
+      "projectionMs": 27.630877,
+      "publishMs": 0.583202,
+      "scanMs": 0.9818279999999999,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 239.810466,
+      "diffMs": 5.083439,
+      "projectionMs": 25.033246,
+      "publishMs": 0.884045,
+      "scanMs": 0.6307809999999999,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 317.296971,
+      "diffMs": 7.1074399999999995,
+      "projectionMs": 24.384835,
+      "publishMs": 0.628287,
+      "scanMs": 0.828993,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 294.091237,
+      "diffMs": 6.046443,
+      "projectionMs": 22.398927,
+      "publishMs": 0.5777720000000001,
+      "scanMs": 0.797093,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 272.227096,
+      "diffMs": 6.45542,
+      "projectionMs": 23.240473,
+      "publishMs": 0.659265,
+      "scanMs": 0.7367199999999999,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 244.289143,
+      "diffMs": 4.833893,
+      "projectionMs": 22.157739,
+      "publishMs": 0.528941,
+      "scanMs": 0.60898,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 300.433111,
+      "diffMs": 5.7135299999999996,
+      "projectionMs": 23.989791,
+      "publishMs": 0.7799900000000001,
+      "scanMs": 0.746558,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 270.79764,
+      "diffMs": 5.756571999999999,
+      "projectionMs": 27.957413,
+      "publishMs": 0.6669889999999999,
+      "scanMs": 0.853609,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 301.08094600000004,
+      "diffMs": 5.779796,
+      "projectionMs": 23.956671999999998,
+      "publishMs": 0.5566720000000001,
+      "scanMs": 0.764572,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    },
+    {
+      "kind": "hot-edit",
+      "extractionMs": 280.898036,
+      "diffMs": 5.032898,
+      "projectionMs": 23.103657,
+      "publishMs": 0.643455,
+      "scanMs": 0.684502,
+      "reusedFiles": 0,
+      "changedFiles": [
+        "src/pages/index.astro"
+      ],
+      "parsedFiles": 53
+    }
+  ],
+  "verdict": {
+    "label": "mixed",
+    "pauseWarm": 6,
+    "waitWarm": 6,
+    "pauseHit": 6,
+    "waitHit": 0,
+    "pauseSnapshot": false,
+    "waitSnapshot": false,
+    "pauseOnePatchTwoWalks": false,
+    "waitStillDouble": 0,
+    "notes": [],
+    "samples": {
+      "pause-150": [
+        {
+          "index": 1,
+          "warm": false,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            1
+          ],
+          "baseRevisions": [
+            0
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 285.107177,
+          "restoreExtractMs": 277.538095,
+          "applyQueuedAt": [
+            1795990604967
+          ],
+          "applyReturnedAt": [
+            1795990604975
+          ]
+        },
+        {
+          "index": 2,
+          "warm": true,
+          "visible": true,
+          "patches": 2,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            2,
+            3
+          ],
+          "baseRevisions": [
+            1,
+            2
+          ],
+          "chained": true,
+          "walks": 2,
+          "sequential": true,
+          "roots": 45,
+          "calls": 90,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45,
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 335.251522,
+          "restoreExtractMs": 263.799861,
+          "applyQueuedAt": [
+            1795990607500,
+            1795990607898
+          ],
+          "applyReturnedAt": [
+            1795990607501,
+            1795990607899
+          ]
+        },
+        {
+          "index": 3,
+          "warm": true,
+          "visible": true,
+          "patches": 2,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            4,
+            5
+          ],
+          "baseRevisions": [
+            3,
+            4
+          ],
+          "chained": true,
+          "walks": 2,
+          "sequential": true,
+          "roots": 45,
+          "calls": 90,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45,
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 266.940861,
+          "restoreExtractMs": 330.069506,
+          "applyQueuedAt": [
+            1795990609262,
+            1795990609578
+          ],
+          "applyReturnedAt": [
+            1795990609263,
+            1795990609578
+          ]
+        },
+        {
+          "index": 4,
+          "warm": true,
+          "visible": true,
+          "patches": 2,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            6,
+            7
+          ],
+          "baseRevisions": [
+            5,
+            6
+          ],
+          "chained": true,
+          "walks": 2,
+          "sequential": true,
+          "roots": 45,
+          "calls": 90,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45,
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 369.77808,
+          "restoreExtractMs": 248.948119,
+          "applyQueuedAt": [
+            1795990610489,
+            1795990611001
+          ],
+          "applyReturnedAt": [
+            1795990610490,
+            1795990611002
+          ]
+        },
+        {
+          "index": 5,
+          "warm": true,
+          "visible": true,
+          "patches": 2,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            8,
+            9
+          ],
+          "baseRevisions": [
+            7,
+            8
+          ],
+          "chained": true,
+          "walks": 2,
+          "sequential": true,
+          "roots": 45,
+          "calls": 90,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45,
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 266.579755,
+          "restoreExtractMs": 259.677698,
+          "applyQueuedAt": [
+            1795990612701,
+            1795990613020
+          ],
+          "applyReturnedAt": [
+            1795990612702,
+            1795990613020
+          ]
+        },
+        {
+          "index": 6,
+          "warm": true,
+          "visible": true,
+          "patches": 2,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            10,
+            11
+          ],
+          "baseRevisions": [
+            9,
+            10
+          ],
+          "chained": true,
+          "walks": 2,
+          "sequential": true,
+          "roots": 45,
+          "calls": 90,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45,
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 275.852372,
+          "restoreExtractMs": 256.812596,
+          "applyQueuedAt": [
+            1795990614451,
+            1795990614776
+          ],
+          "applyReturnedAt": [
+            1795990614452,
+            1795990614777
+          ]
+        },
+        {
+          "index": 7,
+          "warm": true,
+          "visible": true,
+          "patches": 2,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            12,
+            13
+          ],
+          "baseRevisions": [
+            11,
+            12
+          ],
+          "chained": true,
+          "walks": 2,
+          "sequential": true,
+          "roots": 45,
+          "calls": 90,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45,
+            45
+          ],
+          "gapPatches": 0,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [],
+          "gapBaseRevisions": [],
+          "feeds": false,
+          "gapRenderWalks": null,
+          "extractMs": 297.541252,
+          "restoreExtractMs": 257.479808,
+          "applyQueuedAt": [
+            1795990616085,
+            1795990616435
+          ],
+          "applyReturnedAt": [
+            1795990616086,
+            1795990616436
+          ]
+        }
+      ],
+      "wait-restored": [
+        {
+          "index": 1,
+          "warm": false,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            15
+          ],
+          "baseRevisions": [
+            14
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            16
+          ],
+          "gapBaseRevisions": [
+            15
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 301.5084,
+          "restoreExtractMs": 292.886188,
+          "applyQueuedAt": [
+            1795990620237
+          ],
+          "applyReturnedAt": [
+            1795990620238
+          ]
+        },
+        {
+          "index": 2,
+          "warm": true,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            17
+          ],
+          "baseRevisions": [
+            16
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            18
+          ],
+          "gapBaseRevisions": [
+            17
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 323.892236,
+          "restoreExtractMs": 288.782892,
+          "applyQueuedAt": [
+            1795990621870
+          ],
+          "applyReturnedAt": [
+            1795990621871
+          ]
+        },
+        {
+          "index": 3,
+          "warm": true,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            19
+          ],
+          "baseRevisions": [
+            18
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            20
+          ],
+          "gapBaseRevisions": [
+            19
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 339.578417,
+          "restoreExtractMs": 239.810466,
+          "applyQueuedAt": [
+            1795990623654
+          ],
+          "applyReturnedAt": [
+            1795990623655
+          ]
+        },
+        {
+          "index": 4,
+          "warm": true,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            21
+          ],
+          "baseRevisions": [
+            20
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            22
+          ],
+          "gapBaseRevisions": [
+            21
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 317.296971,
+          "restoreExtractMs": 294.091237,
+          "applyQueuedAt": [
+            1795990625478
+          ],
+          "applyReturnedAt": [
+            1795990625479
+          ]
+        },
+        {
+          "index": 5,
+          "warm": true,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            23
+          ],
+          "baseRevisions": [
+            22
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            24
+          ],
+          "gapBaseRevisions": [
+            23
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 272.227096,
+          "restoreExtractMs": 244.289143,
+          "applyQueuedAt": [
+            1795990626939
+          ],
+          "applyReturnedAt": [
+            1795990626940
+          ]
+        },
+        {
+          "index": 6,
+          "warm": true,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            25
+          ],
+          "baseRevisions": [
+            24
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            26
+          ],
+          "gapBaseRevisions": [
+            25
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 300.433111,
+          "restoreExtractMs": 270.79764,
+          "applyQueuedAt": [
+            1795990628616
+          ],
+          "applyReturnedAt": [
+            1795990628617
+          ]
+        },
+        {
+          "index": 7,
+          "warm": true,
+          "visible": true,
+          "patches": 1,
+          "snapshots": 0,
+          "otherKinds": [],
+          "revisions": [
+            27
+          ],
+          "baseRevisions": [
+            26
+          ],
+          "chained": false,
+          "walks": 1,
+          "sequential": true,
+          "roots": 45,
+          "calls": 45,
+          "expectedRoots": 45,
+          "rootsMatch": true,
+          "affected": [
+            45
+          ],
+          "gapPatches": 1,
+          "gapSnapshots": 0,
+          "gapOtherKinds": [],
+          "gapRevisions": [
+            28
+          ],
+          "gapBaseRevisions": [
+            27
+          ],
+          "feeds": false,
+          "gapRenderWalks": 1,
+          "extractMs": 301.08094600000004,
+          "restoreExtractMs": 280.898036,
+          "applyQueuedAt": [
+            1795990630412
+          ],
+          "applyReturnedAt": [
+            1795990630413
+          ]
+        }
+      ]
+    }
+  }
+}
