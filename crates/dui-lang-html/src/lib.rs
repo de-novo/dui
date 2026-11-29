@@ -52,6 +52,7 @@ struct DomNode {
 
 struct Dom {
     path: String,
+    site_path: String,
     src: String,
     nodes: Vec<DomNode>,
 }
@@ -264,7 +265,12 @@ fn import_cst(dom: &mut Dom, node: Ast<'_>, parent: Option<usize>) {
     }
 }
 
+#[cfg(test)]
 fn parse_html(path: &str, src: String) -> Result<Dom, String> {
+    parse_html_in_site(path, path, src)
+}
+
+fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_html::LANGUAGE.into())
@@ -274,6 +280,7 @@ fn parse_html(path: &str, src: String) -> Result<Dom, String> {
         .ok_or_else(|| format!("Cannot parse HTML: {path}"))?;
     let mut dom = Dom {
         path: path.into(),
+        site_path: site_path.into(),
         src,
         nodes: vec![DomNode {
             parent: None,
@@ -394,19 +401,49 @@ fn image_extension(path: &str) -> Option<&'static str> {
     )
 }
 
+fn project_relative(site_prefix: &str, site_rel: &str) -> String {
+    if site_prefix.is_empty() {
+        site_rel.to_owned()
+    } else {
+        format!("{site_prefix}/{site_rel}")
+    }
+}
+
+fn resolve_html_link(site_root: &Path, base_site_file: &str, href: &str) -> Option<String> {
+    let file = normalize_relative(base_site_file, href)?;
+    if file_for_route(&route_for_file(&file)).is_some() {
+        return Some(file);
+    }
+    let last = file.rsplit('/').next().unwrap_or_default();
+    if !last.contains('.') {
+        for candidate in [
+            format!("{file}/index.html"),
+            format!("{file}.html"),
+            format!("{file}.htm"),
+        ] {
+            if safe_project_path(site_root, &candidate).is_some() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
 fn asset_for(
-    project: &Path,
-    html_file: &str,
+    site_root: &Path,
+    site_prefix: &str,
+    html_site_file: &str,
     src: &str,
     assets: &mut BTreeMap<String, MediaAsset>,
     diagnostics: &mut Vec<m::Diagnostic>,
     location: m::Location,
 ) -> Option<String> {
-    let relative = normalize_relative(html_file, src)?;
-    if let Some(asset) = assets.get(&relative) {
+    let relative = normalize_relative(html_site_file, src)?;
+    let project_path = project_relative(site_prefix, &relative);
+    if let Some(asset) = assets.get(&project_path) {
         return Some(asset.asset.clone());
     }
-    let Some(full) = safe_project_path(project, &relative) else {
+    let Some(full) = safe_project_path(site_root, &relative) else {
         diagnostics.push(m::Diagnostic {
             code: "missing-image".into(),
             message: format!("local image `{src}` could not be resolved inside the project"),
@@ -427,9 +464,9 @@ fn asset_for(
     let sha256 = sha256(&bytes);
     let asset = format!("asset-{sha256}.{extension}");
     assets.insert(
-        relative.clone(),
+        project_path.clone(),
         MediaAsset {
-            path: relative,
+            path: project_path,
             asset: asset.clone(),
             sha256,
             bytes: bytes.len() as u64,
@@ -469,7 +506,8 @@ fn slug(raw: &str) -> String {
 }
 
 struct Build<'a> {
-    project: &'a Path,
+    site_root: &'a Path,
+    site_prefix: &'a str,
     dom: &'a Dom,
     cascade: &'a Cascade,
     dark: bool,
@@ -535,8 +573,9 @@ impl Build<'_> {
         if tag == "img"
             && let Some(src) = node.attrs.get("src").and_then(Value::as_str)
             && let Some(asset) = asset_for(
-                self.project,
-                &self.dom.path,
+                self.site_root,
+                self.site_prefix,
+                &self.dom.site_path,
                 src,
                 self.assets,
                 self.diagnostics,
@@ -548,23 +587,21 @@ impl Build<'_> {
         if self.overlay_mode && tag == "dialog" {
             props.insert("open".into(), literal(&Value::Bool(true)));
         }
-        if tag == "a" && !self.overlay_mode {
-            if let Some(href) = node.attrs.get("href").and_then(Value::as_str) {
-                let target = normalize_relative(&self.dom.path, href)
-                    .and_then(|file| file_for_route(&route_for_file(&file)).map(|_| file));
-                if let Some(file) = target {
-                    self.edges.push(m::Edge {
-                        id: format!("edge-{}-{}", self.dom.path, node.location.start),
-                        from: format!("{}#e{}", self.dom.path, node.location.start),
-                        kind: m::EdgeKind::Link,
-                        to: m::EdgeTarget::Screen {
-                            screen: format!("route:{}", route_for_file(&file)),
-                        },
-                        origin: m::Origin::Syntax,
-                        location: node.location.clone(),
-                    });
-                }
-            }
+        if tag == "a"
+            && !self.overlay_mode
+            && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
+            && let Some(file) = resolve_html_link(self.site_root, &self.dom.site_path, href)
+        {
+            self.edges.push(m::Edge {
+                id: format!("edge-{}-{}", self.dom.path, node.location.start),
+                from: format!("{}#e{}", self.dom.path, node.location.start),
+                kind: m::EdgeKind::Link,
+                to: m::EdgeTarget::Screen {
+                    screen: format!("route:{}", route_for_file(&file)),
+                },
+                origin: m::Origin::Syntax,
+                location: node.location.clone(),
+            });
         }
         if tag == "dialog" && !self.overlay_mode {
             let id = element_text_attr(self.dom, index, "id")
@@ -633,11 +670,10 @@ fn document_files(dom: &Dom) -> Vec<String> {
             .split_ascii_whitespace()
             .any(|part| part == "stylesheet")
             && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
-            && let Some(path) = normalize_relative(&dom.path, href)
+            && let Some(path) = normalize_relative(&dom.site_path, href)
+            && !out.contains(&path)
         {
-            if !out.contains(&path) {
-                out.push(path);
-            }
+            out.push(path);
         }
     }
     out
@@ -718,7 +754,8 @@ fn dialog_trigger_edges(
 }
 
 fn extract_document(
-    project: &Path,
+    site_root: &Path,
+    site_prefix: &str,
     dom: &Dom,
     cascade: &Cascade,
     assets: &mut BTreeMap<String, MediaAsset>,
@@ -731,7 +768,7 @@ fn extract_document(
 ) {
     let body = find_first(dom, "body");
     let html = find_first(dom, "html");
-    let route = route_for_file(&dom.path);
+    let route = route_for_file(&dom.site_path);
     let dialogs = collect_dialogs(dom);
     let dialog_meta: Vec<(usize, String, String)> = dialogs
         .iter()
@@ -744,7 +781,8 @@ fn extract_document(
         })
         .collect();
     let mut build = Build {
-        project,
+        site_root,
+        site_prefix,
         dom,
         cascade,
         dark: document_dark(dom),
@@ -824,37 +862,63 @@ fn extract_document(
     (screens, components, edges, document)
 }
 
-/// Extract a source model and bounded local media assets from a static HTML entry.
+/// Extract a source model and bounded local media assets from a static HTML entry served under
+/// `site_root`, which must be `project` or a directory inside `project`.
 ///
-/// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
-/// breadth-first from literal anchors; scripts never execute. Stylesheet facts come from local
-/// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
-pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
+/// Leading-slash `href` / `src` references and screen routes resolve relative to `site_root`,
+/// while recorded source file paths, locations and media asset paths remain project-relative.
+pub fn extract_with_assets_in_root(
+    project: &Path,
+    site_root: &Path,
+    entry: &Path,
+) -> Result<Extraction, String> {
     let project = project.canonicalize().map_err(|e| e.to_string())?;
-    let entry_full = if entry.is_absolute() {
-        entry.to_owned()
+    let site_full = if site_root.is_absolute() {
+        site_root.to_owned()
     } else {
-        project.join(entry)
+        project.join(site_root)
     };
-    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
-    if !entry_full.starts_with(&project) {
-        return Err("HTML entry must be inside the project".into());
+    let site_root = site_full.canonicalize().map_err(|e| e.to_string())?;
+    if !site_root.starts_with(&project) || !site_root.is_dir() {
+        return Err("HTML root must be a directory inside the project".into());
     }
-    let entry_rel = entry_full
+    let site_prefix = site_root
         .strip_prefix(&project)
         .map_err(|e| e.to_string())?
         .to_string_lossy()
         .replace('\\', "/");
-    let mut html_paths = vec![entry_rel.clone()];
-    let mut seen = BTreeSet::from([entry_rel.clone()]);
+    let entry_full = if entry.is_absolute() {
+        entry.to_owned()
+    } else if site_root.join(entry).is_file() {
+        site_root.join(entry)
+    } else {
+        project.join(entry)
+    };
+    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
+    if !entry_full.starts_with(&site_root) || !entry_full.is_file() {
+        return Err(if site_prefix.is_empty() {
+            "HTML entry must be inside the project".into()
+        } else {
+            "HTML entry must be inside the HTML root".into()
+        });
+    }
+    let entry_site_rel = entry_full
+        .strip_prefix(&site_root)
+        .map_err(|e| e.to_string())?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let mut html_paths = vec![entry_site_rel.clone()];
+    let mut seen = BTreeSet::from([entry_site_rel.clone()]);
     let mut doms = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut cursor = 0usize;
     while cursor < html_paths.len() {
-        let path = html_paths[cursor].clone();
+        let site_path = html_paths[cursor].clone();
         cursor += 1;
-        let src = fs::read_to_string(project.join(&path)).map_err(|e| format!("{path}: {e}"))?;
-        let dom = parse_html(&path, src)?;
+        let project_path = project_relative(&site_prefix, &site_path);
+        let src = fs::read_to_string(site_root.join(&site_path))
+            .map_err(|e| format!("{project_path}: {e}"))?;
+        let dom = parse_html_in_site(&project_path, &site_path, src)?;
         for node in &dom.nodes {
             if node.tag.as_deref() != Some("a") {
                 continue;
@@ -862,15 +926,14 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
             let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
                 continue;
             };
-            if let Some(file) = normalize_relative(&path, href)
-                && (file.ends_with(".html") || file.ends_with(".htm"))
-                && project.join(&file).is_file()
+            if let Some(file) = resolve_html_link(&site_root, &site_path, href)
+                && safe_project_path(&site_root, &file).is_some()
                 && seen.insert(file.clone())
             {
                 html_paths.push(file);
             }
         }
-        doms.insert(path, dom);
+        doms.insert(site_path, dom);
     }
 
     // Link order across the breadth-first documents, not alphabetical path order.
@@ -885,15 +948,20 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
     }
     let mut css_files = BTreeMap::new();
     let mut session = css::StylesheetSession::default();
-    for path in &css_paths {
-        match fs::read_to_string(project.join(path)) {
+    for site_css_path in &css_paths {
+        let project_css_path = project_relative(&site_prefix, site_css_path);
+        let read_result = match safe_project_path(&site_root, site_css_path) {
+            Some(full) => fs::read_to_string(full).map_err(|error| error.to_string()),
+            None => Err("stylesheet not found inside HTML root".into()),
+        };
+        match read_result {
             Ok(src) => {
-                session.parse(path, &src);
-                css_files.insert(path.clone(), sha256(src.as_bytes()));
+                session.parse(&project_css_path, &src);
+                css_files.insert(project_css_path, sha256(src.as_bytes()));
             }
             Err(error) => diagnostics.push(m::Diagnostic {
                 code: "missing-stylesheet".into(),
-                message: format!("{path}: {error}"),
+                message: format!("{project_css_path}: {error}"),
                 location: None,
             }),
         }
@@ -905,14 +973,20 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
     let mut components = Vec::new();
     let mut edges = Vec::new();
     let mut document_style = None;
-    for path in &html_paths {
-        let dom = &doms[path];
-        let (s, c, e, document) =
-            extract_document(&project, dom, &cascade, &mut assets, &mut diagnostics);
+    for site_path in &html_paths {
+        let dom = &doms[site_path];
+        let (s, c, e, document) = extract_document(
+            &site_root,
+            &site_prefix,
+            dom,
+            &cascade,
+            &mut assets,
+            &mut diagnostics,
+        );
         screens.extend(s);
         components.extend(c);
         edges.extend(e);
-        if path == &entry_rel {
+        if site_path == &entry_site_rel {
             document_style = document;
         }
     }
@@ -932,17 +1006,18 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
 
     let mut files: Vec<m::SourceFile> = html_paths
         .iter()
-        .map(|path| {
-            let dom = &doms[path];
+        .map(|site_path| {
+            let dom = &doms[site_path];
             let mut imports: Vec<String> = document_files(dom)
                 .into_iter()
+                .map(|import| project_relative(&site_prefix, &import))
                 .filter(|import| css_files.contains_key(import))
                 .collect();
             // The source model stores imports in sorted order. Cascade order is the link order
             // used while parsing, above.
             imports.sort();
             m::SourceFile {
-                path: path.clone(),
+                path: dom.path.clone(),
                 language: m::Language::Html,
                 sha256: sha256(dom.src.as_bytes()),
                 imports,
@@ -986,6 +1061,15 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         model,
         assets: assets.into_values().collect(),
     })
+}
+
+/// Extract a source model and bounded local media assets from a static HTML entry.
+///
+/// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
+/// breadth-first from literal anchors; scripts never execute. Stylesheet facts come from local
+/// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
+pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
+    extract_with_assets_in_root(project, project, entry)
 }
 
 /// Extract only the schema-v1 model. Use [`extract_with_assets`] when writing an archive.
@@ -1275,6 +1359,119 @@ mod tests {
             .is_none()
         );
         m::validate(&extraction.model).expect("model");
+    }
+
+    #[test]
+    fn extracts_subdir_site_root_with_reciprocal_leading_slash_links_and_project_relative_paths() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project = temp.path();
+        let renderer = project.join("out/renderer");
+        fs::create_dir_all(renderer.join("assets")).expect("renderer dirs");
+        fs::write(
+            renderer.join("assets/pixel.png"),
+            b"\x89PNG\r\n\x1a\n0123456789",
+        )
+        .expect("png");
+        fs::write(
+            renderer.join("index.html"),
+            r#"<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Electron Desktop</title></head>
+  <body>
+    <h1>Workspace Studio</h1>
+    <img src="/assets/pixel.png" alt="Logo" />
+    <nav>
+      <a href="/preferences.html">Preferences</a>
+      <a href="/missing.html">Missing</a>
+    </nav>
+    <script>
+      const link = document.createElement("a");
+      link.href = "/script-only.html";
+      document.body.append(link);
+    </script>
+  </body>
+</html>"#,
+        )
+        .expect("index");
+        fs::write(
+            renderer.join("preferences.html"),
+            r#"<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Preferences</title></head>
+  <body>
+    <h1>Desktop Preferences</h1>
+    <a href="/">Back to Workspace</a>
+  </body>
+</html>"#,
+        )
+        .expect("preferences");
+        fs::write(
+            renderer.join("script-only.html"),
+            "<!doctype html><html><body><h1>Runtime Only</h1></body></html>",
+        )
+        .expect("script-only");
+
+        let extraction = extract_with_assets_in_root(
+            project,
+            Path::new("out/renderer"),
+            Path::new("index.html"),
+        )
+        .expect("extract in renderer root");
+        let routes: Vec<Option<&str>> = extraction
+            .model
+            .screens
+            .iter()
+            .map(|screen| screen.route.as_deref())
+            .collect();
+        assert_eq!(routes, vec![Some("/"), Some("/preferences.html")]);
+        let files: Vec<&str> = extraction
+            .model
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .collect();
+        assert_eq!(
+            files,
+            vec!["out/renderer/index.html", "out/renderer/preferences.html"]
+        );
+        assert_eq!(extraction.assets.len(), 1);
+        assert_eq!(extraction.assets[0].path, "out/renderer/assets/pixel.png");
+
+        let by_id: BTreeMap<_, _> = extraction
+            .model
+            .edges
+            .iter()
+            .map(|edge| (edge.id.as_str(), edge))
+            .collect();
+        let mut resolved = Vec::new();
+        let mut unresolved = Vec::new();
+        for relation in extraction.model.screen_edges() {
+            let edge = by_id[relation.edge.as_str()];
+            match &edge.to {
+                m::EdgeTarget::Screen { screen } => {
+                    resolved.push((relation.from, screen.clone()));
+                }
+                m::EdgeTarget::Route { route } => {
+                    unresolved.push((relation.from, route.clone()));
+                }
+                m::EdgeTarget::Opaque { .. } => {}
+            }
+        }
+        resolved.sort();
+        assert_eq!(
+            resolved,
+            vec![
+                ("route:/".into(), "route:/preferences.html".into()),
+                ("route:/preferences.html".into(), "route:/".into()),
+            ]
+        );
+        assert_eq!(unresolved, vec![("route:/".into(), "/missing.html".into())]);
+
+        let outside = tempfile::tempdir().expect("outside");
+        fs::write(outside.path().join("index.html"), "<h1>Outside</h1>").expect("outside index");
+        assert!(
+            extract_with_assets_in_root(project, outside.path(), Path::new("index.html")).is_err()
+        );
     }
 
     fn find_class<'a>(node: &'a m::Node, class_name: &str) -> Option<&'a m::Element> {
