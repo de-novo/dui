@@ -30,3 +30,7 @@ The scorer now pairs samples by identity, checks the full control, and reports t
 On the separate Boat verification host, 11 scoring tests and the Chrome observer probe passed. That host lacked the pinned release binary and did not produce new timings. [Verification host](evidence/style-cohort/host.json)
 
 A [separate warm-host run](evidence/style-cohort-warm/NOTE.md) repeated all four style controls at both widths in all three lanes. All 24 models agreed. The observer recorded no paint times. The 18 color edits reached the expected computed color, but the hit test returned a shadow-tree div. The six unrelated edits changed the examples text and kept the home heading stable. At 390 the examples heading was outside the viewport.
+
+### Meaning of the renderer counter
+
+The [overlay](overlay.py) appends the component ID after checking that the renderer, model and component ID exist, immediately before the call to `renderer.render` in the memo callback. The hook therefore records an attempted invocation at the call site. The callback catches exceptions, and the counter has no return or paint event. Repeated IDs count as repeated attempts. A visible marker on the selected card establishes a separate observation about that card.
