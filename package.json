@@ -43,6 +43,8 @@
     "check:source-model": "tsc --project scripts && node scripts/check-source-model.mts",
     "check:html-model": "tsc --project scripts && node scripts/check-html-model.mts",
     "check:source-inputs": "tsc --project scripts && cargo build --locked && node scripts/check-source-inputs.mts",
+    "check:factory-defaults": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-factory-defaults.mts",
+    "check:field-shape": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-field-shape.mts",
     "check:source-model-additive": "tsc --project scripts && node scripts/check-source-model-additive.mts",
     "check:browserless-map": "tsc --project scripts && cargo build --locked && node scripts/check-browserless-map.mts",
     "check:map-thumbnails": "tsc --project scripts && cargo build --locked && node scripts/check-map-thumbnails.mts",

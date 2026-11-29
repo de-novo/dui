@@ -248,7 +248,13 @@ pub enum Expr {
         source: Box<Expr>,
     },
     /// A JSX callback value. Captures its declaration scope when the expression is read.
+    /// Drawn only through an `invoke` node. A zero-argument function is still a callback.
     Template {
+        node: Box<Node>,
+    },
+    /// A UI node value, drawn where the expression is read.
+    /// Distinct from `Template`: the node is the element or fragment itself, not a render function.
+    NodeValue {
         node: Box<Node>,
     },
     /// A bounded object literal with statically visible keys.
@@ -283,6 +289,9 @@ pub enum Expr {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// The source keyword `undefined`. This is a known undefined value.
+    /// An opaque expression whose text is the same word stays unresolved.
+    Undefined,
     /// Code the model does not evaluate. `reads` lists the slot and item reads in it.
     Opaque {
         text: String,

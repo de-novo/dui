@@ -1,0 +1,270 @@
+{
+  "ok": true,
+  "fixture": "fixtures/factory-defaults",
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "native": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "fallback",
+            "title": "Could not load the list",
+            "detail": "The request did not finish.",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Retry"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "explicit",
+            "title": "Custom title",
+            "detail": "Custom detail",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Open"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "empty",
+            "title": "Nothing is waiting",
+            "detail": "There are no rows in this view.",
+            "buttons": [],
+            "placeholders": 0
+          }
+        ]
+      },
+      "mounted": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "fallback",
+            "title": "Could not load the list",
+            "detail": "The request did not finish.",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Retry"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "explicit",
+            "title": "Custom title",
+            "detail": "Custom detail",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Open"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "empty",
+            "title": "Nothing is waiting",
+            "detail": "There are no rows in this view.",
+            "buttons": [],
+            "placeholders": 0
+          }
+        ]
+      },
+      "hot": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "fallback",
+            "title": "Could not load the list 09",
+            "detail": "The request did not finish.",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Retry"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "explicit",
+            "title": "Custom title",
+            "detail": "Custom detail",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Open"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "empty",
+            "title": "Nothing is waiting",
+            "detail": "There are no rows in this view.",
+            "buttons": [],
+            "placeholders": 0
+          }
+        ]
+      },
+      "saves": {
+        "count": 10,
+        "within66Ms": 0,
+        "medianMs": 91.4,
+        "p95Ms": 100.2,
+        "samplesMs": [
+          76.6,
+          99.9,
+          81.3,
+          100.2,
+          90.5,
+          92.7,
+          100,
+          82.1,
+          75,
+          92.2
+        ]
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "native": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "fallback",
+            "title": "Could not load the list",
+            "detail": "The request did not finish.",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Retry"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "explicit",
+            "title": "Custom title",
+            "detail": "Custom detail",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Open"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "empty",
+            "title": "Nothing is waiting",
+            "detail": "There are no rows in this view.",
+            "buttons": [],
+            "placeholders": 0
+          }
+        ]
+      },
+      "mounted": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "fallback",
+            "title": "Could not load the list",
+            "detail": "The request did not finish.",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Retry"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "explicit",
+            "title": "Custom title",
+            "detail": "Custom detail",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Open"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "empty",
+            "title": "Nothing is waiting",
+            "detail": "There are no rows in this view.",
+            "buttons": [],
+            "placeholders": 0
+          }
+        ]
+      },
+      "hot": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "fallback",
+            "title": "Could not load the list 09",
+            "detail": "The request did not finish.",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Retry"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "explicit",
+            "title": "Custom title",
+            "detail": "Custom detail",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "Open"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "empty",
+            "title": "Nothing is waiting",
+            "detail": "There are no rows in this view.",
+            "buttons": [],
+            "placeholders": 0
+          }
+        ]
+      },
+      "saves": {
+        "count": 10,
+        "within66Ms": 6,
+        "medianMs": 50.9,
+        "p95Ms": 75.1,
+        "samplesMs": [
+          75.1,
+          66.7,
+          66.7,
+          66.4,
+          49.7,
+          49.8,
+          50.3,
+          49.3,
+          51.6,
+          48.1
+        ]
+      }
+    }
+  ]
+}

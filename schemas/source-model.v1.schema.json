@@ -679,6 +679,31 @@
         {
           "additionalProperties": false,
           "required": [
+            "node"
+          ],
+          "properties": {
+            "kind": {
+              "const": "nodeValue"
+            },
+            "node": {
+              "$ref": "#/$defs/node"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "undefined"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "source",
             "parameter",
             "body"

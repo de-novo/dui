@@ -604,7 +604,7 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
                 push_direct_reads(item, reads);
             }
         }
-        m::Expr::Template { .. } => {}
+        m::Expr::Template { .. } | m::Expr::NodeValue { .. } => {}
         m::Expr::Object { properties } => {
             for value in properties.values() {
                 push_direct_reads(value, reads);
@@ -635,6 +635,7 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         m::Expr::ViewportMatches { .. }
         | m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::Undefined
         | m::Expr::Opaque { .. } => {}
     }
 }
@@ -1136,10 +1137,7 @@ impl Context<'_> {
         if n.kind() == "ternary_expression" {
             let arm = |node| {
                 self.structured_operand_at(node, depth + 1).or_else(|| {
-                    (self.file.text(node) == "undefined").then(|| m::Expr::Opaque {
-                        text: "undefined".into(),
-                        reads: vec![],
-                    })
+                    (self.file.text(node) == "undefined").then_some(m::Expr::Undefined)
                 })
             };
             return Some(m::Expr::Conditional {
@@ -2674,6 +2672,11 @@ impl Context<'_> {
                 .map(|value| {
                     let value = unwrap_expr(*value);
                     if component.is_some() && !key.starts_with("on") {
+                        if let Some(input) =
+                            self.jsx_prop_template(value, format!("{id}.prop.{key}"))
+                        {
+                            return input;
+                        }
                         if let Some(input) = self.callback_input(value, &format!("{id}.prop.{key}"))
                         {
                             return input;

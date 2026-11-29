@@ -394,8 +394,41 @@ fn derived_expr(
             });
         }
     }
+    // Tree-sitter records the `undefined` keyword as its own node, not an identifier.
+    if n.kind() == "undefined"
+        || (matches!(n.kind(), "identifier" | "shorthand_property_identifier")
+            && file.text(n) == "undefined"
+            && !slots.iter().any(|slot| slot.name == "undefined"))
+    {
+        return Some(m::Expr::Undefined);
+    }
     if let Some(read) = derived_chain(file, slots, props_object, n, depth) {
         return Some(read);
+    }
+    if n.kind() == "ternary_expression" {
+        return Some(m::Expr::Conditional {
+            condition: Box::new(derived_expr(
+                file,
+                slots,
+                props_object,
+                field(n, "condition")?,
+                depth + 1,
+            )?),
+            consequent: Box::new(derived_expr(
+                file,
+                slots,
+                props_object,
+                field(n, "consequence")?,
+                depth + 1,
+            )?),
+            alternate: Box::new(derived_expr(
+                file,
+                slots,
+                props_object,
+                field(n, "alternative")?,
+                depth + 1,
+            )?),
+        });
     }
     if n.kind() == "unary_expression" && file.name(n, "operator") == Some("!") {
         return Some(m::Expr::Unary {
@@ -2009,6 +2042,13 @@ fn semantic_fingerprint(
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "semantic-v1");
+    // Indexed factory defaults change the extracted model for unchanged source text.
+    // A warm cache would otherwise replay the external slot and hide the repair.
+    hash_part(&mut hasher, "indexed-factory-defaults");
+    // Opaque factory fields and element node values change the extracted model.
+    hash_part(&mut hasher, "factory-field-facts");
+    // The source keyword `undefined` is a proven value, distinct from opaque text.
+    hash_part(&mut hasher, "source-proven-undefined");
     hash_part(&mut hasher, entry);
     hash_part(&mut hasher, artifact.unwrap_or(""));
     hash_part(
@@ -2617,9 +2657,14 @@ fn extract_in_context_impl(
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
             let mut initials = cx.collection_initials(f);
+            let mut factories = cx.factory_initials(f);
             for slot in &mut slot_values {
                 if let Some(initial) = initials.remove(&slot.id) {
                     slot.initial = Some(initial);
+                }
+                if let Some(initial) = factories.remove(&slot.id) {
+                    slot.initial = Some(initial);
+                    slot.kind = m::SlotKind::Local;
                 }
             }
             if binding_signatures.contains_key(&id) {

@@ -16,12 +16,14 @@ export type Expr =
   | { kind: "entries"; source: Expr }
   | { kind: "array"; items: Expr[] }
   | { kind: "template"; node: Node }
+  | { kind: "nodeValue"; node: Node }
   | { kind: "object"; properties: Record<string, Expr> }
   | { kind: "index"; object: Expr; key: Expr }
   | { kind: "optionalIndex"; object: Expr; key: Expr }
   | { kind: "unary"; operator: string; value: Expr }
   | { kind: "conditional"; condition: Expr; consequent: Expr; alternate: Expr }
   | { kind: "binary"; operator: string; left: Expr; right: Expr }
+  | { kind: "undefined" }
   | { kind: "opaque"; text: string; reads?: Expr[] };
 type TypeRef =
   | { kind: "boolean" | "string" | "number" | "node" | "function" }
@@ -223,7 +225,7 @@ export interface SourceModelRenderer {
 }
 
 const tags = new Set(
-  "html head body main section article header footer nav aside div span blockquote details summary strong em time sup sub h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr figure figcaption img".split(
+  "html head body main section article header footer nav aside div span blockquote details summary strong em i time sup sub h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr figure figcaption img".split(
     " ",
   ),
 );
@@ -457,6 +459,7 @@ type Scope = {
   items: Map<string, unknown>;
   bindings: Map<string, unknown>;
   expressions: Map<string, unknown>;
+  stack: string[];
 };
 type NodeContent = {
   nodeContent: true;
@@ -738,6 +741,17 @@ function resolveExpr(
     const callback = asFunctionContent(e.node, scope);
     return callback ? { known: true, value: callback } : { known: false };
   }
+  if (e.kind === "nodeValue") {
+    return {
+      known: true,
+      value: {
+        nodeContent: true,
+        nodes: [e.node],
+        scope: copyScope(scope),
+        declarationStack: scope.stack,
+      } satisfies NodeContent,
+    };
+  }
   if (e.kind === "array") {
     const items = [];
     for (const item of e.items) {
@@ -776,6 +790,7 @@ function resolveExpr(
     if (!scope.bindings.has(e.name)) return { known: false };
     return lookupPath(scope.bindings.get(e.name), e.path);
   }
+  if (e.kind === "undefined") return { known: true, value: undefined };
   if (e.kind === "opaque" && scope.expressions.has(e.text)) {
     return { known: true, value: scope.expressions.get(e.text) };
   }
@@ -882,6 +897,7 @@ export function resolveModelExpression(
     items: new Map(Object.entries(values.items ?? {})),
     bindings: new Map(Object.entries(values.bindings ?? {})),
     expressions: new Map(Object.entries(values.expressions ?? {})),
+    stack: [],
   });
 }
 
@@ -932,6 +948,8 @@ function exprLabel(e: Expr): string {
   if (e.kind === "literal") return JSON.stringify(e.value);
   if (e.kind === "viewportMatches") return "viewport width";
   if (e.kind === "template") return "render function";
+  if (e.kind === "nodeValue") return "element";
+  if (e.kind === "undefined") return "undefined";
   if (e.kind === "entries") return exprLabel(e.source);
   if (e.kind === "project") return exprLabel(e.source) + ".map";
   if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";
@@ -971,6 +989,7 @@ function copyScope(scope: Scope): Scope {
     items: new Map(scope.items),
     bindings: new Map(scope.bindings),
     expressions: scope.expressions,
+    stack: scope.stack,
   };
 }
 function lengthPx(
@@ -1420,6 +1439,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         items: new Map(),
         bindings: new Map(),
         expressions: new Map(Object.entries(context.expressionValues ?? {})),
+        stack,
       };
       const ordinary = new Set(
         (c.slots ?? []).filter((s) => !s.name.startsWith("...")).map((s) => s.name),
