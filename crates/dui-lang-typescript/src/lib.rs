@@ -1,6 +1,7 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
 mod catalog;
 mod catalog_preview;
+mod class_initial_state;
 mod class_view;
 mod compiled_display;
 pub use compiled_display::attach as attach_next_display_styles;
@@ -566,7 +567,11 @@ fn slots(
     public_names: &mut BTreeMap<String, String>,
 ) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
-        return class_view::props(file, f, id);
+        let mut slots = class_view::props(file, f, id);
+        if let Some(slot) = class_initial_state::initial_slot(file, f, id, &slots) {
+            slots.push(slot);
+        }
+        return slots;
     }
     let mut out = Vec::new();
     let props_object = props_object_name(file, f);

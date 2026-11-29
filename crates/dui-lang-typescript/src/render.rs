@@ -826,17 +826,45 @@ impl Context<'_> {
         }
         segments.reverse();
         let mut expr = if self.class_render && n.kind() == "this" {
-            if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props") {
-                return None;
-            }
-            let Some(Segment::Static(name, _)) = segments.get(1) else {
-                return None;
-            };
-            let slot = self.slots.iter().find(|s| &s.name == name)?;
-            segments.drain(..2);
-            m::Expr::Slot {
-                slot: slot.id.clone(),
-                path: vec![],
+            if matches!(segments.first(), Some(Segment::Static(name, _)) if name == "state") {
+                let Some(slot) = self.slots.iter().find(|slot| {
+                    slot.name == "state" && slot.kind == m::SlotKind::Local
+                }) else {
+                    return None;
+                };
+                let Some(m::Expr::Literal { value }) = slot.initial.as_ref() else {
+                    return None;
+                };
+                if matches!(segments.first(), Some(Segment::Static(_, true))) {
+                    return None;
+                }
+                let mut keys = Vec::new();
+                for segment in segments.iter().skip(1) {
+                    match segment {
+                        Segment::Static(key, false) => keys.push(key.as_str()),
+                        _ => return None,
+                    }
+                }
+                let path = crate::class_initial_state::field_path(value, &keys)?;
+                let slot_id = slot.id.clone();
+                segments.clear();
+                m::Expr::Slot {
+                    slot: slot_id,
+                    path,
+                }
+            } else {
+                if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props") {
+                    return None;
+                }
+                let Some(Segment::Static(name, _)) = segments.get(1) else {
+                    return None;
+                };
+                let slot = self.slots.iter().find(|s| &s.name == name)?;
+                segments.drain(..2);
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                }
             }
         } else if matches!(n.kind(), "identifier" | "shorthand_property_identifier") {
             let name = self.file.text(n);
@@ -1176,7 +1204,7 @@ impl Context<'_> {
             let operator = self.file.name(n, "operator")?;
             if matches!(
                 operator,
-                "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                "&&" | "||" | "??" | "in" | "===" | "!==" | ">" | ">=" | "<" | "<="
             ) {
                 return Some(m::Expr::Binary {
                     operator: operator.into(),

@@ -852,6 +852,23 @@ function resolveExpr(
     const right = read(e.right);
     if (!right.known) return { known: false };
     if (e.operator === "??") return left.value === null || left.value === undefined ? right : left;
+    if (e.operator === "in") {
+      if (typeof left.value !== "string" && typeof left.value !== "number") return { known: false };
+      const record = right.value;
+      if (typeof record !== "object" || record === null) return { known: false };
+      const key = String(left.value);
+      if (Object.hasOwn(record, key)) return { known: true, value: true };
+      // A missing own key is false only for a complete source record with no
+      // prototype. Object.hasOwn is false for inherited names such as toString,
+      // and a partial reviewer object can omit keys that exist at runtime.
+      if (
+        !Array.isArray(record) &&
+        Object.getPrototypeOf(record) === null &&
+        closedRecords.has(record)
+      )
+        return { known: true, value: false };
+      return { known: false };
+    }
     if (e.operator === "+" && (typeof left.value === "string" || typeof right.value === "string")) {
       const primitive = (value: unknown) =>
         value === null || ["undefined", "string", "number", "boolean"].includes(typeof value);
