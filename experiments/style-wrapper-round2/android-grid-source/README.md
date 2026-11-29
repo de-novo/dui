@@ -1,6 +1,6 @@
 # Android grid source
 
-Owned directory: `experiments/style-wrapper-round2/android-grid-source`. The registry was read and not edited. No other experiment, production tree, commit, or GitHub change.
+The fixture compares a declared Compose Grid with Android View GridLayout drawn from the lowered neutral plan.
 
 The declared Compose operation is non-lazy `androidx.compose.foundation.layout.Grid` with `GridScope.gridItem` `rowSpan` and `columnSpan`. `LazyVerticalGrid` is a different operation. It is not imported and it is not drawn.
 
@@ -52,11 +52,11 @@ The archived plan contains five arms. The current fixture adds four unmeasured c
 
 ## Pixel status
 
-Pixel unverified. The test would record whole-frame `deltaOver20`, a second independent draw, nonblank counts, and `plate-paired-390.png` / `plate-paired-1440.png` at 390×844 and 1440×920. None of those files exist. No count was invented.
+The approved reference for this round is Robolectric 4.16.1 with native graphics at SDK 33 and mdpi. ComposeView and Android View each draw into a bitmap-backed Canvas. The harness checks a native color readback, the exact frame dimensions (390×844 and 1440×920), and each arm’s own repeat. It writes full-frame RGB difference counts and cropped comparison plates. Emulator framebuffer verification is deferred. The eager Grid has no paired frame yet.
 
-## Measurement
+## Recorded build attempt
 
-Scratch `/tmp/android-grid-source` on running Boat `bx_8n7e9nby` (`dui-render-web`). No create, fork, or resume. The VM was not stopped. A field-replay unit test was already running there; this build started after that Java process had exited. `GRADLE_USER_HOME=/tmp/android-grid-gradle-user`. `android.builder.sdkDownload=false`. No SDK license file was written. License hashes were unchanged (`android-sdk-license` 41 bytes, `android-sdk-preview-license` 33 bytes). `.knownPackages` stayed 16 bytes and its mtime changed.
+The November 28 build ran on Linux Boat VM `bx_8n7e9nby`. Compile SDK 37.1 is a build prerequisite for the fixture even when its runtime reference is Robolectric SDK 33. SDK download was disabled.
 
 The prior failed log, from the unpublished AGP `9.1.2` pin, is kept at [evidence/prior-agp-9.1.2/gradle.txt](evidence/prior-agp-9.1.2/gradle.txt).
 
@@ -97,14 +97,12 @@ Not feasible on the jars already on this VM, and it was not run.
 
 ## Reproduce
 
-On a machine that already has the SDK, JDK, and Gradle named above:
+Validate the current source plan without invoking Gradle, an Android SDK, or a renderer.
 
 ```sh
-bash experiments/style-wrapper-round2/android-grid-source/run.sh
+sh experiments/style-wrapper-round2/android-grid-source/run.sh --plan-only
 ```
 
-The plan test also runs without the SDK:
+The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the nine-arm plan. The checked-in [five-arm plan](evidence/plan.json) belongs to the recorded build failure.
 
-```sh
-node --test experiments/style-wrapper-round2/android-grid-source/plan.test.mjs
-```
+For a Canvas capture on an authorized host with the required SDK already installed, run the same script without `--plan-only`. A completed capture writes `results.json`, whole frames and the two plates in the new directory. A Gradle failure leaves its log and exit status there. Compare the recorded differences against each arm’s repeat before interpreting pixel parity.

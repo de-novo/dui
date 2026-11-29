@@ -39,8 +39,10 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-val gridOut = System.getenv("GRID_SOURCE_OUT") ?: layout.projectDirectory.dir("evidence").asFile.absolutePath
+val gridOut = System.getenv("GRID_SOURCE_OUT") ?: layout.buildDirectory.dir("grid-capture").get().asFile.absolutePath
 tasks.withType<Test> {
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("Record a fresh pair of Canvas captures for each run") { true }
     maxHeapSize = "2g"
     systemProperty("gridsource.out", gridOut)
     systemProperty("gridsource.plan", "$gridOut/plan.json")

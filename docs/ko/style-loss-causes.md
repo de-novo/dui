@@ -6,10 +6,11 @@
 
 | 단계 | 근본원인과 근거 | 영향 | 다음 검증 |
 |---|---|---|---|
-| 캡처 전 빌드 | Gradle이 AGP 9.1.1을 찾아 적용했다. foundation-layout 1.13.0 AAR은 compile SDK 37.1을 요구한다. Linux 호스트에는 android-34가 설치돼 있었고 대상 SDK를 찾는 단계에서 실패했다. | 390·1440 모두 비교 캡처 0쌍. 픽셀 오차는 미측정이다. | 사용이 허용된 SDK 37.1 Linux VM에서 원본 및 계획만 바꾼 대조군을 실행해 전체 프레임의 반복 편차와 병합 셀 경계를 비교한다. |
+| 캡처 전 빌드 | Gradle이 AGP 9.1.1을 찾아 적용했다. foundation-layout 1.13.0 AAR은 compile SDK 37.1을 요구한다. Linux 호스트에는 android-34가 설치돼 있었고 대상 SDK를 찾는 단계에서 실패했다. | 390·1440 모두 비교 캡처 0쌍. 픽셀 오차는 미측정이다. | compile SDK 37.1이 있는 호스트에서 Robolectric SDK 33 네이티브 Canvas로 두 너비의 반복 프레임과 형제 경계를 비교한다. 에뮬레이터 캡처는 보류한다. |
 | 중립 의미 → View 배치 | Compose 원본은 행 병합 값 2를 읽는다. 추출 결과에는 이 값이 소스 잔여 정보로 보존된다. View로 전달되는 필드에는 열 병합만 있고 그리기 코드는 행 병합 값을 1로 설정한다. | 선언한 행 병합 값이 View 배치에 도달하지 않는다. 픽셀 영향은 미측정이다. | 항목별 행·열 병합 값을 각각 보존한다. 원본과 열 병합을 고정하고 중립 계획의 행 병합만 바꿔 검증한다. |
-| 픽스처 배치 | Compose는 행 병합 값을 바꿀 때 자식의 명시적 높이도 셀 높이 × 행 병합 값으로 바꾼다. View는 두 값 모두 한 행으로 고정한다. | 색칠된 면적이 달라져도 자식 높이만으로 생긴 차이일 수 있다. 실제 픽셀은 아직 측정하지 않았다. | 두 열 그리드에 한 열 너비의 항목과 뒤따르는 형제 둘을 배치한다. 행 병합 1·2와 명시적 높이 1·2셀을 독립적으로 조합한다. 같은 높이에서 마지막 형제의 x·y와 병합 항목의 실측 높이를 비교한다. 위치가 구별되지 않으면 원인 판정을 보류한다. |
-| 정답 입력 | 기존 계획에서 Compose와 View가 모두 View용 변환을 거친 필드를 읽고 Compose는 행 병합 값도 추출 잔여 정보에서 읽었다. | 변환 오류가 양쪽에 같게 들어가면 픽셀이 일치해도 오류를 놓칠 수 있다. | 추출 전에 원본 Grid 선언을 복사하고 정답 쪽은 행 병합 값까지 이 원본에서 직접 읽는다. 기존 기록은 그대로 보존한다. |
+| 픽스처 배치 | 보관된 5개 조건에서는 행 병합 값과 자식의 명시적 높이가 함께 바뀌었다. 현재 9개 조건에서는 열 병합을 고정하고 행 병합 1·2와 높이 1·2셀을 독립적으로 조합한다. | 색칠된 면적만으로 형제의 배치가 달라졌는지 판별할 수 없다. | 같은 높이에서 병합 항목의 실측 높이를 확인한 뒤 마지막 형제의 x·y와 양쪽 반복 프레임을 두 뷰포트에서 비교한다. [소스 대조군](../../experiments/style-wrapper-round2/android-grid-source/plan.test.mjs) |
+| 정답 입력 | 보관된 계획은 양쪽 모두 변환된 필드를 읽었다. 현재 픽스처는 변환 전에 원본을 복사하고 View 쪽 계획의 열 병합 값만 바꿀 수 있다. | 양쪽 입력이 같으면 매핑 오류를 놓칠 수 있다. | View의 병합 값만 바꿔도 Compose 원본이 같은지 확인한다. 픽셀 검증은 대기 중이다. [계획 생성기](../../experiments/style-wrapper-round2/android-grid-source/plan.mjs) |
+| 근거 보존과 픽셀 판정 | 실행 스크립트가 새 계획과 빌드 로그를 기존 근거 폴더에 썼다. 판정기는 크기가 다른 이미지의 공통 직사각형만 비교한 뒤 면적 차이의 절댓값을 더했다. | 재실행에 실패해도 기존 실패 근거가 덮일 수 있었다. 면적이 같은 두 프레임은 모양이 달라도 겹치는 픽셀이 같으면 오차 0으로 집계될 수 있었다. | 실행마다 새 폴더에 기록하고, 모든 캡처가 요청한 뷰포트 크기와 일치할 때만 픽셀을 센다. [실행 스크립트](../../experiments/style-wrapper-round2/android-grid-source/run.sh) · [판정 코드](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/Measure.kt) |
 
 기존의 너비별 972픽셀 차이는 LazyVerticalGrid에서 측정했다. 비지연 Grid의 픽셀 오차는 아직 알 수 없다. [AAR 요구 사항과 빌드 실패](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json) · [기록된 계획](../../experiments/style-wrapper-round2/android-grid-source/evidence/plan.json) · [View 그리기 코드](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/ViewGrid.kt)
 

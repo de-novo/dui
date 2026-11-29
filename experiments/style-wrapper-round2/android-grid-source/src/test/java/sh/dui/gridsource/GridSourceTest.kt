@@ -6,13 +6,12 @@ import android.graphics.Color as AndroidColor
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,16 +25,31 @@ import org.robolectric.annotation.GraphicsMode
 class GridSourceTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    @Test fun wholeFrameComparisonRequiresTheSameShape() {
+        val source = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
+        source.eraseColor(AndroidColor.BLACK)
+        val transposed = Bitmap.createBitmap(3, 2, Bitmap.Config.ARGB_8888)
+        transposed.eraseColor(AndroidColor.BLACK)
+        assertThrows(IllegalArgumentException::class.java) { compare(source, transposed) }
+
+        val candidate = checkNotNull(source.copy(Bitmap.Config.ARGB_8888, true))
+        candidate.setPixel(0, 0, AndroidColor.rgb(20, 0, 0))
+        candidate.setPixel(1, 2, AndroidColor.rgb(21, 0, 0))
+        assertEquals(Diff(area = 6, any = 2, over20 = 1, maxDelta = 21), compare(source, candidate))
+    }
+
     @Test fun grid() {
-        val out = File(System.getProperty("gridsource.out") ?: "evidence")
+        val out = File(checkNotNull(System.getProperty("gridsource.out")))
         out.mkdirs()
-        val plan = JSONObject(File(System.getProperty("gridsource.plan") ?: "evidence/plan.json").readText())
+        val plan = JSONObject(File(checkNotNull(System.getProperty("gridsource.plan"))).readText())
         val report = JSONObject()
         val errors = JSONArray()
         report.put("arms", JSONArray())
         try {
             report.put("oracle", oracle())
-            report.put("nativeProbe", nativeProbe(out))
+            val probe = nativeProbe(out)
+            report.put("nativeProbe", probe)
+            check(probe.getBoolean("matchesDrawnColor")) { "Native Canvas probe failed its color readback" }
             report.put("classpath", classpath())
             report.put("pins", plan.getJSONObject("pins"))
             val holder = GridHolder()
@@ -109,12 +123,17 @@ private fun GridSourceTest.measureViewport(
             holder.tick += 1
         }
         composeRule.waitForIdle()
-        val (composeA, kind) = capture(widthPx, heightPx)
+        val composeA = drawCompose(widthPx, heightPx)
         composeRule.runOnIdle { holder.tick += 1 }
         composeRule.waitForIdle()
-        val (composeB, _) = capture(widthPx, heightPx)
+        val composeB = drawCompose(widthPx, heightPx)
         val viewA = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), armVisuals, widthPx, heightPx, density)
         val viewB = drawGrid(composeRule.activity, PlanFields(arm.getJSONObject("viewFields")), armVisuals, widthPx, heightPx, density)
+        for (frame in listOf(composeA, composeB, viewA.bitmap, viewB.bitmap)) {
+            require(frame.width == widthPx && frame.height == heightPx) {
+                "$name expected ${widthPx}x${heightPx} but captured ${frame.width}x${frame.height}"
+            }
+        }
         writePng(composeA, File(out, "compose-$name-$width-a.png"))
         writePng(composeB, File(out, "compose-$name-$width-b.png"))
         writePng(viewA.bitmap, File(out, "view-$name-$width-a.png"))
@@ -135,14 +154,14 @@ private fun GridSourceTest.measureViewport(
         armNotes.put(
             JSONObject()
                 .put("name", name)
-                .put("composeKind", kind)
+                .put("composeKind", "compose-view-draw")
                 .put("composeUsed", JSONArray(holder.used))
                 .put("viewUsed", JSONArray(viewA.used))
                 .put("nonblank", JSONObject().put("compose", composeInk).put("view", viewInk))
                 .put("composeRepeat", diffJson(composePair))
                 .put("viewRepeat", diffJson(viewPair))
                 .put("viewAgainstCompose", diffJson(paired))
-                .put("withinComposeRepeat", withinRepeat(paired, composeRepeat))
+                .put("withinComposeRepeat", withinRepeat(paired, composePair))
                 .put("composeRects", composeRects[name])
                 .put("viewRects", viewRects[name])
                 .put("changedFields", arm.getJSONArray("changed")),
@@ -283,14 +302,6 @@ private fun grade(viewports: JSONArray): JSONObject {
             if (!columnPair) "column span pair is outside the repeat or did not separate"
             else "column spans paired, and rowSpan stays outside the neutral spans field",
         )
-}
-
-private fun GridSourceTest.capture(widthPx: Int, heightPx: Int): Pair<Bitmap, String> = try {
-    val image = composeRule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-    if (image.width == widthPx && image.height == heightPx) image to "compose-captureToImage"
-    else drawCompose(widthPx, heightPx) to "compose-view-draw-after-capture-${image.width}x${image.height}"
-} catch (thrown: Throwable) {
-    drawCompose(widthPx, heightPx) to "compose-view-draw-after-${thrown.javaClass.simpleName}"
 }
 
 private fun GridSourceTest.drawCompose(widthPx: Int, heightPx: Int): Bitmap {

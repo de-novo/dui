@@ -58,12 +58,12 @@ internal fun oracle(): JSONObject {
         .put(
             "label",
             "org.robolectric:robolectric:${version ?: "unknown"} @GraphicsMode(NATIVE) @Config(sdk=33,qualifiers=mdpi) " +
-                "android.graphics.Canvas. Compose pixels are captureToImage when that call returns, otherwise " +
-                "ComposeView.draw onto the same native Canvas. View pixels are View.draw. Not an emulator framebuffer. " +
-                "HardwareRenderer.syncAndDraw is not called.",
+                "ComposeView.draw and View.draw onto bitmap-backed android.graphics.Canvas.",
         )
         .put("robolectricPackageVersion", version ?: JSONObject.NULL)
         .put("graphicsMode", "NATIVE")
+        .put("captureBackend", "robolectric-bitmap-canvas")
+        .put("emulatorFramebuffer", false)
         .put("sdk", Build.VERSION.SDK_INT)
         .put("java", System.getProperty("java.version"))
         .put("os", "${System.getProperty("os.name")} ${System.getProperty("os.arch")} ${System.getProperty("os.version")}")
@@ -101,21 +101,18 @@ internal fun channelDelta(left: Int, right: Int): Int = max(
 )
 
 internal fun compare(left: Bitmap, right: Bitmap): Diff {
-    val limit = Diff()
-    val width = min(left.width, right.width)
-    val height = min(left.height, right.height)
-    limit.area = width * height
+    require(left.width == right.width && left.height == right.height) {
+        "Cannot compare frames of different sizes: ${left.width}x${left.height} and ${right.width}x${right.height}"
+    }
     val a = pixels(left)
     val b = pixels(right)
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            val delta = channelDelta(a[y * left.width + x], b[y * right.width + x])
-            if (delta > 0) limit.any += 1
-            if (delta > 20) limit.over20 += 1
-            if (delta > limit.maxDelta) limit.maxDelta = delta
-        }
+    val limit = Diff(area = a.size)
+    for (index in a.indices) {
+        val delta = channelDelta(a[index], b[index])
+        if (delta > 0) limit.any += 1
+        if (delta > 20) limit.over20 += 1
+        if (delta > limit.maxDelta) limit.maxDelta = delta
     }
-    if (left.width != right.width || left.height != right.height) limit.over20 += abs(left.width * left.height - right.width * right.height)
     return limit
 }
 
