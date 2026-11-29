@@ -1,0 +1,589 @@
+{
+  "runKey": "86625539c3ff3c877f18b8556e7d598bbb60f3f3ee1799d85051dc5feded5c46",
+  "semanticPass": false,
+  "semanticReason": "Numeric model-rect pixels are not a semantic pass. This source model does not mount the archive catalog.",
+  "mediaCrossCheck": [],
+  "results": [
+    {
+      "frame": "1440x920",
+      "role": "parity",
+      "ready": true,
+      "zoomClicked": true,
+      "viewport": {
+        "w": 3000,
+        "h": 2000,
+        "dpr": 1
+      },
+      "visualScale": 1,
+      "logical": {
+        "w": 1440,
+        "h": 920
+      },
+      "contentScale": 0.998611,
+      "flowScale": 1,
+      "inspector": false,
+      "hasReactFlow": true,
+      "hasMobileDeck": false,
+      "border": [
+        "2px",
+        "2px",
+        "2px",
+        "2px"
+      ],
+      "target": {
+        "x": 781,
+        "y": 612,
+        "w": 1438,
+        "h": 918.72216796875,
+        "right": 2219,
+        "bottom": 1530.72216796875
+      },
+      "targetFullyInViewport": true,
+      "edgesUnobstructed": true,
+      "edgeHits": [
+        {
+          "name": "left",
+          "x": 783,
+          "y": 1071.361083984375,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "right",
+          "x": 2217,
+          "y": 1071.361083984375,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "top",
+          "x": 1500,
+          "y": 614,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "bottom",
+          "x": 1500,
+          "y": 1528.72216796875,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        }
+      ],
+      "clippedAncestors": [],
+      "hostMedia": {
+        "(max-width: 768px)": false,
+        "(max-width: 390px)": false,
+        "(min-width: 800px)": true,
+        "(min-width: 1440px)": true,
+        "(max-width: 844px)": false,
+        "(min-height: 844px)": true
+      },
+      "modelLogicalMedia": {
+        "(max-width: 768px)": false,
+        "(max-width: 390px)": false,
+        "(min-width: 800px)": true,
+        "(min-width: 1440px)": true,
+        "(max-width: 844px)": false,
+        "(min-height: 844px)": true
+      },
+      "shadowMedias": [],
+      "controls": [
+        "Select workspace",
+        "Collapse rail",
+        "Zoom In",
+        "Zoom Out",
+        "Fit View",
+        "Find screen",
+        "Minimap",
+        "Zoom to 1:1 actual capture size",
+        "Map options",
+        "Inspect screen"
+      ],
+      "crop": {
+        "w": 1438,
+        "h": 918,
+        "bytes": 28691,
+        "file": "/home/user/work-502/logical-stock/model-1440x920.png",
+        "css": {
+          "w": 1438,
+          "h": 918.72216796875
+        },
+        "matchesCss": false,
+        "resized": false,
+        "matchesLogical": false
+      },
+      "deckUxShot": null,
+      "visibilityError": null,
+      "visibility": [
+        {
+          "text": "1:1",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "Map options",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "staticDemo",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "FolderClosed",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "run[\"project\"]??t.selectWorkspace",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "run",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "ChevronsUpDown",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "Globe",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "English",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        },
+        {
+          "text": "简体中文",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        }
+      ]
+    },
+    {
+      "frame": "390x844",
+      "role": "parity",
+      "ready": true,
+      "zoomClicked": true,
+      "viewport": {
+        "w": 3000,
+        "h": 2000,
+        "dpr": 1
+      },
+      "visualScale": 1,
+      "logical": {
+        "w": 390,
+        "h": 844
+      },
+      "contentScale": 0.994872,
+      "flowScale": 1,
+      "inspector": false,
+      "hasReactFlow": true,
+      "hasMobileDeck": false,
+      "border": [
+        "2px",
+        "2px",
+        "2px",
+        "2px"
+      ],
+      "target": {
+        "x": 1306,
+        "y": 692,
+        "w": 388,
+        "h": 839.671875,
+        "right": 1694,
+        "bottom": 1531.671875
+      },
+      "targetFullyInViewport": true,
+      "edgesUnobstructed": true,
+      "edgeHits": [
+        {
+          "name": "left",
+          "x": 1308,
+          "y": 1111.8359375,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "right",
+          "x": 1692,
+          "y": 1111.8359375,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "top",
+          "x": 1500,
+          "y": 694,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "bottom",
+          "x": 1500,
+          "y": 1529.671875,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        }
+      ],
+      "clippedAncestors": [],
+      "hostMedia": {
+        "(max-width: 768px)": false,
+        "(max-width: 390px)": false,
+        "(min-width: 800px)": true,
+        "(min-width: 1440px)": true,
+        "(max-width: 844px)": false,
+        "(min-height: 844px)": true
+      },
+      "modelLogicalMedia": {
+        "(max-width: 768px)": true,
+        "(max-width: 390px)": true,
+        "(min-width: 800px)": false,
+        "(min-width: 1440px)": false,
+        "(max-width: 844px)": true,
+        "(min-height: 844px)": true
+      },
+      "shadowMedias": [],
+      "controls": [
+        "Select workspace",
+        "Collapse rail",
+        "Zoom In",
+        "Zoom Out",
+        "Fit View",
+        "Find screen",
+        "Minimap",
+        "Zoom to 1:1 actual capture size",
+        "Map options",
+        "Inspect screen"
+      ],
+      "crop": {
+        "w": 388,
+        "h": 839,
+        "bytes": 25578,
+        "file": "/home/user/work-502/logical-stock/model-390x844.png",
+        "css": {
+          "w": 388,
+          "h": 839.671875
+        },
+        "matchesCss": false,
+        "resized": false,
+        "matchesLogical": false
+      },
+      "deckUxShot": null,
+      "visibilityError": null,
+      "visibility": [
+        {
+          "text": "1:1",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "Map options",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "staticDemo",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "FolderClosed",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "run[\"project\"]??t.selectWorkspace",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "run",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "ChevronsUpDown",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "Globe",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "English",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        },
+        {
+          "text": "简体中文",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        }
+      ]
+    },
+    {
+      "frame": "deck-390x844",
+      "role": "deck-ux",
+      "ready": true,
+      "zoomClicked": false,
+      "viewport": {
+        "w": 390,
+        "h": 844,
+        "dpr": 1
+      },
+      "visualScale": 1,
+      "logical": {
+        "w": 390,
+        "h": 844
+      },
+      "contentScale": 0.899519,
+      "flowScale": null,
+      "inspector": false,
+      "hasReactFlow": false,
+      "hasMobileDeck": true,
+      "border": [
+        "1px",
+        "1px",
+        "1px",
+        "1px"
+      ],
+      "target": {
+        "x": 19.59375,
+        "y": 321.15625,
+        "w": 350.8125,
+        "h": 759.1942138671875,
+        "right": 370.40625,
+        "bottom": 1080.3504638671875
+      },
+      "targetFullyInViewport": false,
+      "edgesUnobstructed": false,
+      "edgeHits": [
+        {
+          "name": "left",
+          "x": 21.59375,
+          "y": 700.7533569335938,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "right",
+          "x": 368.40625,
+          "y": 700.7533569335938,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "top",
+          "x": 195,
+          "y": 323.15625,
+          "top": {
+            "tag": "DIV",
+            "cls": "approximate-model-frame",
+            "inCard": true
+          },
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        },
+        {
+          "name": "bottom",
+          "x": 195,
+          "y": 1078.3504638671875,
+          "top": null,
+          "coveredByForeign": false,
+          "inertPassthrough": false
+        }
+      ],
+      "clippedAncestors": [
+        "mobile-deck",
+        "map",
+        "workspace mobile-deck-active",
+        "viewer",
+        "DIV",
+        "BODY",
+        "HTML"
+      ],
+      "hostMedia": {
+        "(max-width: 768px)": true,
+        "(max-width: 390px)": true,
+        "(min-width: 800px)": false,
+        "(min-width: 1440px)": false,
+        "(max-width: 844px)": true,
+        "(min-height: 844px)": true
+      },
+      "modelLogicalMedia": {
+        "(max-width: 768px)": true,
+        "(max-width: 390px)": true,
+        "(min-width: 800px)": false,
+        "(min-width: 1440px)": false,
+        "(max-width: 844px)": true,
+        "(min-height: 844px)": true
+      },
+      "shadowMedias": [],
+      "controls": [
+        "Select workspace",
+        "Cards",
+        "2D Map",
+        "Find screen",
+        "Viewer 0 Approximate model 31 unresolved model parts",
+        "/?view=model",
+        "CaptureDiffView 0 Approximate model 24 unresolved model parts",
+        "ModelView 0 Approximate model 7 unresolved model parts",
+        "/",
+        "Inspect screen"
+      ],
+      "crop": null,
+      "deckUxShot": {
+        "w": 390,
+        "h": 844,
+        "bytes": 44516,
+        "file": "/home/user/work-502/logical-stock/deck-ux-deck-390x844.png",
+        "role": "deck-ux",
+        "notParity": true
+      },
+      "visibilityError": null,
+      "visibility": [
+        {
+          "text": "staticDemo",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "FolderClosed",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "run[\"project\"]??t.selectWorkspace",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "run",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "ChevronsUpDown",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "Globe",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        },
+        {
+          "text": "English",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        },
+        {
+          "text": "简体中文",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        },
+        {
+          "text": "한국어",
+          "hit": false,
+          "readable": false,
+          "verdict": "not-readable"
+        },
+        {
+          "text": "ChevronDown",
+          "hit": true,
+          "readable": true,
+          "verdict": "readable"
+        }
+      ]
+    }
+  ]
+}
