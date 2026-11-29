@@ -9,7 +9,7 @@ fi
 scratch=$(CDPATH= cd -- "${TMPDIR:-/tmp}" && pwd)
 out=$(mktemp -d "$scratch/dui-grid-source.XXXXXXXX")
 printf 'Grid output: %s\n' "$out"
-node --test "$here/plan.test.mjs" > "$out/plan-test.txt" 2>&1
+node --test "$here/plan.test.mjs" "$here/column-placement.test.mjs" > "$out/plan-test.txt" 2>&1
 node "$here/plan.mjs" "$out/plan.json"
 if [ "${1:-}" = --plan-only ]; then
   exit 0
@@ -61,11 +61,4 @@ set -e
 echo "$status" > "$out/gradle-exit.txt"
 echo "gradle_exit=$status"
 if [ "$status" -ne 0 ]; then exit "$status"; fi
-node -e '
-  const fs = require("node:fs");
-  const result = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  if (result.status !== "recorded") {
-    console.error("Grid capture incomplete:", result.status, result.errors);
-    process.exitCode = 1;
-  }
-' "$out/results.json"
+node "$here/column-placement.mjs" "$out"

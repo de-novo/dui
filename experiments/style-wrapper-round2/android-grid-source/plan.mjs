@@ -122,6 +122,12 @@ export function buildPlan() {
       itemHeightCells: { span: height }, unseen: false,
     });
   }
+  for (const [name, declaration] of [['column1-fixed', negative], ['column2-fixed', authored]]) {
+    arms.push({
+      name, compose: declaration, view: declaration, unseen: false,
+      itemWidthCells: { span: 1, b: 1, c: 1 },
+    });
+  }
   return {
     directory: 'experiments/style-wrapper-round2/android-grid-source',
     registry: 'experiments/platform-style-rules/registry.mjs',
@@ -139,6 +145,7 @@ export function buildPlan() {
       name: arm.name,
       unseen: arm.unseen,
       itemHeightCells: arm.itemHeightCells ?? {},
+      itemWidthCells: arm.itemWidthCells ?? {},
       composeFields: structuredClone(arm.compose.sourceDeclaration),
       viewFields: structuredClone(arm.view.plan.fields),
       composeResidual: arm.compose.fact.source.residual,

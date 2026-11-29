@@ -41,6 +41,7 @@ internal fun drawGrid(activity: Activity, fields: PlanFields, visuals: JSONObjec
     val rowSpans = fields.optionalObject("rowSpan")
     val rowSpecs = JSONObject()
     val cell = visuals.getJSONObject("cell")
+    val itemWidths = visuals.getJSONObject("itemWidthCells")
     val itemHeights = visuals.getJSONObject("itemHeightCells")
     val colors = visuals.getJSONObject("colors")
     val origin = visuals.getJSONObject("origin")
@@ -65,7 +66,7 @@ internal fun drawGrid(activity: Activity, fields: PlanFields, visuals: JSONObjec
             GridLayout.spec(GridLayout.UNDEFINED, rowSpan),
             GridLayout.spec(GridLayout.UNDEFINED, span),
         )
-        params.width = cellW * span
+        params.width = cellW * itemWidths.optInt(name, span)
         params.height = cellH * itemHeights.optInt(name, 1)
         grid.addView(child, params)
         named[name] = child

@@ -5,7 +5,7 @@
 v1의 세 가지 기준은 중립 의미 16개와 플랫폼 4개를 대상으로 한다. 64칸 중 33칸은 검증한 조건에서 통과했고 30칸은 픽셀이나 의미 손실을 확인했다. 1칸은 비교 캡처가 없다. 손실의 근거가 있는 칸도 픽스처 검증 범위에 포함한다.
 
 - [x] 웹·iOS·Android·macOS에서 의미 16개의 읽기·그리기·손실 규칙을 등록했다. 툴킷 7개가 레지스트리를 공유한다. JSON 데이터만 추가해 플랫폼 열이나 웹뷰 별칭을 로드할 수 있다. Boat에서 레지스트리 테스트 7/7이 통과했다. [레지스트리](../../experiments/platform-style-rules/README.md)
-- [ ] 두 너비에서 독립 픽셀 픽스처 64칸을 검증한다. 웹 16/16, iOS 16/16, Android 15/16, macOS 16/16. Android 비지연 Grid는 기존 조건 9개와 행 병합을 보존하는 View 대조군 2개를 준비했다. 두 뷰포트의 Robolectric Canvas 픽셀 검증이 남았고 에뮬레이터 캡처는 보류한다. [Grid 빌드 기록](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json)
+- [ ] 두 너비에서 독립 픽셀 픽스처 64칸을 검증한다. 웹 16/16, iOS 16/16, Android 15/16, macOS 16/16. Android 비지연 Grid는 기존 조건 9개, 행 병합을 보존하는 View 대조군 2개, 자식 너비를 고정한 열 병합 대조군 2개를 준비했다. 두 뷰포트의 Robolectric Canvas 픽셀 검증이 남았고 에뮬레이터 캡처는 보류한다. [Grid 빌드 기록](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json)
 - [x] 재사용 규칙의 프로젝트 전용 분기·경로·픽스처 의존성을 점검했다. Boat에서 관리 대상 검사 15/15와 검사기 자체 테스트 5개가 통과했다. 문서에 검사 범위와 사각지대를 기록했다. [프로젝트 비종속 검사](../../experiments/platform-style-rules/independence-audit.md)
 - [ ] 네 플랫폼 검증 후 Windows·GTK·GPUI 데이터를 활성화하고 확인한다. Electron·Tauri의 문서 영역은 웹 규칙을 재사용한다. [준비한 플랫폼 열](../../experiments/platform-style-rules/platforms/next)
 - [ ] 동일 입력에서 전체·라우트 단위·중립 필드 단위 갱신을 비교한다. 과거 라우트 기준선은 80건 중 45건이 66ms 이내였다. 래퍼 적용 후 통과 건수는 아직 측정하지 않았다. [실험 절차](style-wrapper-study.md)

@@ -38,6 +38,7 @@ internal fun ComposeGrid(holder: GridHolder) {
     val items = fields.array("items")
     val spans = fields.obj("spans")
     val cell = visuals.getJSONObject("cell")
+    val itemWidths = visuals.getJSONObject("itemWidthCells")
     val itemHeights = visuals.getJSONObject("itemHeightCells")
     val colors = visuals.getJSONObject("colors")
     val origin = visuals.getJSONObject("origin")
@@ -59,7 +60,7 @@ internal fun ComposeGrid(holder: GridHolder) {
                 Box(
                     Modifier
                         .gridItem(rowSpan = rowSpan, columnSpan = columnSpan)
-                        .size((cellW * columnSpan).dp, (cellH * itemHeights.optInt(name, 1)).dp)
+                        .size((cellW * itemWidths.optInt(name, columnSpan)).dp, (cellH * itemHeights.optInt(name, 1)).dp)
                         .background(color)
                         .onGloballyPositioned { holder.placed[name] = placedRect(it.boundsInRoot()) },
                 )

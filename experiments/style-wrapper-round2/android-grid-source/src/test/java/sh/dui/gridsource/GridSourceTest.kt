@@ -112,6 +112,7 @@ private fun GridSourceTest.measureViewport(
         val arm = arms.getJSONObject(index)
         val name = arm.getString("name")
         val armVisuals = JSONObject(visuals.toString())
+            .put("itemWidthCells", arm.getJSONObject("itemWidthCells"))
             .put("itemHeightCells", arm.getJSONObject("itemHeightCells"))
         composeRule.runOnIdle {
             holder.placed.clear()
@@ -151,10 +152,21 @@ private fun GridSourceTest.measureViewport(
         composeShots[name] = composeA
         viewShots[name] = viewA.bitmap
         viewRects[name] = viewA.meta.getJSONObject("rects")
+        val colors = visuals.getJSONObject("colors")
+        val inkAtCenters = JSONObject()
+        for ((toolkit, frame, rects) in listOf(
+            Triple("compose", composeA, composeRects.getValue(name)),
+            Triple("view", viewA.bitmap, viewRects.getValue(name)),
+        )) {
+            inkAtCenters.put(toolkit, colors.keys().asSequence().all { item ->
+                centerHasColor(frame, rects.getJSONObject(item), androidColor(colors.getString(item)))
+            })
+        }
         armNotes.put(
             JSONObject()
                 .put("name", name)
                 .put("composeKind", "compose-view-draw")
+                .put("itemCentersPainted", inkAtCenters)
                 .put("composeUsed", JSONArray(holder.used))
                 .put("viewUsed", JSONArray(viewA.used))
                 .put("nonblank", JSONObject().put("compose", composeInk).put("view", viewInk))
@@ -179,6 +191,13 @@ private fun GridSourceTest.measureViewport(
             ),
         )
     }
+    val fixedColumns = JSONObject()
+    for ((toolkit, shots) in mapOf("compose" to composeShots, "view" to viewShots)) {
+        val one = shots.getValue("column1-fixed")
+        val two = shots.getValue("column2-fixed")
+        fixedColumns.put(toolkit, diffJson(compare(one, two)))
+    }
+    note.put("fixedColumnChange", fixedColumns)
     val authoredCompose = composeShots["authored"]
     val authoredView = viewShots["authored"]
     val negativeCompose = composeShots["negative"]

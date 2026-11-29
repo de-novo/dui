@@ -50,9 +50,11 @@ This diagnosis comes from the registry plan and the View drawer. It does not com
 
 The archived plan contains five arms. Four additional baseline arms cross row spans of one and two cells with explicit child heights of one and two cells. Width stays fixed. The placement check compares the spanning child’s height and the final sibling’s bounds at both heights and viewports.
 
-Two additional View replays keep the same row-span-two Compose inputs and child heights. A fixture-only copy of the Compose and View registry row admits the per-item `rowSpan` map. The View uses the resulting row and column specs. The plan generator copies the fields independently for each arm so that a candidate-only edit cannot alter the source or another height’s control. There are eleven arms in total.
+Two additional View replays keep the same row-span-two Compose inputs and child heights. A fixture-only copy of the Compose and View registry row admits the per-item `rowSpan` map. The View uses the resulting row and column specs. The plan generator copies the fields independently for each arm so that a candidate-only edit cannot alter the source or another height’s control. Two fixed-width column controls bring the total to thirteen arms.
 
 For each repair the capture records both View errors against the same Compose frame, source frame stability, and the final sibling’s bounds. The column control varies column span and explicit width together. It checks that the doubled width follows the declared item in the unseen case and that identical View inputs draw identical frames. A positive result for this control alone cannot establish that column occupancy moved a sibling. [Source tests](plan.test.mjs)
+
+The fixed-width pair holds all three marks at 54×18 dp and changes only the first item's column span. Before the change the first two marks occupy adjacent tracks. Afterwards the two following marks occupy adjacent tracks. This gives the wrap-content View grid two single-column widths in both cases. The scorer checks the observed track spacing, fixed origin, sibling positions, visible colors, full-frame differences and independent repeats at both viewports. An inconclusive source or unstable repeat leaves the comparison open. The opt-in capture writes `column-placement.json` alongside the raw report. Source-only tests exercise the decision with constructed observations. [Scorer](column-placement.mjs) · [Scorer tests](column-placement.test.mjs)
 
 ## Pixel status
 
@@ -107,6 +109,6 @@ Validate the current source plan without invoking Gradle, an Android SDK, or a r
 sh experiments/style-wrapper-round2/android-grid-source/run.sh --plan-only
 ```
 
-The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the eleven-arm plan. The checked-in [five-arm plan](evidence/plan.json) belongs to the recorded build failure.
+The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the thirteen-arm plan. The checked-in [five-arm plan](evidence/plan.json) belongs to the recorded build failure.
 
 For a Canvas capture on an authorized host with the required SDK already installed, run the same script without `--plan-only`. A completed capture writes `results.json`, whole frames and the two plates in the new directory. A Gradle failure leaves its log and exit status there. Compare the recorded differences against each arm’s repeat before interpreting pixel parity.
