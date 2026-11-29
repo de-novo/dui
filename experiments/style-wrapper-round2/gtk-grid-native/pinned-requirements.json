@@ -1,0 +1,16 @@
+{
+  "version": "4.24.1",
+  "commit": "2ea935e3ec680fb122f245b28e18c3495df8c344",
+  "meson": "https://gitlab.gnome.org/GNOME/gtk/-/raw/4.24.1/meson.build",
+  "requirements": {
+    "glib-2.0": "2.89.3",
+    "pango": "1.58",
+    "cairo": "1.18.2",
+    "meson": "1.8.0",
+    "gobject-introspection-1.0": "1.84",
+    "wayland-protocols": "1.48",
+    "gstreamer-1.0": "1.28.0"
+  },
+  "glibApiMacro": "GLIB_VERSION_2_90",
+  "note": "glib_req in that meson.build is >= 2.89.3. GLIB_VERSION_MIN_REQUIRED uses glib_minor_req 90."
+}

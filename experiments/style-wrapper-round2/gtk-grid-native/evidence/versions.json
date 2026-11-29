@@ -1,0 +1,23 @@
+{
+  "installed": {
+    "gtk4": "4.14.5",
+    "glib-2.0": "2.80.0",
+    "pango": "1.52.1",
+    "cairo": "1.18.0",
+    "meson": null,
+    "gobject-introspection-1.0": null,
+    "wayland-protocols": null,
+    "gstreamer-1.0": null
+  },
+  "library": {
+    "gtk": {
+      "major": 4,
+      "minor": 14,
+      "micro": 5,
+      "version": "4.14.5"
+    },
+    "import": true,
+    "glib-2.0": "2.80.0",
+    "pango": "1.52.1"
+  }
+}

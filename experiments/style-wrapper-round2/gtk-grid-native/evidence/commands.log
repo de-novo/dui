@@ -1,0 +1,72 @@
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk4": "4.14.5", "glib-2.0": "2.80.0", "pango": "1.52.1", "cairo": "1.18.0", "meson": null, "gobject-introspection-1.0": null, "wayland-protocols": null, "gstreamer-1.0": null}
+prepare-done
+inner 2026-11-29T23:19:39Z
+DISPLAY=:0
+WAYLAND_DISPLAY=
+GDK_BACKEND=x11
+GSK_RENDERER=cairo
+command=node --test lower.test.mjs gate.test.mjs score.test.mjs
+command=python3 probe.py extract --scale 1
+command=node lower.mjs
+command=python3 probe.py realize --scale 1
+command=python3 probe.py realize --scale 2
+scale2_exit=0
+score_exit=0
+run-done 2026-11-29T23:19:39Z
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk4": "4.14.5", "glib-2.0": "2.80.0", "pango": "1.52.1", "cairo": "1.18.0", "meson": null, "gobject-introspection-1.0": null, "wayland-protocols": null, "gstreamer-1.0": null}
+prepare-done
+inner 2026-11-29T23:23:32Z
+DISPLAY=:0
+WAYLAND_DISPLAY=
+GDK_BACKEND=x11
+GSK_RENDERER=cairo
+command=node --test lower.test.mjs gate.test.mjs score.test.mjs
+command=python3 probe.py extract --scale 1
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk4": "4.14.5", "glib-2.0": "2.80.0", "pango": "1.52.1", "cairo": "1.18.0", "meson": null, "gobject-introspection-1.0": null, "wayland-protocols": null, "gstreamer-1.0": null}
+prepare-done
+inner 2026-11-29T23:25:37Z
+DISPLAY=:0
+WAYLAND_DISPLAY=
+GDK_BACKEND=x11
+GSK_RENDERER=cairo
+command=node --test lower.test.mjs gate.test.mjs score.test.mjs
+command=python3 probe.py extract --scale 1
+{"columnWidths": [40, 60], "byViewport": {"390": [40, 60], "1440": [40, 60]}, "rowHeight": 18, "query": [["span", 0, 0, 2, 1], ["b", 0, 1, 1, 1], ["c", 1, 1, 1, 1]]}
+command=node lower.mjs
+{"factSha256":"38bf1e6a3946b38f6aa40f0558394966573c30584476c49e18cd5b6ee3345937","targetSha256":"e1aee69756141d0e096308db6b89008085a014bfcde3471b10ffb3ac9c156004","changedSha256":"b5c8123c422b264f9ec91a20d317f6928b94f772bde2b0a15bfa2d45975a3228","withheldOperation":null}
+command=python3 probe.py realize --scale 1
+{"supported": true, "scale": 1, "hashes": {"390": {"target": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7", "changed": "24168e1404aa51fa5992e552c94b72cfda3430c450f07efecd2f98819fc7e4f1", "repeat": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7"}, "1440": {"target": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09", "changed": "1ad3268ee85166fb04ea5209f73101217df63a41525fd6c17c86044033e6c39b", "repeat": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09"}}, "gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}}
+command=python3 probe.py realize --scale 2
+{"supported": true, "scale": 2, "hashes": {"390": {"target": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7", "changed": "24168e1404aa51fa5992e552c94b72cfda3430c450f07efecd2f98819fc7e4f1", "repeat": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7"}, "1440": {"target": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09", "changed": "1ad3268ee85166fb04ea5209f73101217df63a41525fd6c17c86044033e6c39b", "repeat": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09"}}, "gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}}
+scale2_exit=0
+{"ok":true,"role":"exploratory-baseline","pinned4241":false,"gtkVersion":"4.14.5","scoredSampleCount":3307920,"nonzero":true}
+score_exit=0
+run-done 2026-11-29T23:25:38Z
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}, "import": true, "glib-2.0": "2.80.0", "pango": "1.52.1"}
+{"gtk4": "4.14.5", "glib-2.0": "2.80.0", "pango": "1.52.1", "cairo": "1.18.0", "meson": null, "gobject-introspection-1.0": null, "wayland-protocols": null, "gstreamer-1.0": null}
+prepare-done
+inner 2026-11-29T23:27:10Z
+DISPLAY=:0
+WAYLAND_DISPLAY=
+GDK_BACKEND=x11
+GSK_RENDERER=cairo
+command=node --test lower.test.mjs gate.test.mjs score.test.mjs
+command=python3 probe.py extract --scale 1
+{"columnWidths": [40, 60], "byViewport": {"390": [40, 60], "1440": [40, 60]}, "rowHeight": 18, "query": [["span", 0, 0, 2, 1], ["b", 0, 1, 1, 1], ["c", 1, 1, 1, 1]]}
+command=node lower.mjs
+{"factSha256":"38bf1e6a3946b38f6aa40f0558394966573c30584476c49e18cd5b6ee3345937","targetSha256":"e1aee69756141d0e096308db6b89008085a014bfcde3471b10ffb3ac9c156004","changedSha256":"b5c8123c422b264f9ec91a20d317f6928b94f772bde2b0a15bfa2d45975a3228","withheldOperation":null}
+command=python3 probe.py realize --scale 1
+{"supported": true, "scale": 1, "hashes": {"390": {"target": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7", "changed": "24168e1404aa51fa5992e552c94b72cfda3430c450f07efecd2f98819fc7e4f1", "repeat": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7"}, "1440": {"target": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09", "changed": "1ad3268ee85166fb04ea5209f73101217df63a41525fd6c17c86044033e6c39b", "repeat": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09"}}, "gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}}
+command=python3 probe.py realize --scale 2
+{"supported": true, "scale": 2, "hashes": {"390": {"target": "f6b9b2dac664d258426796b5278f16a173f205dc3cde3688bd5e9dd1133cd1d8", "changed": "7ef6af4c1b09fbe754517186106ea54fab705069bda29d04eab8a20c7ede0eb1", "repeat": "f6b9b2dac664d258426796b5278f16a173f205dc3cde3688bd5e9dd1133cd1d8"}, "1440": {"target": "f5623087d7f0200d2e37fef6587e8032ef09f4c05b88fd658e6cc04cae22f31c", "changed": "1cd1e112d86b177acf8c194b59111fc8efb1b2ec2e888da99fa233dd8a03dc38", "repeat": "f5623087d7f0200d2e37fef6587e8032ef09f4c05b88fd658e6cc04cae22f31c"}}, "gtk": {"major": 4, "minor": 14, "micro": 5, "version": "4.14.5"}}
+scale2_exit=0
+{"ok":true,"role":"exploratory-baseline","pinned4241":false,"gtkVersion":"4.14.5","scoredSampleCount":8269800,"nonzero":true}
+score_exit=0
+run-done 2026-11-29T23:27:13Z

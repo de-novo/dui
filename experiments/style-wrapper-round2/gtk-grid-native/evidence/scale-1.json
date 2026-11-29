@@ -1,0 +1,399 @@
+{
+  "supported": true,
+  "scaleRequested": 1,
+  "scaleFactor": 1,
+  "gtk": {
+    "major": 4,
+    "minor": 14,
+    "micro": 5,
+    "version": "4.14.5"
+  },
+  "backend": "x11",
+  "displayName": ":0",
+  "paint": "Gtk.Snapshot.append_color",
+  "renderer": "CairoRenderer",
+  "hashes": {
+    "390": {
+      "target": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7",
+      "changed": "24168e1404aa51fa5992e552c94b72cfda3430c450f07efecd2f98819fc7e4f1",
+      "repeat": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7"
+    },
+    "1440": {
+      "target": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09",
+      "changed": "1ad3268ee85166fb04ea5209f73101217df63a41525fd6c17c86044033e6c39b",
+      "repeat": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09"
+    }
+  },
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844,
+      "viewportObtained": true,
+      "obtained": {
+        "target": {
+          "width": 390,
+          "height": 844
+        },
+        "changed": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "arms": {
+        "target": {
+          "png": "png/s1-target-390.png",
+          "repeatPng": "png/s1-target-390-repeat.png",
+          "sha256": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7",
+          "repeatSha256": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7",
+          "texture": {
+            "width": 390,
+            "height": 844
+          },
+          "children": [
+            {
+              "id": "span",
+              "color": "#921c36",
+              "column": 0,
+              "row": 0,
+              "width": 2,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 0,
+                "width": 2,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 0.0,
+                "width": 100.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 0,
+                "wi": 100,
+                "hi": 18
+              }
+            },
+            {
+              "id": "b",
+              "color": "#16745c",
+              "column": 0,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 18.0,
+                "width": 40.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 18,
+                "wi": 40,
+                "hi": 18
+              }
+            },
+            {
+              "id": "c",
+              "color": "#1d4e89",
+              "column": 1,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 1,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 40.0,
+                "y": 18.0,
+                "width": 60.0,
+                "height": 18.0,
+                "xi": 40,
+                "yi": 18,
+                "wi": 60,
+                "hi": 18
+              }
+            }
+          ]
+        },
+        "changed": {
+          "png": "png/s1-changed-390.png",
+          "repeatPng": "png/s1-changed-390-repeat.png",
+          "sha256": "24168e1404aa51fa5992e552c94b72cfda3430c450f07efecd2f98819fc7e4f1",
+          "repeatSha256": "24168e1404aa51fa5992e552c94b72cfda3430c450f07efecd2f98819fc7e4f1",
+          "texture": {
+            "width": 390,
+            "height": 844
+          },
+          "children": [
+            {
+              "id": "span",
+              "color": "#921c36",
+              "column": 0,
+              "row": 0,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 0,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 0.0,
+                "width": 40.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 0,
+                "wi": 40,
+                "hi": 18
+              }
+            },
+            {
+              "id": "b",
+              "color": "#16745c",
+              "column": 0,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 18.0,
+                "width": 40.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 18,
+                "wi": 40,
+                "hi": 18
+              }
+            },
+            {
+              "id": "c",
+              "color": "#1d4e89",
+              "column": 1,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 1,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 40.0,
+                "y": 18.0,
+                "width": 60.0,
+                "height": 18.0,
+                "xi": 40,
+                "yi": 18,
+                "wi": 60,
+                "hi": 18
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "viewportObtained": true,
+      "obtained": {
+        "target": {
+          "width": 1440,
+          "height": 920
+        },
+        "changed": {
+          "width": 1440,
+          "height": 920
+        }
+      },
+      "arms": {
+        "target": {
+          "png": "png/s1-target-1440.png",
+          "repeatPng": "png/s1-target-1440-repeat.png",
+          "sha256": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09",
+          "repeatSha256": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09",
+          "texture": {
+            "width": 1440,
+            "height": 920
+          },
+          "children": [
+            {
+              "id": "span",
+              "color": "#921c36",
+              "column": 0,
+              "row": 0,
+              "width": 2,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 0,
+                "width": 2,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 0.0,
+                "width": 100.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 0,
+                "wi": 100,
+                "hi": 18
+              }
+            },
+            {
+              "id": "b",
+              "color": "#16745c",
+              "column": 0,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 18.0,
+                "width": 40.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 18,
+                "wi": 40,
+                "hi": 18
+              }
+            },
+            {
+              "id": "c",
+              "color": "#1d4e89",
+              "column": 1,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 1,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 40.0,
+                "y": 18.0,
+                "width": 60.0,
+                "height": 18.0,
+                "xi": 40,
+                "yi": 18,
+                "wi": 60,
+                "hi": 18
+              }
+            }
+          ]
+        },
+        "changed": {
+          "png": "png/s1-changed-1440.png",
+          "repeatPng": "png/s1-changed-1440-repeat.png",
+          "sha256": "1ad3268ee85166fb04ea5209f73101217df63a41525fd6c17c86044033e6c39b",
+          "repeatSha256": "1ad3268ee85166fb04ea5209f73101217df63a41525fd6c17c86044033e6c39b",
+          "texture": {
+            "width": 1440,
+            "height": 920
+          },
+          "children": [
+            {
+              "id": "span",
+              "color": "#921c36",
+              "column": 0,
+              "row": 0,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 0,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 0.0,
+                "width": 40.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 0,
+                "wi": 40,
+                "hi": 18
+              }
+            },
+            {
+              "id": "b",
+              "color": "#16745c",
+              "column": 0,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 0,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 0.0,
+                "y": 18.0,
+                "width": 40.0,
+                "height": 18.0,
+                "xi": 0,
+                "yi": 18,
+                "wi": 40,
+                "hi": 18
+              }
+            },
+            {
+              "id": "c",
+              "color": "#1d4e89",
+              "column": 1,
+              "row": 1,
+              "width": 1,
+              "height": 1,
+              "query": {
+                "column": 1,
+                "row": 1,
+                "width": 1,
+                "height": 1
+              },
+              "allocation": {
+                "x": 40.0,
+                "y": 18.0,
+                "width": 60.0,
+                "height": 18.0,
+                "xi": 40,
+                "yi": 18,
+                "wi": 60,
+                "hi": 18
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

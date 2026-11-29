@@ -1,0 +1,101 @@
+{
+  "meaning": "layout.grid",
+  "fields": {
+    "tracks": [
+      40,
+      60
+    ],
+    "items": [
+      "span",
+      "b",
+      "c"
+    ],
+    "spans": {
+      "span": 2,
+      "b": 1,
+      "c": 1
+    }
+  },
+  "source": {
+    "platform": "gtk",
+    "operation": "Gtk.Grid.attach",
+    "location": {
+      "file": "experiments/style-wrapper-round2/gtk-grid-native/evidence/native-placement.json",
+      "line": 1
+    },
+    "residual": {
+      "placement": [
+        {
+          "id": "span",
+          "column": 0,
+          "row": 0,
+          "width": 2,
+          "height": 1,
+          "color": "#921c36"
+        },
+        {
+          "id": "b",
+          "column": 0,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "color": "#16745c"
+        },
+        {
+          "id": "c",
+          "column": 1,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "color": "#1d4e89"
+        }
+      ],
+      "rowHeight": 18,
+      "background": "#e7e1d6",
+      "columnSpacing": 0,
+      "rowSpacing": 0
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "platform-specific-field",
+      "field": "placement",
+      "location": {
+        "file": "experiments/style-wrapper-round2/gtk-grid-native/evidence/native-placement.json",
+        "line": 1
+      }
+    },
+    {
+      "code": "platform-specific-field",
+      "field": "rowHeight",
+      "location": {
+        "file": "experiments/style-wrapper-round2/gtk-grid-native/evidence/native-placement.json",
+        "line": 1
+      }
+    },
+    {
+      "code": "platform-specific-field",
+      "field": "background",
+      "location": {
+        "file": "experiments/style-wrapper-round2/gtk-grid-native/evidence/native-placement.json",
+        "line": 1
+      }
+    },
+    {
+      "code": "platform-specific-field",
+      "field": "columnSpacing",
+      "location": {
+        "file": "experiments/style-wrapper-round2/gtk-grid-native/evidence/native-placement.json",
+        "line": 1
+      }
+    },
+    {
+      "code": "platform-specific-field",
+      "field": "rowSpacing",
+      "location": {
+        "file": "experiments/style-wrapper-round2/gtk-grid-native/evidence/native-placement.json",
+        "line": 1
+      }
+    }
+  ]
+}

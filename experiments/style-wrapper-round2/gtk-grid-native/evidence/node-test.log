@@ -1,0 +1,68 @@
+✔ version compare (0.505829ms)
+✔ an older gtk and glib cannot build the pinned release (0.914936ms)
+✔ matching dependencies can build the pinned release (0.450275ms)
+✔ a web CSS grid declaration does not lower to gtk (1.468215ms)
+✔ native GtkGrid placement lowers to a distinct grid-attach fixture (0.979989ms)
+✔ repeating the same span is rejected (0.48506ms)
+✔ png round trip and threshold counts (1.513209ms)
+✔ identical fixture hashes are not a comparison (0.352492ms)
+✔ allocation ink matches the painted rectangle only (0.288211ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 124.468885
+✔ version compare (0.499032ms)
+✔ an older gtk and glib cannot build the pinned release (0.618096ms)
+✔ matching dependencies can build the pinned release (0.44007ms)
+✔ a web CSS grid declaration does not lower to gtk (0.88453ms)
+✔ native GtkGrid placement lowers to a distinct grid-attach fixture (0.485337ms)
+✔ repeating the same span is rejected (0.469556ms)
+✔ png round trip and threshold counts (1.305755ms)
+✔ identical fixture hashes are not a comparison (0.32305ms)
+✔ allocation ink matches the painted rectangle only (0.262285ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 98.623024
+✔ version compare (0.496112ms)
+✔ an older gtk and glib cannot build the pinned release (0.573147ms)
+✔ matching dependencies can build the pinned release (0.409981ms)
+✔ a web CSS grid declaration does not lower to gtk (0.891917ms)
+✔ native GtkGrid placement lowers to a distinct grid-attach fixture (0.468801ms)
+✔ repeating the same span is rejected (0.451078ms)
+✔ png round trip and threshold counts (1.219324ms)
+✔ identical fixture hashes are not a comparison (0.297108ms)
+✔ allocation ink matches the painted rectangle only (0.252395ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91.951807
+✔ version compare (0.497153ms)
+✔ an older gtk and glib cannot build the pinned release (0.575782ms)
+✔ matching dependencies can build the pinned release (0.407195ms)
+✔ a web CSS grid declaration does not lower to gtk (0.897518ms)
+✔ native GtkGrid placement lowers to a distinct grid-attach fixture (0.463973ms)
+✔ repeating the same span is rejected (0.470896ms)
+✔ png round trip and threshold counts (1.358333ms)
+✔ identical fixture hashes are not a comparison (0.317417ms)
+✔ allocation ink matches the painted rectangle only (0.278954ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 89.572808

@@ -1,0 +1,12 @@
+{
+  "background": "#e7e1d6",
+  "rowHeight": 18,
+  "columnSpacing": 0,
+  "rowSpacing": 0,
+  "stimulusTracks": [40, 60],
+  "children": [
+    {"id": "span", "column": 0, "row": 0, "width": 2, "height": 1, "color": "#921c36"},
+    {"id": "b", "column": 0, "row": 1, "width": 1, "height": 1, "color": "#16745c"},
+    {"id": "c", "column": 1, "row": 1, "width": 1, "height": 1, "color": "#1d4e89"}
+  ]
+}

@@ -1,0 +1,16 @@
+date=2026-11-29T23:27:10Z
+uname=Linux box-node-d1f6dbb266027da6 6.8.0-117-generic #117-Ubuntu SMP PREEMPT_DYNAMIC Tue May  5 19:26:24 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+os=Ubuntu 24.04.4 LTS
+codename=noble
+id=1000
+sudo=yes
+gcc=gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+meson=
+pkg-config-gtk=
+pkg-config-glib=2.80.0
+pkg-config-pango=1.52.1
+pkg-config-cairo=1.18.0
+node=v24.22.1
+python=Python 3.12.3
+xvfb=
+flatpak=

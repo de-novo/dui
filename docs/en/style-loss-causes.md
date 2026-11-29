@@ -14,6 +14,12 @@
 | Shared error screens on admin | Editing `/403` invalidates its component and the importing error-route component. Five mounted screens use that route component ID as their memo key. All five return unchanged output. Looking up affected root components predicts the six returns in all 40 comparisons. | The neutral policy named 16 screens, but only six returned. An instance-level fix must still update both cards when two instances genuinely depend on the changed input. [Lookup control and counterexample](../../experiments/style-wrapper-round2/invalidation-shared-instance-control/README.md) |
 | Inherited style invalidation on admin | Shortening the heading by three bytes shifted declaration source positions. Comparing the complete records triggered the inherited walk through two `Button` instances in `ForbiddenError`. [Stage replay](../../experiments/style-wrapper-round2/invalidation-admin-button-cause/README.md) | Ignoring positions during comparison preserved source provenance and reduced the server list from 16 screens to 6 on the title edit. Changing the resolved color or reversing the winning `direction` declaration in copies of the frozen model selected all 16 screens under both comparisons. These controls measured server selection only. [Value and order controls](../../experiments/style-wrapper-round2/invalidation-style-value-control/README.md) |
 
+## GTK grid span on Linux
+
+| Fixture | Cause | Pixel evidence |
+|---|---|---|
+| GTK 4.14.5 · `layout.grid` | Reducing the first child from two columns to one reduced its allocated width from 100 to 40 logical pixels. In this fixture, the neutral span and the GTK attachment width change together. | At both viewport sizes the only change was a 60 × 18 logical rectangle, covering 1,080 device pixels at scale 1 and 4,320 at scale 2. The source and the unmodified target matched pixel for pixel at scale 1. [Native captures and limits](../../experiments/style-wrapper-round2/gtk-grid-native/README.md) |
+
 ## Android eager Grid on the M1
 
 | Stage | Root cause and evidence | Impact | Verified intervention |

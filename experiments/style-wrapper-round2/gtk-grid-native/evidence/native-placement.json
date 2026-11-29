@@ -1,0 +1,309 @@
+{
+  "gtk": {
+    "major": 4,
+    "minor": 14,
+    "micro": 5,
+    "version": "4.14.5"
+  },
+  "backend": "x11",
+  "displayName": ":0",
+  "paint": "Gtk.Snapshot.append_color",
+  "scaleFactor": 1,
+  "stimulusTracks": [
+    40,
+    60
+  ],
+  "columnWidths": [
+    40,
+    60
+  ],
+  "columnWidthsByViewport": {
+    "390": [
+      40,
+      60
+    ],
+    "1440": [
+      40,
+      60
+    ]
+  },
+  "rowHeight": 18,
+  "rowHeights": [
+    18,
+    18,
+    18
+  ],
+  "background": "#e7e1d6",
+  "columnSpacing": 0,
+  "rowSpacing": 0,
+  "children": [
+    {
+      "id": "span",
+      "column": 0,
+      "row": 0,
+      "width": 2,
+      "height": 1,
+      "color": "#921c36",
+      "allocation": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 100.0,
+        "height": 18.0,
+        "xi": 0,
+        "yi": 0,
+        "wi": 100,
+        "hi": 18
+      }
+    },
+    {
+      "id": "b",
+      "column": 0,
+      "row": 1,
+      "width": 1,
+      "height": 1,
+      "color": "#16745c",
+      "allocation": {
+        "x": 0.0,
+        "y": 18.0,
+        "width": 40.0,
+        "height": 18.0,
+        "xi": 0,
+        "yi": 18,
+        "wi": 40,
+        "hi": 18
+      }
+    },
+    {
+      "id": "c",
+      "column": 1,
+      "row": 1,
+      "width": 1,
+      "height": 1,
+      "color": "#1d4e89",
+      "allocation": {
+        "x": 40.0,
+        "y": 18.0,
+        "width": 60.0,
+        "height": 18.0,
+        "xi": 40,
+        "yi": 18,
+        "wi": 60,
+        "hi": 18
+      }
+    }
+  ],
+  "viewports": [
+    {
+      "name": "extract-390",
+      "width": 390,
+      "height": 844,
+      "obtained": {
+        "width": 390,
+        "height": 844
+      },
+      "viewportObtained": true,
+      "png": "png/extract-390.png",
+      "repeatPng": "png/extract-390-repeat.png",
+      "image": {
+        "width": 390,
+        "height": 844,
+        "logicalWidth": 390,
+        "logicalHeight": 844,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7"
+      },
+      "repeat": {
+        "width": 390,
+        "height": 844,
+        "logicalWidth": 390,
+        "logicalHeight": 844,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "e601860fcc47f4bb7051e6a78267479bf09ab53a4ac6d8ab6e3b34531ea7cbc7"
+      },
+      "children": [
+        {
+          "id": "span",
+          "color": "#921c36",
+          "column": 0,
+          "row": 0,
+          "width": 2,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 0,
+            "width": 2,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 100.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 0,
+            "wi": 100,
+            "hi": 18
+          }
+        },
+        {
+          "id": "b",
+          "color": "#16745c",
+          "column": 0,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 18.0,
+            "width": 40.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 18,
+            "wi": 40,
+            "hi": 18
+          }
+        },
+        {
+          "id": "c",
+          "color": "#1d4e89",
+          "column": 1,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 1,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 40.0,
+            "y": 18.0,
+            "width": 60.0,
+            "height": 18.0,
+            "xi": 40,
+            "yi": 18,
+            "wi": 60,
+            "hi": 18
+          }
+        }
+      ],
+      "scaleFactor": 1,
+      "renderer": "CairoRenderer"
+    },
+    {
+      "name": "extract-1440",
+      "width": 1440,
+      "height": 920,
+      "obtained": {
+        "width": 1440,
+        "height": 920
+      },
+      "viewportObtained": true,
+      "png": "png/extract-1440.png",
+      "repeatPng": "png/extract-1440-repeat.png",
+      "image": {
+        "width": 1440,
+        "height": 920,
+        "logicalWidth": 1440,
+        "logicalHeight": 920,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09"
+      },
+      "repeat": {
+        "width": 1440,
+        "height": 920,
+        "logicalWidth": 1440,
+        "logicalHeight": 920,
+        "scaleFactor": 1,
+        "renderer": "CairoRenderer",
+        "sha256": "c051215760bbf9262e17f4757ad630aaf18f492bc6133994a644fb4dd4562d09"
+      },
+      "children": [
+        {
+          "id": "span",
+          "color": "#921c36",
+          "column": 0,
+          "row": 0,
+          "width": 2,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 0,
+            "width": 2,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 100.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 0,
+            "wi": 100,
+            "hi": 18
+          }
+        },
+        {
+          "id": "b",
+          "color": "#16745c",
+          "column": 0,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 0,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 0.0,
+            "y": 18.0,
+            "width": 40.0,
+            "height": 18.0,
+            "xi": 0,
+            "yi": 18,
+            "wi": 40,
+            "hi": 18
+          }
+        },
+        {
+          "id": "c",
+          "color": "#1d4e89",
+          "column": 1,
+          "row": 1,
+          "width": 1,
+          "height": 1,
+          "query": {
+            "column": 1,
+            "row": 1,
+            "width": 1,
+            "height": 1
+          },
+          "allocation": {
+            "x": 40.0,
+            "y": 18.0,
+            "width": 60.0,
+            "height": 18.0,
+            "xi": 40,
+            "yi": 18,
+            "wi": 60,
+            "hi": 18
+          }
+        }
+      ],
+      "scaleFactor": 1,
+      "renderer": "CairoRenderer"
+    }
+  ]
+}
