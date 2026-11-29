@@ -1,5 +1,5 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
-use dui_core::source_model::{Component, Diagnostic, Edge, ItemSchema, Location, Slot, Token};
+use dui_core::source_model::{Component, Diagnostic, Edge, ItemSchema, Location, Slot};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -15,9 +15,6 @@ pub struct File {
     pub src: String,
     pub tree: Tree,
     pub imports: BTreeSet<String>,
-    /// Resolved static imports in source order. The schema stores the sorted set in `imports`;
-    /// stylesheet discovery uses this evaluation-order trace without executing the modules.
-    pub ordered_imports: Vec<String>,
     // Local alias -> (module or relative file, exported name).
     pub bindings: BTreeMap<String, (String, String)>,
     /// Source spelling to the canonical target chosen while scanning re-exports.
@@ -630,7 +627,6 @@ fn installed_stylesheet(root: &Path, from: &str, request: &str) -> Option<String
 /// refreshes added and removed imports without re-parsing the file's source.
 struct ImportScan {
     imports: BTreeSet<String>,
-    ordered_imports: Vec<String>,
     bindings: BTreeMap<String, (String, String)>,
     diagnostics: Vec<Diagnostic>,
     reexports: BTreeMap<String, String>,
@@ -779,7 +775,6 @@ fn scan_imports(
     packages: &mut crate::workspace_package::WorkspacePackages,
 ) -> ImportScan {
     let mut imports = BTreeSet::new();
-    let mut ordered_imports = Vec::new();
     let mut bindings = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut reexports = BTreeMap::new();
@@ -853,7 +848,6 @@ fn scan_imports(
             module = resolved;
             if module != file.path {
                 imports.insert(module.clone());
-                ordered_imports.push(module.clone());
             }
         } else if request.starts_with('.') || uses_alias(request, aliases) {
             diagnostics.push(Diagnostic {
@@ -906,8 +900,7 @@ fn scan_imports(
         if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             if resolved != file.path {
                 reexports.insert(request.to_owned(), resolved.clone());
-                imports.insert(resolved.clone());
-                ordered_imports.push(resolved);
+                imports.insert(resolved);
             }
         } else if request.starts_with('.') || uses_alias(request, aliases) {
             diagnostics.push(Diagnostic {
@@ -972,7 +965,6 @@ fn scan_imports(
     }
     ImportScan {
         imports,
-        ordered_imports,
         bindings,
         diagnostics,
         reexports,
@@ -1001,7 +993,6 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         src,
         tree,
         imports: BTreeSet::new(),
-        ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
@@ -1066,7 +1057,6 @@ pub(crate) struct ComponentSignature {
 
 pub(crate) struct FileFacts {
     pub sample_diagnostics: Vec<Diagnostic>,
-    pub tokens: Vec<Token>,
     pub item_schemas: Vec<ItemSchema>,
     pub signatures: Vec<ComponentSignature>,
 }
@@ -1202,7 +1192,6 @@ fn load_inner(
             let aliases = importer_aliases(&root, &file.path, &mut alias_scopes);
             let mut scan = scan_imports(&root, &file, &aliases, &mut packages);
             if file.imports != scan.imports
-                || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings
                 || file.reexports != scan.reexports
                 || file.dynamic_imports != scan.dynamic_imports
@@ -1211,7 +1200,6 @@ fn load_inner(
             {
                 let mut updated = (*file).clone();
                 updated.imports = scan.imports;
-                updated.ordered_imports = scan.ordered_imports;
                 updated.bindings = scan.bindings;
                 updated.reexports = scan.reexports;
                 updated.dynamic_imports = scan.dynamic_imports;

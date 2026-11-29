@@ -180,8 +180,8 @@ fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
     if !(0.0..=1.0).contains(&fraction) {
         return None;
     }
-    let base = if let Some(key) = base.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
-        vars.get(key)?.as_ref()?
+    let base = if base.starts_with("var(") {
+        resolved_var(base, vars, 0)?
     } else {
         base
     };
@@ -322,7 +322,6 @@ pub(crate) struct ThemeClasses {
 }
 
 pub(crate) struct Sheet<'a> {
-    complete_bundle: bool,
     display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
     document_vars: BTreeMap<&'a str, Option<&'a str>>,
@@ -964,10 +963,10 @@ fn resolve_embedded_vars(
     (quote.is_none()).then_some(out)
 }
 
-/// Resolve variables inside a box-shadow value. Tailwind-style custom properties set to the
-/// CSS-wide `initial` keyword are absent for this purpose when a var() fallback exists: an
+/// Resolve variables inside a box-shadow value. Custom properties set to the CSS-wide
+/// `initial` keyword are absent for this purpose when a var() fallback exists: an
 /// unregistered custom property has no usable initial value, and registered defaults that do
-/// exist are already present as ordinary declarations in the bundled reset.
+/// exist are already present as ordinary declarations in the compiled stylesheet.
 fn resolve_shadow_vars(
     raw: &str,
     vars: &BTreeMap<&str, Option<&str>>,
@@ -1397,33 +1396,12 @@ impl<'a> Sheet<'a> {
         root_attribute: Option<(&str, &str)>,
         theme_classes: ThemeClasses,
     ) -> Result<Self, String> {
-        Self::parse(f, width, root_attribute, true, theme_classes)
-    }
-
-    /// Parse a source-owned stylesheet. Unlike a built bundle, its `@import` statements are
-    /// already represented in the module graph, so the import node itself is not an error.
-    pub(crate) fn source(f: &'a File) -> Result<Self, String> {
-        Self::parse(f, None, None, false, ThemeClasses::default())
-    }
-
-    fn parse(
-        f: &'a File,
-        width: Option<u32>,
-        root_attribute: Option<(&str, &str)>,
-        require_bundle: bool,
-        theme_classes: ThemeClasses,
-    ) -> Result<Self, String> {
         let root = f.tree.root_node();
         if structural_error(f, root) {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
-            complete_bundle: require_bundle,
-            display_classes: if require_bundle {
-                crate::compiled_display::class_rules(f)
-            } else {
-                vec![]
-            },
+            display_classes: crate::compiled_display::class_rules(f),
             evaluate_width: width.is_some(),
             document_vars: BTreeMap::new(),
             root_key: root_attribute.map(|(k, _)| k.to_owned()),
@@ -1461,9 +1439,7 @@ impl<'a> Sheet<'a> {
             let parts = children(node);
             match node.kind() {
                 "import_statement" => {
-                    if require_bundle {
-                        return Err("Built CSS must include its imports in one bundle".into());
-                    }
+                    return Err("Built CSS must include its imports in one bundle".into());
                 }
                 "media_statement" => {
                     if let [query, body] = parts.as_slice() {
@@ -2774,13 +2750,11 @@ impl<'a> Sheet<'a> {
         let Some(rules) = self.rules.get(&property) else {
             return;
         };
-        // A source sheet can mention the property only on unrelated elements.
-        // A complete generated bundle, in contrast, supersedes utility fallback facts.
-        if self.complete_bundle {
-            el.style
-                .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
-        }
-        let mut exact: Vec<((usize, u32, usize), &Rule<'_>)> = Vec::new();
+        // Compiled stylesheet rules supersede non-inline declarations for this property.
+        el.style
+            .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
+        type RuleRank = (bool, usize, u32, usize);
+        let mut exact: Vec<(RuleRank, &Rule<'_>)> = Vec::new();
         let mut unknown_rules = Vec::new();
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
         let mut candidate_indexes = Vec::new();
@@ -2827,8 +2801,13 @@ impl<'a> Sheet<'a> {
         }
         for index in candidate_indexes {
             let (order, rule) = (index, &rules[index]);
-            let mut rule_exact: Option<(usize, u32, usize)> = None;
-            let mut rule_unknown = None;
+            let layer_rank = if rule.important {
+                usize::MAX - rule.layer
+            } else {
+                rule.layer
+            };
+            let mut rule_exact: Option<RuleRank> = None;
+            let mut rule_unknown: Option<RuleRank> = None;
             for selector in &self.selectors[rule.selectors] {
                 if interaction_selector(selector.text) {
                     continue;
@@ -2848,7 +2827,7 @@ impl<'a> Sheet<'a> {
                 match contextual_specificity(selector.text, classes, el, file, open) {
                     Some(None) => {}
                     Some(Some(s)) if !rule.uncertain => {
-                        let candidate = (rule.layer, s, order);
+                        let candidate = (rule.important, layer_rank, s, order);
                         rule_exact = Some(rule_exact.map_or(candidate, |old| old.max(candidate)));
                     }
                     outcome => {
@@ -2856,7 +2835,7 @@ impl<'a> Sheet<'a> {
                             .flatten()
                             .or_else(|| simple_selector_weight(selector.text))
                             .unwrap_or(u32::MAX);
-                        let candidate = (rule.important, (rule.layer, weight, order));
+                        let candidate = (rule.important, layer_rank, weight, order);
                         if rule_unknown.is_none_or(|r| candidate >= r) {
                             rule_unknown = Some(candidate);
                         }
@@ -2888,17 +2867,19 @@ impl<'a> Sheet<'a> {
             });
             let keep = theme_class_match
                 || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
-                || ((contextual || document_scope) && (candidate.0 || Some(candidate.1) >= rank))
+                || ((contextual || document_scope) && Some(candidate) >= rank)
                 || (classes.is_none() && (candidate.0 || rank.is_none()));
             if keep && unknown_rank.is_none_or(|current| candidate >= current) {
                 unknown_rank = Some(candidate);
                 unknown = Some(rule);
             }
         }
+        let important_rule =
+            unknown.is_some_and(|r| r.important) || exact.iter().any(|(_, r)| r.important);
         // Recomputing a stylesheet cascade may replace an earlier stylesheet fact (for
         // example when a caller-selected class is evaluated separately), but it must not
         // displace an inline declaration, which has higher CSS precedence.
-        if !unknown.is_some_and(|r| r.important)
+        if !important_rule
             && el
                 .style
                 .iter()
@@ -2907,7 +2888,7 @@ impl<'a> Sheet<'a> {
             return;
         }
         if matches!(property, P::RowGap | P::ColumnGap)
-            && !unknown.is_some_and(|r| r.important)
+            && !important_rule
             && el
                 .style
                 .iter()
@@ -2918,7 +2899,7 @@ impl<'a> Sheet<'a> {
         if let Some(i) = EDGES
             .iter()
             .find_map(|(_, props)| props.iter().position(|p| *p == property))
-            && !unknown.is_some_and(|r| r.important)
+            && !important_rule
             && el.style.iter().any(|d| {
                 d.from.syntax == m::StyleSyntax::Inline
                     && d.property == [P::BorderWidth, P::BorderColor, P::BorderStyle][i]

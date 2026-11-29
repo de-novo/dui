@@ -1370,7 +1370,7 @@ fn intake_sheet(
     }
 }
 
-/// Extract font facts from built/source sheets and the public font stylesheets those facts link to.
+/// Extract font facts from the compiled stylesheet artifact and local/public stylesheets linked by HTML.
 pub(crate) fn font_faces(
     project: &Path,
     files: &BTreeMap<String, std::sync::Arc<File>>,
@@ -1384,15 +1384,7 @@ pub(crate) fn font_faces(
             extra_files: vec![],
         };
     };
-    let mut initial: Vec<String> = if let Some(path) = artifact {
-        vec![path.to_owned()]
-    } else {
-        files
-            .keys()
-            .filter(|path| path.ends_with(".css") && !path.ends_with(".module.css"))
-            .cloned()
-            .collect()
-    };
+    let mut initial: Vec<String> = artifact.map(str::to_owned).into_iter().collect();
     for (path, _) in &resources.local_stylesheets {
         if !initial.iter().any(|existing| existing == path) {
             initial.push(path.clone());

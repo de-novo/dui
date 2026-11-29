@@ -49,8 +49,13 @@ assert.equal(
 );
 assert.equal(row.children[1].unresolvedStyle[0].text, "text-transform: uppercase;");
 assert.equal(row.children[1].unresolvedStyle[0].location.file, "src/Orders.module.css");
-assert.ok(orders.root.style.some((s: { from: { text: string } }) => s.from.text === "gap-4"));
-assert.equal(orders.root.children[0].style.at(-1).value.token, "src/theme.css#--color-brand");
+assert.equal(orders.root.style, undefined);
+assert.ok(orders.root.unresolvedStyle.some((s: { text: string }) => s.text === "gap-4"));
+assert.equal(orders.root.children[0].style, undefined);
+assert.ok(
+  orders.root.children[0].unresolvedStyle.some((s: { text: string }) => s.text === "text-brand"),
+);
+assert.equal(model.tokens, undefined);
 
 const queryProject = mkdtempSync(join(tmpdir(), "dui-query-view-"));
 try {
@@ -164,91 +169,105 @@ try {
   assert.equal(readFileSync(join(project, "View.tsx")).subarray(start, end).toString(), "안녕🌿");
   writeFileSync(
     join(project, "View.tsx"),
-    `import "./theme.css"; export const View = () => <p className="text-brand bg-loop rounded-card px-card gap-4">Preview</p>;`,
+    `import "./theme.css"; export const View = () => <p className="surface accent p-8">Preview</p>;`,
   );
   writeFileSync(
     join(project, "theme.css"),
     `@import "tailwindcss";
 @theme {
-  --color-brand: var(--color-primary);
-  --color-primary: var(--color-base);
-  --color-base: #AbC;
-  --color-loop: var(--color-cycle);
-  --color-cycle: var(--color-loop);
-  --radius-card: var(--radius-missing);
-  --spacing-card: var(--spacing-edge);
-  --spacing-edge: 0.75rem;
-  --spacing-4: 6px;
+  --color-brand: #aabbcc;
+  --spacing: 4px;
+}
+.surface { color: #ff0000; }`,
+  );
+  const uncompiled = JSON.parse(extract(project, "View.tsx"));
+  assert.ok(validate(uncompiled));
+  assert.equal(uncompiled.tokens, undefined);
+  assert.equal(uncompiled.components[0].root.style, undefined);
+  assert.deepEqual(
+    uncompiled.components[0].root.unresolvedStyle.map((u: { text: string }) => u.text),
+    ["surface", "accent", "p-8"],
+  );
+  writeFileSync(
+    join(project, "compiled.css"),
+    `@layer base, components;
+@layer base {
+  :root {
+    --color-brand: var(--color-primary);
+    --color-primary: var(--color-base);
+    --color-base: #AbC;
+    --color-loop: var(--color-cycle);
+    --color-cycle: var(--color-loop);
+    --radius-card: 8px;
+    --spacing-card: var(--spacing-edge);
+    --spacing-edge: 0.75rem;
+  }
+  .surface { color: #111111; padding: 4px; border-radius: var(--radius-card); }
+}
+@layer components {
+  .surface { color: var(--color-brand); padding-inline: var(--spacing-card); }
+  .surface.accent { background-color: color-mix(in srgb, var(--color-brand) 50%, transparent); }
+}
+@media (min-width: 768px) {
+  .surface { padding-inline: 24px; }
 }`,
   );
-  const themed = JSON.parse(extract(project, "View.tsx"));
+  const extractBuilt = (...options: string[]) =>
+    JSON.parse(
+      execFileSync(cli, ["model", project, "View.tsx", "--built-css", "compiled.css", ...options], {
+        encoding: "utf8",
+        env: { ...process.env, PATH: "", DUI_CHROMIUM: "/absent" },
+      }),
+    );
+  const themed = extractBuilt("--viewport-width", "1024");
   assert.ok(validate(themed));
   const brand = themed.tokens.find((t: { name: string }) => t.name === "--color-brand");
   assert.deepEqual(brand.value, {
     kind: "token",
-    token: "theme.css#--color-primary",
+    token: "compiled.css#--color-primary",
     resolved: { kind: "color", value: "#aabbcc" },
   });
-  const [color, background, radius] = themed.components[0].root.style;
-  assert.deepEqual(color.value, { kind: "token", token: brand.id, resolved: brand.value.resolved });
-  assert.equal(background.value.resolved, undefined);
-  assert.equal(radius.value.resolved, undefined);
   const spacingToken = themed.tokens.find((t: { name: string }) => t.name === "--spacing-card");
   assert.equal(spacingToken.group, "spacing");
-  assert.equal(spacingToken.location.file, "theme.css");
+  assert.equal(spacingToken.location.file, "compiled.css");
   assert.deepEqual(spacingToken.value, {
     kind: "token",
-    token: "theme.css#--spacing-edge",
+    token: "compiled.css#--spacing-edge",
     resolved: { kind: "length", unit: "rem", value: 0.75 },
-  });
-  const spacingStyles = themed.components[0].root.style.slice(3);
-  assert.deepEqual(
-    spacingStyles.map((s: { property: string }) => s.property),
-    ["paddingStart", "paddingEnd", "gap"],
-  );
-  for (const side of spacingStyles.slice(0, 2))
-    assert.deepEqual(side.value, {
-      kind: "token",
-      token: spacingToken.id,
-      resolved: spacingToken.value.resolved,
-    });
-  assert.deepEqual(spacingStyles[2].value, {
-    kind: "token",
-    token: "theme.css#--spacing-4",
-    resolved: { kind: "length", unit: "px", value: 6 },
   });
   assert.equal(
     themed.tokens.find((t: { name: string }) => t.name === "--color-loop").value.text,
     "var(--color-cycle)",
   );
-  for (const [base, expected] of [
-    ["3px", { kind: "length", value: 6, unit: "px" }],
-    ["var(--spacing-unit)", { kind: "length", value: 1, unit: "rem" }],
-    ["var(--unknown)", null],
-    ["2px 4px", null],
-    ["0", { kind: "length", value: 0, unit: "px" }],
-  ] as const) {
-    writeFileSync(
-      join(project, "theme.css"),
-      `@import "tailwindcss"; @theme { --spacing: ${base}; --spacing-unit: 0.5rem; --spacing-4: 11px; }`,
-    );
-    writeFileSync(
-      join(project, "Scale.tsx"),
-      `import "./theme.css"; export function Scale(){return <main className="gap-2 px-4"/>;}`,
-    );
-    const scaled = JSON.parse(extract(project, "Scale.tsx"));
-    assert.ok(validate(scaled));
-    const [gap, start, end] = scaled.components[0].root.style;
-    assert.equal(gap.property, "gap");
-    if (expected) assert.deepEqual(gap.value, expected);
-    else assert.equal(gap.value.kind, "unresolved");
-    assert.deepEqual(start.value, {
-      kind: "token",
-      token: "theme.css#--spacing-4",
-      resolved: { kind: "length", value: 11, unit: "px" },
-    });
-    assert.deepEqual(end.value, start.value);
-  }
+  const compiledStyles = themed.components[0].root.style as {
+    property: string;
+    value: unknown;
+  }[];
+  assert.deepEqual(compiledStyles.find((d) => d.property === "color")?.value, {
+    kind: "color",
+    value: "#aabbcc",
+  });
+  assert.deepEqual(compiledStyles.find((d) => d.property === "background")?.value, {
+    kind: "color",
+    value: "#aabbcc80",
+  });
+  assert.deepEqual(compiledStyles.find((d) => d.property === "paddingStart")?.value, {
+    kind: "length",
+    value: 24,
+    unit: "px",
+  });
+  assert.deepEqual(compiledStyles.find((d) => d.property === "borderRadius")?.value, {
+    kind: "length",
+    value: 8,
+    unit: "px",
+  });
+  const narrowThemed = extractBuilt("--viewport-width", "390");
+  assert.deepEqual(
+    narrowThemed.components[0].root.style.find(
+      (d: { property: string }) => d.property === "paddingStart",
+    )?.value,
+    { kind: "length", value: 0.75, unit: "rem" },
+  );
   writeFileSync(
     join(project, "View.tsx"),
     `import sheet from "./View.module.css";
@@ -1083,11 +1102,12 @@ document.querySelector("output").textContent=JSON.stringify([...document.querySe
 } finally {
   rmSync(builtProject, { recursive: true, force: true });
 }
+const fixtureTokens = (model.tokens as unknown[] | undefined) ?? [];
 console.log(
   JSON.stringify({
     screens: model.screens.length,
     components: model.components.length,
     edges: model.edges.length,
-    tokens: model.tokens.length,
+    tokens: fixtureTokens.length,
   }),
 );

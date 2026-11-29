@@ -1,12 +1,13 @@
 use dui_core::source_model as m;
-use dui_lang_typescript::{extract, extract_in_context};
+use dui_lang_typescript::{extract, extract_in_context, extract_with_css};
 use std::fs;
 use std::path::Path;
 
 fn project() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("temp project");
+    fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
     fs::write(
-        dir.path().join("style.css"),
+        dir.path().join("dist/assets/app.css"),
         r#"section { --c:#921c36; --p:12px; }
 em { --c:#16745c; --p:6px; }
 .box { color: #333333; padding: 4px; }
@@ -15,11 +16,10 @@ strong, em { color: var(--c); padding: var(--p); }
 @media(min-width:700px) { .box { padding: 16px; } }
 "#,
     )
-    .expect("stylesheet");
+    .expect("compiled stylesheet");
     fs::write(
         dir.path().join("App.tsx"),
-        r#"import "./style.css";
-const flag = true;
+        r#"const flag = true;
 const items = ["A", "B"];
 const n = 7;
 const labelProps = { label: "Spread" };
@@ -41,7 +41,7 @@ export default function App() {
 }
 
 #[test]
-fn source_stylesheets_and_static_bindings_are_preserved() {
+fn compiled_stylesheets_and_static_bindings_are_preserved() {
     let dir = project();
     let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
     assert!(
@@ -166,20 +166,25 @@ fn scoped_custom_properties_resolve_through_the_cascade() {
 }
 
 #[test]
-fn cva_variant_props_become_source_proven_conditional_styles() {
+fn library_class_and_variant_helpers_stay_unresolved_without_special_cases() {
     let dir = tempfile::tempdir().expect("temp project");
     fs::write(
-        dir.path().join("style.css"),
+        dir.path().join("compiled.css"),
         r#".base { display: inline-flex; padding: 4px; }
 .variant-default { background-color: #000000; color: #ffffff; }
 .variant-outline { background-color: #ffffff; color: #000000; border-width: 1px; }
 .size-default { height: 36px; }
+.joined { color: #123456; }
 "#,
     )
-    .expect("stylesheet");
+    .expect("compiled stylesheet");
     fs::write(
         dir.path().join("App.tsx"),
-        r#"import "./style.css";
+        r#"import clsx from "clsx";
+import classNames from "classnames";
+import { cn } from "cn";
+import { twMerge } from "tailwind-merge";
+import { cva } from "class-variance-authority";
 const buttonVariants = cva("base", {
   variants: {
     variant: { default: "variant-default", outline: "variant-outline" },
@@ -191,85 +196,427 @@ function Button({ variant, size, className, ...props }: any) {
   return <button {...props} className={cn(buttonVariants({ variant, size, className }))} />;
 }
 export default function App() {
-  return <><Button variant="outline">Go Back</Button><Button>Back Home</Button></>;
+  return <section>
+    <Button variant="outline">Go Back</Button>
+    <p className={clsx("joined")}>Clsx</p>
+    <span className={classNames("joined")}>Classnames</span>
+    <em className={cn("joined")}>Cn</em>
+    <strong className={twMerge("joined")}>Merge</strong>
+  </section>;
 }
 "#,
     )
     .expect("entry");
-    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("compiled.css")),
+    )
+    .expect("extract");
     let button = model
         .components
         .iter()
         .find(|component| component.name == "Button")
         .expect("Button");
-    for (name, choice) in [("variant", "default"), ("size", "default")] {
+    for name in ["variant", "size"] {
         let slot = button
             .slots
             .iter()
             .find(|slot| slot.name == name)
             .expect("variant slot");
         assert_eq!(
-            slot.initial,
-            Some(m::Expr::Literal {
-                value: serde_json::json!(choice)
-            }),
-            "cva defaultVariants become prop defaults"
+            slot.initial, None,
+            "external cva defaultVariants must not be inferred as prop defaults"
         );
     }
-    let m::Node::Element(root) = &button.root else {
+    let m::Node::Element(button_root) = &button.root else {
         panic!("Button root must remain an intrinsic button")
     };
-    let conditional: Vec<_> = root
-        .style
-        .iter()
-        .filter(|declaration| {
+    assert!(
+        button_root.style.iter().all(|declaration| {
             declaration
                 .when
                 .as_ref()
                 .and_then(|when| when.expr.as_ref())
-                .is_some_and(
-                    |expr| matches!(expr, m::Expr::Slot { slot, .. } if slot.ends_with(".variant")),
-                )
+                .is_none()
+        }),
+        "cva calls must not produce special-cased conditional styles: {:#?}",
+        button_root.style
+    );
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(section) = &app.root else {
+        panic!("App root")
+    };
+    for tag in ["p", "span", "em", "strong"] {
+        let child = section
+            .children
+            .iter()
+            .find_map(|node| match node {
+                m::Node::Element(el) if el.tag == tag => Some(el),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing {tag}"));
+        assert!(
+            matches!(child.props.get("className"), Some(m::Expr::Opaque { .. })),
+            "{tag} external class helper must remain opaque: {:?}",
+            child.props.get("className")
+        );
+        assert!(
+            !child.style.iter().any(|d| d.property == m::StyleProperty::Color
+                && d.value
+                    == m::StyleValue::Color {
+                        value: "#123456".into()
+                    }),
+            "{tag} must not resolve external class helpers by import name: {:#?}",
+            child.style
+        );
+    }
+}
+
+#[test]
+fn general_static_evaluation_resolves_pure_class_helpers_and_templates() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("compiled.css"),
+        r#".chip { padding: 8px; color: #223344; }
+.chip.promoted { color: #aa1122; }
+"#,
+    )
+    .expect("compiled css");
+    fs::write(
+        dir.path().join("helpers.ts"),
+        r#"export const joinPair = (a: string, b: string) => `${a} ${b}`;
+export function pickChip(promoted: boolean) {
+  return promoted ? joinPair("chip", "promoted") : "chip";
+}
+"#,
+    )
+    .expect("helpers");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import { pickChip } from "./helpers";
+const active = true;
+export default function App() {
+  return <section>
+    <p className={pickChip(active)}>Helper</p>
+    <span className={`chip ${active ? "promoted" : ""}`}>Template</span>
+  </section>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("compiled.css")),
+    )
+    .expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(section) = &app.root else {
+        panic!("section")
+    };
+    for tag in ["p", "span"] {
+        let child = section
+            .children
+            .iter()
+            .find_map(|node| match node {
+                m::Node::Element(el) if el.tag == tag => Some(el),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing {tag}"));
+        assert!(
+            child.style.iter().any(|d| d.property == m::StyleProperty::Color
+                && d.value
+                    == m::StyleValue::Color {
+                        value: "#aa1122".into()
+                    }),
+            "{tag} must match compiled CSS via general static evaluation: {:#?}",
+            child.style
+        );
+        assert!(
+            child.style.iter().any(|d| {
+                d.property == m::StyleProperty::PaddingTop
+                    && d.value
+                        == m::StyleValue::Length {
+                            value: 8.,
+                            unit: m::LengthUnit::Px,
+                        }
+            }),
+            "{tag} must receive .chip padding from compiled CSS: {:#?}",
+            child.style
+        );
+    }
+}
+
+#[test]
+fn compiled_css_fixture_covers_class_cascade_media_vars_and_color_mix() {
+    let dir = tempfile::tempdir().expect("temp project");
+    // Source CSS files (including library source directives) must never act as the built sheet.
+    fs::write(
+        dir.path().join("styles.css"),
+        r#"@import "tailwindcss";
+@theme { --color-brand: #ff0000; --spacing: 4px; }
+@utility custom-gap { gap: 99px; }
+.card { color: #ff0000; padding: 99px; @apply flex p-8; }
+"#,
+    )
+    .expect("source styles");
+    fs::write(
+        dir.path().join("globals.css"),
+        ".card { background-color: #00ff00; }",
+    )
+    .expect("source globals");
+    fs::write(
+        dir.path().join("compiled.css"),
+        r#"@layer base, components, overrides;
+@layer base {
+  :root, :host {
+    --color-primary: #1d4ed8;
+    --color-brand: var(--color-primary);
+    --color-loop: var(--color-cycle);
+    --color-cycle: var(--color-loop);
+    --spacing-card: 12px;
+    --radius-card: 6px;
+  }
+  .card {
+    color: #111111;
+    padding: 4px;
+    border-radius: var(--radius-card);
+  }
+}
+@layer components {
+  .card {
+    color: var(--color-brand);
+    padding: var(--spacing-card);
+    background-color: color-mix(in oklab, var(--color-brand) 50%, transparent);
+    border-color: color-mix(in srgb, #112233 25%, transparent);
+  }
+  .card.featured {
+    color: #0f766e;
+  }
+  .banner {
+    gap: 6px !important;
+    color: var(--missing-var, #445566);
+  }
+}
+@layer overrides {
+  .banner {
+    gap: 24px;
+  }
+}
+@media (min-width: 768px) {
+  .card {
+    padding: 20px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .card {
+    border-color: #cbd5e1;
+  }
+}
+"#,
+    )
+    .expect("compiled css");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"import "./styles.css";
+import "./globals.css";
+export default function App() {
+  return <main className="flex p-8 gap-4">
+    <article className="card">Plain</article>
+    <article className="card featured">Featured</article>
+    <div className="banner">Banner</div>
+  </main>;
+}
+"#,
+    )
+    .expect("entry");
+
+    // 1. Without compiled CSS: source styles.css / globals.css / utility tokens stay unresolved.
+    let without_compiled = extract(dir.path(), Path::new("App.tsx")).expect("extract without css");
+    assert!(
+        without_compiled.tokens.is_empty(),
+        "source @theme must not emit tokens: {:#?}",
+        without_compiled.tokens
+    );
+    let app_uncompiled = without_compiled
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let m::Node::Element(main_uncompiled) = &app_uncompiled.root else {
+        panic!("main")
+    };
+    assert!(
+        main_uncompiled.style.is_empty(),
+        "utility tokens and source CSS must not resolve without compiled CSS: {:#?}",
+        main_uncompiled.style
+    );
+    assert!(
+        main_uncompiled
+            .unresolved_style
+            .iter()
+            .any(|u| u.text == "p-8")
+    );
+    for child in &main_uncompiled.children {
+        if let m::Node::Element(el) = child {
+            assert!(
+                el.style.is_empty(),
+                "source styles.css/globals.css must not style {} without compiled CSS: {:#?}",
+                el.tag,
+                el.style
+            );
+        }
+    }
+
+    // 2. With compiled CSS at narrow and wide viewports: only compiled rules and :root tokens apply.
+    let narrow = extract_in_context(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("compiled.css")),
+        Some(390),
+        None,
+    )
+    .expect("narrow");
+    let wide = extract_in_context(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("compiled.css")),
+        Some(1200),
+        None,
+    )
+    .expect("wide");
+
+    // Compiled :root tokens (with alias chain and unresolved cycle).
+    let brand_token = narrow
+        .tokens
+        .iter()
+        .find(|t| t.name == "--color-brand")
+        .expect("--color-brand token");
+    assert_eq!(
+        brand_token.value,
+        m::StyleValue::Token {
+            token: "compiled.css#--color-primary".into(),
+            resolved: Some(Box::new(m::StyleValue::Color {
+                value: "#1d4ed8".into()
+            })),
+        }
+    );
+    assert!(narrow.tokens.iter().any(|t| {
+        t.name == "--color-loop" && matches!(t.value, m::StyleValue::Unresolved { .. })
+    }));
+
+    let prop_of = |el: &m::Element, property: m::StyleProperty| {
+        el.style
+            .iter()
+            .find(|d| d.property == property && d.when.is_none())
+            .map(|d| d.value.clone())
+    };
+    fn get_children(model: &m::SourceModel) -> Vec<&m::Element> {
+        let app = model
+            .components
+            .iter()
+            .find(|c| c.name == "App")
+            .expect("App");
+        let m::Node::Element(main) = &app.root else {
+            panic!("main")
+        };
+        assert!(
+            main.style.is_empty(),
+            "unmatched class names (flex, p-8, gap-4) must stay unstyled without compiled rules: {:#?}",
+            main.style
+        );
+        main.children
+            .iter()
+            .filter_map(|n| match n {
+                m::Node::Element(el) => Some(el),
+                _ => None,
+            })
+            .collect()
+    }
+
+    let narrow_elems = get_children(&narrow);
+    let wide_elems = get_children(&wide);
+
+    let plain_narrow = narrow_elems[0];
+    let plain_wide = wide_elems[0];
+    assert_eq!(
+        prop_of(plain_narrow, m::StyleProperty::Color),
+        Some(m::StyleValue::Color {
+            value: "#1d4ed8".into()
         })
-        .collect();
-    assert!(
-        conditional.iter().any(|declaration| {
-            declaration.property == m::StyleProperty::Background
-                && declaration.value
-                    == m::StyleValue::Color {
-                        value: "#ffffff".into(),
-                    }
-                && declaration
-                    .when
-                    .as_ref()
-                    .and_then(|when| when.equals.as_ref())
-                    == Some(&serde_json::json!("outline"))
-        }),
-        "outline variant must carry its source-proven surface conditionally: {:#?}",
-        root.style
     );
-    assert!(
-        conditional.iter().any(|declaration| {
-            declaration.property == m::StyleProperty::Background
-                && declaration.value
-                    == m::StyleValue::Color {
-                        value: "#000000".into(),
-                    }
-                && declaration
-                    .when
-                    .as_ref()
-                    .and_then(|when| when.equals.as_ref())
-                    == Some(&serde_json::json!("default"))
-        }),
-        "default variant must carry its source-proven surface conditionally: {:#?}",
-        root.style
+    assert_eq!(
+        prop_of(plain_narrow, m::StyleProperty::Background),
+        Some(m::StyleValue::Color {
+            value: "#1d4ed880".into()
+        })
     );
-    assert!(
-        root.style.iter().all(|declaration| {
-            declaration.property != m::StyleProperty::Background || declaration.when.is_some()
-        }),
-        "variant surfaces must not be guessed unconditionally: {:#?}",
-        root.style
+    assert_eq!(
+        prop_of(plain_narrow, m::StyleProperty::BorderColor),
+        Some(m::StyleValue::Color {
+            value: "#11223340".into()
+        })
+    );
+    assert!(plain_narrow.style.iter().any(|d| {
+        d.property == m::StyleProperty::BorderColor
+            && d.when.as_ref().and_then(|w| w.color_scheme) == Some(m::ColorScheme::Dark)
+            && d.value
+                == m::StyleValue::Color {
+                    value: "#cbd5e1".into(),
+                }
+    }));
+    assert_eq!(
+        prop_of(plain_narrow, m::StyleProperty::PaddingTop),
+        Some(m::StyleValue::Length {
+            value: 12.,
+            unit: m::LengthUnit::Px
+        })
+    );
+    assert_eq!(
+        prop_of(plain_wide, m::StyleProperty::PaddingTop),
+        Some(m::StyleValue::Length {
+            value: 20.,
+            unit: m::LengthUnit::Px
+        })
+    );
+    assert_eq!(
+        prop_of(plain_narrow, m::StyleProperty::BorderRadius),
+        Some(m::StyleValue::Length {
+            value: 6.,
+            unit: m::LengthUnit::Px
+        })
+    );
+
+    let featured = narrow_elems[1];
+    assert_eq!(
+        prop_of(featured, m::StyleProperty::Color),
+        Some(m::StyleValue::Color {
+            value: "#0f766e".into()
+        })
+    );
+
+    let banner = narrow_elems[2];
+    assert_eq!(
+        prop_of(banner, m::StyleProperty::Gap),
+        Some(m::StyleValue::Length {
+            value: 6.,
+            unit: m::LengthUnit::Px
+        })
+    );
+    assert_eq!(
+        prop_of(banner, m::StyleProperty::Color),
+        Some(m::StyleValue::Color {
+            value: "#445566".into()
+        })
     );
 }
 
@@ -1216,9 +1563,9 @@ fn watched_entries_match_cold_after_local_shared_and_style_edits() {
     for (file, content) in [
         (
             "Other.tsx",
-            "import './style.css'; export default function Other(){return <p>Two</p>}",
+            "export default function Other(){return <p className=\"box\">Two</p>}",
         ),
-        ("style.css", "p { color: red }"),
+        ("dist/assets/app.css", "p { color: #ff0000 }"),
         (
             "App.tsx",
             "export default function App(){return <b>Three</b>}",
@@ -2106,7 +2453,7 @@ fn empty_string_subscripts_use_index_expressions() {
 }
 
 #[test]
-fn source_color_alpha_reads_local_package_stylesheet() {
+fn package_stylesheet_import_tracks_file_without_parsing_library_directives() {
     let dir = tempfile::tempdir().expect("project");
     let root = dir.path();
     let package = root.join("node_modules/palette");
@@ -2140,6 +2487,11 @@ fn source_color_alpha_reads_local_package_stylesheet() {
             .iter()
             .any(|f| f.path == "node_modules/palette/source.css")
     );
+    assert!(
+        model.tokens.is_empty(),
+        "source @theme directives must not produce tokens: {:#?}",
+        model.tokens
+    );
     let component = model
         .components
         .iter()
@@ -2149,18 +2501,16 @@ fn source_color_alpha_reads_local_package_stylesheet() {
         panic!("root element")
     };
     assert!(
+        el.style.is_empty(),
+        "utility tokens must stay unresolved without compiled CSS: {:#?}",
         el.style
-            .iter()
-            .any(|entry| entry.property == m::StyleProperty::Background
-                && entry.value
-                    == m::StyleValue::Color {
-                        value: "#bbeedd22".into()
-                    })
     );
     assert!(
-        el.unresolved_style
-            .iter()
-            .any(|s| s.text == "text-absent/8")
+        el.unresolved_style.iter().any(|s| s.text == "bg-foam/25")
+            && el
+                .unresolved_style
+                .iter()
+                .any(|s| s.text == "text-absent/8")
     );
     fs::write(
         package.join("package.json"),

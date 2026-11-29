@@ -1247,40 +1247,6 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
     })
 }
 
-fn stylesheet_order(files: &Files, entry: &str) -> Vec<String> {
-    fn visit(
-        files: &Files,
-        path: &str,
-        active: &mut std::collections::BTreeSet<String>,
-        seen: &mut std::collections::BTreeSet<String>,
-        out: &mut Vec<String>,
-    ) {
-        if !active.insert(path.to_owned()) {
-            return;
-        }
-        if seen.insert(path.to_owned())
-            && let Some(file) = files.get(path)
-        {
-            for import in &file.ordered_imports {
-                visit(files, import, active, seen, out);
-            }
-            if path.ends_with(".css") && !out.iter().any(|item| item == path) {
-                out.push(path.to_owned());
-            }
-        }
-        active.remove(path);
-    }
-    let mut out = Vec::new();
-    visit(
-        files,
-        entry,
-        &mut std::collections::BTreeSet::new(),
-        &mut std::collections::BTreeSet::new(),
-        &mut out,
-    );
-    out
-}
-
 /// Immutable literal bindings visible to a straightforward component body. This is deliberately
 /// narrower than JavaScript scope: only module constants and constants directly preceding the
 /// component return participate, so nested shadowing cannot make an unrelated value look proven.
@@ -1450,9 +1416,7 @@ fn lower_table_template(
     id: String,
     signatures: &BTreeMap<String, Vec<m::Slot>>,
     modules: &style::modules::Modules,
-    tailwind: bool,
     built: Option<&style::built::Sheet<'_>>,
-    sources: &[style::built::Sheet<'_>],
     model: &mut m::SourceModel,
 ) -> Option<Value> {
     let parameter = field(function, "parameter").or_else(|| field(function, "parameters"));
@@ -1463,9 +1427,7 @@ fn lower_table_template(
         slots: &[],
         props_object: None,
         class_render: false,
-        tailwind,
         built,
-        sources,
         modules: modules.bindings(file, function),
         signatures,
         items: vec![],
@@ -1495,9 +1457,7 @@ fn materialize_tanstack_tables(
     signatures: &BTreeMap<String, Vec<m::Slot>>,
     binding_signatures: &BTreeMap<String, Vec<m::Slot>>,
     modules: &style::modules::Modules,
-    tailwind: bool,
     built: Option<&style::built::Sheet<'_>>,
-    sources: &[style::built::Sheet<'_>],
 ) {
     for component_index in 0..model.components.len() {
         let component = model.components[component_index].clone();
@@ -1598,9 +1558,7 @@ fn materialize_tanstack_tables(
                 slots: local_slots,
                 props_object: props_object_name(file, component_function),
                 class_render: component_function.kind() == "method_definition",
-                tailwind,
                 built,
-                sources,
                 modules: modules.bindings(file, component_function),
                 signatures,
                 items: vec![],
@@ -1757,9 +1715,7 @@ fn materialize_tanstack_tables(
                             format!("{}.{}.{}", slot.id, id, property),
                             signatures,
                             modules,
-                            tailwind,
                             built,
-                            sources,
                             owner.model,
                         )
                     {
@@ -2077,11 +2033,9 @@ fn semantic_fingerprint(
     dependency_hash: &str,
     entry: &str,
     artifact: Option<&str>,
-    sheet_order: &[String],
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     theme_classes: style::built::ThemeClasses,
-    tailwind: bool,
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "semantic-v1");
@@ -2092,6 +2046,8 @@ fn semantic_fingerprint(
     hash_part(&mut hasher, "factory-field-facts");
     // The source keyword `undefined` is a proven value, distinct from opaque text.
     hash_part(&mut hasher, "source-proven-undefined");
+    // Styles come only from the compiled stylesheet artifact or CSS Modules, never source CSS.
+    hash_part(&mut hasher, "compiled-css-only");
     hash_part(&mut hasher, entry);
     hash_part(&mut hasher, artifact.unwrap_or(""));
     hash_part(
@@ -2104,9 +2060,6 @@ fn semantic_fingerprint(
     }
     hash_part(&mut hasher, if theme_classes.dark { "dark" } else { "" });
     hash_part(&mut hasher, if theme_classes.light { "light" } else { "" });
-    hash_part(&mut hasher, if tailwind { "tailwind" } else { "" });
-    // Global stylesheet order affects the cascade of every component. Module stylesheets are
-    // included conservatively because their extracted theme tokens are currently global.
     for path in files
         .values()
         .filter(|file| file.path.ends_with(".css"))
@@ -2114,9 +2067,6 @@ fn semantic_fingerprint(
     {
         hash_part(&mut hasher, path);
         hash_part(&mut hasher, &files[path].sha256);
-    }
-    for path in sheet_order {
-        hash_part(&mut hasher, path);
     }
     hash_part(&mut hasher, dependency_hash);
     format!("{:x}", hasher.finalize())
@@ -2401,33 +2351,6 @@ fn extract_in_context_impl(
         .transpose()?;
     let built = built_sheet.as_ref().map(|sheet| sheet.borrow_sheet());
     log_extract_phase("built_sheet_parse", built_sheet_start);
-    let source_sheets_start = Instant::now();
-    let mut sheet_diagnostics = Vec::new();
-    let sheet_order = stylesheet_order(&files, &entry);
-    let source_sheets: Vec<_> = sheet_order
-        .iter()
-        .cloned()
-        .filter(|path| {
-            path.ends_with(".css")
-                && !path.ends_with(".module.css")
-                && artifact.as_ref() != Some(path)
-        })
-        .filter_map(|path| {
-            let file = files.get(&path)?;
-            match style::built::Sheet::source(file) {
-                Ok(sheet) => Some(sheet),
-                Err(reason) => {
-                    sheet_diagnostics.push(m::Diagnostic {
-                        code: "unsupported-stylesheet".into(),
-                        message: reason,
-                        location: None,
-                    });
-                    None
-                }
-            }
-        })
-        .collect();
-    log_extract_phase("source_sheet_parse", source_sheets_start);
     let model_scan_start = Instant::now();
     let mut model = m::SourceModel {
         schema_version: m::SCHEMA_VERSION,
@@ -2444,7 +2367,11 @@ fn extract_in_context_impl(
         edges: vec![],
         diagnostics,
     };
-    model.diagnostics.extend(sheet_diagnostics);
+    if let Some(path) = artifact.as_deref()
+        && let Some(file) = files.get(path)
+    {
+        model.tokens.extend(style::theme(file));
+    }
     let dependency_closures = dependency_closures(&files);
     let dependency_hashes: BTreeMap<String, String> = dependency_closures
         .iter()
@@ -2490,13 +2417,10 @@ fn extract_in_context_impl(
             None
         };
         let (_, facts) = facts.unwrap_or_else(|| {
-            let mut tokens = Vec::new();
             let mut item_schemas = Vec::new();
             let mut file_signatures = Vec::new();
             let mut sample_diagnostics = Vec::new();
-            if css {
-                tokens.extend(style::theme(file));
-            } else {
+            if !css {
                 for n in file
                     .declarations()
                     .into_iter()
@@ -2546,7 +2470,6 @@ fn extract_in_context_impl(
                 }
             }
             let facts = Arc::new(syntax::FileFacts {
-                tokens,
                 item_schemas,
                 signatures: file_signatures,
                 sample_diagnostics,
@@ -2559,7 +2482,6 @@ fn extract_in_context_impl(
         model
             .diagnostics
             .extend(facts.sample_diagnostics.iter().cloned());
-        model.tokens.extend(facts.tokens.iter().cloned());
         model
             .item_schemas
             .extend(facts.item_schemas.iter().cloned());
@@ -2592,17 +2514,7 @@ fn extract_in_context_impl(
         }
     }
     log_extract_phase("model_files_tokens_schemas_signatures", model_scan_start);
-    let tailwind_start = Instant::now();
     let root_classes = root_classes::default_document_classes(&files);
-    let tailwind = files.values().any(|f| {
-        f.path.ends_with(".css")
-            && children(f.tree.root_node()).into_iter().any(|n| {
-                n.kind() == "import_statement"
-                    && first(n)
-                        .is_some_and(|p| matches!(f.text(p), "\"tailwindcss\"" | "'tailwindcss'"))
-            })
-    });
-    log_extract_phase("tailwind_detection", tailwind_start);
     let modules_start = Instant::now();
     let modules = style::modules::Modules::new(&files);
     log_extract_phase("module_css_parse", modules_start);
@@ -2647,11 +2559,9 @@ fn extract_in_context_impl(
             &dependency_hash,
             &entry,
             artifact.as_deref(),
-            &sheet_order,
             width,
             root_attribute,
             theme_classes,
-            tailwind,
         );
         if let Some(p) = preview {
             for (path, hash) in &p.files {
@@ -2706,7 +2616,6 @@ fn extract_in_context_impl(
                 .get(&id)
                 .unwrap_or(&signatures[&id])
                 .clone();
-            render::apply_variant_defaults(file, f, &mut slot_values);
             if let Some(p) = preview
                 && !slot_values.iter().any(|slot| slot.name == "$previewLocale")
                 && p.has_consumer(file, f)
@@ -2722,9 +2631,7 @@ fn extract_in_context_impl(
                 slots: slot,
                 props_object: props_object_name(file, f),
                 class_render: f.kind() == "method_definition",
-                tailwind,
                 built,
-                sources: &source_sheets,
                 modules: modules.bindings(file, f),
                 signatures: &signatures,
                 items: vec![],
@@ -2798,9 +2705,7 @@ fn extract_in_context_impl(
         &signatures,
         &binding_signatures,
         &modules,
-        tailwind,
         built,
-        &source_sheets,
     );
     let route_discovery_start = Instant::now();
     routes::discover(&files, &mut model);
@@ -2863,11 +2768,6 @@ fn extract_in_context_impl(
     let document_style_start = Instant::now();
     if let Some(sheet) = &built {
         model.document_style = sheet.document_style(&root_classes);
-    } else {
-        model.document_style = source_sheets
-            .iter()
-            .rev()
-            .find_map(|sheet| sheet.document_style(&root_classes));
     }
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();

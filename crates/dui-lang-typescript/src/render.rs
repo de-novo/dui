@@ -17,9 +17,7 @@ pub struct Context<'a> {
     pub class_render: bool,
     pub signatures: &'a BTreeMap<String, Vec<m::Slot>>,
     pub modules: style::modules::Bindings<'a>,
-    pub tailwind: bool,
     pub built: Option<&'a style::built::Sheet<'a>>,
-    pub sources: &'a [style::built::Sheet<'a>],
     pub items: Vec<(String, String)>,
     pub table_template: bool,
     pub bindings: Vec<std::collections::BTreeSet<String>>,
@@ -185,37 +183,20 @@ fn truthy_json(value: &serde_json::Value) -> bool {
     }
 }
 
-fn plus_json(left: serde_json::Value, right: serde_json::Value) -> Option<serde_json::Value> {
-    if left.is_string() || right.is_string() {
-        let text = |value: serde_json::Value| -> Option<String> {
-            match value {
-                serde_json::Value::String(value) => Some(value),
-                serde_json::Value::Number(value) => Some(value.to_string()),
-                serde_json::Value::Bool(value) => Some(value.to_string()),
-                _ => None,
-            }
-        };
-        return Some((text(left)? + &text(right)?).into());
+fn json_to_string(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        serde_json::Value::Bool(value) => Some(value.to_string()),
+        _ => None,
     }
-    Some((left.as_f64()? + right.as_f64()?).into())
-}
-fn object_pair<'a>(file: &File, object: Ast<'a>, key: &str) -> Option<Ast<'a>> {
-    pair_entries(file, object)
-        .into_iter()
-        .find_map(|(name, value)| (name == key).then_some(value))
 }
 
-fn pair_entries<'a>(file: &File, object: Ast<'a>) -> Vec<(String, Ast<'a>)> {
-    children(object)
-        .into_iter()
-        .filter(|node| node.kind() == "pair")
-        .filter_map(|node| {
-            Some((
-                object_key(file, field(node, "key")?)?,
-                field(node, "value")?,
-            ))
-        })
-        .collect()
+fn plus_json(left: serde_json::Value, right: serde_json::Value) -> Option<serde_json::Value> {
+    if left.is_string() || right.is_string() {
+        return Some((json_to_string(&left)? + &json_to_string(&right)?).into());
+    }
+    Some((left.as_f64()? + right.as_f64()?).into())
 }
 
 fn object_entries<'a>(file: &File, object: Ast<'a>) -> Vec<(String, Ast<'a>)> {
@@ -252,10 +233,38 @@ fn static_bool(value: &serde_json::Value) -> bool {
     truthy_json(value)
 }
 
+fn resolve_static_function<'a>(
+    files: &'a Files,
+    file: &'a File,
+    name: &'a str,
+) -> Option<(&'a File, Ast<'a>)> {
+    let find_in = |target: &'a File, exported: &str| -> Option<Ast<'a>> {
+        if let Some(func) = target
+            .declarations()
+            .into_iter()
+            .find(|n| n.kind() == "function_declaration" && target.name(*n, "name") == Some(exported))
+        {
+            return Some(func);
+        }
+        find_declarator(target, target.tree.root_node(), exported)
+            .and_then(|node| field(node, "value"))
+            .map(unwrap_expr)
+            .filter(|value| matches!(value.kind(), "arrow_function" | "function_expression"))
+    };
+    if !file.bindings.contains_key(name)
+        && let Some(func) = find_in(file, name)
+    {
+        return Some((file, func));
+    }
+    let (target, export) = symbol(files, file, name)?;
+    Some((target, find_in(target, export)?))
+}
+
 fn eval_static(
     files: &Files,
     file: &File,
     node: Ast<'_>,
+    env: &BTreeMap<String, serde_json::Value>,
     depth: usize,
 ) -> Option<serde_json::Value> {
     if depth >= 16 {
@@ -266,14 +275,29 @@ fn eval_static(
         return Some(value);
     }
     match n.kind() {
+        "template_string" => {
+            let mut out = String::new();
+            for child in children(n) {
+                match child.kind() {
+                    "string_fragment" => out.push_str(file.text(child)),
+                    "template_substitution" => {
+                        let value = eval_static(files, file, first(child)?, env, depth + 1)?;
+                        out.push_str(&json_to_string(&value)?);
+                    }
+                    "escape_sequence" => return None,
+                    _ => {}
+                }
+            }
+            Some(out.into())
+        }
         "array" => {
             let mut out = Vec::new();
             for child in children(n) {
                 if child.kind() == "spread_element" {
-                    let value = eval_static(files, file, first(child)?, depth + 1)?;
+                    let value = eval_static(files, file, first(child)?, env, depth + 1)?;
                     out.extend(value.as_array()?.iter().cloned());
                 } else {
-                    out.push(eval_static(files, file, child, depth + 1)?);
+                    out.push(eval_static(files, file, child, env, depth + 1)?);
                 }
             }
             Some(out.into())
@@ -284,18 +308,19 @@ fn eval_static(
                 match child.kind() {
                     "pair" => {
                         let key = field(child, "key").and_then(|key| object_key(file, key))?;
-                        let value = eval_static(files, file, field(child, "value")?, depth + 1)?;
+                        let value =
+                            eval_static(files, file, field(child, "value")?, env, depth + 1)?;
                         out.insert(key, value);
                     }
                     "spread_element" => {
-                        let value = eval_static(files, file, first(child)?, depth + 1)?;
+                        let value = eval_static(files, file, first(child)?, env, depth + 1)?;
                         for (key, value) in value.as_object()? {
                             out.insert(key.clone(), value.clone());
                         }
                     }
                     "shorthand_property_identifier" => {
                         let key = file.text(child).to_owned();
-                        let value = eval_static(files, file, child, depth + 1)?;
+                        let value = eval_static(files, file, child, env, depth + 1)?;
                         out.insert(key, value);
                     }
                     _ => return None,
@@ -305,23 +330,27 @@ fn eval_static(
         }
         "identifier" | "shorthand_property_identifier" => {
             let name = file.text(n);
+            if let Some(value) = env.get(name) {
+                return Some(value.clone());
+            }
+            let empty = BTreeMap::new();
             if let Some(declarator) = find_declarator(file, file.tree.root_node(), name)
                 && let Some(value) = field(declarator, "value")
             {
-                return eval_static(files, file, value, depth + 1);
+                return eval_static(files, file, value, &empty, depth + 1);
             }
             let (target, export) = symbol(files, file, name)?;
             let declarator = find_declarator(target, target.tree.root_node(), export)?;
-            eval_static(files, target, field(declarator, "value")?, depth + 1)
+            eval_static(files, target, field(declarator, "value")?, &empty, depth + 1)
         }
         "member_expression" => {
-            let object = eval_static(files, file, field(n, "object")?, depth + 1)?;
+            let object = eval_static(files, file, field(n, "object")?, env, depth + 1)?;
             let property = file.name(n, "property")?;
             object.get(property).cloned()
         }
         "subscript_expression" => {
-            let object = eval_static(files, file, field(n, "object")?, depth + 1)?;
-            let index = eval_static(files, file, field(n, "index")?, depth + 1)?;
+            let object = eval_static(files, file, field(n, "object")?, env, depth + 1)?;
+            let index = eval_static(files, file, field(n, "index")?, env, depth + 1)?;
             if let Some(key) = index.as_str() {
                 object.get(key).cloned()
             } else if let Some(index) = index.as_u64() {
@@ -331,7 +360,7 @@ fn eval_static(
             }
         }
         "unary_expression" => {
-            let value = eval_static(files, file, field(n, "argument")?, depth + 1)?;
+            let value = eval_static(files, file, field(n, "argument")?, env, depth + 1)?;
             match file.name(n, "operator")? {
                 "!" => Some((!static_bool(&value)).into()),
                 "-" => static_number(&value).map(|value| (-value).into()),
@@ -340,11 +369,11 @@ fn eval_static(
             }
         }
         "binary_expression" => {
-            let left = eval_static(files, file, field(n, "left")?, depth + 1)?;
+            let left = eval_static(files, file, field(n, "left")?, env, depth + 1)?;
             let operator = file.name(n, "operator")?;
             if operator == "&&" {
                 return if static_bool(&left) {
-                    eval_static(files, file, field(n, "right")?, depth + 1)
+                    eval_static(files, file, field(n, "right")?, env, depth + 1)
                 } else {
                     Some(left)
                 };
@@ -353,17 +382,17 @@ fn eval_static(
                 return if static_bool(&left) {
                     Some(left)
                 } else {
-                    eval_static(files, file, field(n, "right")?, depth + 1)
+                    eval_static(files, file, field(n, "right")?, env, depth + 1)
                 };
             }
             if operator == "??" {
                 return if left.is_null() {
-                    eval_static(files, file, field(n, "right")?, depth + 1)
+                    eval_static(files, file, field(n, "right")?, env, depth + 1)
                 } else {
                     Some(left)
                 };
             }
-            let right = eval_static(files, file, field(n, "right")?, depth + 1)?;
+            let right = eval_static(files, file, field(n, "right")?, env, depth + 1)?;
             match operator {
                 "+" => plus_json(left, right),
                 "-" | "*" | "/" | "%" => {
@@ -396,7 +425,7 @@ fn eval_static(
             }
         }
         "ternary_expression" => {
-            let condition = eval_static(files, file, field(n, "condition")?, depth + 1)?;
+            let condition = eval_static(files, file, field(n, "condition")?, env, depth + 1)?;
             eval_static(
                 files,
                 file,
@@ -408,8 +437,72 @@ fn eval_static(
                         "alternative"
                     },
                 )?,
+                env,
                 depth + 1,
             )
+        }
+        "call_expression" => {
+            let callee = field(n, "function").map(unwrap_expr)?;
+            if callee.kind() != "identifier" {
+                return None;
+            }
+            let (target, function) = resolve_static_function(files, file, file.text(callee))?;
+            if target.text(function).trim_start().starts_with("async") {
+                return None;
+            }
+            let mut args = Vec::new();
+            for argument in children(field(n, "arguments")?) {
+                if argument.kind() == "spread_element" {
+                    return None;
+                }
+                args.push(eval_static(files, file, argument, env, depth + 1)?);
+            }
+            let mut local_env = BTreeMap::new();
+            if let Some(parameter) = field(function, "parameter") {
+                if parameter.kind() != "identifier" {
+                    return None;
+                }
+                local_env.insert(target.text(parameter).to_owned(), args.first()?.clone());
+            } else if let Some(parameters) = field(function, "parameters") {
+                for (index, parameter) in children(parameters).into_iter().enumerate() {
+                    match parameter.kind() {
+                        "required_parameter" | "optional_parameter" => {
+                            let pattern = field(parameter, "pattern")?;
+                            if pattern.kind() != "identifier" {
+                                return None;
+                            }
+                            let name = target.text(pattern).to_owned();
+                            if let Some(value) = args.get(index) {
+                                local_env.insert(name, value.clone());
+                            } else if let Some(default) = field(parameter, "value") {
+                                let value =
+                                    eval_static(files, target, default, &local_env, depth + 1)?;
+                                local_env.insert(name, value);
+                            } else if parameter.kind() == "required_parameter" {
+                                return None;
+                            }
+                        }
+                        _ => return None,
+                    }
+                }
+            }
+            let body = field(function, "body")?;
+            let expr = if body.kind() == "statement_block" {
+                let statements: Vec<_> = children(body)
+                    .into_iter()
+                    .filter(|s| s.kind() != "comment")
+                    .collect();
+                let [only] = statements.as_slice() else {
+                    return None;
+                };
+                if only.kind() != "return_statement" {
+                    return None;
+                }
+                first(*only)?
+            } else {
+                body
+            };
+            eval_static(files, target, expr, &local_env, depth + 1)
         }
         _ => None,
     }
@@ -452,137 +545,6 @@ fn find_declarator<'a>(file: &File, root: Ast<'a>, name: &str) -> Option<Ast<'a>
         pending.extend(children(node));
     }
     None
-}
-
-type VariantConfig = (
-    String,
-    Vec<(String, Vec<(String, String)>)>,
-    BTreeMap<String, String>,
-);
-
-fn cva_config(file: &File, local: &str) -> Option<VariantConfig> {
-    if file.bindings.get(local).is_some() {
-        return None;
-    }
-    let factory = find_declarator(file, file.tree.root_node(), local)
-        .and_then(|node| field(node, "value"))
-        .map(unwrap_expr)
-        .filter(|value| value.kind() == "call_expression")?;
-    let arguments = field(factory, "arguments")?;
-    let base = first(arguments)
-        .and_then(|v| literal(file, v))
-        .and_then(|v| v.as_str().map(str::to_owned))
-        .unwrap_or_default();
-    let config = children(arguments)
-        .get(1)
-        .copied()
-        .filter(|v| v.kind() == "object")?;
-    let variants_node = object_pair(file, config, "variants").filter(|v| v.kind() == "object")?;
-    let mut variants = Vec::new();
-    for (group, choices_node) in pair_entries(file, variants_node) {
-        if choices_node.kind() != "object" {
-            continue;
-        }
-        let mut choices = Vec::new();
-        for (choice, value) in pair_entries(file, choices_node) {
-            if let Some(classes) = literal(file, value).and_then(|v| v.as_str().map(str::to_owned))
-            {
-                choices.push((choice, classes));
-            }
-        }
-        variants.push((group, choices));
-    }
-    let mut defaults = BTreeMap::new();
-    if let Some(node) =
-        object_pair(file, config, "defaultVariants").filter(|v| v.kind() == "object")
-    {
-        for (group, value) in pair_entries(file, node) {
-            if let Some(choice) = literal(file, value).and_then(|v| v.as_str().map(str::to_owned)) {
-                defaults.insert(group, choice);
-            }
-        }
-    }
-    Some((base, variants, defaults))
-}
-
-fn join_classes(parts: impl IntoIterator<Item = String>) -> String {
-    parts
-        .into_iter()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-/// Add a variant equality to a stylesheet condition. Width, color-scheme and interaction
-/// constraints survive; a second expression cannot be represented as a conjunction in schema v1.
-fn variant_condition(
-    base: Option<&m::Condition>,
-    on: &m::Expr,
-    choice: &str,
-) -> Option<m::Condition> {
-    let mut condition = base.cloned().unwrap_or(m::Condition {
-        min_width: None,
-        max_width: None,
-        interaction: None,
-        color_scheme: None,
-        expr: None,
-        equals: None,
-    });
-    if condition.expr.is_some() || condition.equals.is_some() {
-        return None;
-    }
-    condition.expr = Some(on.clone());
-    condition.equals = Some(choice.into());
-    Some(condition)
-}
-
-/// cva's defaultVariants are runtime defaults of the props read by the call. Preserve
-/// them as prop defaults so an omitted caller prop and an explicit default value draw alike.
-pub(crate) fn apply_variant_defaults(file: &File, root: Ast<'_>, slots: &mut [m::Slot]) {
-    let mut pending = vec![root];
-    while let Some(node) = pending.pop() {
-        pending.extend(children(node));
-        if node.kind() != "call_expression" {
-            continue;
-        }
-        let Some(function) = field(node, "function").filter(|f| f.kind() == "identifier") else {
-            continue;
-        };
-        let local = file.text(function);
-        let Some((_, _, defaults)) = cva_config(file, local) else {
-            continue;
-        };
-        let Some(options) = field(node, "arguments")
-            .and_then(first)
-            .filter(|v| v.kind() == "object")
-        else {
-            continue;
-        };
-        for (group, value) in object_entries(file, options) {
-            let Some(choice) = defaults.get(&group) else {
-                continue;
-            };
-            let value = unwrap_expr(value);
-            if !matches!(value.kind(), "identifier" | "shorthand_property_identifier") {
-                continue;
-            }
-            let name = file.text(value);
-            if let Some(slot) = slots
-                .iter_mut()
-                .find(|slot| slot.name == name && slot.initial.is_none())
-            {
-                slot.initial = Some(m::Expr::Literal {
-                    value: choice.clone().into(),
-                });
-            }
-        }
-    }
-}
-
-struct VariantClasses {
-    base: String,
-    on: m::Expr,
-    cases: Vec<(String, String)>,
 }
 
 fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
@@ -660,105 +622,6 @@ impl Context<'_> {
         let (file, export) = symbol(self.files, self.file, name)?;
         let id = format!("{}#{export}", file.path);
         self.signatures.contains_key(&id).then_some(id)
-    }
-    fn class_input(&self, node: Ast<'_>) -> m::Expr {
-        let node = unwrap_expr(node);
-        if node.kind() == "call_expression"
-            && let Some(function) = field(node, "function")
-            && function.kind() == "identifier"
-            && let Some((module, export)) = self.file.bindings.get(self.file.text(function))
-            && super::compiled_display::class_join(self.files, module, export, 0)
-            && let Some(args) = field(node, "arguments")
-        {
-            return m::Expr::Array {
-                items: children(args).into_iter().map(|n| self.expr(n)).collect(),
-            };
-        }
-        self.expr(node)
-    }
-    fn variant_classes(&self, node: Ast<'_>) -> Option<VariantClasses> {
-        let mut pending = vec![unwrap_expr(node)];
-        let mut invocation = None;
-        while let Some(current) = pending.pop() {
-            if current.kind() == "call_expression"
-                && field(current, "function").is_some_and(|f| {
-                    f.kind() == "identifier" && cva_config(self.file, self.file.text(f)).is_some()
-                })
-            {
-                invocation = Some(current);
-                break;
-            }
-            pending.extend(children(current));
-        }
-        let invocation = invocation?;
-        let local = field(invocation, "function").map(|f| self.file.text(f))?;
-        let (base, variants, defaults) = cva_config(self.file, local)?;
-        let options = field(invocation, "arguments")
-            .and_then(first)
-            .filter(|v| v.kind() == "object");
-        let mut selected: BTreeMap<String, String> = BTreeMap::new();
-        let mut dynamic: Vec<(String, m::Expr)> = Vec::new();
-        for (group, _) in &variants {
-            let supplied = options.and_then(|object| {
-                object_entries(self.file, object)
-                    .into_iter()
-                    .find(|(key, _)| key == group)
-                    .map(|(_, value)| value)
-            });
-            let supplied_expr = supplied.and_then(|value| {
-                let value = unwrap_expr(value);
-                self.binding(value).and_then(|expr| match &expr {
-                    m::Expr::Slot { path, .. } if path.is_empty() => Some(expr),
-                    _ => None,
-                })
-            });
-            if let Some(expr) = supplied_expr {
-                dynamic.push((group.clone(), expr));
-                continue;
-            }
-            let choice = supplied
-                .and_then(|value| literal(self.file, unwrap_expr(value)))
-                .and_then(|value| value.as_str().map(str::to_owned))
-                .or_else(|| defaults.get(group).cloned());
-            if let Some(choice) = choice {
-                selected.insert(group.clone(), choice.clone());
-            }
-        }
-        let (dynamic_group, on) = dynamic.first()?;
-        for (group, _) in dynamic.iter().skip(1) {
-            if let Some(choice) = defaults.get(group) {
-                selected.insert(group.clone(), choice.clone());
-            }
-        }
-        let dynamic_group = dynamic_group.clone();
-        let choices = variants
-            .iter()
-            .find(|(group, _)| group == &dynamic_group)?
-            .1
-            .clone();
-        let mut cases = Vec::new();
-        for (choice, classes) in choices {
-            let mut parts = vec![base.clone()];
-            for (group, group_choices) in &variants {
-                if group == &dynamic_group {
-                    parts.push(classes.clone());
-                } else if let Some(wanted) = selected.get(group) {
-                    parts.push(
-                        group_choices
-                            .iter()
-                            .find(|(choice, _)| choice == wanted)
-                            .map(|(_, classes)| classes.clone())
-                            .unwrap_or_default(),
-                    );
-                }
-            }
-            cases.push((choice, join_classes(parts)));
-        }
-        Some(VariantClasses {
-            base,
-            on: on.clone(),
-            cases,
-        })
     }
 
     fn append_static_key(expr: m::Expr, key: String) -> m::Expr {
@@ -947,11 +810,16 @@ impl Context<'_> {
         }
         Some(expr)
     }
-    /// Evaluate only syntax-proven immutable bindings and closed boolean/string/class-helper
-    /// expressions. Anything outside this bounded subset remains opaque rather than executed.
+    /// Evaluate only syntax-proven immutable bindings and closed expressions.
+    /// Anything outside this bounded subset remains opaque rather than executed.
     fn static_value(&self, node: Ast<'_>) -> Option<serde_json::Value> {
         let n = unwrap_expr(node);
-        if let Some(value) = eval_static(self.files, self.file, n, 0) {
+        if n.kind() == "call_expression"
+            && let Some(value) = crate::catalog::lookup(self.files, self.file, n)
+        {
+            return Some(value);
+        }
+        if let Some(value) = eval_static(self.files, self.file, n, &self.constants, 0) {
             return Some(value);
         }
         if let Some(value) = static_literal(self.file, n) {
@@ -1007,124 +875,6 @@ impl Context<'_> {
             }
             "unary_expression" if self.file.name(n, "operator") == Some("!") => {
                 Some((!truthy_json(&self.static_value(field(n, "argument")?)?)).into())
-            }
-            "call_expression" => {
-                if let Some(value) = crate::catalog::lookup(self.files, self.file, n) {
-                    return Some(value);
-                }
-                let function = field(n, "function")?;
-                let local = if function.kind() == "identifier" {
-                    self.file.text(function)
-                } else {
-                    return None;
-                };
-                if self.file.bindings.get(local).is_none()
-                    && let Some(factory) =
-                        find_declarator(self.file, self.file.tree.root_node(), local)
-                            .and_then(|node| field(node, "value"))
-                            .map(unwrap_expr)
-                            .filter(|value| value.kind() == "call_expression")
-                    && let Some(arguments) = field(factory, "arguments")
-                {
-                    let base = first(arguments)
-                        .and_then(|v| literal(self.file, v))
-                        .and_then(|v| v.as_str().map(str::to_owned))
-                        .unwrap_or_default();
-                    let config = children(arguments)
-                        .get(1)
-                        .copied()
-                        .filter(|v| v.kind() == "object")?;
-                    let variants = object_pair(self.file, config, "variants")
-                        .filter(|v| v.kind() == "object")?;
-                    let defaults = object_pair(self.file, config, "defaultVariants")
-                        .filter(|v| v.kind() == "object");
-                    let options = field(n, "arguments")
-                        .and_then(first)
-                        .filter(|v| v.kind() == "object");
-                    let mut supplied = BTreeMap::new();
-                    if let Some(options) = options {
-                        for (key, value) in pair_entries(self.file, options) {
-                            let value = if value.kind() == "identifier" {
-                                self.slots
-                                    .iter()
-                                    .find(|slot| slot.name == self.file.text(value))
-                                    .and_then(|slot| slot.initial.as_ref())
-                                    .and_then(|expr| match expr {
-                                        m::Expr::Literal { value } => Some(value.clone()),
-                                        _ => None,
-                                    })
-                            } else {
-                                self.static_value(value)
-                            };
-                            if let Some(value) = value {
-                                supplied.insert(key, value);
-                            }
-                        }
-                    }
-                    let mut out = base;
-                    for (group, choices) in pair_entries(self.file, variants) {
-                        let selected = supplied
-                            .get(&group)
-                            .and_then(|v| v.as_str().map(str::to_owned))
-                            .or_else(|| {
-                                defaults
-                                    .and_then(|d| object_pair(self.file, d, &group))
-                                    .and_then(|v| literal(self.file, v))
-                                    .and_then(|v| v.as_str().map(str::to_owned))
-                            });
-                        if let Some(selected) = selected
-                            && let Some(classes) = object_pair(self.file, choices, &selected)
-                                .and_then(|v| literal(self.file, v))
-                                .and_then(|v| v.as_str().map(str::to_owned))
-                            && !classes.is_empty()
-                        {
-                            out.push(' ');
-                            out.push_str(&classes);
-                        }
-                    }
-                    return Some(out.into());
-                }
-                let (_, export) = self.file.bindings.get(local)?;
-                if !matches!(
-                    (export.as_str(), local),
-                    ("default", "clsx" | "classnames" | "cn") | ("cn", "cn")
-                ) {
-                    return None;
-                }
-                let mut out = String::new();
-                for argument in children(field(n, "arguments")?) {
-                    let Some(value) = self.static_value(argument) else {
-                        continue;
-                    };
-                    let mut push = |text: String| {
-                        if !text.is_empty() {
-                            if !out.is_empty() {
-                                out.push(' ');
-                            }
-                            out.push_str(&text);
-                        }
-                    };
-                    match value {
-                        serde_json::Value::String(text) => push(text),
-                        serde_json::Value::Array(values) => {
-                            for value in values {
-                                if let Some(text) = value.as_str() {
-                                    push(text.to_owned());
-                                }
-                            }
-                        }
-                        serde_json::Value::Object(values) => {
-                            for (key, enabled) in values {
-                                if truthy_json(&enabled) {
-                                    push(key);
-                                }
-                            }
-                        }
-                        serde_json::Value::Number(number) => push(number.to_string()),
-                        _ => {}
-                    }
-                }
-                Some(out.into())
             }
             _ => None,
         }
@@ -1453,6 +1203,9 @@ impl Context<'_> {
             return expr;
         }
         if n.kind() == "template_string" {
+            if let Some(value) = self.static_value(n) {
+                return m::Expr::Literal { value };
+            }
             let parts = children(n);
             if parts.len() <= 32
                 && parts
@@ -2674,7 +2427,7 @@ impl Context<'_> {
             if key == "className"
                 && let Some(value) = parts.get(1)
             {
-                el.props.insert(key.into(), self.class_input(*value));
+                el.props.insert(key.into(), self.expr(*value));
                 if component.is_some() {
                     continue;
                 }
@@ -2686,13 +2439,7 @@ impl Context<'_> {
                 {
                     continue;
                 }
-                style::attribute(
-                    self.file,
-                    attribute,
-                    &self.model.tokens,
-                    self.tailwind,
-                    &mut el,
-                );
+                style::attribute(self.file, attribute, &mut el);
                 continue;
             }
             let expr = parts
@@ -2715,51 +2462,17 @@ impl Context<'_> {
                 .unwrap_or(m::Expr::Literal { value: true.into() });
             el.props.insert(key.into(), expr);
         }
-        let variant_classes =
-            attr(self.file, open, "className").and_then(|v| self.variant_classes(v));
-        let class_text = if let Some(variant) = &variant_classes {
-            Some(variant.base.clone())
-        } else {
-            attr(self.file, open, "className").map_or_else(
-                || Some(String::new()),
-                |value| match self.expr(value) {
-                    m::Expr::Literal { value } => value.as_str().map(str::to_owned),
-                    _ => None,
-                },
-            )
-        };
-        if name.starts_with(char::is_lowercase) {
-            let sheets: Vec<&style::built::Sheet<'_>> = if let Some(sheet) = self.built {
-                vec![sheet]
-            } else {
-                self.sources.iter().collect()
-            };
-            for sheet in &sheets {
-                sheet.apply_classes(self.file, open, &mut el, class_text.as_deref());
-            }
-            if let Some(variant) = variant_classes {
-                for (choice, classes) in variant.cases {
-                    let mut conditional = el.clone();
-                    conditional
-                        .unresolved_style
-                        .retain(|item| item.syntax == m::StyleSyntax::Inline);
-                    for sheet in &sheets {
-                        sheet.apply_classes(self.file, open, &mut conditional, Some(&classes));
-                    }
-                    for mut declaration in conditional.style {
-                        if el.style.iter().any(|existing| *existing == declaration) {
-                            continue;
-                        }
-                        let Some(when) =
-                            variant_condition(declaration.when.as_ref(), &variant.on, &choice)
-                        else {
-                            continue;
-                        };
-                        declaration.when = Some(when);
-                        el.style.push(declaration);
-                    }
-                }
-            }
+        let class_text = attr(self.file, open, "className").map_or_else(
+            || Some(String::new()),
+            |value| match self.expr(value) {
+                m::Expr::Literal { value } => value.as_str().map(str::to_owned),
+                _ => None,
+            },
+        );
+        if name.starts_with(char::is_lowercase)
+            && let Some(sheet) = self.built
+        {
+            sheet.apply_classes(self.file, open, &mut el, class_text.as_deref());
             if class_text.is_some()
                 && let Some(attribute) = attr(self.file, open, "className")
                 && !attribute.is_error()

@@ -42,6 +42,7 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
+      - run: npm run check:independence
       - name: Validate the versioned source model
         run: npm run check:source-model
       - name: Keep source model v1 changes additive
