@@ -124,6 +124,7 @@ private fun GridSourceTest.measureViewport(
         }
         composeRule.waitForIdle()
         val composeA = drawCompose(widthPx, heightPx)
+        composeRects[name] = placedJson(holder.placed)
         composeRule.runOnIdle { holder.tick += 1 }
         composeRule.waitForIdle()
         val composeB = drawCompose(widthPx, heightPx)
@@ -149,7 +150,6 @@ private fun GridSourceTest.measureViewport(
         val viewInk = nonblank(viewA.bitmap)
         composeShots[name] = composeA
         viewShots[name] = viewA.bitmap
-        composeRects[name] = placedJson(holder.placed)
         viewRects[name] = viewA.meta.getJSONObject("rects")
         armNotes.put(
             JSONObject()
@@ -164,6 +164,7 @@ private fun GridSourceTest.measureViewport(
                 .put("withinComposeRepeat", withinRepeat(paired, composePair))
                 .put("composeRects", composeRects[name])
                 .put("viewRects", viewRects[name])
+                .put("viewRowSpecs", viewA.meta.getJSONObject("rowSpecs"))
                 .put("changedFields", arm.getJSONArray("changed")),
         )
         if (composeInk == 0 || viewInk == 0) errors.put("$name@$width blank compose=$composeInk view=$viewInk")
@@ -197,6 +198,7 @@ private fun GridSourceTest.measureViewport(
             JSONObject()
                 .put("composeAgainstAuthored", diffJson(compare(authoredCompose, composeShots.getValue("candidate"))))
                 .put("viewAgainstAuthored", diffJson(compare(authoredView, candidateView)))
+                .put("viewAgainstNegative", diffJson(compare(negativeView, candidateView)))
                 .put("pair", diffJson(compare(composeShots.getValue("candidate"), candidateView))),
         )
         note.put(
@@ -246,11 +248,55 @@ private fun GridSourceTest.measureViewport(
             target.getBoolean("heldHeight") && !target.getBoolean("distinguishesPlacement") &&
             pixels.over20 > 0 && targetPixels.over20 == 0
         observation.put("placementLossIsolated", isolated)
+        val repair = "$after-repair"
+        val repaired = viewShots.getValue(repair)
+        val reference = composeShots.getValue(after)
+        val repairedRepeat = (0 until armNotes.length()).map { armNotes.getJSONObject(it) }
+            .first { it.getString("name") == repair }
+        val repairError = compare(reference, repaired)
+        val baselineError = compare(reference, viewShots.getValue(after))
+        val sourceHeld = compare(reference, composeShots.getValue(repair))
+        val siblingMatches = sameBounds(composeRects.getValue(after), viewRects.getValue(repair), "c")
+        val colors = visuals.getJSONObject("colors")
+        val contentPresent = colors.keys().asSequence().all { item ->
+            val sourceBounds = composeRects.getValue(after).getJSONObject(item)
+            val targetBounds = viewRects.getValue(repair).getJSONObject(item)
+            val color = androidColor(colors.getString(item))
+            centerHasColor(reference, sourceBounds, color) && centerHasColor(repaired, targetBounds, color)
+        }
+        val repairStable = listOf("compose", "view").all { toolkit ->
+            repairedRepeat.getJSONObject("nonblank").getInt(toolkit) > 20 &&
+                repairedRepeat.getJSONObject(toolkit + "Repeat").getInt("deltaOver20") == 0
+        }
+        observation.put("rowSpanRepair", JSONObject()
+            .put("sourceChange", diffJson(sourceHeld))
+            .put("originalViewError", diffJson(baselineError))
+            .put("extendedViewError", diffJson(repairError))
+            .put("lastSiblingMatches", siblingMatches)
+            .put("itemColorsPresent", contentPresent)
+            .put("repairVerified", isolated && repairStable && sourceHeld.any == 0 && siblingMatches && contentPresent &&
+                repairError.over20 < baselineError.over20))
         placement.put(observation)
     }
     note.put("rowPlacementAtFixedHeight", placement)
     note.put("arms", armNotes)
     return note
+}
+
+private fun centerHasColor(bitmap: Bitmap, rect: JSONObject, color: Int): Boolean {
+    val width = rect.getInt("width")
+    val height = rect.getInt("height")
+    val x = rect.getInt("x") + width / 2
+    val y = rect.getInt("y") + height / 2
+    return width > 0 && height > 0 && x in 0 until bitmap.width && y in 0 until bitmap.height &&
+        bitmap.getPixel(x, y) == color
+}
+
+private fun sameBounds(source: JSONObject, target: JSONObject, item: String): Boolean {
+    val left = source.getJSONObject(item)
+    val right = target.getJSONObject(item)
+    return left.getInt("width") > 0 && left.getInt("height") > 0 &&
+        listOf("x", "y", "width", "height").all { left.getInt(it) == right.getInt(it) }
 }
 
 private fun grade(viewports: JSONArray): JSONObject {
@@ -263,44 +309,62 @@ private fun grade(viewports: JSONArray): JSONObject {
     var rowMovesCompose = true
     var rowHoldsView = true
     var isolatedAtBothHeights = viewports.length() == 2
-    val measuredWidths = mutableSetOf<Int>()
+    val measuredSizes = mutableSetOf<Pair<Int, Int>>()
+    var extendedRepair = true
     for (index in 0 until viewports.length()) {
         val viewport = viewports.getJSONObject(index)
-        measuredWidths.add(viewport.getInt("width"))
+        measuredSizes.add(viewport.getInt("width") to viewport.getInt("height"))
         val placement = viewport.getJSONArray("rowPlacementAtFixedHeight")
         if (placement.length() != 2 || (0 until placement.length()).any {
                 !placement.getJSONObject(it).getBoolean("placementLossIsolated")
             }) isolatedAtBothHeights = false
+        if (placement.length() != 2 || (0 until placement.length()).any {
+                !placement.getJSONObject(it).getJSONObject("rowSpanRepair").getBoolean("repairVerified")
+            }) extendedRepair = false
         val arms = viewport.getJSONArray("arms")
-        val authored = (0 until arms.length()).map { arms.getJSONObject(it) }.first { it.getString("name") == "authored" }
-        if (authored.getJSONObject("nonblank").getInt("compose") == 0 || authored.getJSONObject("nonblank").getInt("view") == 0) {
-            return grade.put("reason", "authored frame was blank")
+        val byName = (0 until arms.length()).map { arms.getJSONObject(it) }.associateBy { it.getString("name") }
+        for (name in listOf("authored", "negative", "unseen", "candidate")) {
+            val arm = byName.getValue(name)
+            for (toolkit in listOf("compose", "view")) {
+                if (arm.getJSONObject(toolkit + "Repeat").getInt("deltaOver20") != 0 ||
+                    arm.getJSONObject("nonblank").getInt(toolkit) <= 20) repeats = false
+            }
+            if (name != "candidate" && (!arm.getBoolean("withinComposeRepeat") ||
+                    !listOf("span", "b", "c").all {
+                        sameBounds(arm.getJSONObject("composeRects"), arm.getJSONObject("viewRects"), it)
+                    })) paired = false
         }
-        if (!authored.getBoolean("withinComposeRepeat")) paired = false
-        if (authored.getJSONObject("composeRepeat").getInt("deltaOver20") != 0 || authored.getJSONObject("viewRepeat").getInt("deltaOver20") != 0) repeats = false
+        for (toolkit in listOf("composeRects", "viewRects")) {
+            val one = byName.getValue("negative").getJSONObject(toolkit).getJSONObject("c").getInt("width")
+            val two = byName.getValue("unseen").getJSONObject(toolkit).getJSONObject("c").getInt("width")
+            if (one <= 0 || two != 2 * one) paired = false
+        }
         val negative = viewport.getJSONObject("negative")
         if (negative.getJSONObject("compose").getInt("deltaOver20") == 0 || negative.getJSONObject("view").getInt("deltaOver20") == 0) negatives = false
         val candidate = viewport.getJSONObject("candidateSpan")
+        if (candidate.getJSONObject("viewAgainstNegative").getInt("deltaOver0") != 0) candidateMoves = false
         if (candidate.getJSONObject("viewAgainstAuthored").getInt("deltaOver20") == 0) candidateMoves = false
-        if (candidate.getJSONObject("composeAgainstAuthored").getInt("deltaOver20") != 0) candidateMoves = false
+        if (candidate.getJSONObject("composeAgainstAuthored").getInt("deltaOver0") != 0) candidateMoves = false
         val row = viewport.getJSONObject("rowSpan")
         if (row.getJSONObject("composeAgainstAuthored").getInt("deltaOver20") == 0) rowMovesCompose = false
         if (row.getJSONObject("viewAgainstAuthored").getInt("deltaOver20") != 0) rowHoldsView = false
     }
-    val columnPair = paired && repeats && negatives && candidateMoves
+    val bothSizes = viewports.length() == 2 && measuredSizes == setOf(390 to 844, 1440 to 920)
+    val columnPair = bothSizes && paired && repeats && negatives && candidateMoves
     return grade
-        .put("columnSpanPair", columnPair)
+        .put("jointColumnSpanAndWidthControl", columnPair)
         .put("repeatsHeld", repeats)
         .put("negativeSeparated", negatives)
         .put("candidateOnlySpanMovedView", candidateMoves)
-        .put("placementLossAtBothHeightsAndWidths", isolatedAtBothHeights && measuredWidths == setOf(390, 1440))
+        .put("placementLossAtBothHeightsAndWidths", isolatedAtBothHeights && bothSizes)
+        .put("extendedRepairAtBothHeightsAndWidths", extendedRepair && bothSizes && columnPair)
         .put("rowSpanMovedCompose", rowMovesCompose)
         .put("rowSpanLeftView", rowHoldsView)
         .put("candidate", false)
         .put(
             "reason",
-            if (!columnPair) "column span pair is outside the repeat or did not separate"
-            else "column spans paired, and rowSpan stays outside the neutral spans field",
+            if (!columnPair) "joint column-span and width control inconclusive"
+            else "joint column-span and width control held; the baseline registry omits rowSpan",
         )
 }
 

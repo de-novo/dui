@@ -46,9 +46,13 @@ BOM `2024.10.01` still resolves `foundation-layout` to `1.7.5`. Those earlier ca
 
 This diagnosis comes from the registry plan and the View drawer. It does not come from a bitmap.
 
-`plan.mjs` reads operation `Grid` and lowers it to View `grid-layout`. Neutral fields are `tracks`, `items`, and `spans`. The `rowSpan` arm keeps authored spans on both sides (`spans.span = 2`) and leaves `rowSpan.span = 2` in `composeResidual`. The diagnostic is `platform-specific-field` on field `rowSpan`. Lowered `viewFields` do not contain `rowSpan`. [ViewGrid.kt](src/test/java/sh/dui/gridsource/ViewGrid.kt) draws a row spec of `GridLayout.spec(UNDEFINED, 1)` and puts the span only on the column spec. The stable `gridItem` row span is dropped on the way to View. [evidence/plan.json](evidence/plan.json) records that plan. `node --test plan.test.mjs` passed locally and on the VM. There is no pixel delta for this arm.
+`plan.mjs` reads operation `Grid` and lowers it to View `grid-layout`. Neutral fields are `tracks`, `items`, and `spans`. The `rowSpan` arm keeps authored spans on both sides (`spans.span = 2`) and leaves `rowSpan.span = 2` in `composeResidual`. The diagnostic is `platform-specific-field` on field `rowSpan`. Lowered `viewFields` do not contain `rowSpan`. [ViewGrid.kt](src/test/java/sh/dui/gridsource/ViewGrid.kt) uses one row when the plan omits the row span and passes the declared column span to the column spec. The stable `gridItem` row span is dropped on the way to View. [evidence/plan.json](evidence/plan.json) records that plan. `node --test plan.test.mjs` passed locally and on the VM. There is no pixel delta for this arm.
 
-The archived plan contains five arms. The current fixture adds four unmeasured controls named `row1-height1`, `row2-height1`, `row1-height2`, and `row2-height2`. Each uses a one-column item followed by two siblings. Both toolkits receive the same explicit child height, while only Compose receives the authored row span. For each height the report compares the measured child height and the final sibling’s x/y coordinates. It records an isolated placement loss when the child's height stays fixed, Compose's sibling moves and pixels change, the View sibling and pixels stay fixed, and both pairs have stable nonblank captures. A positive overall finding requires these controls at both heights and both widths. There is no capture for this revision.
+The archived plan contains five arms. Four additional baseline arms cross row spans of one and two cells with explicit child heights of one and two cells. Width stays fixed. The placement check compares the spanning child’s height and the final sibling’s bounds at both heights and viewports.
+
+Two additional View replays keep the same row-span-two Compose inputs and child heights. A fixture-only copy of the Compose and View registry row admits the per-item `rowSpan` map. The View uses the resulting row and column specs. The plan generator copies the fields independently for each arm so that a candidate-only edit cannot alter the source or another height’s control. There are eleven arms in total.
+
+For each repair the capture records both View errors against the same Compose frame, source frame stability, and the final sibling’s bounds. The column control varies column span and explicit width together. It checks that the doubled width follows the declared item in the unseen case and that identical View inputs draw identical frames. A positive result for this control alone cannot establish that column occupancy moved a sibling. [Source tests](plan.test.mjs)
 
 ## Pixel status
 
@@ -103,6 +107,6 @@ Validate the current source plan without invoking Gradle, an Android SDK, or a r
 sh experiments/style-wrapper-round2/android-grid-source/run.sh --plan-only
 ```
 
-The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the nine-arm plan. The checked-in [five-arm plan](evidence/plan.json) belongs to the recorded build failure.
+The script prints a fresh temporary directory for each invocation. Source-only output contains the test log and the eleven-arm plan. The checked-in [five-arm plan](evidence/plan.json) belongs to the recorded build failure.
 
 For a Canvas capture on an authorized host with the required SDK already installed, run the same script without `--plan-only`. A completed capture writes `results.json`, whole frames and the two plates in the new directory. A Gradle failure leaves its log and exit status there. Compare the recorded differences against each arm’s repeat before interpreting pixel parity.

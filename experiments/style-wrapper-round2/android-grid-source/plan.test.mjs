@@ -11,7 +11,7 @@ test('stable Grid plan lowers spans and keeps rowSpan out of the View fields', (
   assert.equal(plan.pins.foundationLayout, 'androidx.compose.foundation:foundation-layout:1.13.0');
   assert.equal(plan.pins.rejectedSubstitute, 'LazyVerticalGrid');
   assert.equal(plan.sources.experimentalInSource, false);
-  assert.equal(plan.arms.length, 9);
+  assert.equal(plan.arms.length, 11);
   const authored = plan.arms[0];
   const negative = plan.arms[1];
   const unseen = plan.arms[2];
@@ -47,6 +47,25 @@ test('row occupancy and item height vary independently at fixed column width', (
       assert.deepEqual(arm.composeFields.spans, { span: 1 });
       assert.deepEqual(arm.composeFields.items, ['span', 'b', 'c']);
     }
+  }
+});
+
+test('only the extended View mapping receives the authored row span at either fixed height', () => {
+  const { arms } = buildPlan();
+  for (const height of [1, 2]) {
+    const baseline = arms.find(arm => arm.name === `row2-height${height}`);
+    const repair = arms.find(arm => arm.name === `row2-height${height}-repair`);
+    assert.deepEqual(repair.composeFields, baseline.composeFields);
+    assert.deepEqual(repair.itemHeightCells, baseline.itemHeightCells);
+    assert.deepEqual(repair.viewFields, { ...baseline.viewFields, rowSpan: { span: 2 } });
+    assert.ok(baseline.viewDiagnostics.some(d => d.code === 'platform-specific-field' && d.field === 'rowSpan'));
+    assert.ok(!repair.viewDiagnostics.some(d => d.field === 'rowSpan'));
+    const other = arms.find(arm => arm.name === `row2-height${3 - height}-repair`);
+    const otherSpan = other.viewFields.rowSpan.span;
+    repair.viewFields.rowSpan.span = 1;
+    assert.equal(other.viewFields.rowSpan.span, otherSpan);
+    assert.equal(repair.composeFields.rowSpan.span, 2);
+    assert.equal(baseline.viewFields.rowSpan, undefined);
   }
 });
 

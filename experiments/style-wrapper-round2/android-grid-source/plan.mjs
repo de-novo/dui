@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { compile } from '../../platform-style-rules/registry.mjs';
+import { rules } from '../../platform-style-rules/table.mjs';
 
 const registry = compile();
 const file = 'experiments/style-wrapper-round2/android-grid-source/plan.mjs';
@@ -54,9 +55,9 @@ function differ(left, right) {
   return [...keys].filter((key) => JSON.stringify(left[key]) !== JSON.stringify(right[key]));
 }
 
-function lower(values, line) {
+function lower(values, line, mapping = registry) {
   const sourceDeclaration = structuredClone(values);
-  const fact = registry.extract({
+  const fact = mapping.extract({
     platform: 'compose',
     operation: 'Grid',
     values,
@@ -65,7 +66,7 @@ function lower(values, line) {
   if (fact.meaning !== 'layout.grid') {
     throw new Error(`Grid did not extract layout.grid: ${JSON.stringify(fact.diagnostics)}`);
   }
-  const plan = registry.lower(fact, 'view');
+  const plan = mapping.lower(fact, 'view');
   if (plan.operation !== 'grid-layout') {
     throw new Error(`view operation ${plan.operation}`);
   }
@@ -77,10 +78,10 @@ export function buildPlan() {
   const negativeValues = { tracks: 2, items: ['span', 'b', 'c'], spans: { span: 1 } };
   const unseenValues = { tracks: 2, items: ['span', 'b', 'c'], spans: { c: 2 } };
   const rowValues = { tracks: 2, items: ['span', 'b', 'c'], spans: { span: 2 }, rowSpan: { span: 2 } };
-  const authored = lower(authoredValues, 76);
-  const negative = lower(negativeValues, 77);
-  const unseen = lower(unseenValues, 78);
-  const row = lower(rowValues, 79);
+  const authored = lower(authoredValues, 77);
+  const negative = lower(negativeValues, 78);
+  const unseen = lower(unseenValues, 79);
+  const row = lower(rowValues, 80);
   const authoredFields = authored.plan.fields;
   const negativeFields = negative.plan.fields;
   const unseenFields = unseen.plan.fields;
@@ -99,7 +100,7 @@ export function buildPlan() {
     { name: 'rowSpan', compose: row, view: authored, unseen: false },
   ];
   // A single occupied column leaves a free track for the following siblings.
-  const spanningSibling = lower({ ...negativeValues, rowSpan: { span: 2 } }, 102);
+  const spanningSibling = lower({ ...negativeValues, rowSpan: { span: 2 } }, 103);
   for (const [span, declaration] of [[1, negative], [2, spanningSibling]]) {
     for (const height of [1, 2]) {
       arms.push({
@@ -107,6 +108,19 @@ export function buildPlan() {
         itemHeightCells: { span: height }, unseen: false,
       });
     }
+  }
+  // Only the experimental Compose → View route opts into the additional field.
+  const grid = rules.find(rule => rule.id === 'layout.grid');
+  const rowSpanRegistry = compile([{
+    ...grid, fields: [...grid.fields, 'rowSpan'],
+    platforms: { compose: grid.platforms.compose, view: grid.platforms.view },
+  }]);
+  const repaired = lower(spanningSibling.sourceDeclaration, spanningSibling.fact.source.location.line, rowSpanRegistry);
+  for (const height of [1, 2]) {
+    arms.push({
+      name: `row2-height${height}-repair`, compose: spanningSibling, view: repaired,
+      itemHeightCells: { span: height }, unseen: false,
+    });
   }
   return {
     directory: 'experiments/style-wrapper-round2/android-grid-source',
@@ -125,8 +139,8 @@ export function buildPlan() {
       name: arm.name,
       unseen: arm.unseen,
       itemHeightCells: arm.itemHeightCells ?? {},
-      composeFields: arm.compose.sourceDeclaration,
-      viewFields: arm.view.plan.fields,
+      composeFields: structuredClone(arm.compose.sourceDeclaration),
+      viewFields: structuredClone(arm.view.plan.fields),
       composeResidual: arm.compose.fact.source.residual,
       composeDiagnostics: arm.compose.fact.diagnostics,
       viewDiagnostics: arm.view.plan.diagnostics,
@@ -135,6 +149,7 @@ export function buildPlan() {
     controls: {
       lazyVerticalGrid: 'not a reference and not drawn',
       candidateOnly: 'candidate keeps the authored Compose fields and gives the View the negative spans',
+      rowSpanRepair: 're-extract the same source through the extended Grid row and forward both spans to View',
       rowSpan: 'rowSpan is on stable gridItem and is rejected by the neutral field list, so the View arm stays on the authored spans',
     },
   };

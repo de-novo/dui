@@ -26,6 +26,8 @@ internal class PlanFields(private val raw: JSONObject) {
         return raw.getJSONArray(name)
     }
 
+    fun optionalObject(name: String): JSONObject? = if (raw.has(name)) obj(name) else null
+
     fun obj(name: String): JSONObject {
         mark(name)
         return raw.getJSONObject(name)
@@ -36,6 +38,8 @@ internal fun drawGrid(activity: Activity, fields: PlanFields, visuals: JSONObjec
     val tracks = fields.int("tracks")
     val items = fields.array("items")
     val spans = fields.obj("spans")
+    val rowSpans = fields.optionalObject("rowSpan")
+    val rowSpecs = JSONObject()
     val cell = visuals.getJSONObject("cell")
     val itemHeights = visuals.getJSONObject("itemHeightCells")
     val colors = visuals.getJSONObject("colors")
@@ -53,10 +57,12 @@ internal fun drawGrid(activity: Activity, fields: PlanFields, visuals: JSONObjec
     for (index in 0 until items.length()) {
         val name = items.getString(index)
         val span = if (spans.has(name)) spans.getInt(name) else 1
+        val rowSpan = if (rowSpans != null && rowSpans.has(name)) rowSpans.getInt(name) else 1
+        rowSpecs.put(name, rowSpan)
         val child = View(activity)
         child.setBackgroundColor(androidColor(if (colors.has(name)) colors.getString(name) else "#000000"))
         val params = GridLayout.LayoutParams(
-            GridLayout.spec(GridLayout.UNDEFINED, 1),
+            GridLayout.spec(GridLayout.UNDEFINED, rowSpan),
             GridLayout.spec(GridLayout.UNDEFINED, span),
         )
         params.width = cellW * span
@@ -74,7 +80,7 @@ internal fun drawGrid(activity: Activity, fields: PlanFields, visuals: JSONObjec
         .put("operation", "grid-layout")
         .put("tracks", tracks)
         .put("spans", spans)
-        .put("rowSpec", 1)
+        .put("rowSpecs", rowSpecs)
         .put("rects", rects)
         .put("used", JSONArray(fields.used))
     return Drawn(bitmap, meta, named, fields.used.toList())
