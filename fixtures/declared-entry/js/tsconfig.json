@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2018",
+    "module": "commonjs",
+    "jsx": "react"
+  },
+  "files": ["app.tsx", "nav.tsx", "item.tsx"]
+}

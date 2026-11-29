@@ -206,6 +206,9 @@ dependencies = [
  "sha2",
  "signal-hook",
  "tempfile",
+ "tree-sitter",
+ "tree-sitter-html",
+ "tree-sitter-typescript",
 ]
 
 [[package]]

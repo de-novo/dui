@@ -20,6 +20,9 @@ rusqlite.workspace = true
 tempfile.workspace = true
 sha2.workspace = true
 signal-hook.workspace = true
+tree-sitter.workspace = true
+tree-sitter-html.workspace = true
+tree-sitter-typescript.workspace = true
 
 [build-dependencies]
 dui-core.workspace = true

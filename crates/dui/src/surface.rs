@@ -72,6 +72,12 @@ pub(crate) fn probe_project_surface_signals(
     }
 }
 
+pub(crate) fn is_next_project(project: &Path) -> bool {
+    let profile = json!({});
+    let signals = probe_project_surface_signals(project, &profile);
+    signals.has_next && !signals.has_vite
+}
+
 pub(crate) fn detect_map_surface(project: &Path) -> Result<Option<Value>, (u8, Value)> {
     let profile: Value = fs::read(project.join("dui.json"))
         .ok()
