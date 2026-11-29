@@ -42,6 +42,7 @@
     "check:jsx-locals": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-jsx-locals.mts",
     "check:source-model": "tsc --project scripts && node scripts/check-source-model.mts",
     "check:html-model": "tsc --project scripts && node scripts/check-html-model.mts",
+    "check:svg-card-geometry": "tsc --project scripts && node scripts/check-svg-card-geometry.mts",
     "check:source-inputs": "tsc --project scripts && cargo build --locked && node scripts/check-source-inputs.mts",
     "check:factory-defaults": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-factory-defaults.mts",
     "check:field-shape": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-field-shape.mts",

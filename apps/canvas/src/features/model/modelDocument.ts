@@ -2,6 +2,13 @@
 // Attributes are written only from supported model props. Reserved viewer attributes stay put.
 import { Ajv2020 } from "ajv/dist/2020.js";
 import schema from "../../../../../schemas/source-model.v1.schema.json" with { type: "json" };
+import {
+  SVG_NAMESPACE,
+  type SvgPropWrite,
+  foldSvgAttributes,
+  isOmittedSvgResourceTag,
+  isSvgGeometryTag,
+} from "./svgGeometry.ts";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Expr =
@@ -1423,6 +1430,68 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (el instanceof HTMLInputElement || el instanceof HTMLButtonElement) el.tabIndex = -1;
     }
 
+    function pushSvgRecord(writes: SvgPropWrite[], value: Record<string, unknown>) {
+      for (const [key, field] of Object.entries(value))
+        writes.push({
+          name: key,
+          raw: field,
+          known: field !== undefined && field !== null && field !== unknownProperty,
+        });
+    }
+
+    // propSources are applied in source order before named props. resolvedPropEntries
+    // only walks props, so geometry uses this list and lets a later write win.
+    function svgPropWrites(node: Node, scope: Scope): SvgPropWrite[] {
+      const writes: SvgPropWrite[] = [];
+      for (const source of node.propSources ?? []) {
+        const record = resolveExpr(source, scope);
+        if (record.known && isSpreadRecord(record.value)) {
+          pushSvgRecord(writes, record.value);
+          continue;
+        }
+        const fields = unresolvedSpreadFields(source, (expr) => resolveExpr(expr, scope));
+        if (!fields) {
+          // An unresolved record can shadow any preceding attribute.
+          note(node, exprLabel(source));
+          writes.length = 0;
+          continue;
+        }
+        for (const [key, field] of Object.entries(fields))
+          writes.push({
+            name: key,
+            raw: field.value,
+            known: field.known && field.value !== undefined && field.value !== null,
+          });
+      }
+      for (const [name, expr] of Object.entries(node.props ?? {})) {
+        const resolved = resolveExpr(expr, scope);
+        if (name.startsWith("...")) {
+          if (!resolved.known || !isSpreadRecord(resolved.value)) {
+            note(node, exprLabel(expr));
+            continue;
+          }
+          pushSvgRecord(writes, resolved.value);
+          continue;
+        }
+        writes.push({
+          name,
+          raw: resolved.value,
+          known: resolved.known && resolved.value !== undefined && resolved.value !== null,
+        });
+      }
+      return writes;
+    }
+
+    function applySvgGeometry(el: SVGElement, node: Node, writes: readonly SvgPropWrite[]) {
+      const folded = foldSvgAttributes(writes.filter((write) => write.name !== "children"));
+      for (const name of folded.unknown) note(node, name);
+      for (const attr of folded.apply) el.setAttribute(attr.name, attr.value);
+      for (const attr of folded.reuse) {
+        const reused = mountedAttributeValue(attr.name, attr.raw);
+        if (reused !== null) el.setAttribute(attr.name, reused);
+      }
+    }
+
     function drawChildren(
       children: Node[] | undefined,
       scope: Scope,
@@ -1666,6 +1735,33 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         else {
           note(n, `${n.module} ${n.tag ?? "component"}`);
           el.append(placeholder(n.tag ?? n.module));
+        }
+        return el;
+      }
+      if (n.tag && isOmittedSvgResourceTag(n.tag)) {
+        note(n, n.tag);
+        return doc.createDocumentFragment();
+      }
+      if (n.tag && isSvgGeometryTag(n.tag)) {
+        const el = doc.createElementNS(SVG_NAMESPACE, n.tag) as SVGElement;
+        el.dataset.modelNode = n.id;
+        applyStyles(el as unknown as HTMLElement, n, scope);
+        const propWrites = svgPropWrites(n, scope);
+        applySvgGeometry(el, n, propWrites);
+        const childrenProp = [...propWrites]
+          .reverse()
+          .find((write) => write.name === "children" && write.known)?.raw;
+        if (isNodeContent(childrenProp)) {
+          drawChildren(
+            childrenProp.nodes,
+            { ...childrenProp.scope, contexts: scope.contexts },
+            childrenProp.declarationStack,
+            el,
+          );
+        } else if (typeof childrenProp === "string" || typeof childrenProp === "number") {
+          el.append(String(childrenProp));
+        } else {
+          drawChildren(n.children, scope, stack, el);
         }
         return el;
       }
