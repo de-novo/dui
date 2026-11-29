@@ -20,16 +20,35 @@
 |---|---|---|
 | Web `flow.block` | 3200/3200 | 매핑에서 서로 맞닿은 두 마진이 빠진다. 두 값을 보존하면 Chrome이 24px로 병합하고 프레임이 일치한다. [근거](../../experiments/style-wrapper-round2/web-layout-plates/README.md) |
 | Web `layout.axis` | 386/4557 | flex basis·grow·shrink와 정렬이 빠진다. 이 필드를 복원하면 두 전체 프레임이 일치한다. 390px 화면의 고정 크롭에는 아이콘이 들어오지 않는다. [근거](../../experiments/style-wrapper-round2/web-layout-plates/README.md) |
-| Web `scroll.axis` | 4320/4320 | 스크롤 영역에서 두 축의 overflow와 8px 마진이 빠진다. 클리핑만 복원하면 1,280픽셀이 남고 마진도 복원하면 0이 된다. [근거](../../experiments/style-wrapper-round2/web-layout-losses/README.md) |
 | Web `control.action` | 836/836 | 등록된 버튼은 disabled를 보존한다. 카드에서 글꼴을 상속해 크기가 55.28×25px가 된다. 브라우저 기본 글꼴과 disabled를 함께 적용한 대조군은 정답의 46.39×21px와 일치한다. [근거](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
+| Web `scroll.axis` | 4320/4320 | 스크롤 영역에서 두 축의 overflow와 8px 마진이 빠진다. 클리핑만 복원하면 1,280픽셀이 남고 마진도 복원하면 0이 된다. [근거](../../experiments/style-wrapper-round2/web-layout-losses/README.md) |
 | Web `navigation.destination` | 623/623 | 계획 생성기가 요소 선택자를 처리하지 못해 오른쪽 마진 12px가 빠진다. 마진 복원 시 차이는 0이다. href만 추가해도 픽셀은 그대로이며 로컬 이동은 저장된 목적지를 따른다. [근거](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
 | Web `length.resolve` | 0/0 | CSS 재생 결과는 일치하지만 em의 기준을 포함 블록으로 기록한다. 독립 대조군에서 width의 em은 요소 글꼴, font-size의 em은 부모 글꼴을 따랐다. [근거](../../experiments/style-wrapper-round2/web-length-bases/native-reference/README.md) |
 | iOS `flow.inline` | 3145/3145 | RTL 레이블은 오른쪽에 정렬되고 결합한 SwiftUI 텍스트는 왼쪽에 남는다. 잉크를 129px 옮겨도 2,567픽셀 차이가 남는다. [근거](../../experiments/style-wrapper-round2/ios-inline/README.md) |
 | iOS `text.run` | 778/778 | 줄바꿈한 텍스트는 양쪽 모두 잉크 띠 3개, 잉크 2,367픽셀이다. 이 배치에서 글리프 픽셀이 다르고 한 단어 대조군은 일치한다. 래스터와 셰이핑 각각의 기여도는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
+| iOS `image.fit` | 24/24 | contain의 가장자리 표본은 일치한다. 이미지 경계에서 24픽셀이 다르고 채널 차이의 최댓값은 29다. 샘플링 방식의 기여도는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
+| iOS `control.edit` | 167/167 | 두 필드를 같은 17pt 글꼴과 안쪽 여백으로 새 호스트에 배치하면 일치한다. 원래 167픽셀 차이를 일으킨 호스트 조건은 미확인이다. [근거](../../experiments/style-wrapper-round2/ios-control-causes/README.md) |
+| iOS `control.action` | 1710/1710 | 비활성 UIKit 버튼을 bordered 구성으로 바꾸면 325픽셀이 남는다. 활성·비활성 버튼의 입력 처리는 기대와 일치한다. 남은 차이는 버튼 외형에서 확인해야 한다. [근거](../../experiments/style-wrapper-round2/ios-control-causes/README.md) |
+| iOS `list.items` | 1397/1397 | 초기 행 키는 일치한다. SwiftUI는 컬렉션 뷰, UIKit은 기본 테이블 뷰를 쓴다. 세 가지 행 순서 모두 네이티브 행 외형이 다르다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
+| iOS `navigation.destination` | 46951/216151 | 화면 전환 기록은 일치한다. 상단 116pt 띠는 상태 영역 여백과 내비게이션 바로 구성된다. 안전 영역 뒤까지 목적지를 칠하면 436픽셀이 남는다. [근거](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md) |
+| Android `flow.inline` | 24/24 | View는 ReplacementSpan으로 인라인 콘텐츠를 그린다. 계획만 바꾸면 156픽셀이 달라진다. span 치수와 글리프 그리기의 영향은 분리 검증이 필요하다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| Android `layout.axis` | 1159/1159 | 배치 대조군에서 아이콘은 양쪽 모두 x=116에서 시작한다. 행 레이블 높이는 Compose 48px, View 40px다. 전체 차이에는 텍스트 그리기도 포함된다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| Android `layout.grid` | 1944/1944 | 자식 크기를 고정해도 rowSpan이 빠지면 마지막 형제가 54px 이동한다. 값을 보존하면 두 전체 프레임이 일치한다. [근거](../../experiments/style-wrapper-round2/android-grid-source/README.md) |
+| Android `text.run` | 1120/1120 | 너비 90px에서 텍스트 컨테이너 높이는 각각 76px와 79px다. 텍스트 여백과 글리프 배치는 독립적으로 검증해야 한다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| Android `control.edit` | 15769/15769 | Material TextField와 EditText는 같은 200×80 영역에 다른 장식을 그린다. 계획의 값만 바꾸면 171픽셀이 달라진다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| Android `control.action` | 940/940 | Material과 View 버튼의 최소 크기와 외형이 다르다. 계획의 레이블만 바꾸면 160픽셀이 달라진다. 외형 차이별 기여도는 미확인이다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
 | Android `navigation.destination` | 224/224 | archive 경로는 올바른 목적지에 도달한다. Compose는 offset 적용 전에 16px 사각형을 칠하고 View는 두 축에 4px 마진을 준다. 사각형 위치가 같은 other 경로는 일치한다. [근거](../../experiments/style-wrapper-round2/android-list-nav-independent/README.md) |
+| Android `style.winner` | 0/0 | padding과 background 순서를 뒤집으면 Compose에서 2,448픽셀이 달라진다. View에서는 setter 순서를 바꿔도 동일하다. 수식어 순서와 각 단계의 경계를 보존해야 한다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| Android `style.default` | 320/320 | CompositionLocal 제공 범위 밖에서 Compose는 로컬 기본값을, View는 테마 배경을 쓴다. 기본값이 정해지는 위치에서 값을 해석해야 한다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| Android `length.resolve` | 0/0 | 두 구현 모두 배치 전에 너비를 계산하고 Compose는 dp 상수를 적용한다. 고정 입력에서 부모 제안 크기 변경에 대한 반응은 미확인이다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
+| macOS `flow.inline` | 381/381 | LTR 텍스트를 세로로 4pt 옮기면 잉크가 일치한다. RTL 대조군은 정렬 후에도 173픽셀이 남는다. 줄 시작점과 쓰기 방향을 따로 확인해야 한다. [근거](../../experiments/style-wrapper-round2/macos/README.md) |
+| macOS `text.run` | 337/337 | 레이블을 (2, 4)만큼 옮기면 판정 임계값에서 글리프가 일치한다. 원본 프레임에는 위치 오차가 남는다. [근거](../../experiments/style-wrapper-round2/macos/README.md) |
+| macOS `image.fit` | 12/12 | 캡처 방향을 바로잡은 뒤에도 늘려 그린 표식은 SwiftUI 9×8, AppKit 8×7이다. 차이는 늘린 이미지의 가장자리에 남는다. [근거](../../experiments/style-wrapper-round2/macos-image-orientation/README.md) |
 | macOS `control.edit` | 2465/2465 | 양쪽 모두 동일한 편집을 받아들이고 비활성 상태에서는 거부한다. SwiftUI는 둥근 필드를, AppKit은 사각 테두리를 그린다. 값과 별도로 컨트롤 외형을 검증한다. [근거](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+| macOS `control.action` | 230/230 | 두 레이블 모두 어두운 글리프가 222픽셀이다. 글리프 위치는 물리 픽셀 하나, 버튼 외형 너비는 0.5pt 다르다. [근거](../../experiments/style-wrapper-round2/macos-button-label/README.md) |
 | macOS `list.items` | 24440/24440 | 삽입 후 행 키는 일치한다. AppKit 행 시작점(10, 32, 54pt)이 SwiftUI(0, 22, 44pt)보다 10pt 낮다. 그리기 비교에서 툴킷의 행 안쪽 여백을 보존한다. [근거](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
 | macOS `navigation.destination` | 59052/59052 | 선택과 상세 화면 색상은 일치한다. 사이드바 외형이 다르고 인자 표식은 SwiftUI만 그린다. 이 측정에서는 두 원인의 픽셀 수를 따로 집계하지 않았다. [근거](../../experiments/style-wrapper-round2/macos-hosted/README.md) |
+| macOS `style.winner` | 2100/2100 | padding이 SwiftUI의 바깥 장식을 60×44로 키운다. AppKit은 원래 40×24 뷰에 마지막 setter를 적용한다. 장식 순서에 따른 각 경계를 보존해야 한다. [근거](../../experiments/style-wrapper-round2/macos/README.md) |
 
 ## 이전 픽스처 측정
 
