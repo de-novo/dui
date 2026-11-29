@@ -9,6 +9,7 @@
 | 캡처 전 빌드 | Gradle이 AGP 9.1.1을 찾아 적용했다. foundation-layout 1.13.0 AAR은 compile SDK 37.1을 요구한다. Linux 호스트에는 android-34가 설치돼 있었고 대상 SDK를 찾는 단계에서 실패했다. | 390·1440 모두 비교 캡처 0쌍. 픽셀 오차는 미측정이다. | 사용이 허용된 SDK 37.1 Linux VM에서 원본 및 계획만 바꾼 대조군을 실행해 전체 프레임의 반복 편차와 병합 셀 경계를 비교한다. |
 | 중립 의미 → View 배치 | Compose 원본은 행 병합 값 2를 읽는다. 추출 결과에는 이 값이 소스 잔여 정보로 보존된다. View로 전달되는 필드에는 열 병합만 있고 그리기 코드는 행 병합 값을 1로 설정한다. | 선언한 행 병합 값이 View 배치에 도달하지 않는다. 픽셀 영향은 미측정이다. | 항목별 행·열 병합 값을 각각 보존한다. 원본과 열 병합을 고정하고 중립 계획의 행 병합만 바꿔 검증한다. |
 | 픽스처 배치 | Compose는 행 병합 값을 바꿀 때 자식의 명시적 높이도 셀 높이 × 행 병합 값으로 바꾼다. View는 두 값 모두 한 행으로 고정한다. | 색칠된 면적이 달라져도 자식 높이만으로 생긴 차이일 수 있다. 실제 픽셀은 아직 측정하지 않았다. | 행 병합 1·2와 자식 높이 1·2셀을 독립적으로 조합한다. 너비와 열 병합을 고정하고 자식 경계와 다음 형제 셀의 배치 좌표를 함께 기록한다. |
+| 정답 입력 | 기존 계획에서 Compose와 View가 모두 View용 변환을 거친 필드를 읽고 Compose는 행 병합 값도 추출 잔여 정보에서 읽었다. | 변환 오류가 양쪽에 같게 들어가면 픽셀이 일치해도 오류를 놓칠 수 있다. | 추출 전에 원본 Grid 선언을 복사하고 정답 쪽은 행 병합 값까지 이 원본에서 직접 읽는다. 기존 기록은 그대로 보존한다. |
 
 기존의 너비별 972픽셀 차이는 LazyVerticalGrid에서 측정했다. 비지연 Grid의 픽셀 오차는 아직 알 수 없다. [AAR 요구 사항과 빌드 실패](../../experiments/style-wrapper-round2/android-grid-source/evidence/blocker.json) · [기록된 계획](../../experiments/style-wrapper-round2/android-grid-source/evidence/plan.json) · [View 그리기 코드](../../experiments/style-wrapper-round2/android-grid-source/src/test/java/sh/dui/gridsource/ViewGrid.kt)
 

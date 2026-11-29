@@ -55,6 +55,7 @@ function differ(left, right) {
 }
 
 function lower(values, line) {
+  const sourceDeclaration = structuredClone(values);
   const fact = registry.extract({
     platform: 'compose',
     operation: 'Grid',
@@ -68,7 +69,7 @@ function lower(values, line) {
   if (plan.operation !== 'grid-layout') {
     throw new Error(`view operation ${plan.operation}`);
   }
-  return { values, fact, plan };
+  return { sourceDeclaration, fact, plan };
 }
 
 export function buildPlan() {
@@ -76,10 +77,10 @@ export function buildPlan() {
   const negativeValues = { tracks: 2, items: ['span', 'b', 'c'], spans: { span: 1 } };
   const unseenValues = { tracks: 2, items: ['span', 'b', 'c'], spans: { c: 2 } };
   const rowValues = { tracks: 2, items: ['span', 'b', 'c'], spans: { span: 2 }, rowSpan: { span: 2 } };
-  const authored = lower(authoredValues, 70);
-  const negative = lower(negativeValues, 71);
-  const unseen = lower(unseenValues, 72);
-  const row = lower(rowValues, 73);
+  const authored = lower(authoredValues, 76);
+  const negative = lower(negativeValues, 77);
+  const unseen = lower(unseenValues, 78);
+  const row = lower(rowValues, 79);
   const authoredFields = authored.plan.fields;
   const negativeFields = negative.plan.fields;
   const unseenFields = unseen.plan.fields;
@@ -113,12 +114,12 @@ export function buildPlan() {
     arms: arms.map((arm) => ({
       name: arm.name,
       unseen: arm.unseen,
-      composeFields: arm.compose.plan.fields,
+      composeFields: arm.compose.sourceDeclaration,
       viewFields: arm.view.plan.fields,
       composeResidual: arm.compose.fact.source.residual,
       composeDiagnostics: arm.compose.fact.diagnostics,
       viewDiagnostics: arm.view.plan.diagnostics,
-      changed: differ(arm.compose.plan.fields, arm.view.plan.fields),
+      changed: differ(arm.compose.sourceDeclaration, arm.view.plan.fields),
     })),
     controls: {
       lazyVerticalGrid: 'not a reference and not drawn',

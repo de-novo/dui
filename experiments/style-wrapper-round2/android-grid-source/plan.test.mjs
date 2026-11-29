@@ -25,8 +25,12 @@ test('stable Grid plan lowers spans and keeps rowSpan out of the View fields', (
   assert.deepEqual(candidate.composeFields, authored.composeFields);
   assert.deepEqual(candidate.viewFields, negative.viewFields);
   assert.deepEqual(candidate.changed, ['spans']);
-  assert.deepEqual(rowSpan.composeFields, authored.composeFields);
+  assert.deepEqual(rowSpan.composeFields, { ...authored.composeFields, rowSpan: { span: 2 } });
+  authored.viewFields.spans.span = 1;
+  assert.equal(authored.composeFields.spans.span, 2);
+  authored.viewFields.spans.span = 2;
   assert.deepEqual(rowSpan.viewFields, authored.viewFields);
+  assert.deepEqual(rowSpan.changed, ['rowSpan']);
   assert.equal(rowSpan.composeResidual.rowSpan.span, 2);
   assert.equal(rowSpan.composeDiagnostics.some((item) => item.field === 'rowSpan'), true);
 });

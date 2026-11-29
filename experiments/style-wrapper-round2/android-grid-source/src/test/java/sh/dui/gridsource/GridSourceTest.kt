@@ -99,7 +99,7 @@ private fun GridSourceTest.measureViewport(
         val name = arm.getString("name")
         holder.placed.clear()
         holder.fieldsJson = arm.getJSONObject("composeFields").toString()
-        holder.rowSpanJson = arm.getJSONObject("composeResidual").optJSONObject("rowSpan")?.toString() ?: "{}"
+        holder.rowSpanJson = arm.getJSONObject("composeFields").optJSONObject("rowSpan")?.toString() ?: "{}"
         holder.visualsJson = visuals.toString()
         holder.logicalW = width
         holder.logicalH = height
