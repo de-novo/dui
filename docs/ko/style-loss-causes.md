@@ -24,13 +24,13 @@
 | Web `scroll.axis` | 4320/4320 | 스크롤 영역에서 두 축의 overflow와 8px 마진이 빠진다. 클리핑만 복원하면 1,280픽셀이 남고 마진도 복원하면 0이 된다. [근거](../../experiments/style-wrapper-round2/web-layout-losses/README.md) |
 | Web `navigation.destination` | 623/623 | 계획 생성기가 요소 선택자를 처리하지 못해 오른쪽 마진 12px가 빠진다. 마진 복원 시 차이는 0이다. href만 추가해도 픽셀은 그대로이며 로컬 이동은 저장된 목적지를 따른다. [근거](../../experiments/style-wrapper-round2/web-registered-actions/README.md) |
 | Web `length.resolve` | 0/0 | CSS 재생 결과는 일치하지만 em의 기준을 포함 블록으로 기록한다. 독립 대조군에서 width의 em은 요소 글꼴, font-size의 em은 부모 글꼴을 따랐다. [근거](../../experiments/style-wrapper-round2/web-length-bases/native-reference/README.md) |
-| iOS `flow.inline` | 3145/3145 | RTL 레이블은 오른쪽에 정렬되고 결합한 SwiftUI 텍스트는 왼쪽에 남는다. 잉크를 129px 옮겨도 2,567픽셀 차이가 남는다. [근거](../../experiments/style-wrapper-round2/ios-inline/README.md) |
+| iOS `flow.inline` | 3145/3145 | UILabel은 문자열 구간을 RTL 시각 순서로 오른쪽에 배치하고, 결합한 SwiftUI 텍스트는 LTR 순서로 왼쪽에 배치한다. 시작점을 129px 옮겨 맞춰도 2,567픽셀이 다르다. 이 중 구간 순서만으로 설명되는 픽셀 수는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios-inline/README.md) |
 | iOS `text.run` | 778/778 | 줄바꿈한 텍스트는 양쪽 모두 잉크 띠 3개, 잉크 2,367픽셀이다. 이 배치에서 글리프 픽셀이 다르고 한 단어 대조군은 일치한다. 래스터와 셰이핑 각각의 기여도는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
 | iOS `image.fit` | 24/24 | contain의 가장자리 표본은 일치한다. 이미지 경계에서 24픽셀이 다르고 채널 차이의 최댓값은 29다. 샘플링 방식의 기여도는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
 | iOS `control.edit` | 167/167 | 두 필드를 같은 17pt 글꼴과 안쪽 여백으로 새 호스트에 배치하면 일치한다. 원래 167픽셀 차이를 일으킨 호스트 조건은 미확인이다. [근거](../../experiments/style-wrapper-round2/ios-control-causes/README.md) |
 | iOS `control.action` | 1710/1710 | 비활성 UIKit 버튼을 bordered 구성으로 바꾸면 325픽셀이 남는다. 활성·비활성 버튼의 입력 처리는 기대와 일치한다. 남은 차이는 버튼 외형에서 확인해야 한다. [근거](../../experiments/style-wrapper-round2/ios-control-causes/README.md) |
 | iOS `list.items` | 1397/1397 | 초기 행 키는 일치한다. SwiftUI는 컬렉션 뷰, UIKit은 기본 테이블 뷰를 쓴다. 세 가지 행 순서 모두 네이티브 행 외형이 다르다. [근거](../../experiments/style-wrapper-round2/ios/README.md) |
-| iOS `navigation.destination` | 46951/216151 | 화면 전환 기록은 일치한다. 상단 116pt 띠는 상태 영역 여백과 내비게이션 바로 구성된다. 안전 영역 뒤까지 목적지를 칠하면 436픽셀이 남는다. [근거](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md) |
+| iOS `navigation.destination` | 46951/216151 | 화면 전환 기록은 일치한다. 상단 116pt 띠는 상태 영역 여백과 내비게이션 바로 구성된다. 목적지 배경을 안전 영역 뒤까지 칠하면 두 너비에서 각각 436픽셀이 남는다. 시스템 UI 영역 안에서 244픽셀, 밖에서 192픽셀이 다르다. 제목이나 뒤로 가기 버튼의 글리프가 각각 얼마나 기여하는지는 미확인이다. [근거](../../experiments/style-wrapper-round2/ios-navigation-cause/README.md) |
 | Android `flow.inline` | 24/24 | View는 ReplacementSpan으로 인라인 콘텐츠를 그린다. 계획만 바꾸면 156픽셀이 달라진다. span 치수와 글리프 그리기의 영향은 분리 검증이 필요하다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
 | Android `layout.axis` | 1159/1159 | 배치 대조군에서 아이콘은 양쪽 모두 x=116에서 시작한다. 행 레이블 높이는 Compose 48px, View 40px다. 전체 차이에는 텍스트 그리기도 포함된다. [근거](../../experiments/style-wrapper-round2/android-field-independent/README.md) |
 | Android `layout.grid` | 1944/1944 | 자식 크기를 고정해도 rowSpan이 빠지면 마지막 형제가 54px 이동한다. 값을 보존하면 두 전체 프레임이 일치한다. [근거](../../experiments/style-wrapper-round2/android-grid-source/README.md) |
