@@ -1,0 +1,42 @@
+{
+  "population": "style-controls",
+  "deadline": 7000,
+  "screen": "route:/",
+  "edits": [
+    {
+      "id": "local-style",
+      "file": "index.html",
+      "needle": "<h1 data-i18n=\"heroTitle\">Make the code the single source of truth for development and UI.</h1>",
+      "replacement": "<h1 data-i18n=\"heroTitle\" style=\"color:#b42318\">Make the code the single source of truth for development and UI.</h1>",
+      "color": "#b42318"
+    },
+    {
+      "id": "inherited-style",
+      "file": "style.css",
+      "needle": "html,\nbody {\n  margin: 0;\n  padding: 0;\n  background-color: var(--bg);\n  background-image: radial-gradient(var(--dot) 1px, transparent 1px);\n  background-size: 20px 20px;\n  color: var(--fg);",
+      "replacement": "html,\nbody {\n  margin: 0;\n  padding: 0;\n  background-color: var(--bg);\n  background-image: radial-gradient(var(--dot) 1px, transparent 1px);\n  background-size: 20px 20px;\n  color: #1d4ed8;",
+      "color": "rgb(29, 78, 216)"
+    },
+    {
+      "id": "shared-file",
+      "file": "style.css",
+      "needle": "--fg: #f4f4f6;",
+      "replacement": "--fg: #b42318;",
+      "color": "rgb(180, 35, 24)"
+    },
+    {
+      "id": "unrelated",
+      "file": "examples.html",
+      "needle": "Real-world examples, zero boilerplate.",
+      "replacement": "Real-world examples, zero boilerplate. Unrelated probe."
+    }
+  ],
+  "lane": "neutral",
+  "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+  "project": "/home/user/h3-invalidation-paired/checkout/site",
+  "out": "/home/user/h3-invalidation-paired/evidence/style/neutral",
+  "widths": [
+    1440,
+    390
+  ]
+}

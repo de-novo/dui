@@ -1,0 +1,1865 @@
+{
+  "role": "invalidation-paired-run",
+  "lane": "full",
+  "project": "/home/user/h3-invalidation-paired/checkout/site",
+  "screen": "route:/",
+  "deadlineMs": 7000,
+  "population": "historical-text",
+  "baseModelHash": "0b5c4acee4fe07d1a4c4ec34787b904810367becc12b34f63286d003d0d19a0d",
+  "baseModelBytes": 4246536,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 853.898681640625,
+          "saveToDomMs": 715.0986328125,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 01",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 1,
+            "kind": "patch",
+            "parseMs": 1.6999999999534339,
+            "parseEnd": 1795982334345,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 23.602466,
+          "freshHash": "c42ae2e13cb2bcff7093dfc1dc8cb30e4e86478b0e2b5f5561f335b2dd9b634d",
+          "freshError": null,
+          "watcherHash": "c42ae2e13cb2bcff7093dfc1dc8cb30e4e86478b0e2b5f5561f335b2dd9b634d",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "02",
+          "index": 2,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 136.575927734375,
+          "saveToDomMs": 72.075927734375,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 02",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 3,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982335455.5,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.596352999999997,
+          "freshHash": "37dd85dba3d1ea574bad7674fd8a6894b7f521f9b9e308b2ee19037d5cf17b35",
+          "freshError": null,
+          "watcherHash": "37dd85dba3d1ea574bad7674fd8a6894b7f521f9b9e308b2ee19037d5cf17b35",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "03",
+          "index": 3,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 144.84033203125,
+          "saveToDomMs": 72.940185546875,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 03",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 5,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982335864.5999,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.760814999999997,
+          "freshHash": "67b908e7e4b5f813aa9ce1b01deb841beac0284ce608846d6e412748eb19811c",
+          "freshError": null,
+          "watcherHash": "67b908e7e4b5f813aa9ce1b01deb841beac0284ce608846d6e412748eb19811c",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "04",
+          "index": 4,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 117.01806640625,
+          "saveToDomMs": 65.01806640625,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 04",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 7,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982336261,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.113156,
+          "freshHash": "75eb3edf4c66f24ce8d419aaf68bbea600aa777d95ad71cc3b8a61ce59543afc",
+          "freshError": null,
+          "watcherHash": "75eb3edf4c66f24ce8d419aaf68bbea600aa777d95ad71cc3b8a61ce59543afc",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "05",
+          "index": 5,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 136.450439453125,
+          "saveToDomMs": 74.75048828125,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 05",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 9,
+            "kind": "patch",
+            "parseMs": 1.5,
+            "parseEnd": 1795982336638.7998,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.153252000000002,
+          "freshHash": "5162fe2002c03fc9f11e13f88ec28ab4760e303cca1c4771d8026bbd96e001a2",
+          "freshError": null,
+          "watcherHash": "5162fe2002c03fc9f11e13f88ec28ab4760e303cca1c4771d8026bbd96e001a2",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "06",
+          "index": 6,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 119.3916015625,
+          "saveToDomMs": 68.99169921875,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 06",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 11,
+            "kind": "patch",
+            "parseMs": 1.4000000001396984,
+            "parseEnd": 1795982337033.7998,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.598521,
+          "freshHash": "c7c7103c952f458c6dedcfa61b8b1da98238b367c6d2897597184ca9b9f3bd12",
+          "freshError": null,
+          "watcherHash": "c7c7103c952f458c6dedcfa61b8b1da98238b367c6d2897597184ca9b9f3bd12",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "07",
+          "index": 7,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 124.573486328125,
+          "saveToDomMs": 74.873291015625,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 07",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 13,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982337408.0999,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.625501,
+          "freshHash": "48ccf96dd3ec2584860b1c70064b264533cdd29094fad6f17023a88d4fac586d",
+          "freshError": null,
+          "watcherHash": "48ccf96dd3ec2584860b1c70064b264533cdd29094fad6f17023a88d4fac586d",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "08",
+          "index": 8,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 112.691162109375,
+          "saveToDomMs": 63.39111328125,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 08",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 15,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982337783.5,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.714538,
+          "freshHash": "7572ac56ae5e83a9d8ba54b072804771f3e224053b494360a288131be0576a64",
+          "freshError": null,
+          "watcherHash": "7572ac56ae5e83a9d8ba54b072804771f3e224053b494360a288131be0576a64",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "09",
+          "index": 9,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 116.71044921875,
+          "saveToDomMs": 65.51025390625,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 09",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 17,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982338150.2,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.175684,
+          "freshHash": "b8b710fc791340d53085cb47c2eda32b5ae3fa3834bac301b7a2248c200ee4ba",
+          "freshError": null,
+          "watcherHash": "b8b710fc791340d53085cb47c2eda32b5ae3fa3834bac301b7a2248c200ee4ba",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "10",
+          "index": 10,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 128.360595703125,
+          "saveToDomMs": 80.060546875,
+          "renders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "examples.html#document",
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 10",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 19,
+            "kind": "patch",
+            "parseMs": 1.2000000001862645,
+            "parseEnd": 1795982338537.5999,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.906008,
+          "freshHash": "6d08d691f16e5abb4be93dd7481261f570131d708adaab7c0ccce1fbd0464781",
+          "freshError": null,
+          "watcherHash": "6d08d691f16e5abb4be93dd7481261f570131d708adaab7c0ccce1fbd0464781",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 81.362060546875,
+          "saveToDomMs": 80.261962890625,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 01",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 21,
+            "kind": "patch",
+            "parseMs": 1.5,
+            "parseEnd": 1795982339754.3,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 26.438226,
+          "freshHash": "0dbc68a940b88516d4c88f4027dc47cd112a42ea3111b3f4c5e0b5a863b79128",
+          "freshError": null,
+          "watcherHash": "0dbc68a940b88516d4c88f4027dc47cd112a42ea3111b3f4c5e0b5a863b79128",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "02",
+          "index": 2,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 69.7080078125,
+          "saveToDomMs": 68.608154296875,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 02",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 23,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982340096,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.016165,
+          "freshHash": "bc6aa31e73d9cf869804f123f120ca0a85cb3d9f2ef00ade4512d65464368f63",
+          "freshError": null,
+          "watcherHash": "bc6aa31e73d9cf869804f123f120ca0a85cb3d9f2ef00ade4512d65464368f63",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "03",
+          "index": 3,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 77.070556640625,
+          "saveToDomMs": 68.2705078125,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 03",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 25,
+            "kind": "patch",
+            "parseMs": 1.5,
+            "parseEnd": 1795982340422.9,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.931266,
+          "freshHash": "fff973b50a1bf744083b21d81ad49bdfc0878e6a1d2d4ac28577b230b2d50d68",
+          "freshError": null,
+          "watcherHash": "fff973b50a1bf744083b21d81ad49bdfc0878e6a1d2d4ac28577b230b2d50d68",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "04",
+          "index": 4,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 69.244140625,
+          "saveToDomMs": 67.944091796875,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 04",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 27,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982340763.5999,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 23.304739,
+          "freshHash": "2b716206e9af73b1746fdb472bdc0f2f5c626474f45bce70719e0d14028f5f4e",
+          "freshError": null,
+          "watcherHash": "2b716206e9af73b1746fdb472bdc0f2f5c626474f45bce70719e0d14028f5f4e",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "05",
+          "index": 5,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 62.57373046875,
+          "saveToDomMs": 61.57373046875,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 05",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 29,
+            "kind": "patch",
+            "parseMs": 1.2999999998137355,
+            "parseEnd": 1795982341086.9,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.147181,
+          "freshHash": "6676f31875ee00ff383071978ca6a66caf41a7c8465a0173c5e8fa12d7347959",
+          "freshError": null,
+          "watcherHash": "6676f31875ee00ff383071978ca6a66caf41a7c8465a0173c5e8fa12d7347959",
+          "modelAgrees": true,
+          "within66": true
+        },
+        {
+          "id": "06",
+          "index": 6,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 69.496826171875,
+          "saveToDomMs": 63.296875,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 06",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 31,
+            "kind": "patch",
+            "parseMs": 1.2999999998137355,
+            "parseEnd": 1795982341410.9,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.113679,
+          "freshHash": "205cd7b767b7fcf90147a9b90a4642218507baf826745cea6cb129f812dd7d6e",
+          "freshError": null,
+          "watcherHash": "205cd7b767b7fcf90147a9b90a4642218507baf826745cea6cb129f812dd7d6e",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "07",
+          "index": 7,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 68.220703125,
+          "saveToDomMs": 66.920654296875,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 07",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 33,
+            "kind": "patch",
+            "parseMs": 1.4000000001396984,
+            "parseEnd": 1795982341736.3,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.728893,
+          "freshHash": "2c74e17a320c0a1948995208fffe96978a791dc46118ac2db5a4011c4a943dbe",
+          "freshError": null,
+          "watcherHash": "2c74e17a320c0a1948995208fffe96978a791dc46118ac2db5a4011c4a943dbe",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "08",
+          "index": 8,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 78.408935546875,
+          "saveToDomMs": 68.308837890625,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 08",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 35,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982342071.5,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.713407999999998,
+          "freshHash": "71f180a96b0fa5446648a8834315cef1936c1d1c04986bd4c7bfd04180ba39a5",
+          "freshError": null,
+          "watcherHash": "71f180a96b0fa5446648a8834315cef1936c1d1c04986bd4c7bfd04180ba39a5",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "09",
+          "index": 9,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 65.78955078125,
+          "saveToDomMs": 64.78955078125,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 09",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 37,
+            "kind": "patch",
+            "parseMs": 1.1999999999534339,
+            "parseEnd": 1795982342418,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.215359,
+          "freshHash": "610647c813782123de259473e921695a4531b6fef09358a50d0884d64c85bc7e",
+          "freshError": null,
+          "watcherHash": "610647c813782123de259473e921695a4531b6fef09358a50d0884d64c85bc7e",
+          "modelAgrees": true,
+          "within66": true
+        },
+        {
+          "id": "10",
+          "index": 10,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 72.45654296875,
+          "saveToDomMs": 67.656494140625,
+          "renders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "uniqueRenders": [
+            "index.html#document",
+            "architecture.html#document",
+            "cli.html#document",
+            "examples.html#document",
+            "examples.html#dialog-manifest-dialog"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 10",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 39,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982342742,
+            "ready": true,
+            "lane": "full",
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog",
+              "examples.html#document",
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "architecture.html",
+              "cli.html",
+              "examples.html",
+              "index.html",
+              "style.css"
+            ],
+            "affectedScreens": [
+              "route:/",
+              "route:/architecture.html",
+              "route:/cli.html",
+              "route:/examples.html",
+              "route:/examples.html#overlay:manifest-dialog"
+            ],
+            "kind": "invalidation-set",
+            "lane": "full",
+            "reason": "full-every-card"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.787327,
+          "freshHash": "4054839232ddc53ffb2d4a4cd46b38484fc2f885bbc09c397e1d6c197a3c9ab0",
+          "freshError": null,
+          "watcherHash": "4054839232ddc53ffb2d4a4cd46b38484fc2f885bbc09c397e1d6c197a3c9ab0",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    }
+  ]
+}

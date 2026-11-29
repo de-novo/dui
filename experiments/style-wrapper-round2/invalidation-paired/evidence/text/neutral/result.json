@@ -1,0 +1,1305 @@
+{
+  "role": "invalidation-paired-run",
+  "lane": "neutral",
+  "project": "/home/user/h3-invalidation-paired/checkout/site",
+  "screen": "route:/",
+  "deadlineMs": 7000,
+  "population": "historical-text",
+  "baseModelHash": "0b5c4acee4fe07d1a4c4ec34787b904810367becc12b34f63286d003d0d19a0d",
+  "baseModelBytes": 4246536,
+  "chrome": "151.0.7922.108",
+  "rows": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 629.6591796875,
+          "saveToDomMs": 104.759033203125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 01",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 1,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982354858.8,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 28.674517,
+          "freshHash": "c42ae2e13cb2bcff7093dfc1dc8cb30e4e86478b0e2b5f5561f335b2dd9b634d",
+          "freshError": null,
+          "watcherHash": "c42ae2e13cb2bcff7093dfc1dc8cb30e4e86478b0e2b5f5561f335b2dd9b634d",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "02",
+          "index": 2,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 210.07275390625,
+          "saveToDomMs": 150.772705078125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 02",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 3,
+            "kind": "patch",
+            "parseMs": 1.2999999998137355,
+            "parseEnd": 1795982355763.9001,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.874560000000002,
+          "freshHash": "37dd85dba3d1ea574bad7674fd8a6894b7f521f9b9e308b2ee19037d5cf17b35",
+          "freshError": null,
+          "watcherHash": "37dd85dba3d1ea574bad7674fd8a6894b7f521f9b9e308b2ee19037d5cf17b35",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "03",
+          "index": 3,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 123.10107421875,
+          "saveToDomMs": 73.301025390625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 03",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 5,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982356236.5,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.71803,
+          "freshHash": "67b908e7e4b5f813aa9ce1b01deb841beac0284ce608846d6e412748eb19811c",
+          "freshError": null,
+          "watcherHash": "67b908e7e4b5f813aa9ce1b01deb841beac0284ce608846d6e412748eb19811c",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "04",
+          "index": 4,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 124.834228515625,
+          "saveToDomMs": 75.13427734375,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 04",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 7,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982356621.7,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.566792,
+          "freshHash": "75eb3edf4c66f24ce8d419aaf68bbea600aa777d95ad71cc3b8a61ce59543afc",
+          "freshError": null,
+          "watcherHash": "75eb3edf4c66f24ce8d419aaf68bbea600aa777d95ad71cc3b8a61ce59543afc",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "05",
+          "index": 5,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 114.813720703125,
+          "saveToDomMs": 65.41357421875,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 05",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 9,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982357017.3,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.766852,
+          "freshHash": "5162fe2002c03fc9f11e13f88ec28ab4760e303cca1c4771d8026bbd96e001a2",
+          "freshError": null,
+          "watcherHash": "5162fe2002c03fc9f11e13f88ec28ab4760e303cca1c4771d8026bbd96e001a2",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "06",
+          "index": 6,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 114.99609375,
+          "saveToDomMs": 59.09619140625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 06",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 11,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982357384.7,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.939406,
+          "freshHash": "c7c7103c952f458c6dedcfa61b8b1da98238b367c6d2897597184ca9b9f3bd12",
+          "freshError": null,
+          "watcherHash": "c7c7103c952f458c6dedcfa61b8b1da98238b367c6d2897597184ca9b9f3bd12",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "07",
+          "index": 7,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 111.69775390625,
+          "saveToDomMs": 61.797607421875,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 07",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 13,
+            "kind": "patch",
+            "parseMs": 1.3999999999068677,
+            "parseEnd": 1795982357780.2,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.691761,
+          "freshHash": "48ccf96dd3ec2584860b1c70064b264533cdd29094fad6f17023a88d4fac586d",
+          "freshError": null,
+          "watcherHash": "48ccf96dd3ec2584860b1c70064b264533cdd29094fad6f17023a88d4fac586d",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "08",
+          "index": 8,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 116.427001953125,
+          "saveToDomMs": 67.126953125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 08",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 15,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982358157.2,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.657216,
+          "freshHash": "7572ac56ae5e83a9d8ba54b072804771f3e224053b494360a288131be0576a64",
+          "freshError": null,
+          "watcherHash": "7572ac56ae5e83a9d8ba54b072804771f3e224053b494360a288131be0576a64",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "09",
+          "index": 9,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 114.80810546875,
+          "saveToDomMs": 65.008056640625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 09",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 17,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982358544.2,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.762233000000002,
+          "freshHash": "b8b710fc791340d53085cb47c2eda32b5ae3fa3834bac301b7a2248c200ee4ba",
+          "freshError": null,
+          "watcherHash": "b8b710fc791340d53085cb47c2eda32b5ae3fa3834bac301b7a2248c200ee4ba",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "10",
+          "index": 10,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 120.863037109375,
+          "saveToDomMs": 70.963134765625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "/examples.html",
+            "/",
+            "/architecture.html",
+            "/cli.html",
+            "/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "/",
+              "headingText": "Trace 1440 10",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 19,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982358923.6,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.709013,
+          "freshHash": "6d08d691f16e5abb4be93dd7481261f570131d708adaab7c0ccce1fbd0464781",
+          "freshError": null,
+          "watcherHash": "6d08d691f16e5abb4be93dd7481261f570131d708adaab7c0ccce1fbd0464781",
+          "modelAgrees": true,
+          "within66": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "id": "01",
+          "index": 1,
+          "first": true,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 105.403076171875,
+          "saveToDomMs": 97.703125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 01",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 21,
+            "kind": "patch",
+            "parseMs": 1.4000000001396984,
+            "parseEnd": 1795982360346.0999,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 49.151478,
+          "freshHash": "0dbc68a940b88516d4c88f4027dc47cd112a42ea3111b3f4c5e0b5a863b79128",
+          "freshError": null,
+          "watcherHash": "0dbc68a940b88516d4c88f4027dc47cd112a42ea3111b3f4c5e0b5a863b79128",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "02",
+          "index": 2,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 76.225341796875,
+          "saveToDomMs": 66.525390625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 02",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 23,
+            "kind": "patch",
+            "parseMs": 1.3999999999068677,
+            "parseEnd": 1795982360712.2,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 28.724132,
+          "freshHash": "bc6aa31e73d9cf869804f123f120ca0a85cb3d9f2ef00ade4512d65464368f63",
+          "freshError": null,
+          "watcherHash": "bc6aa31e73d9cf869804f123f120ca0a85cb3d9f2ef00ade4512d65464368f63",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "03",
+          "index": 3,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 64.2197265625,
+          "saveToDomMs": 56.31982421875,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 03",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 25,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982361047.5,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.447190000000003,
+          "freshHash": "fff973b50a1bf744083b21d81ad49bdfc0878e6a1d2d4ac28577b230b2d50d68",
+          "freshError": null,
+          "watcherHash": "fff973b50a1bf744083b21d81ad49bdfc0878e6a1d2d4ac28577b230b2d50d68",
+          "modelAgrees": true,
+          "within66": true
+        },
+        {
+          "id": "04",
+          "index": 4,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 70.489013671875,
+          "saveToDomMs": 56.888916015625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 04",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 27,
+            "kind": "patch",
+            "parseMs": 1.2000000001862645,
+            "parseEnd": 1795982361376.5999,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.570564,
+          "freshHash": "2b716206e9af73b1746fdb472bdc0f2f5c626474f45bce70719e0d14028f5f4e",
+          "freshError": null,
+          "watcherHash": "2b716206e9af73b1746fdb472bdc0f2f5c626474f45bce70719e0d14028f5f4e",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "05",
+          "index": 5,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 70.759033203125,
+          "saveToDomMs": 51.759033203125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 05",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 29,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982361704,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.927834999999998,
+          "freshHash": "6676f31875ee00ff383071978ca6a66caf41a7c8465a0173c5e8fa12d7347959",
+          "freshError": null,
+          "watcherHash": "6676f31875ee00ff383071978ca6a66caf41a7c8465a0173c5e8fa12d7347959",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "06",
+          "index": 6,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 60.30126953125,
+          "saveToDomMs": 52.30126953125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 06",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 31,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982362032.5,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.217389,
+          "freshHash": "205cd7b767b7fcf90147a9b90a4642218507baf826745cea6cb129f812dd7d6e",
+          "freshError": null,
+          "watcherHash": "205cd7b767b7fcf90147a9b90a4642218507baf826745cea6cb129f812dd7d6e",
+          "modelAgrees": true,
+          "within66": true
+        },
+        {
+          "id": "07",
+          "index": 7,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 65.30029296875,
+          "saveToDomMs": 56.7001953125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 07",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 33,
+            "kind": "patch",
+            "parseMs": 1.3999999999068677,
+            "parseEnd": 1795982362348.4,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.673995,
+          "freshHash": "2c74e17a320c0a1948995208fffe96978a791dc46118ac2db5a4011c4a943dbe",
+          "freshError": null,
+          "watcherHash": "2c74e17a320c0a1948995208fffe96978a791dc46118ac2db5a4011c4a943dbe",
+          "modelAgrees": true,
+          "within66": true
+        },
+        {
+          "id": "08",
+          "index": 8,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 64.627197265625,
+          "saveToDomMs": 54.627197265625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 08",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 35,
+            "kind": "patch",
+            "parseMs": 1.3000000000465661,
+            "parseEnd": 1795982362664,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.076253,
+          "freshHash": "71f180a96b0fa5446648a8834315cef1936c1d1c04986bd4c7bfd04180ba39a5",
+          "freshError": null,
+          "watcherHash": "71f180a96b0fa5446648a8834315cef1936c1d1c04986bd4c7bfd04180ba39a5",
+          "modelAgrees": true,
+          "within66": true
+        },
+        {
+          "id": "09",
+          "index": 9,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 70.50244140625,
+          "saveToDomMs": 58.702392578125,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 09",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 37,
+            "kind": "patch",
+            "parseMs": 1.3999999999068677,
+            "parseEnd": 1795982362978.2,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 21.134614,
+          "freshHash": "610647c813782123de259473e921695a4531b6fef09358a50d0884d64c85bc7e",
+          "freshError": null,
+          "watcherHash": "610647c813782123de259473e921695a4531b6fef09358a50d0884d64c85bc7e",
+          "modelAgrees": true,
+          "within66": false
+        },
+        {
+          "id": "10",
+          "index": 10,
+          "first": false,
+          "file": "index.html",
+          "visible": true,
+          "totalMs": 57.701904296875,
+          "saveToDomMs": 48.101806640625,
+          "renders": [
+            "index.html#document"
+          ],
+          "uniqueRenders": [
+            "index.html#document"
+          ],
+          "mountedBefore": [
+            "route:/",
+            "route:/architecture.html",
+            "route:/cli.html",
+            "route:/examples.html",
+            "route:/examples.html#overlay:manifest-dialog"
+          ],
+          "changedCards": [
+            {
+              "id": "route:/",
+              "headingText": "Trace 390 10",
+              "headingColor": "rgb(244, 244, 246)"
+            }
+          ],
+          "wire": {
+            "revision": 39,
+            "kind": "patch",
+            "parseMs": 1.2999999998137355,
+            "parseEnd": 1795982363300.9,
+            "ready": true,
+            "lane": "neutral",
+            "affectedScreens": [
+              "route:/"
+            ],
+            "affectedComponents": [
+              "index.html#document"
+            ]
+          },
+          "invalidation": {
+            "affectedComponents": [
+              "index.html#document"
+            ],
+            "affectedFiles": [
+              "index.html"
+            ],
+            "affectedScreens": [
+              "route:/"
+            ],
+            "kind": "invalidation-set",
+            "lane": "neutral",
+            "reason": "neutral-fact-and-inherited"
+          },
+          "parsedFiles": 5,
+          "extractMs": 20.664251,
+          "freshHash": "4054839232ddc53ffb2d4a4cd46b38484fc2f885bbc09c397e1d6c197a3c9ab0",
+          "freshError": null,
+          "watcherHash": "4054839232ddc53ffb2d4a4cd46b38484fc2f885bbc09c397e1d6c197a3c9ab0",
+          "modelAgrees": true,
+          "within66": true
+        }
+      ]
+    }
+  ]
+}

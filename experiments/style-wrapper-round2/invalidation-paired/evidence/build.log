@@ -1,0 +1,119 @@
+   Compiling dui v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui)
+   Compiling dui-lang-typescript v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-lang-typescript)
+error[E0063]: missing field `route_template` in initializer of `dui_core::source_model::Screen`
+   --> crates/dui-lang-typescript/src/query_views.rs:391:24
+    |
+391 |     model.screens.push(m::Screen {
+    |                        ^^^^^^^^^ missing `route_template`
+
+error[E0063]: missing field `route_template` in initializer of `dui_core::source_model::Screen`
+    --> crates/dui-lang-typescript/src/render.rs:1890:41
+     |
+1890 |                 self.model.screens.push(m::Screen {
+     |                                         ^^^^^^^^^ missing `route_template`
+
+error[E0063]: missing field `prop_sources` in initializer of `dui_core::source_model::Instance`
+    --> crates/dui-lang-typescript/src/render.rs:2259:31
+     |
+2259 |             m::Node::Instance(m::Instance {
+     |                               ^^^^^^^^^^^ missing `prop_sources`
+
+error[E0063]: missing field `route_template` in initializer of `dui_core::source_model::Screen`
+   --> crates/dui-lang-typescript/src/routes.rs:791:28
+    |
+791 |         model.screens.push(m::Screen {
+    |                            ^^^^^^^^^ missing `route_template`
+
+error[E0063]: missing field `route_template` in initializer of `dui_core::source_model::Screen`
+    --> crates/dui-lang-typescript/src/routes.rs:1355:32
+     |
+1355 |             model.screens.push(m::Screen {
+     |                                ^^^^^^^^^ missing `route_template`
+
+error[E0063]: missing field `route_template` in initializer of `dui_core::source_model::Screen`
+    --> crates/dui-lang-typescript/src/lib.rs:2509:32
+     |
+2509 |             model.screens.push(m::Screen {
+     |                                ^^^^^^^^^ missing `route_template`
+
+error[E0004]: non-exhaustive patterns: `&Expr::OptionalIndex { .. }` not covered
+   --> crates/dui-lang-typescript/src/render.rs:520:11
+    |
+520 |     match expr {
+    |           ^^^^ pattern `&Expr::OptionalIndex { .. }` not covered
+    |
+note: `Expr` defined here
+   --> crates/dui-core/src/source_model/mod.rs:194:0
+   ::: crates/dui-core/src/source_model/mod.rs:265:4
+    |
+    = note: not covered
+    = note: the matched value is of type `&Expr`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+    |
+569 ~         | m::Expr::Opaque { .. } => {},
+570 +         &Expr::OptionalIndex { .. } => todo!()
+    |
+
+warning: unused variable: `certain_rule`
+    --> crates/dui-lang-typescript/src/style/built.rs:2085:31
+     |
+2085 |             (Some((best_rank, certain_rule)), Some((challenge_rank, possible_rule)))
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_certain_rule`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+Some errors have detailed explanations: E0004, E0063.
+For more information about an error, try `rustc --explain E0004`.
+warning: `dui-lang-typescript` (lib) generated 1 warning
+error: could not compile `dui-lang-typescript` (lib) due to 7 previous errors; 1 warning emitted
+     Removed 85 files, 131.5MiB total
+   Compiling dui-core v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-core)
+   Compiling dui-ports v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-ports)
+   Compiling dui-lang-typescript v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-lang-typescript)
+   Compiling dui v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui)
+   Compiling dui-storage v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-storage)
+warning: unused variable: `certain_rule`
+    --> crates/dui-lang-typescript/src/style/built.rs:2085:31
+     |
+2085 |             (Some((best_rank, certain_rule)), Some((challenge_rank, possible_rule)))
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_certain_rule`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `file` is never read
+   --> crates/dui-lang-typescript/src/syntax.rs:742:5
+    |
+739 | #[ouroboros::self_referencing(pub_extras)]
+    | ------------------------------------------ field in this struct
+...
+742 |     file: Arc<File>,
+    |     ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling dui-app v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-app)
+   Compiling dui-lang-html v0.2.0 (/home/user/h3-invalidation-paired/checkout/crates/dui-lang-html)
+warning: `dui-lang-typescript` (lib) generated 2 warnings (run `cargo fix --lib -p dui-lang-typescript` to apply 1 suggestion)
+warning: variable does not need to be mutable
+   --> crates/dui/src/viewer/hot_reload.rs:270:10
+    |
+270 |     let (mut affected_files, mut affected_components) =
+    |          ----^^^^^^^^^^^^^^
+    |          |
+    |          help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/dui/src/viewer/hot_reload.rs:270:30
+    |
+270 |     let (mut affected_files, mut affected_components) =
+    |                              ----^^^^^^^^^^^^^^^^^^^
+    |                              |
+    |                              help: remove this `mut`
+
+warning: `dui` (bin "dui") generated 2 warnings (run `cargo fix --bin "dui" -p dui` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 29.02s
+EXIT:0
+index 068030789899b6a7a94b57b2daf63117f4ba35706cc66da673df74f5bddc1e39 068030789899b6a7a94b57b2daf63117f4ba35706cc66da673df74f5bddc1e39
+4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c  /home/user/h3-invalidation-paired/target/release/dui

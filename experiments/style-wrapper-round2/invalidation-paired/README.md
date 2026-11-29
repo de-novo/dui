@@ -1,0 +1,22 @@
+# Paired invalidation run
+
+Same extractor and renderer, three invalidation lanes, on one host. The lanes are `full` (every mounted card), `route` (the pinned file closure, CSS edits global), and `neutral` (changed component facts, inherited descendants when a style declaration changed, and shared importers). A stylesheet edit stays conservative: schema v1 does not name the consuming card.
+
+The route lane is that pinned policy. It is not a replay of the later shard extractor in `experiments/incremental-routes`. Historical 45/80 numbers are a different binary and are not the other arm of this pair.
+
+Text edits are the original ten non-stacked replacements of the dui.sh heading at 1440×920 and 390×844. Style controls are a separate population: local inline color, inherited `body` color, shared `--fg`, and an unrelated examples-page edit. The clock is the synchronous write return through the second animation frame after the selected card shows the marker or the sentinel color. A fresh `dui map` hash is compared after that window. Hash agreement alone is not the behavior result.
+
+`drive.sh` is the VM entry. It does not build and it does not touch a donor checkout.
+
+## First workload
+
+The dui-site heading supplied 20 paired edits, ten per viewport, each measured in three lanes. The observer saw the changed marker and the watcher model matched a fresh extraction on all 60 attempts. Full invalidation redrew five mounted cards. Route and neutral each redrew the home card and still parsed five files.
+
+| Viewport | Full ≤66 ms | Route ≤66 ms | Neutral ≤66 ms |
+|---|---:|---:|---:|
+| 1440×920 | 0/10 | 0/10 | 0/10 |
+| 390×844 | 2/10 | 4/10 | 5/10 |
+
+The mobile threshold counts differ by one between route and neutral even though both rendered the same card. The experiment supplies no evidence of a smaller neutral redraw set on these text edits. The [per-save measurements](evidence/text/) and [host record](evidence/HOST.md) identify the binary and workload.
+
+In the separate style controls, a local color edit reached the expected computed color but the observer expected hexadecimal text, so its duration is missing. Both policies redrew every card on a stylesheet edit. An edit to the examples page changed two cards, but route and neutral each redrew all five at 1440. The initial scorer compares changed card IDs and can miss those extra calls. Its per-sample speed flag is insufficient evidence of correct invalidation. [Raw style runs](evidence/style/)

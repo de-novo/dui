@@ -1,0 +1,1327 @@
+{
+  "role": "invalidation-paired-score",
+  "lanes": {
+    "full": {
+      "population": "historical-text",
+      "groups": [
+        {
+          "width": 1440,
+          "n": 10,
+          "visible": 10,
+          "within66": 0,
+          "modelAgrees": 10,
+          "medianMs": 126.467041015625,
+          "p95Ms": 853.898681640625,
+          "p95ExcludesMisses": false,
+          "firstMs": 853.898681640625,
+          "firstIsP95": true,
+          "renderUnique": [
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "examples.html#document",
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        },
+        {
+          "width": 390,
+          "n": 10,
+          "visible": 10,
+          "within66": 2,
+          "modelAgrees": 10,
+          "medianMs": 69.6024169921875,
+          "p95Ms": 81.362060546875,
+          "p95ExcludesMisses": false,
+          "firstMs": 81.362060546875,
+          "firstIsP95": true,
+          "renderUnique": [
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ],
+            [
+              "index.html#document",
+              "architecture.html#document",
+              "cli.html#document",
+              "examples.html#document",
+              "examples.html#dialog-manifest-dialog"
+            ]
+          ]
+        }
+      ]
+    },
+    "route": {
+      "population": "historical-text",
+      "groups": [
+        {
+          "width": 1440,
+          "n": 10,
+          "visible": 10,
+          "within66": 0,
+          "modelAgrees": 10,
+          "medianMs": 118.9686279296875,
+          "p95Ms": 819.99462890625,
+          "p95ExcludesMisses": false,
+          "firstMs": 819.99462890625,
+          "firstIsP95": true,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ]
+          ]
+        },
+        {
+          "width": 390,
+          "n": 10,
+          "visible": 10,
+          "within66": 4,
+          "modelAgrees": 10,
+          "medianMs": 70.71484375,
+          "p95Ms": 83.98291015625,
+          "p95ExcludesMisses": false,
+          "firstMs": 83.98291015625,
+          "firstIsP95": true,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ]
+          ]
+        }
+      ]
+    },
+    "neutral": {
+      "population": "historical-text",
+      "groups": [
+        {
+          "width": 1440,
+          "n": 10,
+          "visible": 10,
+          "within66": 0,
+          "modelAgrees": 10,
+          "medianMs": 118.64501953125,
+          "p95Ms": 629.6591796875,
+          "p95ExcludesMisses": false,
+          "firstMs": 629.6591796875,
+          "firstIsP95": true,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ]
+          ]
+        },
+        {
+          "width": 390,
+          "n": 10,
+          "visible": 10,
+          "within66": 5,
+          "modelAgrees": 10,
+          "medianMs": 67.8946533203125,
+          "p95Ms": 105.403076171875,
+          "p95ExcludesMisses": false,
+          "firstMs": 105.403076171875,
+          "firstIsP95": true,
+          "renderUnique": [
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ],
+            [
+              "index.html#document"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "id": "01",
+      "fullMs": 853.898681640625,
+      "laneMs": 819.99462890625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "id": "02",
+      "fullMs": 136.575927734375,
+      "laneMs": 113.145263671875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "id": "03",
+      "fullMs": 144.84033203125,
+      "laneMs": 120.697998046875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "id": "04",
+      "fullMs": 117.01806640625,
+      "laneMs": 125.789794921875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 5,
+      "first": false,
+      "id": "05",
+      "fullMs": 136.450439453125,
+      "laneMs": 120.099365234375,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 6,
+      "first": false,
+      "id": "06",
+      "fullMs": 119.3916015625,
+      "laneMs": 119.893798828125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 7,
+      "first": false,
+      "id": "07",
+      "fullMs": 124.573486328125,
+      "laneMs": 107.39892578125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 8,
+      "first": false,
+      "id": "08",
+      "fullMs": 112.691162109375,
+      "laneMs": 118.04345703125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 9,
+      "first": false,
+      "id": "09",
+      "fullMs": 116.71044921875,
+      "laneMs": 115.755859375,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 10,
+      "first": false,
+      "id": "10",
+      "fullMs": 128.360595703125,
+      "laneMs": 114.404296875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "id": "01",
+      "fullMs": 81.362060546875,
+      "laneMs": 83.98291015625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "id": "02",
+      "fullMs": 69.7080078125,
+      "laneMs": 71.066650390625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "id": "03",
+      "fullMs": 77.070556640625,
+      "laneMs": 74.07470703125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "id": "04",
+      "fullMs": 69.244140625,
+      "laneMs": 74.83837890625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 5,
+      "first": false,
+      "id": "05",
+      "fullMs": 62.57373046875,
+      "laneMs": 65.41650390625,
+      "fullWithin66": true,
+      "laneWithin66": true,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 6,
+      "first": false,
+      "id": "06",
+      "fullMs": 69.496826171875,
+      "laneMs": 78.01220703125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 7,
+      "first": false,
+      "id": "07",
+      "fullMs": 68.220703125,
+      "laneMs": 62.151123046875,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 8,
+      "first": false,
+      "id": "08",
+      "fullMs": 78.408935546875,
+      "laneMs": 60.41552734375,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 9,
+      "first": false,
+      "id": "09",
+      "fullMs": 65.78955078125,
+      "laneMs": 64.226806640625,
+      "fullWithin66": true,
+      "laneWithin66": true,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 10,
+      "first": false,
+      "id": "10",
+      "fullMs": 72.45654296875,
+      "laneMs": 70.363037109375,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "route-file-closure",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "id": "01",
+      "fullMs": 853.898681640625,
+      "laneMs": 629.6591796875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "id": "02",
+      "fullMs": 136.575927734375,
+      "laneMs": 210.07275390625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "id": "03",
+      "fullMs": 144.84033203125,
+      "laneMs": 123.10107421875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "id": "04",
+      "fullMs": 117.01806640625,
+      "laneMs": 124.834228515625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 5,
+      "first": false,
+      "id": "05",
+      "fullMs": 136.450439453125,
+      "laneMs": 114.813720703125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 6,
+      "first": false,
+      "id": "06",
+      "fullMs": 119.3916015625,
+      "laneMs": 114.99609375,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 7,
+      "first": false,
+      "id": "07",
+      "fullMs": 124.573486328125,
+      "laneMs": 111.69775390625,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 8,
+      "first": false,
+      "id": "08",
+      "fullMs": 112.691162109375,
+      "laneMs": 116.427001953125,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 9,
+      "first": false,
+      "id": "09",
+      "fullMs": 116.71044921875,
+      "laneMs": 114.80810546875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 10,
+      "first": false,
+      "id": "10",
+      "fullMs": 128.360595703125,
+      "laneMs": 120.863037109375,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "id": "01",
+      "fullMs": 81.362060546875,
+      "laneMs": 105.403076171875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "id": "02",
+      "fullMs": 69.7080078125,
+      "laneMs": 76.225341796875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "id": "03",
+      "fullMs": 77.070556640625,
+      "laneMs": 64.2197265625,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "id": "04",
+      "fullMs": 69.244140625,
+      "laneMs": 70.489013671875,
+      "fullWithin66": false,
+      "laneWithin66": false,
+      "transition": "same",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 5,
+      "first": false,
+      "id": "05",
+      "fullMs": 62.57373046875,
+      "laneMs": 70.759033203125,
+      "fullWithin66": true,
+      "laneWithin66": false,
+      "transition": "pass-to-miss",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 6,
+      "first": false,
+      "id": "06",
+      "fullMs": 69.496826171875,
+      "laneMs": 60.30126953125,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 7,
+      "first": false,
+      "id": "07",
+      "fullMs": 68.220703125,
+      "laneMs": 65.30029296875,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 8,
+      "first": false,
+      "id": "08",
+      "fullMs": 78.408935546875,
+      "laneMs": 64.627197265625,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 9,
+      "first": false,
+      "id": "09",
+      "fullMs": 65.78955078125,
+      "laneMs": 70.50244140625,
+      "fullWithin66": true,
+      "laneWithin66": false,
+      "transition": "pass-to-miss",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 10,
+      "first": false,
+      "id": "10",
+      "fullMs": 72.45654296875,
+      "laneMs": 57.701904296875,
+      "fullWithin66": false,
+      "laneWithin66": true,
+      "transition": "miss-to-pass",
+      "visible": true,
+      "modelAgrees": true,
+      "staleCards": [],
+      "extraCards": [],
+      "uniqueRenders": [
+        "index.html#document"
+      ],
+      "serverScreens": [
+        "route:/"
+      ],
+      "serverReason": "neutral-fact-and-inherited",
+      "speedClaimAllowed": true
+    }
+  ],
+  "style": []
+}

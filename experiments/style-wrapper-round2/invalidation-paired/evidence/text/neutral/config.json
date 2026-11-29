@@ -1,0 +1,85 @@
+{
+  "population": "historical-text",
+  "deadline": 7000,
+  "screen": "route:/",
+  "edits": [
+    {
+      "id": "01",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "02",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "03",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "04",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "05",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "06",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "07",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "08",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "09",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    },
+    {
+      "id": "10",
+      "file": "index.html",
+      "needle": "Make the code the single source of truth for development and UI.",
+      "display": "Make the code the single source of truth for development and UI.",
+      "trace": true
+    }
+  ],
+  "lane": "neutral",
+  "binary": "/home/user/h3-invalidation-paired/target/release/dui",
+  "project": "/home/user/h3-invalidation-paired/checkout/site",
+  "out": "/home/user/h3-invalidation-paired/evidence/text/neutral",
+  "widths": [
+    1440,
+    390
+  ]
+}
