@@ -8,6 +8,7 @@
       "needle": "<h1 data-i18n=\"heroTitle\">Make the code the single source of truth for development and UI.</h1>",
       "replacement": "<h1 data-i18n=\"heroTitle\" style=\"color:#b42318\">Make the code the single source of truth for development and UI.</h1>",
       "expect": "color",
+      "match": "computed-style",
       "sentinel": "#b42318"
     },
     {
@@ -16,6 +17,7 @@
       "needle": "html,\nbody {\n  margin: 0;\n  padding: 0;\n  background-color: var(--bg);\n  background-image: radial-gradient(var(--dot) 1px, transparent 1px);\n  background-size: 20px 20px;\n  color: var(--fg);",
       "replacement": "html,\nbody {\n  margin: 0;\n  padding: 0;\n  background-color: var(--bg);\n  background-image: radial-gradient(var(--dot) 1px, transparent 1px);\n  background-size: 20px 20px;\n  color: #1d4ed8;",
       "expect": "inherited-color",
+      "match": "computed-style",
       "sentinel": "rgb(29, 78, 216)"
     },
     {
@@ -24,6 +26,7 @@
       "needle": "--fg: #f4f4f6;",
       "replacement": "--fg: #b42318;",
       "expect": "shared-color",
+      "match": "computed-style",
       "sentinel": "rgb(180, 35, 24)"
     },
     {
@@ -32,6 +35,8 @@
       "needle": "Real-world examples, zero boilerplate.",
       "replacement": "Real-world examples, zero boilerplate. Unrelated probe.",
       "expect": "mounted-home-unchanged",
+      "match": "painted-text",
+      "observe": ["changed-target", "stable-home"],
       "sentinel": "Unrelated probe."
     }
   ]

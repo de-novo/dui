@@ -25,22 +25,12 @@ json.dump({
   } for index in range(1, 11)],
 }, sys.stdout)
 PY
-python3 - "$EXP/probes.json" "$OUT/style-edits.json" <<'PY'
-import json, sys
-probes = json.load(open(sys.argv[1]))
-edits = []
-for probe in probes["probes"]:
-    edit = {
-        "id": probe["id"],
-        "file": probe["file"],
-        "needle": probe["needle"],
-        "replacement": probe["replacement"],
-    }
-    if probe["id"] != "unrelated":
-        edit["color"] = probe["sentinel"]
-    edits.append(edit)
-json.dump({"population": "style-controls", "deadline": 7000, "screen": "route:/", "edits": edits}, open(sys.argv[2], "w"))
-PY
+node --input-type=module - "$EXP/run.mjs" "$OUT/style-edits.json" <<'JS'
+import { pathToFileURL } from "node:url";
+import fs from "node:fs";
+const { styleControlDocument } = await import(pathToFileURL(process.argv[2]).href);
+fs.writeFileSync(process.argv[3], JSON.stringify(styleControlDocument()));
+JS
 for population in text style; do
   spec=$OUT/$population-edits.json
   [ "$population" = "text" ] && spec=$OUT/text-edits.json

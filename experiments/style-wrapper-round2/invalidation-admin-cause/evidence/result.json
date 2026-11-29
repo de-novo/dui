@@ -1,0 +1,94 @@
+{
+  "role": "invalidation-admin-cause",
+  "host": "bx_8n7e9nby",
+  "project": "/home/user/h3-invalidation-workloads/fixtures/shadcn-admin",
+  "revision": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+  "binarySha256": "4917d1acd5f6ddb0148f1838c898a4d2414748df5e6a7418021771e9088efc6c",
+  "binaryAgrees": true,
+  "productPin": "0234313be1325619abf88a34d38d9b38507963cc",
+  "edit": {
+    "file": "src/features/errors/forbidden.tsx",
+    "needle": ">Access Forbidden<",
+    "replacement": ">Trace 1440 01<"
+  },
+  "restored": true,
+  "restoreCheck": {
+    "forbiddenSha256": "5451c13f3f0bcdcbfb70283bde8daa1032670d402263ec1bb884c681702bdd3e",
+    "tsconfigSha256": "23c57da26bcec4996c4168f01187840c8ec08a1d60c2dd0edad6d984f5c33680"
+  },
+  "hostInventory": {
+    "searched": "/home/user/h3-invalidation-workloads/evidence/shadcn-admin",
+    "sourceModelFiles": 40,
+    "groups": 1,
+    "diagnosticCount": 20,
+    "note": "Read only. Every stored fresh map has the same twenty diagnostics, including the four unresolved-import records."
+  },
+  "importSites": [
+    {"file": "src/features/chats/index.tsx", "line": 31, "text": "import { conversations } from './data/convo.json'"},
+    {"file": "src/features/chats/data/chat-types.ts", "line": 1, "text": "import { type conversations } from './convo.json'"},
+    {"file": "src/features/auth/sign-in/sign-in-2.tsx", "line": 4, "text": "import dashboardDark from './assets/dashboard-dark.png'"},
+    {"file": "src/features/auth/sign-in/sign-in-2.tsx", "line": 5, "text": "import dashboardLight from './assets/dashboard-light.png'"}
+  ],
+  "unresolvedImports": [
+    {"code": "unresolved-import", "message": "./data/convo.json", "file": "src/features/chats/index.tsx", "line": 31, "column": 31},
+    {"code": "unresolved-import", "message": "./convo.json", "file": "src/features/chats/data/chat-types.ts", "line": 1, "column": 36},
+    {"code": "unresolved-import", "message": "./assets/dashboard-dark.png", "file": "src/features/auth/sign-in/sign-in-2.tsx", "line": 4, "column": 27},
+    {"code": "unresolved-import", "message": "./assets/dashboard-light.png", "file": "src/features/auth/sign-in/sign-in-2.tsx", "line": 5, "column": 28}
+  ],
+  "survivingCodes": {
+    "parse-error": 1,
+    "unsupported-stylesheet": 1,
+    "unsupported-table-factory": 12,
+    "unsupported-font-resource": 2
+  },
+  "phases": {
+    "base": {
+      "duiModelEqualsDuiMap": true,
+      "canonicalHash": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "canonicalBytes": 1556622,
+      "mapFileSha256": "01ec99c98adb98d279a0d837b9105e5f9a75ca2359c5fb3c415591da32063fbd",
+      "mapFileMatchesHistoricalArchive": true,
+      "diagnosticCount": 20
+    },
+    "watcherReady": {
+      "revision": 0,
+      "equalsBaseMap": true,
+      "diagnosticCount": 20,
+      "note": "The first watcher extract uses a full import scan. It matched the archive, so the revision stayed 0."
+    },
+    "textEdit": {
+      "revision": 1,
+      "changedFiles": ["src/features/errors/forbidden.tsx"],
+      "parsedFiles": ["src/features/errors/forbidden.tsx"],
+      "reusedFiles": 207,
+      "extractionMs": 16.510764,
+      "watcherDiagnostics": 16,
+      "freshDiagnostics": 20,
+      "watcherHash": "1eb4c93ebbdd52141d5f17c61af28560459b5200308444af6419eac247ef059a",
+      "freshHash": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c",
+      "matchesHistoricalWatcher": true,
+      "matchesHistoricalFresh": true,
+      "duiModelEqualsDuiMap": true,
+      "canonicalEqual": false,
+      "onlyDifference": "diagnostics length 16 versus 20",
+      "withoutDiagnosticsHash": "9f3612580190fa290edb8a0b185f7aa436cd484f381b5a0e719cc7c7b85af3fc",
+      "withoutDiagnosticsEqual": true,
+      "watcherCanonicalBytes": 1555959,
+      "freshCanonicalBytes": 1556619
+    },
+    "parity": {
+      "intervention": "rewrite tsconfig.json with identical bytes",
+      "tsconfigBytesUnchanged": true,
+      "revision": 2,
+      "changedFiles": ["tsconfig.json"],
+      "parsedFiles": [],
+      "reusedFiles": 208,
+      "extractionMs": 25.564585,
+      "watcherDiagnostics": 20,
+      "canonicalEqualToEditedModel": true,
+      "canonicalEqualToEditedMap": true,
+      "canonicalHash": "707a6399749af0b3d77e0a0c57a49dc944b38714e7f2206031b788e3fabb654c",
+      "canonicalBytes": 1556619
+    }
+  }
+}
