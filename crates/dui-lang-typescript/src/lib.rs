@@ -1,4 +1,5 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
+mod bootstrap;
 mod catalog;
 mod catalog_preview;
 mod class_initial_state;
@@ -2894,43 +2895,151 @@ fn extract_in_context_impl(
     routes::discover(&files, &mut model);
     log_extract_phase("route_discovery", route_discovery_start);
     let route_postprocess_start = Instant::now();
+    let mut rejected_bootstrap = None;
     if model.screens.is_empty() {
-        let candidates: Vec<_> = model
-            .components
-            .iter()
-            .filter(|c| c.location.file == entry)
-            .collect();
-        let default = files[&entry].exported("default");
-        let exported: Vec<_> = files[&entry]
-            .exported_names()
-            .into_iter()
-            .filter_map(|exported| candidates.iter().find(|c| c.name == exported).copied())
-            .collect();
-        let root = default
-            .and_then(|n| candidates.iter().find(|c| c.name == n).copied())
-            .or(match candidates.as_slice() {
-                [root] => Some(*root),
-                _ => None,
-            })
-            .or(match exported.as_slice() {
-                [root] => Some(*root),
-                _ => None,
-            });
-        if let Some(c) = root {
-            model.screens.push(m::Screen {
-                route_template: None,
-                id: c.id.clone(),
-                name: c.name.clone(),
-                route: None,
-                component: c.id.clone(),
-                origin: m::Origin::Syntax,
-                location: c.location.clone(),
-            })
+        match bootstrap::discover(&files, &entry, &model) {
+            bootstrap::BootstrapDiscovery::Component {
+                component,
+                name,
+                location,
+            } => {
+                model.screens.push(m::Screen {
+                    route_template: None,
+                    id: component.clone(),
+                    name,
+                    route: None,
+                    component,
+                    origin: m::Origin::Syntax,
+                    location,
+                });
+            }
+            bootstrap::BootstrapDiscovery::Inline(inline) => {
+                if let Some(file) = files.get(&inline.file)
+                    && let Some(jsx_node) =
+                        bootstrap::find_jsx_node(file, inline.jsx_start, inline.jsx_end)
+                {
+                    let enclosing_fn = inline
+                        .enclosing_fn
+                        .and_then(|(start, end)| bootstrap::find_function_node(file, start, end));
+                    let mut id = format!("{}#{}", file.path, inline.id_hint);
+                    if model.components.iter().any(|c| c.id == id) {
+                        id = format!("{}#mount:{}", file.path, inline.id_hint);
+                    }
+                    if model.components.iter().any(|c| c.id == id) {
+                        id = format!(
+                            "{}#mount:{}@{}",
+                            file.path, inline.id_hint, inline.jsx_start
+                        );
+                    }
+                    let mut public_names = BTreeMap::new();
+                    let mut slot_values = if let Some(function) = enclosing_fn {
+                        slots(
+                            &files,
+                            file,
+                            function,
+                            &id,
+                            &mut model.diagnostics,
+                            &mut public_names,
+                        )
+                    } else {
+                        Vec::new()
+                    };
+                    bootstrap::augment_inline_slots(
+                        file,
+                        jsx_node,
+                        enclosing_fn,
+                        &id,
+                        &inline.plumbing_names,
+                        &mut slot_values,
+                    );
+                    let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
+                    let scope_node = enclosing_fn.unwrap_or(jsx_node);
+                    let slot = &slot_values;
+                    let mut cx = render::Context {
+                        catalog_preview: preview,
+                        file,
+                        files: &files,
+                        slots: slot,
+                        props_object: None,
+                        class_render: false,
+                        tailwind,
+                        built,
+                        sources: &source_sheets,
+                        modules: modules.bindings(file, scope_node),
+                        signatures: &signatures,
+                        items: vec![],
+                        table_template: false,
+                        bindings: vec![],
+                        constants: constant_env(file, scope_node, slot),
+                        jsx_const_uses: Vec::new(),
+                        model: &mut model,
+                    };
+                    let root = cx.node(jsx_node, format!("{id}@0"));
+                    model.components.push(m::Component {
+                        id: id.clone(),
+                        name: inline.name.clone(),
+                        location: inline.location.clone(),
+                        slots: slot_values,
+                        root,
+                    });
+                    model.screens.push(m::Screen {
+                        route_template: None,
+                        id: id.clone(),
+                        name: inline.name,
+                        route: None,
+                        component: id,
+                        origin: m::Origin::Syntax,
+                        location: inline.location,
+                    });
+                }
+            }
+            bootstrap::BootstrapDiscovery::Rejected { diagnostic } => {
+                rejected_bootstrap = Some(diagnostic);
+            }
+            bootstrap::BootstrapDiscovery::NotBootstrap => {
+                let candidates: Vec<_> = model
+                    .components
+                    .iter()
+                    .filter(|c| c.location.file == entry)
+                    .collect();
+                let default = files[&entry].exported("default");
+                let exported: Vec<_> = files[&entry]
+                    .exported_names()
+                    .into_iter()
+                    .filter_map(|exported| candidates.iter().find(|c| c.name == exported).copied())
+                    .collect();
+                let root = default
+                    .and_then(|n| candidates.iter().find(|c| c.name == n).copied())
+                    .or(match candidates.as_slice() {
+                        [root] => Some(*root),
+                        _ => None,
+                    })
+                    .or(match exported.as_slice() {
+                        [root] => Some(*root),
+                        _ => None,
+                    });
+                if let Some(c) = root {
+                    model.screens.push(m::Screen {
+                        route_template: None,
+                        id: c.id.clone(),
+                        name: c.name.clone(),
+                        route: None,
+                        component: c.id.clone(),
+                        origin: m::Origin::Syntax,
+                        location: c.location.clone(),
+                    })
+                }
+            }
         }
     }
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     hash_routes::apply(&files[&entry], &mut model);
     query_views::apply(&files, &entry, &mut model);
+    if model.screens.is_empty()
+        && let Some(diagnostic) = rejected_bootstrap
+    {
+        model.diagnostics.push(diagnostic);
+    }
     for e in &mut model.edges {
         if let m::EdgeTarget::Route { route } = &e.to
             && model
