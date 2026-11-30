@@ -1,0 +1,52 @@
+{
+  "method": "WebAssembly.compile then WebAssembly.instantiate(module, {})",
+  "callsPerExport": 3,
+  "without": {
+    "bytes": 87771,
+    "sha256": "956fa37cc23e3abd6cc192a22ca269b4299cebcd03a44ce6da9cf95195fc4c6d",
+    "imports": [],
+    "exports": [
+      {"name": "memory", "kind": "memory"},
+      {"name": "child_match", "kind": "function"},
+      {"name": "id_match", "kind": "function"},
+      {"name": "matcher_invoked", "kind": "function"},
+      {"name": "probe", "kind": "function"},
+      {"name": "sibling_match", "kind": "function"},
+      {"name": "subject_index", "kind": "function"},
+      {"name": "tree_len", "kind": "function"}
+    ],
+    "calls": {
+      "matcher_invoked": [0, 0, 0],
+      "probe": [20045, 20045, 20045],
+      "id_match": [20045, 20045, 20045],
+      "child_match": [20045, 20045, 20045],
+      "sibling_match": [20045, 20045, 20045],
+      "tree_len": [3, 3, 3],
+      "subject_index": [2, 2, 2]
+    }
+  },
+  "with": {
+    "bytes": 118545,
+    "sha256": "6a63c38965f0b637b49bcaaf3632cc29b73101b428aa79a559e6452bcaacd7d4",
+    "imports": [],
+    "exports": [
+      {"name": "memory", "kind": "memory"},
+      {"name": "child_match", "kind": "function"},
+      {"name": "id_match", "kind": "function"},
+      {"name": "matcher_invoked", "kind": "function"},
+      {"name": "probe", "kind": "function"},
+      {"name": "sibling_match", "kind": "function"},
+      {"name": "subject_index", "kind": "function"},
+      {"name": "tree_len", "kind": "function"}
+    ],
+    "calls": {
+      "matcher_invoked": [1, 1, 1],
+      "probe": [1, 1, 1],
+      "id_match": [1, 1, 1],
+      "child_match": [1, 1, 1],
+      "sibling_match": [0, 0, 0],
+      "tree_len": [3, 3, 3],
+      "subject_index": [2, 2, 2]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "vm": "bx_b2433yv3",
+  "name": "dui-render-forms",
+  "type": "small",
+  "vcpu": 2,
+  "memoryGB": 4,
+  "billingMultiplier": 0.5,
+  "inbound": "boat-only",
+  "url": null,
+  "desktopUrl": null,
+  "resume": {
+    "at": "2026-11-29T23:56:27Z",
+    "flags": ["--no-env", "--ttl", "1800"],
+    "preStartCounts": "0/6/22",
+    "caps": "8/45/150",
+    "vmHoursRemaining": 295.42,
+    "vmHours": 555.56,
+    "floor": 55.56,
+    "nextStartDollars": 0,
+    "archiveAfter": "2026-11-30T00:26:28.551Z"
+  },
+  "stop": {
+    "id": "stop_bf6cecc3c111c29d",
+    "forced": false,
+    "requestedAt": "2026-11-30T00:04:43.352Z",
+    "endedAt": "2026-11-30T00:04:44.860Z",
+    "stoppedAt": "2026-11-30T00:04:44.825Z",
+    "status": "completed",
+    "state": "stopped",
+    "lastSnapshotStatus": "completed",
+    "snapshotCompletedAt": "2026-11-30T00:04:44.785Z",
+    "snapshotVerifiedAt": "2026-11-30T00:04:44.785Z",
+    "snapshotAvailable": true,
+    "url": null,
+    "inbound": "boat-only"
+  },
+  "wallSecondsReadyToStopped": 496,
+  "otherVm": "bx_8n7e9nby was not resumed, stopped, or forked",
+  "donor": {
+    "homeDui": "absent",
+    "astroCauseMtime": "2026-11-29T21:48:00Z",
+    "workDir": "/tmp/cascade-matcher-wasm",
+    "snapshotKeepsTmp": false
+  },
+  "diskChangesKept": [
+    "rustup target wasm32-unknown-unknown added under /usr/local/rustup",
+    "cargo registry at /usr/local/cargo/registry rewritten by the untimed fetch; see cache.json"
+  ]
+}

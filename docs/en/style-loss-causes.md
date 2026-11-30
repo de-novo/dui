@@ -7,7 +7,7 @@
 | Question | Root cause | Evidence and decision |
 |---|---|---|
 | Does substituting selector specificity preserve the v1 model? | The existing extractor gives an unrecognized sibling selector maximum weight. Library specificity places `#home` above `.missing + .card`. | The original records four unresolved padding edges. Both candidates record four 12px edges and point to a different declaration. Chrome also computed 12px at both widths. Keep the v1 behavior until uncertainty and source provenance are preserved. [Fixture](https://github.com/de-novo/dui/issues/404#issuecomment-7213701875) · [Measured outputs](https://github.com/de-novo/dui/issues/404#issuecomment-7218235319) |
-| What does a working Servo matcher cost in WASM? | The previous caller allowed dead-code elimination to remove the matcher. | That caller occupied 33,609 bytes. The size and build-time cost of reachable matching code are open. A paired measurement needs an exported call that executes both a matching and a nonmatching input. [WASM build record](https://github.com/de-novo/dui/issues/404#issuecomment-7212944179) |
+| What does a working Servo matcher cost in WASM? | The previous caller allowed dead-code elimination to remove the matcher. | Release WASM was 87,771 bytes with the parser and three-node tree. Enabling `selectors` 0.43.0 matching added 30,774 bytes (118,545 total). Reversing the build order reproduced both hashes. Node returned 1, 1 and 0 for the ID, child and sibling cases. [Live WASM measurements](../../experiments/cascade-matcher-wasm-run/README.md) |
 
 ## Causes in the paired-save experiment
 

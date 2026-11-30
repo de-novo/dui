@@ -1,0 +1,48 @@
+{
+  "CARGO_HOME": "/usr/local/cargo",
+  "RUSTUP_HOME": "/usr/local/rustup",
+  "defaultCargoHomeUnset": true,
+  "note": "boat exec does not source /usr/local/cargo/env beyond PATH. CARGO_HOME was set explicitly so fetch used the image registry.",
+  "wasmTargetAdd": {
+    "at": "2026-11-29T23:57:14Z",
+    "elapsedSeconds": 1.41,
+    "component": "rust-std",
+    "installedAfter": ["wasm32-unknown-unknown", "x86_64-unknown-linux-gnu"]
+  },
+  "beforeFetch": {
+    "observedAt": "2026-11-29T23:57:14Z",
+    "registryBytesHuman": "250M",
+    "registryCacheFiles": 258,
+    "registrySrcDirCountMaxdepth2": 260,
+    "lockPackages": 37,
+    "lockPackagesAlreadyCached": 6,
+    "alreadyCached": [
+      "proc-macro2 1.0.107",
+      "quote 1.0.47",
+      "serde 1.0.229",
+      "serde_core 1.0.229",
+      "serde_derive 1.0.229",
+      "rustc_version 0.4.1"
+    ],
+    "selectors043Present": false,
+    "cssparser038Present": false
+  },
+  "fetch": {
+    "when": "untimed, inside the first measure.py, before the patch",
+    "command": "cargo fetch --locked --target wasm32-unknown-unknown",
+    "downloaded": true,
+    "cacheDirMtime": "2026-11-29T23:58:42.088Z"
+  },
+  "afterFetch": {
+    "registryBytesHuman": "44M",
+    "cargoHomeBytesHuman": "64M",
+    "crateFiles": 35,
+    "lockCratesMissing": ["serde_derive 1.0.229"],
+    "serdeDeriveNotCompiled": true,
+    "timedBuildsOffline": true,
+    "secondMeasureFetch": "no Downloading lines; registry already held the crates used by the timed builds",
+    "targetDirectories": "each timed side used an empty CARGO_TARGET_DIR and deleted it after copying the wasm",
+    "leftoverTargetDirs": []
+  },
+  "registryShrink": "The image registry was 250M with 258 cache files before fetch. After the untimed cargo fetch at 23:58:42Z the registry was 44M and 35 crate files. The cache directory mtime changed then. serde_derive 1.0.229 was in the earlier cache and is absent afterward. The timed builds did not compile serde, serde_core, or serde_derive."
+}

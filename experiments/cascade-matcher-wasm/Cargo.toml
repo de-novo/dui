@@ -1,0 +1,30 @@
+[package]
+name = "cascade-matcher-wasm"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Isolated wasm32-unknown-unknown probe of a Servo selectors 0.43.0 match"
+
+[workspace]
+resolver = "3"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# The control build leaves this off. The candidate build passes --features invoke-match.
+invoke-match = []
+
+[dependencies]
+cssparser = "=0.38.0"
+precomputed-hash = "=0.1.1"
+selectors = "=0.43.0"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+strip = "symbols"
+incremental = false

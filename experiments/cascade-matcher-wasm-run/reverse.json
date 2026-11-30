@@ -1,0 +1,28 @@
+{
+  "order": ["with-match", "without-match"],
+  "protocol": "same cargo flags as measure.py, CARGO_NET_OFFLINE=true, fresh target directory per side, target directory deleted after the copy",
+  "with": {
+    "name": "with-match",
+    "features": "invoke-match",
+    "seconds": 6.074812931999986,
+    "cargoFinishedSeconds": 6.06,
+    "wasmBytes": 118545,
+    "sha256": "6a63c38965f0b637b49bcaaf3632cc29b73101b428aa79a559e6452bcaacd7d4"
+  },
+  "without": {
+    "name": "without-match",
+    "features": "",
+    "seconds": 5.42196740199995,
+    "cargoFinishedSeconds": 5.41,
+    "wasmBytes": 87771,
+    "sha256": "956fa37cc23e3abd6cc192a22ca269b4299cebcd03a44ce6da9cf95195fc4c6d"
+  },
+  "matchesPrimarySha256": {
+    "with": true,
+    "without": true
+  },
+  "matchesPrimaryBytes": {
+    "with": true,
+    "without": true
+  }
+}

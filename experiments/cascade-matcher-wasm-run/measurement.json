@@ -1,0 +1,106 @@
+{
+  "status": "measured",
+  "source": "scratch copy of experiments/cascade-matcher-wasm with unsafe-no-mangle.diff applied",
+  "scratch": "/tmp/cascade-matcher-wasm",
+  "command": "CASCADE_MATCHER_MEASURE=1 python3 -u measure.py",
+  "commandId": "cmd_uadkfuhhrxyl",
+  "startedAt": "2026-11-29T23:59:31Z",
+  "endedAt": "2026-11-29T23:59:46Z",
+  "exitCode": 0,
+  "selectors": "0.43.0",
+  "cssparser": "0.38.0",
+  "order": ["without-match", "with-match"],
+  "wasmBytesDelta": 30774,
+  "historicalEmptyCallerBytes": 33609,
+  "historicalEmptyCallerNote": "Issue #404 recorded 33609 bytes for an empty caller after dead-code elimination. This without-match binary still parses selectors and builds the tree.",
+  "without": {
+    "name": "without-match",
+    "features": "",
+    "seconds": 6.144397800999968,
+    "cargoFinishedSeconds": 6.13,
+    "wasmBytes": 87771,
+    "sha256": "956fa37cc23e3abd6cc192a22ca269b4299cebcd03a44ce6da9cf95195fc4c6d"
+  },
+  "with": {
+    "name": "with-match",
+    "features": "invoke-match",
+    "seconds": 7.985990380999965,
+    "cargoFinishedSeconds": 7.97,
+    "wasmBytes": 118545,
+    "sha256": "6a63c38965f0b637b49bcaaf3632cc29b73101b428aa79a559e6452bcaacd7d4"
+  },
+  "proof": {
+    "tool": "node proof.mjs",
+    "node": "v24.22.1",
+    "importObject": {},
+    "sentinel": {"hex": "0x4E4D", "decimal": 20045},
+    "without": {
+      "ok": true,
+      "exitCode": 0,
+      "matcher_invoked": 0,
+      "probe": 20045,
+      "id_match": 20045,
+      "child_match": 20045,
+      "sibling_match": 20045,
+      "tree_len": 3,
+      "subject_index": 2
+    },
+    "with": {
+      "ok": true,
+      "exitCode": 0,
+      "matcher_invoked": 1,
+      "probe": 1,
+      "id_match": 1,
+      "child_match": 1,
+      "sibling_match": 0,
+      "tree_len": 3,
+      "subject_index": 2,
+      "positiveSelectors": ["#home", "section > div.card"],
+      "negativeSelector": ".missing + .card"
+    }
+  },
+  "profile": {
+    "target": "wasm32-unknown-unknown",
+    "lto": "fat",
+    "codegenUnits": 1,
+    "optLevel": 3,
+    "panic": "abort",
+    "strip": "symbols",
+    "incremental": false,
+    "locked": true,
+    "offline": true,
+    "freshTargetDir": true,
+    "CARGO_INCREMENTAL": "0",
+    "RUSTC_WRAPPER": "unset",
+    "CARGO_BUILD_RUSTC_WRAPPER": "unset"
+  },
+  "tools": {
+    "rustc": "1.97.1 (8bab26f4f 2026-07-14)",
+    "rustcCommit": "8bab26f4f68e0e26f0bb7960be334d5b520ea452",
+    "llvm": "22.1.6",
+    "cargo": "1.97.1 (c980f4866 2026-06-30)",
+    "node": "v24.22.1",
+    "python": "3.12.3",
+    "wasmOpt": "absent",
+    "wasmBindgen": "absent"
+  },
+  "host": {
+    "system": "Linux",
+    "kernel": "6.8.0-117-generic",
+    "machine": "x86_64",
+    "vm": "bx_b2433yv3",
+    "name": "dui-render-forms",
+    "type": "small",
+    "vcpu": 2,
+    "memoryGB": 4
+  },
+  "unpatchedDiagnosis": {
+    "commandId": "cmd_jvkmh58fxukn",
+    "startedAt": "2026-11-29T23:58:41Z",
+    "endedAt": "2026-11-29T23:58:49Z",
+    "exitCode": 1,
+    "cargoExit": 101,
+    "error": "edition 2024 rejects #[no_mangle] unless written #[unsafe(no_mangle)]",
+    "sites": [389, 394, 399, 404, 409, 414, 419]
+  }
+}

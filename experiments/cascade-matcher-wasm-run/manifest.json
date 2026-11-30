@@ -1,0 +1,92 @@
+{
+  "harness": "experiments/cascade-matcher-wasm",
+  "readOnly": true,
+  "builtFrom": "bytes present at upload, after a concurrent edit of README.md and measure.py",
+  "firstSeen": {
+    "note": "Hashed before upload. README.md and measure.py changed on the shared checkout before the tarball was made. The other seven files did not.",
+    "files": {
+      ".gitignore": {
+        "bytes": 86,
+        "sha256": "2bcf840b3dbdbcdc005279e57d0d1cdfb05aae397445c63801fafe4b2d237df4"
+      },
+      "Cargo.lock": {
+        "bytes": 8378,
+        "sha256": "4a48eaef6fe270ba7b5841dafee8faecd6eea333b37227ea7971e9ff94619643"
+      },
+      "Cargo.toml": {
+        "bytes": 585,
+        "sha256": "bca9c76298e8eb380cdd27a0ce9318331562aefca47075c04927073b7204105a"
+      },
+      "README.md": {
+        "bytes": 8238,
+        "sha256": "06030e6282d90abcc6590629c0a80ac29180fa50cb1542f1bc3963210b878f3a"
+      },
+      "evidence/dependencies.json": {
+        "bytes": 11295,
+        "sha256": "0d32d07a5a9cbb75859dadfcda6fad8ce3932ff0d03aa34fe30a6d9c6316d15e"
+      },
+      "evidence/pending.json": {
+        "bytes": 1471,
+        "sha256": "51ed28e20b6f7290e8864a5cd37a9d47f8ecd6bc2bc6f5e7da01455bbff315de"
+      },
+      "measure.py": {
+        "bytes": 5251,
+        "sha256": "41b5a0d20bd48fc94a2731b5eb86540d845dbbb62108be1741e34fb7e837536b"
+      },
+      "proof.mjs": {
+        "bytes": 1337,
+        "sha256": "d8f7524c7d4d361ebd5c946acc65ad8292cf48065e1e7dfa3db83b7a052b270c"
+      },
+      "src/lib.rs": {
+        "bytes": 11059,
+        "sha256": "fcc03527ec8e2dcfde0223bfd1f73f4276296b707365aaf60145797a78cd4f1b"
+      }
+    }
+  },
+  "measuredInput": {
+    "note": "These hashes are the files extracted on the VM before the scratch patch. src/lib.rs was then patched. The other files were not edited.",
+    "files": {
+      ".gitignore": {
+        "bytes": 86,
+        "sha256": "2bcf840b3dbdbcdc005279e57d0d1cdfb05aae397445c63801fafe4b2d237df4"
+      },
+      "Cargo.lock": {
+        "bytes": 8378,
+        "sha256": "4a48eaef6fe270ba7b5841dafee8faecd6eea333b37227ea7971e9ff94619643"
+      },
+      "Cargo.toml": {
+        "bytes": 585,
+        "sha256": "bca9c76298e8eb380cdd27a0ce9318331562aefca47075c04927073b7204105a"
+      },
+      "README.md": {
+        "bytes": 8062,
+        "sha256": "8e8076a875da7f7a7abfc36732f11a0a66cee7501ecf80e4c9bdb2d62dc6c4da"
+      },
+      "evidence/dependencies.json": {
+        "bytes": 11295,
+        "sha256": "0d32d07a5a9cbb75859dadfcda6fad8ce3932ff0d03aa34fe30a6d9c6316d15e"
+      },
+      "evidence/pending.json": {
+        "bytes": 1471,
+        "sha256": "51ed28e20b6f7290e8864a5cd37a9d47f8ecd6bc2bc6f5e7da01455bbff315de"
+      },
+      "measure.py": {
+        "bytes": 4955,
+        "sha256": "131d0bbbffd8e15fca0dfe167e1357969c9870f7a542c9644668bda585b3684c"
+      },
+      "proof.mjs": {
+        "bytes": 1337,
+        "sha256": "d8f7524c7d4d361ebd5c946acc65ad8292cf48065e1e7dfa3db83b7a052b270c"
+      },
+      "src/lib.rs": {
+        "bytes": 11059,
+        "sha256": "fcc03527ec8e2dcfde0223bfd1f73f4276296b707365aaf60145797a78cd4f1b"
+      }
+    }
+  },
+  "scratchLibRs": {
+    "bytes": 11115,
+    "sha256": "d2893ade5f7d96977b87cb7731501bfb685c121c99df7343a5296cf3df95f046",
+    "change": "seven #[no_mangle] attributes became #[unsafe(no_mangle)]"
+  }
+}
