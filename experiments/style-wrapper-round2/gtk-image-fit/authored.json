@@ -1,0 +1,113 @@
+{
+  "meaning": "image.fit",
+  "platform": "gtk",
+  "sourceOperation": "Gtk.Picture.content-fit",
+  "targetOperation": "paint-picture",
+  "presentation": {
+    "background": "#ffffff",
+    "letterboxBackground": "#d4cbb8",
+    "stagePadding": 16,
+    "box": {
+      "width": 192,
+      "height": 144
+    },
+    "canShrink": true
+  },
+  "primaryFrameId": "frame-primary",
+  "primaryPictureId": "picture-primary",
+  "smallFrameId": "frame-small",
+  "smallPictureId": "picture-small",
+  "palette": {
+    "field": "#2c353d",
+    "edgeLeft": "#e53935",
+    "edgeRight": "#185aeb",
+    "edgeTop": "#43a047",
+    "edgeBottom": "#fb8c00",
+    "center": "#fdd835",
+    "asymmetric": "#c026d3",
+    "quadrantBR": "#00d2b4"
+  },
+  "assets": {
+    "wide-large": {
+      "file": "assets/wide-large.png",
+      "width": 384,
+      "height": 192,
+      "sha256": "8986738e319a9070af1dd398b2440c458a8ca068023f9ee68e24f67258688c4e",
+      "assetId": "wide-large#8986738e319a9070",
+      "fieldColor": "#2c353d",
+      "landmarks": {
+        "edgeTop": { "rect": [0, 0, 384, 24], "color": "#43a047" },
+        "edgeBottom": { "rect": [0, 168, 384, 24], "color": "#fb8c00" },
+        "edgeLeft": { "rect": [0, 24, 48, 144], "color": "#e53935" },
+        "edgeRight": { "rect": [336, 24, 48, 144], "color": "#185aeb" },
+        "center": { "rect": [168, 72, 48, 48], "color": "#fdd835" },
+        "asymmetric": { "rect": [88, 36, 48, 36], "color": "#c026d3" },
+        "quadrantBR": { "rect": [248, 116, 48, 36], "color": "#00d2b4" }
+      }
+    },
+    "wide-alt": {
+      "file": "assets/wide-alt.png",
+      "width": 384,
+      "height": 192,
+      "sha256": "dedbe9a64b0cab7a45a6d851216f202bb670edbbd0d75f8db2ea00d67482fa4b",
+      "assetId": "wide-alt#dedbe9a64b0cab7a",
+      "fieldColor": "#2c353d",
+      "landmarks": {
+        "edgeTop": { "rect": [0, 0, 384, 24], "color": "#fb8c00" },
+        "edgeBottom": { "rect": [0, 168, 384, 24], "color": "#43a047" },
+        "edgeLeft": { "rect": [0, 24, 48, 144], "color": "#00d2b4" },
+        "edgeRight": { "rect": [336, 24, 48, 144], "color": "#c026d3" },
+        "center": { "rect": [168, 72, 48, 48], "color": "#e53935" },
+        "asymmetric": { "rect": [88, 116, 48, 36], "color": "#fdd835" },
+        "quadrantTR": { "rect": [248, 36, 48, 36], "color": "#185aeb" }
+      }
+    },
+    "small-portrait": {
+      "file": "assets/small-portrait.png",
+      "width": 64,
+      "height": 96,
+      "sha256": "34b1bf3ab02ce6952bd292c8d6a7f881ac5df457acc9b8b8bbe29a164afd1d4e",
+      "assetId": "small-portrait#34b1bf3ab02ce695",
+      "fieldColor": "#2c353d",
+      "landmarks": {
+        "edgeTop": { "rect": [0, 0, 64, 16], "color": "#43a047" },
+        "edgeBottom": { "rect": [0, 80, 64, 16], "color": "#fb8c00" },
+        "edgeLeft": { "rect": [0, 16, 10, 64], "color": "#e53935" },
+        "edgeRight": { "rect": [54, 16, 10, 64], "color": "#185aeb" },
+        "center": { "rect": [24, 40, 16, 16], "color": "#fdd835" },
+        "asymmetric": { "rect": [12, 26, 10, 12], "color": "#c026d3" },
+        "quadrantBR": { "rect": [42, 58, 10, 10], "color": "#00d2b4" }
+      }
+    }
+  },
+  "primary": {
+    "assetKey": "wide-large",
+    "asset": "wide-large#8986738e319a9070",
+    "fit": "contain",
+    "intrinsicSize": {
+      "width": 384,
+      "height": 192
+    }
+  },
+  "small": {
+    "assetKey": "small-portrait",
+    "asset": "small-portrait#34b1bf3ab02ce695",
+    "fit": "scale-down",
+    "intrinsicSize": {
+      "width": 64,
+      "height": 96
+    }
+  },
+  "controls": {
+    "fitCover": { "fit": "cover" },
+    "fitFill": { "fit": "fill" },
+    "fitScaleDown": { "fit": "scale-down" },
+    "assetSwapped": {
+      "assetKey": "wide-alt",
+      "asset": "wide-alt#dedbe9a64b0cab7a"
+    },
+    "smallContain": { "fit": "contain" },
+    "smallCover": { "fit": "cover" },
+    "smallFill": { "fit": "fill" }
+  }
+}

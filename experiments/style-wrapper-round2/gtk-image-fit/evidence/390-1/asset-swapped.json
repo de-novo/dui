@@ -1,0 +1,126 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "asset-swapped",
+  "viewport": [
+    390,
+    844
+  ],
+  "scale": 1,
+  "extractedValues": {
+    "asset": "wide-alt#dedbe9a64b0cab7a",
+    "fit": "contain",
+    "intrinsicSize": {
+      "width": 384,
+      "height": 192
+    }
+  },
+  "pictureState": {
+    "contentFit": "contain",
+    "canShrink": true,
+    "assetId": "wide-alt#dedbe9a64b0cab7a",
+    "assetKey": "wide-alt",
+    "assetBasename": "wide-alt.png",
+    "assetSha256": "dedbe9a64b0cab7a45a6d851216f202bb670edbbd0d75f8db2ea00d67482fa4b",
+    "assetBytes": 1898,
+    "paintable": {
+      "type": "MemoryTexture",
+      "intrinsicWidth": 384,
+      "intrinsicHeight": 192,
+      "intrinsicAspectRatio": 2,
+      "textureWidth": 384,
+      "textureHeight": 192,
+      "flags": 3
+    }
+  },
+  "frameMeasure": {
+    "horizontal": {
+      "min": 192,
+      "nat": 192
+    },
+    "vertical": {
+      "min": 144,
+      "nat": 144
+    }
+  },
+  "pictureMeasure": {
+    "horizontal": {
+      "min": 0,
+      "nat": 384
+    },
+    "vertical": {
+      "min": 0,
+      "nat": 192
+    }
+  },
+  "frameBounds": [
+    16.0,
+    16.0,
+    192.0,
+    144.0
+  ],
+  "pictureBounds": [
+    16.0,
+    16.0,
+    192.0,
+    144.0
+  ],
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.46.4",
+        "sha256": "8740b21b15423da495da1c89e83d0fb64ca871bd4da47341d0422d7afb3b25e3",
+        "size": 747768
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgdk_pixbuf-2.0.so.0.4400.8",
+        "sha256": "b47f4723b8f54a05fc7dec48ca6312772418f8152591f106941abf5eea3ce254",
+        "size": 216288
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpng16.so.16.59.0",
+        "sha256": "6bba994dcdc65ba08a8dddd43c1e33d6d562597b8ddc0bbde2482673b1f59760",
+        "size": 231648
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.9000.0",
+        "sha256": "90e050acdf0a61be75230cb8cfa6262c6c0739bd28f72ff69c432746e2a1c58c",
+        "size": 1957416
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 390,
+    "height": 844,
+    "logicalWidth": 390,
+    "logicalHeight": 844,
+    "scaleFactor": 1,
+    "renderer": "CairoRenderer",
+    "sha256": "10ba654ea4275f2f88d3187fd42b02051dcd3581db034922a3aba1a84d21e3d5"
+  },
+  "x11": {
+    "xid": "0x200027",
+    "xwdSha256": "5ccc51e143a6abeaed8e4187b46f36307eea7026aa0278791b962aa2bedc2b5d"
+  }
+}

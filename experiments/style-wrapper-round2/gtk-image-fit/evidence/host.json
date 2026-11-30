@@ -1,0 +1,99 @@
+{
+  "vm": "bx_b2433yv3",
+  "size": "small",
+  "kernel": "Linux 6.8.0-117-generic x86_64 GNU/Linux",
+  "os": "Ubuntu 24.04.4 LTS",
+  "node": "v24.22.1",
+  "hostDpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+  "preflight": {
+    "time": "2026-11-30T07:54:45Z",
+    "localStartsBefore": [
+      0,
+      1,
+      41
+    ],
+    "apiStartsBefore": [
+      0,
+      1,
+      34
+    ],
+    "apiStartsAfterResume": [
+      1,
+      2,
+      35
+    ],
+    "activeBeforeResume": {
+      "sandboxes": []
+    },
+    "hours": {
+      "periodEnd": "2026-12-18T02:02:05.000Z",
+      "vmHours": 555.56,
+      "vmHoursRemaining": 293.65
+    },
+    "nextStartDollars": 0
+  },
+  "resumeFlags": [
+    "--no-env",
+    "--ttl",
+    "1800"
+  ],
+  "sourceArchiveSha256": "4a6296275b968f86f5c23b5071f23ae50ccbc1b0c566cefff3fdc90525fea888",
+  "sourceArchiveBytes": 45320,
+  "setupCommand": {
+    "initialCommandId": "cmd_vq6qzpbtduqt",
+    "initialStartedAt": "2026-11-30T07:55:08.789Z",
+    "initialFinishedAt": "2026-11-30T08:01:08.790Z",
+    "initialExitCode": 143,
+    "initialNote": "Initial runtime.sh debootstrap+dpkg unpack timed out at 360s while unpacking x11-common/libunwind8.",
+    "finishCommandId": "cmd_h2etacappxxw",
+    "finishStartedAt": "2026-11-30T08:06:10.655Z",
+    "finishFinishedAt": "2026-11-30T08:06:27.033Z",
+    "finishExitCode": 0,
+    "note": "Completed isolated Ubuntu 26.10 (stonking) GTK 4.24.1 chroot (reusing ../gtk-flow-inline/runtime.sh pins) without modifying host dpkg state."
+  },
+  "command": {
+    "commandId": "cmd_trk59r1z4kc7",
+    "startedAt": "2026-11-30T08:06:37.174Z",
+    "finishedAt": "2026-11-30T08:06:57.059Z",
+    "exitCode": 0
+  },
+  "retrieveCommand": {
+    "commandId": "cmd_ey76iudokyul",
+    "startedAt": "2026-11-30T08:07:12.399Z",
+    "finishedAt": "2026-11-30T08:07:12.424Z",
+    "exitCode": 0
+  },
+  "retrievedArchiveSha256": "d05de8652b2ec197ba9f48dd407cfa6259f98e918dd2f2d4e0d475fd4f5bf825",
+  "retrievedArchiveBytes": 169822,
+  "reports": {
+    "evidence/display.json": "1d296ccab0e3fd3dc7cc1d47a7e93ef22c1cce34672062e25ff291fca4290f1e",
+    "evidence/report.json": "39dbc23e2894a32160c49b01b44b2e68b88fc2c6fd0a6aa1080c8b0cef910cef"
+  },
+  "stop": {
+    "id": "stop_d0e98b9a79ee64dd",
+    "forced": false,
+    "state": "stopped",
+    "requestedAt": null,
+    "endedAt": "2026-11-30T08:07:52.218Z",
+    "stoppedAt": "2026-11-30T08:07:52.188Z",
+    "snapshotVerifiedAt": "2026-11-30T08:07:52.129Z",
+    "snapshotStatus": "completed",
+    "inbound": "boat-only",
+    "url": null,
+    "desktopUrl": null
+  },
+  "activeAfterStop": {
+    "pageInfo": {
+      "hasMore": false,
+      "limit": 200,
+      "nextCursor": null
+    },
+    "sandboxes": []
+  },
+  "hoursAfterStop": {
+    "periodEnd": "2026-12-18T02:02:05.000Z",
+    "vmHours": 555.56,
+    "vmHoursRemaining": 293.54
+  },
+  "physicalDisplay": "unmeasured"
+}

@@ -1,0 +1,76 @@
+<interface>
+  <object class="GtkOverlay" id="frame-primary">
+    <property name="name">frame-primary</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="overflow">visible</property>
+    <property name="child">
+      <object class="GtkBox" id="backdrop-primary">
+        <property name="name">picture-backdrop</property>
+        <property name="width-request">192</property>
+        <property name="height-request">144</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+      </object>
+    </property>
+    <child type="overlay">
+      <object class="GtkPicture" id="picture-primary">
+        <property name="name">picture-primary</property>
+        <property name="file">assets/wide-large.png</property>
+        <property name="content-fit">contain</property>
+        <property name="can-shrink">true</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+  </object>
+  <object class="GtkOverlay" id="frame-small">
+    <property name="name">frame-small</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="overflow">visible</property>
+    <property name="child">
+      <object class="GtkBox" id="backdrop-small">
+        <property name="name">picture-backdrop</property>
+        <property name="width-request">192</property>
+        <property name="height-request">144</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+      </object>
+    </property>
+    <child type="overlay">
+      <object class="GtkPicture" id="picture-small">
+        <property name="name">picture-small</property>
+        <property name="file">assets/small-portrait.png</property>
+        <property name="content-fit">scale-down</property>
+        <property name="can-shrink">true</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+  </object>
+</interface>

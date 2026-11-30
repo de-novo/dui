@@ -1,0 +1,11 @@
+{
+  "operation": "Gtk.Picture.content-fit",
+  "values": {
+    "asset": "wide-large#8986738e319a9070",
+    "fit": "contain",
+    "intrinsicSize": {
+      "width": 384,
+      "height": 192
+    }
+  }
+}

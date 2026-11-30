@@ -1,0 +1,11 @@
+{
+  "operation": "Gtk.Picture.content-fit",
+  "values": {
+    "asset": "small-portrait#34b1bf3ab02ce695",
+    "fit": "scale-down",
+    "intrinsicSize": {
+      "width": 64,
+      "height": 96
+    }
+  }
+}

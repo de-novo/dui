@@ -1,0 +1,296 @@
+{
+  "fact": {
+    "meaning": "image.fit",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "contain",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Picture.content-fit",
+      "location": {
+        "file": "source.ui",
+        "line": 21
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "contain",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "contain",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "fitCover": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "cover",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "fit-cover",
+      "field": "fit",
+      "from": "contain",
+      "to": "cover"
+    }
+  },
+  "fitFill": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "fill",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "fit-fill",
+      "field": "fit",
+      "from": "contain",
+      "to": "fill"
+    }
+  },
+  "fitScaleDown": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "scale-down",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "fit-scale-down",
+      "field": "fit",
+      "from": "contain",
+      "to": "scale-down"
+    }
+  },
+  "assetSwapped": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "wide-alt#dedbe9a64b0cab7a",
+      "fit": "contain",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "asset-swapped",
+      "field": "asset",
+      "from": "wide-large#8986738e319a9070",
+      "to": "wide-alt#dedbe9a64b0cab7a"
+    }
+  },
+  "primaryCrossPlatformWeb": {
+    "operation": "replaced-image",
+    "fields": {
+      "asset": "wide-large#8986738e319a9070",
+      "fit": "contain",
+      "intrinsicSize": {
+        "width": 384,
+        "height": 192
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "content-fit scales a GdkPaintable. The paintable intrinsic size can be absent until the paintable loads.",
+        "location": {
+          "file": "source.ui",
+          "line": 21
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "intrinsic-ratio",
+        "location": {
+          "file": "source.ui",
+          "line": 21
+        }
+      }
+    ]
+  },
+  "smallFact": {
+    "meaning": "image.fit",
+    "fields": {
+      "asset": "small-portrait#34b1bf3ab02ce695",
+      "fit": "scale-down",
+      "intrinsicSize": {
+        "width": 64,
+        "height": 96
+      }
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Picture.content-fit",
+      "location": {
+        "file": "source.ui",
+        "line": 58
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "smallTarget": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "small-portrait#34b1bf3ab02ce695",
+      "fit": "scale-down",
+      "intrinsicSize": {
+        "width": 64,
+        "height": 96
+      }
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "smallContain": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "small-portrait#34b1bf3ab02ce695",
+      "fit": "contain",
+      "intrinsicSize": {
+        "width": 64,
+        "height": 96
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "small-contain",
+      "field": "fit",
+      "from": "scale-down",
+      "to": "contain"
+    }
+  },
+  "smallCover": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "small-portrait#34b1bf3ab02ce695",
+      "fit": "cover",
+      "intrinsicSize": {
+        "width": 64,
+        "height": 96
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "small-cover",
+      "field": "fit",
+      "from": "scale-down",
+      "to": "cover"
+    }
+  },
+  "smallFill": {
+    "operation": "paint-picture",
+    "fields": {
+      "asset": "small-portrait#34b1bf3ab02ce695",
+      "fit": "fill",
+      "intrinsicSize": {
+        "width": 64,
+        "height": 96
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "small-fill",
+      "field": "fit",
+      "from": "scale-down",
+      "to": "fill"
+    }
+  },
+  "smallCrossPlatformWeb": {
+    "operation": "replaced-image",
+    "fields": {
+      "asset": "small-portrait#34b1bf3ab02ce695",
+      "fit": "scale-down",
+      "intrinsicSize": {
+        "width": 64,
+        "height": 96
+      }
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "content-fit scales a GdkPaintable. The paintable intrinsic size can be absent until the paintable loads.",
+        "location": {
+          "file": "source.ui",
+          "line": 58
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "intrinsic-ratio",
+        "location": {
+          "file": "source.ui",
+          "line": 58
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "fact": "7c85403a1f786e5060cb022b525d1649f2689c4c8366d16890c6213d49fc0bd3",
+    "target": "be589e831f611f732dac3783b60c43a6d405901860bf613da9216d8643bc1490",
+    "repeat": "be589e831f611f732dac3783b60c43a6d405901860bf613da9216d8643bc1490",
+    "fitCover": "ab340bef30cc1b62140e9cf6bb1f9b859d4b1e049771d6308f1b9d77454723a9",
+    "fitFill": "0a11bc73d6965455ad43bb31f6fe5d17b4a33f1d61f696daaefec084a0d58423",
+    "fitScaleDown": "8c17f989c34a1b64aad1b747b5c9bc04f5f959bfd4209794a55e4b8264e1d5ac",
+    "assetSwapped": "f4ff48c5fd6cb0785b7f8841b0444fcdaada9a7a890aee57eeb64adde728a593",
+    "primaryCrossPlatformWeb": "5c9eadc5fc772a8720357d5bfd8c10db790002f0f3e07718b2347bbd77c82fae",
+    "smallFact": "dca76f10b3e3874a83323ab491d0663c5e0b537dd1b660b300d76f99ce4b1410",
+    "smallTarget": "fb748777e323e3c375bfc1ade65ac06c591853eaf970cd961697be1451ab71db",
+    "smallContain": "5e7f51c8ec22dbae24b56ae5ed627c497b36bfb56ab5461b7bb1446ccd59f874",
+    "smallCover": "82fc90c494a9ce38c4b8b3a90881c582a682cf35669edbc013edf5cd30e0ce2c",
+    "smallFill": "b5e08cce7a69ec7cf7d532d4139b47d8166600cf392472e4ba2b76d963fb799d",
+    "smallCrossPlatformWeb": "218860923280c23f8f16783bd9808c6aa962b6a7c0b7144f05bdd77981e86dfa"
+  }
+}
