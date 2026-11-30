@@ -1,0 +1,411 @@
+{
+  "fact": {
+    "meaning": "text.run",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Label",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "textChanged": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(9) Beta text / עולם!",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "text-change",
+      "field": "text",
+      "from": "(1) Alpha / שלום",
+      "to": "(9) Beta text / עולם!"
+    }
+  },
+  "fontSize": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 28,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "font-size-change",
+      "field": "font",
+      "property": "size",
+      "fromSize": 18,
+      "toSize": 28
+    }
+  },
+  "fontFallback": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "NonexistentDuiFont, DejaVu Sans Mono",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "font-family-fallback",
+      "field": "font",
+      "property": "family",
+      "fromFamily": "DejaVu Sans",
+      "toFamily": "NonexistentDuiFont, DejaVu Sans Mono"
+    }
+  },
+  "languageChanged": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "fr",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "language-change",
+      "field": "language",
+      "from": "en-us",
+      "to": "fr"
+    }
+  },
+  "directionRtlAuto": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "rtl"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "direction-rtl-default-auto-dir",
+      "field": "direction",
+      "from": "ltr",
+      "to": "rtl"
+    }
+  },
+  "directionRtlExplicitFact": {
+    "meaning": "text.run",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "rtl"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Label",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {
+        "pangoAutoDir": false
+      }
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "pangoAutoDir",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "directionRtlExplicit": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "rtl"
+    },
+    "platformFields": {
+      "pangoAutoDir": false
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "pangoAutoDir",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ],
+    "control": {
+      "kind": "direction-rtl-explicit-auto-dir",
+      "field": "direction",
+      "from": "ltr",
+      "to": "rtl",
+      "pangoAutoDir": false
+    }
+  },
+  "directionRtlExplicitWeb": {
+    "operation": "shape-text",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "rtl"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "pangoAutoDir",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkLabel uses one Pango layout. Markup is not a CSS font-feature run list.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "fallback-and-features",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "primaryCrossPlatformWeb": {
+    "operation": "shape-text",
+    "fields": {
+      "text": "(1) Alpha / שלום",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkLabel uses one Pango layout. Markup is not a CSS font-feature run list.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "fallback-and-features",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "neutralFact": {
+    "meaning": "text.run",
+    "fields": {
+      "text": "(12) / (34)!",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Label",
+      "location": {
+        "file": "source.ui",
+        "line": 23
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "neutralTarget": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(12) / (34)!",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "neutralRtl": {
+    "operation": "pango-layout",
+    "fields": {
+      "text": "(12) / (34)!",
+      "font": {
+        "family": "DejaVu Sans",
+        "size": 18,
+        "unit": "px",
+        "weight": 400,
+        "style": "normal"
+      },
+      "language": "en-us",
+      "direction": "rtl"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "neutral-direction-rtl-default-auto-dir",
+      "field": "direction",
+      "from": "ltr",
+      "to": "rtl"
+    }
+  },
+  "hashes": {
+    "fact": "b6ae3ac7d60f513dd3fd5a0776529ee81c3f4179d291b791d77dbffc4fff8791",
+    "target": "c1f0dbb9fea81141f62909c7bff6acdca497b5bb0193e9ce77d4e34ac5a63bd3",
+    "repeat": "c1f0dbb9fea81141f62909c7bff6acdca497b5bb0193e9ce77d4e34ac5a63bd3",
+    "textChanged": "2173265a78cc586a7ad2bec1708df21ef2a7e13d07526ee245ef69ec9ae44cc1",
+    "fontSize": "99714570a97aa9a7570e456157401361218b662521655b1144cefce21e9426a8",
+    "fontFallback": "cc866cb1481f8988c89b57a7b7960c58aa5fd7725bc722c13a0fd6914dbc66a0",
+    "languageChanged": "3613dc077a3273b3e11917460c5fdc9e3fc2c7227ffe59668b871e84a5518ac3",
+    "directionRtlAuto": "206d918b942eed42870d41827551d425d42ec16f376013e24bfcb72bddeb16ef",
+    "directionRtlExplicitFact": "f26b45462bb612016329eae4c901372b3dac0c700ca1f114ce69cc354af35010",
+    "directionRtlExplicit": "99dbbacf5e82f26995f8d35e92c594f9e721223f63b578b9ed59b15513464fd3",
+    "directionRtlExplicitWeb": "0b15022f7cc4089df355c1a6ce483466eefa4dd6e24815cb175315512ace54d7",
+    "primaryCrossPlatformWeb": "2b0f4858922f7c673e05f697778f25c0d49eb10ac953f59b0cd955e8fc88cb5f",
+    "neutralFact": "08155a35086bcfc3b5d5f0ec433a3c3cd2e66304c64b64c15a25b71409bef348",
+    "neutralTarget": "d4ed2a0f325aa9c6a0f1c16a93b125513eef46aa5cb0ac484a5e46dd833e09f6",
+    "neutralRtl": "bf5f49dbb3fba8a11805b555e2c6795f762833b36b581f22ae34239abd768421"
+  }
+}

@@ -1,0 +1,44 @@
+<interface>
+  <object class="GtkLabel" id="label-primary">
+    <property name="name">label-primary</property>
+    <property name="label">(1) Alpha / שלום</property>
+    <property name="use-markup">false</property>
+    <property name="use-underline">false</property>
+    <property name="wrap">false</property>
+    <property name="single-line-mode">false</property>
+    <property name="selectable">false</property>
+    <property name="can-focus">false</property>
+    <property name="focusable">false</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="xalign">0.0</property>
+    <property name="yalign">0.0</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <attributes>
+      <attribute name="font-desc" value="DejaVu Sans 18px"/>
+      <attribute name="language" value="en-us"/>
+    </attributes>
+  </object>
+  <object class="GtkLabel" id="label-neutral">
+    <property name="name">label-neutral</property>
+    <property name="label">(12) / (34)!</property>
+    <property name="use-markup">false</property>
+    <property name="use-underline">false</property>
+    <property name="wrap">false</property>
+    <property name="single-line-mode">false</property>
+    <property name="selectable">false</property>
+    <property name="can-focus">false</property>
+    <property name="focusable">false</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="xalign">0.0</property>
+    <property name="yalign">0.0</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <attributes>
+      <attribute name="font-desc" value="DejaVu Sans 18px"/>
+      <attribute name="language" value="en-us"/>
+    </attributes>
+  </object>
+</interface>

@@ -1,0 +1,67 @@
+{
+  "meaning": "text.run",
+  "platform": "gtk",
+  "sourceOperation": "Gtk.Label",
+  "targetOperation": "pango-layout",
+  "presentation": {
+    "background": "#ffffff",
+    "textColor": "#111111",
+    "contextFontFamily": "sans-serif",
+    "contextFontSizePx": 12,
+    "stagePadding": 16
+  },
+  "primaryLabelId": "label-primary",
+  "neutralLabelId": "label-neutral",
+  "primary": {
+    "text": "(1) Alpha / שלום",
+    "font": {
+      "family": "DejaVu Sans",
+      "size": 18,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal"
+    },
+    "language": "en-us",
+    "direction": "ltr"
+  },
+  "neutral": {
+    "text": "(12) / (34)!",
+    "font": {
+      "family": "DejaVu Sans",
+      "size": 18,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal"
+    },
+    "language": "en-us",
+    "direction": "ltr"
+  },
+  "controls": {
+    "textChanged": {
+      "text": "(9) Beta text / עולם!"
+    },
+    "fontSize": {
+      "size": 28
+    },
+    "fontFallback": {
+      "family": "NonexistentDuiFont, DejaVu Sans Mono"
+    },
+    "languageChanged": {
+      "language": "fr"
+    },
+    "directionRtl": {
+      "direction": "rtl"
+    }
+  },
+  "tokens": {
+    "primary": [
+      "(1)",
+      "Alpha",
+      "שלום"
+    ],
+    "neutral": [
+      "12",
+      "34"
+    ]
+  }
+}

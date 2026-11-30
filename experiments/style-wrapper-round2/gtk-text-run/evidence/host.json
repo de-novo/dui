@@ -1,0 +1,94 @@
+{
+  "vm": "bx_b2433yv3",
+  "size": "small",
+  "kernel": "Linux 6.8.0-117-generic x86_64 GNU/Linux",
+  "os": "Ubuntu 24.04.4 LTS",
+  "node": "v24.22.1",
+  "hostDpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+  "preflight": {
+    "time": "2026-11-30T06:39:47.695672+00:00",
+    "localStartsBefore": [
+      0,
+      2,
+      39
+    ],
+    "apiStartsBefore": [
+      0,
+      2,
+      32
+    ],
+    "apiStartsAfterResume": [
+      1,
+      3,
+      33
+    ],
+    "activeBeforeResume": {
+      "sandboxes": []
+    },
+    "hours": {
+      "periodEnd": "2026-12-18T02:02:05.000Z",
+      "vmHours": 555.56,
+      "vmHoursRemaining": 293.78
+    },
+    "nextStartDollars": 0
+  },
+  "resumeFlags": [
+    "--no-env",
+    "--ttl",
+    "1800"
+  ],
+  "sourceArchiveSha256": "c9ee0d352e0b649adca98a875c2871a2da665a1bbc4c12a3968f8c3203119391",
+  "sourceArchiveBytes": 51451,
+  "setupCommand": {
+    "commandId": "cmd_kt0jsw5vdv0v",
+    "startedAt": "2026-11-30T06:40:34.175Z",
+    "finishedAt": "2026-11-30T06:41:36.011Z",
+    "exitCode": 0,
+    "note": "Bootstrapped isolated Ubuntu 26.10 (stonking) GTK 4.24.1 chroot via ../gtk-flow-inline/runtime.sh without modifying host dpkg state."
+  },
+  "command": {
+    "commandId": "cmd_nexy8v42vasd",
+    "startedAt": "2026-11-30T06:44:54.323Z",
+    "finishedAt": "2026-11-30T06:45:17.034Z",
+    "exitCode": 0
+  },
+  "retrieveCommand": {
+    "commandId": "cmd_u5xbxuejyevn",
+    "startedAt": "2026-11-30T06:45:31.433Z",
+    "finishedAt": "2026-11-30T06:45:31.480Z",
+    "exitCode": 0
+  },
+  "retrievedArchiveSha256": "c3cca5bff9efa038ecc468364b1b967821c0b1601628faeec5133343113f8984",
+  "retrievedArchiveBytes": 544203,
+  "reports": {
+    "evidence/display.json": "e94a429b68780349df148b21dbc7d09ab04564f93be4f51671baddaeeb36a778",
+    "evidence/report.json": "151e463060dcb7d7aba59f496855825e9a499929fe6210a43606f7d3ceddffd3"
+  },
+  "stop": {
+    "id": "stop_4774d2a270ad0617",
+    "forced": false,
+    "state": "stopped",
+    "requestedAt": "2026-11-30T06:45:46.351Z",
+    "endedAt": "2026-11-30T06:45:47.904Z",
+    "stoppedAt": "2026-11-30T06:45:47.872Z",
+    "snapshotVerifiedAt": "2026-11-30T06:45:47.834Z",
+    "snapshotStatus": "completed",
+    "inbound": "boat-only",
+    "url": null,
+    "desktopUrl": null
+  },
+  "activeAfterStop": {
+    "pageInfo": {
+      "hasMore": false,
+      "limit": 200,
+      "nextCursor": null
+    },
+    "sandboxes": []
+  },
+  "hoursAfterStop": {
+    "periodEnd": "2026-12-18T02:02:05.000Z",
+    "vmHours": 555.56,
+    "vmHoursRemaining": 293.73
+  },
+  "physicalDisplay": "unmeasured"
+}

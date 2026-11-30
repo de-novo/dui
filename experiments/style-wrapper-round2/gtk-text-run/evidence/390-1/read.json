@@ -1,0 +1,15 @@
+{
+  "operation": "Gtk.Label",
+  "values": {
+    "text": "(1) Alpha / שלום",
+    "font": {
+      "family": "DejaVu Sans",
+      "size": 18,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal"
+    },
+    "language": "en-us",
+    "direction": "ltr"
+  }
+}

@@ -1,0 +1,762 @@
+{
+  "gtk": "4.24.1",
+  "pango": "1.58.0",
+  "backend": "x11",
+  "mode": "neutral-rtl",
+  "viewport": [
+    390,
+    844
+  ],
+  "scale": 1,
+  "requestedAutoDir": null,
+  "extractedValues": {
+    "text": "(12) / (34)!",
+    "font": {
+      "family": "DejaVu Sans",
+      "size": 18,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal"
+    },
+    "language": "en-us",
+    "direction": "rtl"
+  },
+  "requested": {
+    "text": "(12) / (34)!",
+    "useMarkup": false,
+    "useUnderline": false,
+    "font": {
+      "family": "DejaVu Sans",
+      "size": 18,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal",
+      "pangoString": "DejaVu Sans 18px",
+      "sizeIsAbsolute": true
+    },
+    "fontSource": "pango-attr-font-desc",
+    "contextFont": {
+      "family": "sans-serif",
+      "size": 12,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal",
+      "pangoString": "sans-serif 12px",
+      "sizeIsAbsolute": true
+    },
+    "language": "en-us",
+    "languageSource": "pango-attr-language",
+    "contextLanguage": "c",
+    "widgetDirectionRaw": "rtl",
+    "widgetDirection": "rtl",
+    "attributeTypes": [
+      "font-desc",
+      "language"
+    ],
+    "attributesString": "0 4294967295 font-desc \"DejaVu Sans 18px\"\n0 4294967295 language en-us"
+  },
+  "layout": {
+    "layoutSource": "gtk_label_get_layout",
+    "layoutText": "(12) / (34)!",
+    "textMatchesLabel": true,
+    "lineCount": 1,
+    "autoDir": true,
+    "unknownGlyphs": 0,
+    "baselinePango": 17109,
+    "baselinePx": 16.708,
+    "layoutOffsets": [
+      0,
+      0
+    ],
+    "extentsPango": {
+      "ink": [
+        2781,
+        3123,
+        96624,
+        16416
+      ],
+      "logical": [
+        0,
+        0,
+        100989,
+        21456
+      ]
+    },
+    "extentsPx": {
+      "ink": [
+        2.7158,
+        3.0498,
+        94.3594,
+        16.0312
+      ],
+      "logical": [
+        0,
+        0,
+        98.6221,
+        20.9531
+      ]
+    },
+    "pixelExtents": {
+      "ink": [
+        2,
+        3,
+        96,
+        17
+      ],
+      "logical": [
+        0,
+        0,
+        99,
+        21
+      ]
+    },
+    "contextFont": {
+      "family": "sans-serif",
+      "size": 12,
+      "unit": "px",
+      "weight": 400,
+      "style": "normal",
+      "pangoString": "sans-serif 12px",
+      "sizeIsAbsolute": true
+    },
+    "contextLanguage": "c",
+    "contextBaseDir": "rtl",
+    "widgetDirection": "rtl",
+    "widgetDirectionRaw": "rtl",
+    "defaultWidgetDirection": "ltr",
+    "textStrongBaseDir": "neutral",
+    "resolvedDirection": "rtl",
+    "layoutDirectionAt0": "rtl",
+    "layoutAttributesString": "0 4294967295 font-desc \"DejaVu Sans 18px\"\n0 4294967295 language en-us",
+    "runLevels": [
+      1,
+      2,
+      1,
+      2,
+      1
+    ],
+    "totalGlyphs": 12,
+    "effectiveRunFonts": [
+      {
+        "family": "DejaVu Sans",
+        "sizePx": 18,
+        "weight": 400,
+        "style": "normal",
+        "describe": "DejaVu Sans 13.5",
+        "describeAbsolute": "DejaVu Sans 18px"
+      }
+    ],
+    "effectiveRunLanguages": [
+      "en-us"
+    ],
+    "runs": [
+      {
+        "visualRunIndex": 0,
+        "byteOffset": 10,
+        "byteLength": 2,
+        "numChars": 2,
+        "text": ")!",
+        "bidiLevel": 1,
+        "bidiDirection": "rtl",
+        "script": "common",
+        "effectiveLanguage": "en-us",
+        "effectiveFont": {
+          "family": "DejaVu Sans",
+          "sizePx": 18,
+          "weight": 400,
+          "style": "normal",
+          "describe": "DejaVu Sans 13.5",
+          "describeAbsolute": "DejaVu Sans 18px"
+        },
+        "numGlyphs": 2,
+        "advancePango": 14580,
+        "advancePx": 14.2383,
+        "inkRectPx": [
+          2.7158,
+          3.0498,
+          10.0811,
+          16.0312
+        ],
+        "logicalRectPx": [
+          0,
+          0,
+          14.2383,
+          20.9531
+        ],
+        "glyphs": [
+          {
+            "glyphId": 4,
+            "widthPx": 7.2158,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0
+          },
+          {
+            "glyphId": 7191,
+            "widthPx": 0,
+            "xOffsetPx": 0,
+            "yOffsetPx": 29.4268
+          }
+        ]
+      },
+      {
+        "visualRunIndex": 1,
+        "byteOffset": 8,
+        "byteLength": 2,
+        "numChars": 2,
+        "text": "34",
+        "bidiLevel": 2,
+        "bidiDirection": "ltr",
+        "script": "common",
+        "effectiveLanguage": "en-us",
+        "effectiveFont": {
+          "family": "DejaVu Sans",
+          "sizePx": 18,
+          "weight": 400,
+          "style": "normal",
+          "describe": "DejaVu Sans 13.5",
+          "describeAbsolute": "DejaVu Sans 18px"
+        },
+        "numGlyphs": 2,
+        "advancePango": 23454,
+        "advancePx": 22.9043,
+        "inkRectPx": [
+          15.6094,
+          3.3486,
+          20.5225,
+          13.6143
+        ],
+        "logicalRectPx": [
+          14.2383,
+          0,
+          22.9043,
+          20.9531
+        ],
+        "glyphs": [
+          {
+            "glyphId": 22,
+            "widthPx": 11.4521,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0
+          },
+          {
+            "glyphId": 11727,
+            "widthPx": 0,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0.001
+          }
+        ]
+      },
+      {
+        "visualRunIndex": 2,
+        "byteOffset": 3,
+        "byteLength": 5,
+        "numChars": 5,
+        "text": ") / (",
+        "bidiLevel": 1,
+        "bidiDirection": "rtl",
+        "script": "common",
+        "effectiveLanguage": "en-us",
+        "effectiveFont": {
+          "family": "DejaVu Sans",
+          "sizePx": 18,
+          "weight": 400,
+          "style": "normal",
+          "describe": "DejaVu Sans 13.5",
+          "describeAbsolute": "DejaVu Sans 18px"
+        },
+        "numGlyphs": 5,
+        "advancePango": 32310,
+        "advancePx": 31.5527,
+        "inkRectPx": [
+          38.584,
+          3.0498,
+          28.6699,
+          16.0312
+        ],
+        "logicalRectPx": [
+          37.1426,
+          0,
+          31.5527,
+          20.9531
+        ],
+        "glyphs": [
+          {
+            "glyphId": 12,
+            "widthPx": 7.0225,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0
+          },
+          {
+            "glyphId": 5859,
+            "widthPx": 0,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0.001
+          },
+          {
+            "glyphId": 0,
+            "widthPx": 0,
+            "xOffsetPx": 0.001,
+            "yOffsetPx": 0.0029
+          },
+          {
+            "glyphId": 0,
+            "widthPx": 0.001,
+            "xOffsetPx": 0.0107,
+            "yOffsetPx": 7.0225
+          },
+          {
+            "glyphId": 1,
+            "widthPx": 0,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0
+          }
+        ]
+      },
+      {
+        "visualRunIndex": 3,
+        "byteOffset": 1,
+        "byteLength": 2,
+        "numChars": 2,
+        "text": "12",
+        "bidiLevel": 2,
+        "bidiDirection": "ltr",
+        "script": "common",
+        "effectiveLanguage": "en-us",
+        "effectiveFont": {
+          "family": "DejaVu Sans",
+          "sizePx": 18,
+          "weight": 400,
+          "style": "normal",
+          "describe": "DejaVu Sans 13.5",
+          "describeAbsolute": "DejaVu Sans 18px"
+        },
+        "numGlyphs": 2,
+        "advancePango": 23454,
+        "advancePx": 22.9043,
+        "inkRectPx": [
+          70.6729,
+          3.3486,
+          19.125,
+          13.3594
+        ],
+        "logicalRectPx": [
+          68.6953,
+          0,
+          22.9043,
+          20.9531
+        ],
+        "glyphs": [
+          {
+            "glyphId": 20,
+            "widthPx": 11.4521,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0
+          },
+          {
+            "glyphId": 11727,
+            "widthPx": 0,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0.001
+          }
+        ]
+      },
+      {
+        "visualRunIndex": 4,
+        "byteOffset": 0,
+        "byteLength": 1,
+        "numChars": 1,
+        "text": "(",
+        "bidiLevel": 1,
+        "bidiDirection": "rtl",
+        "script": "common",
+        "effectiveLanguage": "en-us",
+        "effectiveFont": {
+          "family": "DejaVu Sans",
+          "sizePx": 18,
+          "weight": 400,
+          "style": "normal",
+          "describe": "DejaVu Sans 13.5",
+          "describeAbsolute": "DejaVu Sans 18px"
+        },
+        "numGlyphs": 1,
+        "advancePango": 7191,
+        "advancePx": 7.0225,
+        "inkRectPx": [
+          93.041,
+          3.0498,
+          4.0342,
+          16.0312
+        ],
+        "logicalRectPx": [
+          91.5996,
+          0,
+          7.0225,
+          20.9531
+        ],
+        "glyphs": [
+          {
+            "glyphId": 12,
+            "widthPx": 7.0225,
+            "xOffsetPx": 0,
+            "yOffsetPx": 0
+          }
+        ]
+      }
+    ],
+    "charPositions": [
+      {
+        "charIndex": 0,
+        "byteOffset": 0,
+        "char": "(",
+        "codepoint": "U+0028",
+        "bidi": "ON",
+        "rawPosPx": [
+          98.6221,
+          0,
+          -7.0225,
+          20.9531
+        ],
+        "visualPosPx": [
+          91.5996,
+          0,
+          7.0225,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 1,
+        "byteOffset": 1,
+        "char": "1",
+        "codepoint": "U+0031",
+        "bidi": "EN",
+        "rawPosPx": [
+          68.6953,
+          0,
+          11.4521,
+          20.9531
+        ],
+        "visualPosPx": [
+          68.6953,
+          0,
+          11.4521,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 2,
+        "byteOffset": 2,
+        "char": "2",
+        "codepoint": "U+0032",
+        "bidi": "EN",
+        "rawPosPx": [
+          80.1475,
+          0,
+          11.4521,
+          20.9531
+        ],
+        "visualPosPx": [
+          80.1475,
+          0,
+          11.4521,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 3,
+        "byteOffset": 3,
+        "char": ")",
+        "codepoint": "U+0029",
+        "bidi": "ON",
+        "rawPosPx": [
+          68.6953,
+          0,
+          -7.0225,
+          20.9531
+        ],
+        "visualPosPx": [
+          61.6728,
+          0,
+          7.0225,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 4,
+        "byteOffset": 4,
+        "char": " ",
+        "codepoint": "U+0020",
+        "bidi": "WS",
+        "rawPosPx": [
+          61.6729,
+          0,
+          -5.7217,
+          20.9531
+        ],
+        "visualPosPx": [
+          55.9512,
+          0,
+          5.7217,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 5,
+        "byteOffset": 5,
+        "char": "/",
+        "codepoint": "U+002F",
+        "bidi": "CS",
+        "rawPosPx": [
+          55.9512,
+          0,
+          -6.0645,
+          20.9531
+        ],
+        "visualPosPx": [
+          49.8867,
+          0,
+          6.0645,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 6,
+        "byteOffset": 6,
+        "char": " ",
+        "codepoint": "U+0020",
+        "bidi": "WS",
+        "rawPosPx": [
+          49.8867,
+          0,
+          -5.7217,
+          20.9531
+        ],
+        "visualPosPx": [
+          44.165,
+          0,
+          5.7217,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 7,
+        "byteOffset": 7,
+        "char": "(",
+        "codepoint": "U+0028",
+        "bidi": "ON",
+        "rawPosPx": [
+          44.165,
+          0,
+          -7.0225,
+          20.9531
+        ],
+        "visualPosPx": [
+          37.1425,
+          0,
+          7.0225,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 8,
+        "byteOffset": 8,
+        "char": "3",
+        "codepoint": "U+0033",
+        "bidi": "EN",
+        "rawPosPx": [
+          14.2383,
+          0,
+          11.4521,
+          20.9531
+        ],
+        "visualPosPx": [
+          14.2383,
+          0,
+          11.4521,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 9,
+        "byteOffset": 9,
+        "char": "4",
+        "codepoint": "U+0034",
+        "bidi": "EN",
+        "rawPosPx": [
+          25.6904,
+          0,
+          11.4521,
+          20.9531
+        ],
+        "visualPosPx": [
+          25.6904,
+          0,
+          11.4521,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 10,
+        "byteOffset": 10,
+        "char": ")",
+        "codepoint": "U+0029",
+        "bidi": "ON",
+        "rawPosPx": [
+          14.2383,
+          0,
+          -7.0225,
+          20.9531
+        ],
+        "visualPosPx": [
+          7.2158,
+          0,
+          7.0225,
+          20.9531
+        ]
+      },
+      {
+        "charIndex": 11,
+        "byteOffset": 11,
+        "char": "!",
+        "codepoint": "U+0021",
+        "bidi": "ON",
+        "rawPosPx": [
+          7.2158,
+          0,
+          -7.2158,
+          20.9531
+        ],
+        "visualPosPx": [
+          0,
+          0,
+          7.2158,
+          20.9531
+        ]
+      }
+    ],
+    "tokenSpans": [
+      {
+        "token": "12",
+        "startChar": 1,
+        "endChar": 2,
+        "charCount": 2,
+        "rectPx": [
+          68.6953,
+          0,
+          22.9043,
+          20.9531
+        ],
+        "xMin": 68.6953,
+        "xMax": 91.5996,
+        "xMid": 80.1475
+      },
+      {
+        "token": "34",
+        "startChar": 8,
+        "endChar": 9,
+        "charCount": 2,
+        "rectPx": [
+          14.2383,
+          0,
+          22.9042,
+          20.9531
+        ],
+        "xMin": 14.2383,
+        "xMax": 37.1425,
+        "xMid": 25.6904
+      }
+    ],
+    "tokenVisualOrder": [
+      "34",
+      "12"
+    ]
+  },
+  "labelMeasure": {
+    "horizontal": {
+      "min": 99,
+      "nat": 99
+    },
+    "vertical": {
+      "min": 21,
+      "nat": 21
+    }
+  },
+  "labelBounds": [
+    275.0,
+    16.0,
+    99.0,
+    21.0
+  ],
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5800.0",
+        "sha256": "56662db0a08c92c9747def3f13c41703fff575b81b0ce0dbad4fb14f311e1d99",
+        "size": 129184
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz-subset.so.0.61232.0",
+        "sha256": "5391f1d877a4430bc8b40b3fc4804d16aab2e066f37eb8a68154507fd2ee8608",
+        "size": 1132920
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5800.0",
+        "sha256": "01f236d79af9dd5ac167fa7bde6f383de9c8deb64e17038cd8df1e492de835e3",
+        "size": 75984
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libfontconfig.so.1.16.1",
+        "sha256": "697b49cf7fb3a58b045daf146d780ce7aad14958822877f108996e873650e0d8",
+        "size": 338080
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.6",
+        "sha256": "2be9211294e2bc088b73617cfe615c0d8f8786c54546bb9eb72130e82c9ed44b",
+        "size": 870552
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0",
+        "sha256": "b330ca2b82b22fbce5e1a15dabfeffdd97e9976c3a3e48a2696628bfd34526d5",
+        "size": 1220816
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 390,
+    "height": 844,
+    "logicalWidth": 390,
+    "logicalHeight": 844,
+    "scaleFactor": 1,
+    "renderer": "CairoRenderer",
+    "sha256": "a6d784c56f43bf2e8207f36b21289a18030741023fdf19d0e0b0e9176d09fd13"
+  },
+  "x11": {
+    "xid": "0x20003f",
+    "xwdSha256": "317dbfa2397bc505f18ffce6611cbb6d5f22ec5e1d37e9a87221a93c2c826b28"
+  }
+}
