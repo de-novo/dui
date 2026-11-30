@@ -1,0 +1,203 @@
+<interface>
+  <object class="GtkOverlay" id="overlay-primary">
+    <property name="name">overlay-primary</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="overflow">visible</property>
+    <property name="child">
+      <object class="GtkDrawingArea" id="src-base">
+        <property name="name">base</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">120</property>
+        <property name="height-request">80</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">0</property>
+        <property name="margin-end">0</property>
+        <property name="margin-bottom">0</property>
+      </object>
+    </property>
+    <child type="overlay">
+      <object class="GtkDrawingArea" id="src-mid">
+        <property name="name">mid</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">64</property>
+        <property name="height-request">44</property>
+        <property name="margin-start">18</property>
+        <property name="margin-top">14</property>
+        <property name="margin-end">0</property>
+        <property name="margin-bottom">0</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="GtkDrawingArea" id="src-front">
+        <property name="name">front</property>
+        <property name="halign">end</property>
+        <property name="valign">end</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">52</property>
+        <property name="height-request">36</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">0</property>
+        <property name="margin-end">22</property>
+        <property name="margin-bottom">16</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+  </object>
+  <object class="GtkOverlay" id="overlay-measure-false">
+    <property name="name">overlay-measure-false</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="overflow">visible</property>
+    <property name="child">
+      <object class="GtkDrawingArea" id="mf-base">
+        <property name="name">base</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">120</property>
+        <property name="height-request">80</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">0</property>
+        <property name="margin-end">0</property>
+        <property name="margin-bottom">0</property>
+      </object>
+    </property>
+    <child type="overlay">
+      <object class="GtkDrawingArea" id="mf-wide">
+        <property name="name">wide</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">180</property>
+        <property name="height-request">36</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">68</property>
+        <property name="margin-end">0</property>
+        <property name="margin-bottom">0</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="GtkDrawingArea" id="mf-anchor">
+        <property name="name">anchor</property>
+        <property name="halign">end</property>
+        <property name="valign">end</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">28</property>
+        <property name="height-request">20</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">0</property>
+        <property name="margin-end">6</property>
+        <property name="margin-bottom">6</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+  </object>
+  <object class="GtkOverlay" id="overlay-measure-true">
+    <property name="name">overlay-measure-true</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="overflow">visible</property>
+    <property name="child">
+      <object class="GtkDrawingArea" id="mt-base">
+        <property name="name">base</property>
+        <property name="halign">fill</property>
+        <property name="valign">fill</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">120</property>
+        <property name="height-request">80</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">0</property>
+        <property name="margin-end">0</property>
+        <property name="margin-bottom">0</property>
+      </object>
+    </property>
+    <child type="overlay">
+      <object class="GtkDrawingArea" id="mt-wide">
+        <property name="name">wide</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">180</property>
+        <property name="height-request">36</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">68</property>
+        <property name="margin-end">0</property>
+        <property name="margin-bottom">0</property>
+        <layout>
+          <property name="measure">true</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="GtkDrawingArea" id="mt-anchor">
+        <property name="name">anchor</property>
+        <property name="halign">end</property>
+        <property name="valign">end</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">28</property>
+        <property name="height-request">20</property>
+        <property name="margin-start">0</property>
+        <property name="margin-top">0</property>
+        <property name="margin-end">6</property>
+        <property name="margin-bottom">6</property>
+        <layout>
+          <property name="measure">false</property>
+          <property name="clip-overlay">false</property>
+        </layout>
+      </object>
+    </child>
+  </object>
+</interface>

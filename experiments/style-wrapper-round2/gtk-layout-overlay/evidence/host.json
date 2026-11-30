@@ -1,0 +1,104 @@
+{
+  "vm": "bx_b2433yv3",
+  "size": "small",
+  "kernel": "Linux 6.8.0-117-generic x86_64 GNU/Linux",
+  "os": "Ubuntu 24.04.4 LTS",
+  "node": "v24.22.1",
+  "hostDpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+  "preflight": {
+    "time": "2026-11-30T05:58:43.357553+00:00",
+    "localStartsBefore": [
+      0,
+      3,
+      38
+    ],
+    "apiStartsBefore": [
+      0,
+      3,
+      31
+    ],
+    "apiStartsAfterResume": [
+      1,
+      4,
+      32
+    ],
+    "activeBeforeResume": {
+      "sandboxes": []
+    },
+    "hours": {
+      "periodEnd": "2026-12-18T02:02:05.000Z",
+      "vmHours": 555.56,
+      "vmHoursRemaining": 293.9
+    },
+    "nextStartDollars": 0
+  },
+  "resumeFlags": [
+    "--no-env",
+    "--ttl",
+    "1800"
+  ],
+  "sourceArchiveSha256": "7f3a1411a5be1bfeb742083d242006b8e91afa376c2b3754aecdd98fd4d54bcd",
+  "sourceArchiveBytes": 72247,
+  "setupCommands": [
+    {
+      "commandId": "cmd_jxlvkmxir8ve",
+      "startedAt": "2026-11-30T05:59:20.921Z",
+      "finishedAt": "2026-11-30T06:04:20.923Z",
+      "exitCode": 143,
+      "timedOut": true,
+      "note": "Initial runtime.sh call hit 300s exec timeout while dpkg unpacked libgtk-4-1 dependencies inside the isolated chroot; dpkg finished in-place."
+    },
+    {
+      "commandId": "cmd_3xvksbi5wsag",
+      "startedAt": "2026-11-30T06:04:50.766Z",
+      "finishedAt": "2026-11-30T06:10:33.429Z",
+      "exitCode": 0,
+      "note": "Waited for chroot dpkg completion and finished installing fonts-dejavu-core and x11-apps."
+    }
+  ],
+  "command": {
+    "commandId": "cmd_vkwneuv1xyjx",
+    "startedAt": "2026-11-30T06:10:50.734Z",
+    "finishedAt": "2026-11-30T06:11:05.433Z",
+    "exitCode": 0
+  },
+  "retrieveCommand": {
+    "commandId": "cmd_hqxqupnopfkg",
+    "startedAt": "2026-11-30T06:11:28.348Z",
+    "finishedAt": "2026-11-30T06:11:28.370Z",
+    "exitCode": 0
+  },
+  "retrievedArchiveSha256": "425d99e67aed5c22d453229a3bcdae7de92c92ca91bd4583f715a7d193bb0a49",
+  "retrievedArchiveBytes": 81934,
+  "reports": {
+    "evidence/display.json": "ab8dacf18c68e54667d9fc8278a5e9a48663c3d680e35cc66c7454587c386ee5",
+    "evidence/report.json": "ff5e6b45742c8bd98a91bc4d4cc891f171d385d1cdd6b324c0745078feea0cbf"
+  },
+  "stop": {
+    "id": "stop_45ca76aa0104665a",
+    "forced": false,
+    "state": "stopped",
+    "requestedAt": "2026-11-30T06:11:45.700Z",
+    "endedAt": "2026-11-30T06:11:49.897Z",
+    "stoppedAt": "2026-11-30T06:11:49.867Z",
+    "snapshotVerifiedAt": "2026-11-30T06:11:49.830Z",
+    "snapshotStatus": "completed",
+    "inbound": "boat-only",
+    "url": null,
+    "desktopUrl": null
+  },
+  "activeAfterStop": {
+    "pageInfo": {
+      "hasMore": false,
+      "limit": 200,
+      "nextCursor": null
+    },
+    "sandboxes": []
+  },
+  "hoursAfterStop": {
+    "periodEnd": "2026-12-18T02:02:05.000Z",
+    "vmHours": 555.56,
+    "vmHoursRemaining": 293.78
+  },
+  "physicalDisplay": "unmeasured"
+}

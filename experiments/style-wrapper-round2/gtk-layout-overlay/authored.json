@@ -1,0 +1,123 @@
+{
+  "meaning": "layout.overlay",
+  "platform": "gtk",
+  "sourceOperation": "Gtk.Overlay",
+  "targetOperation": "overlay-child",
+  "background": "#ffffff",
+  "primaryOverlayId": "overlay-primary",
+  "measureFalseOverlayId": "overlay-measure-false",
+  "measureTrueOverlayId": "overlay-measure-true",
+  "children": [
+    {
+      "id": "base",
+      "width": 120,
+      "height": 80,
+      "color": "#1f4e79"
+    },
+    {
+      "id": "mid",
+      "width": 64,
+      "height": 44,
+      "color": "#ff0000"
+    },
+    {
+      "id": "front",
+      "width": 52,
+      "height": 36,
+      "color": "#00ff00"
+    },
+    {
+      "id": "wide",
+      "width": 180,
+      "height": 36,
+      "color": "#e6007a"
+    },
+    {
+      "id": "anchor",
+      "width": 28,
+      "height": 20,
+      "color": "#ffaa00"
+    }
+  ],
+  "primary": {
+    "children": [
+      "base",
+      "mid",
+      "front"
+    ],
+    "alignment": {
+      "base": "fill",
+      "mid": "topStart",
+      "front": "bottomEnd"
+    },
+    "offsets": {
+      "base": {
+        "start": 0,
+        "top": 0,
+        "end": 0,
+        "bottom": 0
+      },
+      "mid": {
+        "start": 18,
+        "top": 14,
+        "end": 0,
+        "bottom": 0
+      },
+      "front": {
+        "start": 0,
+        "top": 0,
+        "end": 22,
+        "bottom": 16
+      }
+    },
+    "childClip": "visible",
+    "measureOverlay": []
+  },
+  "shiftedControl": {
+    "child": "front",
+    "alignment": "topEnd",
+    "offsets": {
+      "start": 0,
+      "top": 8,
+      "end": 6,
+      "bottom": 0
+    }
+  },
+  "measureControl": {
+    "children": [
+      "base",
+      "wide",
+      "anchor"
+    ],
+    "alignment": {
+      "base": "fill",
+      "wide": "topStart",
+      "anchor": "bottomEnd"
+    },
+    "offsets": {
+      "base": {
+        "start": 0,
+        "top": 0,
+        "end": 0,
+        "bottom": 0
+      },
+      "wide": {
+        "start": 0,
+        "top": 68,
+        "end": 0,
+        "bottom": 0
+      },
+      "anchor": {
+        "start": 0,
+        "top": 0,
+        "end": 6,
+        "bottom": 6
+      }
+    },
+    "childClip": "visible",
+    "measureFalse": [],
+    "measureTrue": [
+      "wide"
+    ]
+  }
+}

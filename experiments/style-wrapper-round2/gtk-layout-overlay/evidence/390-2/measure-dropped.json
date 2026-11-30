@@ -1,0 +1,130 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "measure-dropped",
+  "viewport": [
+    390,
+    844
+  ],
+  "scale": 2,
+  "liveOverlay": {
+    "mainChild": "base",
+    "overlayChildren": [
+      "wide",
+      "anchor"
+    ],
+    "children": [
+      "base",
+      "wide",
+      "anchor"
+    ],
+    "alignment": {
+      "base": "fill",
+      "wide": "topStart",
+      "anchor": "bottomEnd"
+    },
+    "offsets": {
+      "base": {
+        "start": 0,
+        "top": 0,
+        "end": 0,
+        "bottom": 0
+      },
+      "wide": {
+        "start": 0,
+        "top": 68,
+        "end": 0,
+        "bottom": 0
+      },
+      "anchor": {
+        "start": 0,
+        "top": 0,
+        "end": 6,
+        "bottom": 6
+      }
+    },
+    "childClip": "visible",
+    "overflow": "visible",
+    "measureOverlay": [],
+    "clipOverlay": []
+  },
+  "overlayMeasure": {
+    "horizontal": {
+      "min": 120,
+      "nat": 120
+    },
+    "vertical": {
+      "min": 80,
+      "nat": 80
+    }
+  },
+  "overlayBounds": [
+    0.0,
+    0.0,
+    120.0,
+    80.0
+  ],
+  "bounds": {
+    "base": [
+      0.0,
+      0.0,
+      120.0,
+      80.0
+    ],
+    "wide": [
+      0.0,
+      68.0,
+      180.0,
+      36.0
+    ],
+    "anchor": [
+      86.0,
+      54.0,
+      28.0,
+      20.0
+    ]
+  },
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 780,
+    "height": 1688,
+    "logicalWidth": 390,
+    "logicalHeight": 844,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "ca698fb5e8c07f66237ba229772d776a106e3df0355a8d5ad4d039d354db834d"
+  },
+  "x11": {
+    "xid": "0x200021",
+    "xwdSha256": "e97f3ff0a904ad97b609670b1c90e84d47c3a7912692737b479490503b997c4d"
+  }
+}

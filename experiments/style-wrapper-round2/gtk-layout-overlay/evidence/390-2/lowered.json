@@ -1,0 +1,614 @@
+{
+  "fact": {
+    "meaning": "layout.overlay",
+    "fields": {
+      "children": [
+        "base",
+        "mid",
+        "front"
+      ],
+      "alignment": {
+        "base": "fill",
+        "mid": "topStart",
+        "front": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "mid": {
+          "start": 18,
+          "top": 14,
+          "end": 0,
+          "bottom": 0
+        },
+        "front": {
+          "start": 0,
+          "top": 0,
+          "end": 22,
+          "bottom": 16
+        }
+      },
+      "childClip": "visible"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Overlay",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "mid",
+        "front"
+      ],
+      "alignment": {
+        "base": "fill",
+        "mid": "topStart",
+        "front": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "mid": {
+          "start": 18,
+          "top": 14,
+          "end": 0,
+          "bottom": 0
+        },
+        "front": {
+          "start": 0,
+          "top": 0,
+          "end": 22,
+          "bottom": 16
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "mid",
+        "front"
+      ],
+      "alignment": {
+        "base": "fill",
+        "mid": "topStart",
+        "front": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "mid": {
+          "start": 18,
+          "top": 14,
+          "end": 0,
+          "bottom": 0
+        },
+        "front": {
+          "start": 0,
+          "top": 0,
+          "end": 22,
+          "bottom": 16
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "reordered": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "front",
+        "mid"
+      ],
+      "alignment": {
+        "base": "fill",
+        "mid": "topStart",
+        "front": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "mid": {
+          "start": 18,
+          "top": 14,
+          "end": 0,
+          "bottom": 0
+        },
+        "front": {
+          "start": 0,
+          "top": 0,
+          "end": 22,
+          "bottom": 16
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "falsifier": {
+      "kind": "layer-reorder",
+      "fromOrder": [
+        "base",
+        "mid",
+        "front"
+      ],
+      "toOrder": [
+        "base",
+        "front",
+        "mid"
+      ]
+    }
+  },
+  "shifted": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "mid",
+        "front"
+      ],
+      "alignment": {
+        "base": "fill",
+        "mid": "topStart",
+        "front": "topEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "mid": {
+          "start": 18,
+          "top": 14,
+          "end": 0,
+          "bottom": 0
+        },
+        "front": {
+          "start": 0,
+          "top": 8,
+          "end": 6,
+          "bottom": 0
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "falsifier": {
+      "kind": "alignment-offset-shift",
+      "child": "front",
+      "fromAlignment": "bottomEnd",
+      "toAlignment": "topEnd",
+      "fromOffsets": {
+        "start": 0,
+        "top": 0,
+        "end": 22,
+        "bottom": 16
+      },
+      "toOffsets": {
+        "start": 0,
+        "top": 8,
+        "end": 6,
+        "bottom": 0
+      }
+    }
+  },
+  "primaryCrossPlatformWeb": {
+    "operation": "positioned-box",
+    "fields": {
+      "children": [
+        "base",
+        "mid",
+        "front"
+      ],
+      "alignment": {
+        "base": "fill",
+        "mid": "topStart",
+        "front": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "mid": {
+          "start": 18,
+          "top": 14,
+          "end": 0,
+          "bottom": 0
+        },
+        "front": {
+          "start": 0,
+          "top": 0,
+          "end": 22,
+          "bottom": 16
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "The main child is measured. Overlay children can be marked not to affect measurement, which is not CSS absolute positioning.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "containing-block",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "measureFalseFact": {
+    "meaning": "layout.overlay",
+    "fields": {
+      "children": [
+        "base",
+        "wide",
+        "anchor"
+      ],
+      "alignment": {
+        "base": "fill",
+        "wide": "topStart",
+        "anchor": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "wide": {
+          "start": 0,
+          "top": 68,
+          "end": 0,
+          "bottom": 0
+        },
+        "anchor": {
+          "start": 0,
+          "top": 0,
+          "end": 6,
+          "bottom": 6
+        }
+      },
+      "childClip": "visible"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Overlay",
+      "location": {
+        "file": "source.ui",
+        "line": 69
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "measureFalseTarget": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "wide",
+        "anchor"
+      ],
+      "alignment": {
+        "base": "fill",
+        "wide": "topStart",
+        "anchor": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "wide": {
+          "start": 0,
+          "top": 68,
+          "end": 0,
+          "bottom": 0
+        },
+        "anchor": {
+          "start": 0,
+          "top": 0,
+          "end": 6,
+          "bottom": 6
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "measureTrueFact": {
+    "meaning": "layout.overlay",
+    "fields": {
+      "children": [
+        "base",
+        "wide",
+        "anchor"
+      ],
+      "alignment": {
+        "base": "fill",
+        "wide": "topStart",
+        "anchor": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "wide": {
+          "start": 0,
+          "top": 68,
+          "end": 0,
+          "bottom": 0
+        },
+        "anchor": {
+          "start": 0,
+          "top": 0,
+          "end": 6,
+          "bottom": 6
+        }
+      },
+      "childClip": "visible"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Overlay",
+      "location": {
+        "file": "source.ui",
+        "line": 136
+      },
+      "residual": {
+        "measureOverlay": [
+          "wide"
+        ]
+      }
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "measureOverlay",
+        "location": {
+          "file": "source.ui",
+          "line": 136
+        }
+      }
+    ]
+  },
+  "measureTrueDropped": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "wide",
+        "anchor"
+      ],
+      "alignment": {
+        "base": "fill",
+        "wide": "topStart",
+        "anchor": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "wide": {
+          "start": 0,
+          "top": 68,
+          "end": 0,
+          "bottom": 0
+        },
+        "anchor": {
+          "start": 0,
+          "top": 0,
+          "end": 6,
+          "bottom": 6
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "measureOverlay",
+        "location": {
+          "file": "source.ui",
+          "line": 136
+        }
+      }
+    ],
+    "control": {
+      "kind": "dropped-measure-overlay",
+      "droppedFields": [
+        "measureOverlay"
+      ]
+    }
+  },
+  "measureTrueReplayed": {
+    "operation": "overlay-child",
+    "fields": {
+      "children": [
+        "base",
+        "wide",
+        "anchor"
+      ],
+      "alignment": {
+        "base": "fill",
+        "wide": "topStart",
+        "anchor": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "wide": {
+          "start": 0,
+          "top": 68,
+          "end": 0,
+          "bottom": 0
+        },
+        "anchor": {
+          "start": 0,
+          "top": 0,
+          "end": 6,
+          "bottom": 6
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {
+      "measureOverlay": [
+        "wide"
+      ]
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "measureOverlay",
+        "location": {
+          "file": "source.ui",
+          "line": 136
+        }
+      }
+    ]
+  },
+  "measureTrueCrossPlatformWeb": {
+    "operation": "positioned-box",
+    "fields": {
+      "children": [
+        "base",
+        "wide",
+        "anchor"
+      ],
+      "alignment": {
+        "base": "fill",
+        "wide": "topStart",
+        "anchor": "bottomEnd"
+      },
+      "offsets": {
+        "base": {
+          "start": 0,
+          "top": 0,
+          "end": 0,
+          "bottom": 0
+        },
+        "wide": {
+          "start": 0,
+          "top": 68,
+          "end": 0,
+          "bottom": 0
+        },
+        "anchor": {
+          "start": 0,
+          "top": 0,
+          "end": 6,
+          "bottom": 6
+        }
+      },
+      "childClip": "visible"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "measureOverlay",
+        "location": {
+          "file": "source.ui",
+          "line": 136
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "The main child is measured. Overlay children can be marked not to affect measurement, which is not CSS absolute positioning.",
+        "location": {
+          "file": "source.ui",
+          "line": 136
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "containing-block",
+        "location": {
+          "file": "source.ui",
+          "line": 136
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "fact": "6062133e2e2e20d1fd4592406f53741af723393d9c744d340273bcb83b82c288",
+    "target": "1b731727223f0f1e3c68171e1a97c2d7be054a97370baa46a315b53aebb2ee6f",
+    "repeat": "1b731727223f0f1e3c68171e1a97c2d7be054a97370baa46a315b53aebb2ee6f",
+    "reordered": "ac02eb0f4dbacf7dd01ff6334e6241be34868de6b2c3e533bcd4bb0371082138",
+    "shifted": "1a57c714b386a4a811988b70be8c09977df917917608ccaddd10788fac805134",
+    "primaryCrossPlatformWeb": "12d79377815c2099508db6064559ec9f87f6250520b7d7e10d033ce2e9545a76",
+    "measureFalseFact": "a791d8d581ce1f7fb177c1151432e5f13bcaecac4c8620e15a14545c3c1d23d6",
+    "measureFalseTarget": "5b039efe3fe670bec8f8ada3c9806dbf1078756460ebbf8d76ef74d9ebac52a1",
+    "measureTrueFact": "0dd9baa06fb9e779a5317348cf75b7394014abdd039ff5c367f541a257b0aba7",
+    "measureTrueDropped": "13826ff2c57f0610a0d55093f4c243ef6b90ecb77d5378c91a3f647977d25c42",
+    "measureTrueReplayed": "223d1513ee92ec2d4a6515c2c965c47cd3d75d05db1acbc17afb823f1846e060",
+    "measureTrueCrossPlatformWeb": "843d00150c3837e2b258e20109f95b3dc75e3d9c05d0572c73e6bb755b012c06"
+  }
+}

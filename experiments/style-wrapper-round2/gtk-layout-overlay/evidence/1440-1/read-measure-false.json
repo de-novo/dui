@@ -1,0 +1,36 @@
+{
+  "operation": "Gtk.Overlay",
+  "values": {
+    "children": [
+      "base",
+      "wide",
+      "anchor"
+    ],
+    "alignment": {
+      "base": "fill",
+      "wide": "topStart",
+      "anchor": "bottomEnd"
+    },
+    "offsets": {
+      "base": {
+        "start": 0,
+        "top": 0,
+        "end": 0,
+        "bottom": 0
+      },
+      "wide": {
+        "start": 0,
+        "top": 68,
+        "end": 0,
+        "bottom": 0
+      },
+      "anchor": {
+        "start": 0,
+        "top": 0,
+        "end": 6,
+        "bottom": 6
+      }
+    },
+    "childClip": "visible"
+  }
+}
