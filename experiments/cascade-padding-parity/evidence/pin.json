@@ -1,0 +1,9 @@
+{
+  "commit": "0276127126ded559680f2caae34fea582deddc8e",
+  "styleBlob": "38e091dad14e045162715b1f482803044afd0293",
+  "builtBlob": "03250028a6bf760d31e8fe353f71ea245afb9fdf",
+  "shorthandSha256": "6621e70af680a6873b1a8d8502354b6cbed06f02a2cebabc252924f376fd1aaf",
+  "crateDiff": "",
+  "scratch": "generated/scratch",
+  "stock": "dui-lang-typescript path dependency, same blobs"
+}

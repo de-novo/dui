@@ -1,0 +1,9 @@
+{
+  "name": "cascade-padding-parity",
+  "private": true,
+  "type": "module",
+  "description": "Research-only padding shorthand probe. Not a product dependency.",
+  "dependencies": {
+    "lightningcss": "1.33.0"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "tsx": "export function App() {\n  return <div className=\"card\">Example</div>;\n}\n",
+  "cases": [
+    {
+      "id": "one",
+      "group": "ordinary",
+      "css": ".card { padding: 8px; }\n"
+    },
+    {
+      "id": "two",
+      "group": "ordinary",
+      "css": ".card { padding: 8px 12px; }\n"
+    },
+    {
+      "id": "three",
+      "group": "ordinary",
+      "css": ".card { padding: 8px 12px 4px; }\n"
+    },
+    {
+      "id": "four-equal",
+      "group": "ordinary",
+      "css": ".card { padding: 8px 12px 4px 12px; }\n"
+    },
+    {
+      "id": "four-unequal",
+      "group": "physical-logical",
+      "css": ".card { padding: 1px 2px 3px 4px; }\n"
+    },
+    {
+      "id": "inline",
+      "group": "logical",
+      "css": ".card { padding-inline: 4px 9px; }\n"
+    },
+    {
+      "id": "block",
+      "group": "logical",
+      "css": ".card { padding-block: 4px 6px; }\n"
+    },
+    {
+      "id": "physical-left",
+      "group": "physical-logical",
+      "css": ".card { padding-left: 8px; }\n"
+    },
+    {
+      "id": "token-var",
+      "group": "token",
+      "css": ":root { --space: 8px; }\n.card { padding: var(--space); }\n"
+    },
+    {
+      "id": "calc",
+      "group": "calc",
+      "css": ".card { padding: calc(8px + 4px); }\n"
+    },
+    {
+      "id": "unit-vw",
+      "group": "unit",
+      "css": ".card { padding: 8vw; }\n"
+    },
+    {
+      "id": "unit-pt",
+      "group": "unit",
+      "css": ".card { padding: 2pt; }\n"
+    },
+    {
+      "id": "color",
+      "group": "control",
+      "css": ".card { color: #ff0000; }\n"
+    }
+  ]
+}

@@ -1,0 +1,2373 @@
+{
+  "mode": "linked-execution",
+  "lookupFile": null,
+  "cases": 13,
+  "widths": [
+    390,
+    1440
+  ],
+  "rowCount": 26,
+  "identical": 16,
+  "changed": 10,
+  "linkedExecutions": 26,
+  "uniqueExecutionIds": 26,
+  "sheetReads": 84,
+  "appliedReads": 64,
+  "sliceChecks": 224,
+  "sliceMatches": 224,
+  "failures": [],
+  "minimalCounterexample": {
+    "id": "unit-vw",
+    "width": 390,
+    "cssBytes": 24,
+    "diffCount": 8,
+    "rangeDiffCount": 0,
+    "stockSha256": "aa224b3e4759a0c881adb1da3e23c6ad2ca3ffca4d16a04146ec0fd39549b846",
+    "candidateSha256": "7c27dadcd906fc79e4d903327848a978b158b29438a2cc2106cfe12ee9d846b0"
+  },
+  "extractorCall": "extract_at_width",
+  "schema": 1,
+  "bothWidthsSameHash": true,
+  "files": {
+    "summary.json": {
+      "bytes": 140515,
+      "sha256": "9decb88df9e2bb88ed855a2530afa88ca81dd8b188e8d4eb44fe7ca8ead91c4f"
+    },
+    "paired.json": {
+      "bytes": 286493,
+      "sha256": "099d6eded67ec61de9e4ebdfa07d4878a2e0d387b2ef931cdf376435c32ff737"
+    },
+    "expansions.json": {
+      "bytes": 41025,
+      "sha256": "eadbdfa6f4e1f6191a56ffe96aed2d196210587e112af7da99b9b8c045a58314"
+    },
+    "pin.json": {
+      "bytes": 381,
+      "sha256": "593b828e5773048e52430429c040ba20d80f5389bfd0679c9b36b4204eb2fcdc"
+    },
+    "toolchain.txt": {
+      "bytes": 179,
+      "sha256": "1575f6c754be0759401c26a5ae876ce6bd08eca509fbc61b12a5775140e3213b"
+    },
+    "license.txt": {
+      "bytes": 365,
+      "sha256": "14584ba547cb092a94d0dcbb679ccfe18e2a89204ff5a2192b1ff1e7c6909c61"
+    }
+  },
+  "rows390": [
+    {
+      "id": "one",
+      "group": "ordinary",
+      "cssBytes": 24,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "6b5a2fc17281441fd658090fb037fc217a6b87e1deac01cbe04805b946f93346",
+      "candidateSha256": "6b5a2fc17281441fd658090fb037fc217a6b87e1deac01cbe04805b946f93346",
+      "executionId": "bd8febfa-9ff8-4fd9-b202-0101d4f6ef6f",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "group": "ordinary",
+      "cssBytes": 29,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "0a1fcf24f78ef89292050a50f05b21af3687bbeea0755a11531f677330a977ce",
+      "candidateSha256": "0a1fcf24f78ef89292050a50f05b21af3687bbeea0755a11531f677330a977ce",
+      "executionId": "3725db40-c724-4cf9-b310-5375edc6b75b",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "three",
+      "group": "ordinary",
+      "cssBytes": 33,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "5c1971573683cbf52e557565f7a3fcc088746b91d7ba97f2df4fa069d38f6041",
+      "candidateSha256": "5c1971573683cbf52e557565f7a3fcc088746b91d7ba97f2df4fa069d38f6041",
+      "executionId": "d0bb2bf2-437b-4898-af1d-1e60e14ad5f9",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 4
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 30
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "four-equal",
+      "group": "ordinary",
+      "cssBytes": 38,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "35b3e7efd7fef32576c76408da1b5525e58f13f759833f5269ae1773bc320223",
+      "candidateSha256": "35b3e7efd7fef32576c76408da1b5525e58f13f759833f5269ae1773bc320223",
+      "executionId": "8f960ca1-f351-4a33-b4e8-57a4146538ee",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 4
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: 8px 12px 4px 12px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 35
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "four-unequal",
+      "group": "physical-logical",
+      "cssBytes": 36,
+      "identical": false,
+      "diffCount": 20,
+      "rangeDiffCount": 0,
+      "stockSha256": "171921646e6df931900c70e2fec35a3f6324def3950831e7f93f9b97d2bb1d26",
+      "candidateSha256": "7275a0da4e4b4d60572c40d9aa711d74b509b460d9c5d615a9d8d49471e22dcb",
+      "executionId": "fa6a0dbd-3326-484c-a88f-3db604a11c3e",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 1
+          },
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 3
+          },
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 4
+          },
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 2
+          },
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "unresolved",
+            "text": "1px 2px 3px 4px",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "unresolved",
+            "text": "1px 2px 3px 4px",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "1px 2px 3px 4px",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "1px 2px 3px 4px",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 1,
+            "unit": "px"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 3,
+            "unit": "px"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 2,
+            "unit": "px"
+          },
+          "text": "padding: 1px 2px 3px 4px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "inline",
+      "group": "logical",
+      "cssBytes": 35,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "f768d5b4055a702bbd1a236e02a3d2a85cfb76f6ef1c3222532358895bf93d62",
+      "candidateSha256": "f768d5b4055a702bbd1a236e02a3d2a85cfb76f6ef1c3222532358895bf93d62",
+      "executionId": "0fa3ae09-0560-4532-a4f7-726fb9ca0919",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding-inline",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 4
+          },
+          "leftEqualsRight": null,
+          "typedProperty": "padding-inline"
+        },
+        {
+          "rule": "padding-inline",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 9
+          },
+          "leftEqualsRight": null,
+          "typedProperty": "padding-inline"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding-inline: 4px 9px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 32
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 9,
+            "unit": "px"
+          },
+          "text": "padding-inline: 4px 9px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 32
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding-inline: 4px 9px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 32
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 9,
+            "unit": "px"
+          },
+          "text": "padding-inline: 4px 9px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 32
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "group": "logical",
+      "cssBytes": 34,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "b97dd457386a86d0b5bea6dac8d80a577af21fb5691a079659a13bf24cd0da02",
+      "candidateSha256": "b97dd457386a86d0b5bea6dac8d80a577af21fb5691a079659a13bf24cd0da02",
+      "executionId": "0d4315d8-dbbe-48f0-b606-a92f480a1e01",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding-block",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 4
+          },
+          "leftEqualsRight": null,
+          "typedProperty": "padding-block"
+        },
+        {
+          "rule": "padding-block",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 6
+          },
+          "leftEqualsRight": null,
+          "typedProperty": "padding-block"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding-block: 4px 6px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 31
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 6,
+            "unit": "px"
+          },
+          "text": "padding-block: 4px 6px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 31
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 4,
+            "unit": "px"
+          },
+          "text": "padding-block: 4px 6px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 31
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 6,
+            "unit": "px"
+          },
+          "text": "padding-block: 4px 6px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 31
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "physical-left",
+      "group": "physical-logical",
+      "cssBytes": 29,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "0f3e983ce2f2e7d7f08fe170f159357347948affbf8419dca6aa392f9ab01b11",
+      "candidateSha256": "0f3e983ce2f2e7d7f08fe170f159357347948affbf8419dca6aa392f9ab01b11",
+      "executionId": "16618f6d-9fa2-4779-99a9-f80c755b1aef",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding-left",
+          "property": "paddingStart",
+          "applied": false,
+          "reason": "physical-logical-ambiguity",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": null,
+          "typedProperty": "padding-left"
+        },
+        {
+          "rule": "padding-left",
+          "property": "paddingEnd",
+          "applied": false,
+          "reason": "physical-logical-ambiguity",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 8
+          },
+          "leftEqualsRight": null,
+          "typedProperty": "padding-left"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding-left: 8px;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding-left: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding-left: 8px;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding-left: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding-left: 8px;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding-left: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding-left: 8px;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding-left: 8px;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 26
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "token-var",
+      "group": "token",
+      "cssBytes": 57,
+      "identical": false,
+      "diffCount": 20,
+      "rangeDiffCount": 0,
+      "stockSha256": "ba8286ea36ef55401a2057442f7debddbee935d20abb10207abe8a245ac08b0d",
+      "candidateSha256": "47127545ea82e97a3b3473c88792ebfb2be9fbe9ffd8e735172bc8283574e47f",
+      "executionId": "2d282230-95ec-493e-99eb-7d0074af0a8a",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": false,
+          "reason": "typed-unparsed",
+          "sideReason": null,
+          "length": null,
+          "leftEqualsRight": null,
+          "typedProperty": "unparsed"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": false,
+          "reason": "typed-unparsed",
+          "sideReason": null,
+          "length": null,
+          "leftEqualsRight": null,
+          "typedProperty": "unparsed"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": false,
+          "reason": "typed-unparsed",
+          "sideReason": null,
+          "length": null,
+          "leftEqualsRight": null,
+          "typedProperty": "unparsed"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": false,
+          "reason": "typed-unparsed",
+          "sideReason": null,
+          "length": null,
+          "leftEqualsRight": null,
+          "typedProperty": "unparsed"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 8,
+            "unit": "px"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: var(--space);",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: var(--space);",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: var(--space);",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: var(--space);",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: var(--space);",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 9,
+            "start": 32,
+            "end": 54
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "calc",
+      "group": "calc",
+      "cssBytes": 36,
+      "identical": false,
+      "diffCount": 20,
+      "rangeDiffCount": 0,
+      "stockSha256": "834933be26be3320fabcfe9efeb12543478876198c25eb5d76f9aaeabc9a99f6",
+      "candidateSha256": "4553c06a70c46e6961a0a1f09c5c8f4875024af10da04a11582f2a45365d5f26",
+      "executionId": "8043b927-0e62-47c5-adf8-f64e85807dbf",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "px",
+            "value": 12
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "unresolved",
+            "text": "calc(8px + 4px)",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "unresolved",
+            "text": "calc(8px + 4px)",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "calc(8px + 4px)",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "calc(8px + 4px)",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 12,
+            "unit": "px"
+          },
+          "text": "padding: calc(8px + 4px);",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 33
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "unit-vw",
+      "group": "unit",
+      "cssBytes": 24,
+      "identical": false,
+      "diffCount": 8,
+      "rangeDiffCount": 0,
+      "stockSha256": "aa224b3e4759a0c881adb1da3e23c6ad2ca3ffca4d16a04146ec0fd39549b846",
+      "candidateSha256": "7c27dadcd906fc79e4d903327848a978b158b29438a2cc2106cfe12ee9d846b0",
+      "executionId": "1d4151cf-b85c-4dbb-ad3c-777b98e331b4",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": false,
+          "reason": "unit-vw",
+          "sideReason": "unit-vw",
+          "length": null,
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": false,
+          "reason": "unit-vw",
+          "sideReason": "unit-vw",
+          "length": null,
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": false,
+          "reason": "unit-vw",
+          "sideReason": "unit-vw",
+          "length": null,
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": false,
+          "reason": "unit-vw",
+          "sideReason": "unit-vw",
+          "length": null,
+          "leftEqualsRight": false,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "unresolved",
+            "text": "8vw",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "unresolved",
+            "text": "8vw",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "8vw",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "8vw",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: 8vw;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: 8vw;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: 8vw;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "padding: 8vw;",
+            "reason": "Cannot determine style value from built CSS"
+          },
+          "text": "padding: 8vw;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "unit-pt",
+      "group": "unit",
+      "cssBytes": 24,
+      "identical": false,
+      "diffCount": 20,
+      "rangeDiffCount": 0,
+      "stockSha256": "39438e20e309df0230fcb5798965c2639187ecebd1de39cbd7054d8b68667864",
+      "candidateSha256": "d8ff635cb77f821a3288d7b5d4590ed02ee743aee927cf0eacb18b0d549d80b2",
+      "executionId": "80a20c13-8758-492c-bff7-690aa7d8082d",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [
+        {
+          "rule": "padding",
+          "property": "paddingTop",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "pt",
+            "value": 2
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingBottom",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "pt",
+            "value": 2
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingStart",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "pt",
+            "value": 2
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        },
+        {
+          "rule": "padding",
+          "property": "paddingEnd",
+          "applied": true,
+          "reason": "typed-length",
+          "sideReason": "typed-length",
+          "length": {
+            "kind": "length",
+            "unit": "pt",
+            "value": 2
+          },
+          "leftEqualsRight": true,
+          "typedProperty": "padding"
+        }
+      ],
+      "stockStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "unresolved",
+            "text": "2pt",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "unresolved",
+            "text": "2pt",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "unresolved",
+            "text": "2pt",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "unresolved",
+            "text": "2pt",
+            "reason": "Unsupported CSS value"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "paddingTop",
+          "value": {
+            "kind": "length",
+            "value": 2,
+            "unit": "pt"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingBottom",
+          "value": {
+            "kind": "length",
+            "value": 2,
+            "unit": "pt"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingStart",
+          "value": {
+            "kind": "length",
+            "value": 2,
+            "unit": "pt"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        },
+        {
+          "property": "paddingEnd",
+          "value": {
+            "kind": "length",
+            "value": 2,
+            "unit": "pt"
+          },
+          "text": "padding: 2pt;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 21
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "group": "control",
+      "cssBytes": 26,
+      "identical": true,
+      "diffCount": 0,
+      "rangeDiffCount": 0,
+      "stockSha256": "101d1ce1b50f3a6a4021a85143bf6baccbba162989032761e98cfefefbd3b6f8",
+      "candidateSha256": "101d1ce1b50f3a6a4021a85143bf6baccbba162989032761e98cfefefbd3b6f8",
+      "executionId": "47b8c38b-12c3-4184-9002-c183041956e5",
+      "binding": {
+        "license": "MPL-2.0",
+        "name": "lightningcss-linux-x64-gnu",
+        "packageJson": "/home/user/dui/experiments/cascade-padding-parity/node_modules/lightningcss-linux-x64-gnu/package.json",
+        "version": "1.33.0"
+      },
+      "sheetReads": [],
+      "stockStyle": [
+        {
+          "property": "color",
+          "value": {
+            "kind": "color",
+            "value": "#ff0000"
+          },
+          "text": "color: #ff0000;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 23
+          },
+          "sliceMatchesText": true
+        }
+      ],
+      "candidateStyle": [
+        {
+          "property": "color",
+          "value": {
+            "kind": "color",
+            "value": "#ff0000"
+          },
+          "text": "color: #ff0000;",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 9,
+            "start": 8,
+            "end": 23
+          },
+          "sliceMatchesText": true
+        }
+      ]
+    }
+  ]
+}
