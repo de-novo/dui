@@ -1,0 +1,26 @@
+{
+  "observedAt": "2026-11-30T04:34:13.127918+00:00",
+  "inventoryCommand": "system_profiler SPDisplaysDataType SPCameraDataType SPUSBHostDataType -json",
+  "panels": [
+    {
+      "_name": "Color LCD",
+      "_spdisplays_pixels": "3456 x 2234",
+      "_spdisplays_resolution": "1728 x 1117 @ 120.00Hz",
+      "spdisplays_connection_type": "spdisplays_internal",
+      "spdisplays_display_type": "spdisplays_built-in-liquid-retina-xdr",
+      "spdisplays_online": "spdisplays_yes",
+      "spdisplays_main": "spdisplays_yes"
+    }
+  ],
+  "cameraNames": [
+    "FaceTime HD 카메라"
+  ],
+  "usbNames": [
+    "USB 3.1 Bus",
+    "USB 3.1 Bus",
+    "USB 3.1 Bus"
+  ],
+  "physicalPixelSamples": 0,
+  "physicalScanout": "unmeasured",
+  "scope": "Hardware inventory only. No observation of emitted panel light was acquired."
+}

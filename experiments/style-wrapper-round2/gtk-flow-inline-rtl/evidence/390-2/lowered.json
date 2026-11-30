@@ -1,0 +1,110 @@
+{
+  "fact": {
+    "meaning": "flow.inline",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "שלום "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        },
+        {
+          "kind": "text",
+          "text": " العربية "
+        }
+      ],
+      "direction": "rtl"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.TextView.anchor",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "text-child-anchor",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "שלום "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        },
+        {
+          "kind": "text",
+          "text": " العربية "
+        }
+      ],
+      "direction": "rtl"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "text-child-anchor",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "שלום "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        },
+        {
+          "kind": "text",
+          "text": " العربية "
+        }
+      ],
+      "direction": "rtl"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "moved": {
+    "operation": "text-child-anchor",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "שלום "
+        },
+        {
+          "kind": "text",
+          "text": " العربية "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        }
+      ],
+      "direction": "rtl"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "falsifier": {
+      "kind": "moved-anchor",
+      "widget": "chip",
+      "fromIndex": 1,
+      "toIndex": 2
+    }
+  },
+  "hashes": {
+    "fact": "b01f09980ec89b5605a7e55ad4f4a1099ea1c53cfcc0d0f66b8dc0cee984c7f7",
+    "target": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+    "repeat": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+    "moved": "fa6556733bf07887e215c48c32c45a34e4cc370a1004085831a150e795696711"
+  }
+}

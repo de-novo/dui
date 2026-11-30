@@ -1,0 +1,2548 @@
+{
+  "ok": true,
+  "meaning": "flow.inline",
+  "direction": "rtl",
+  "sourceOperation": "Gtk.TextView.anchor",
+  "targetOperation": "text-child-anchor",
+  "gtk": "4.24.1",
+  "threshold": 20,
+  "limits": {
+    "channelThreshold": 20,
+    "sample": "full-frame",
+    "subsampleStride": null,
+    "viewports": [
+      {
+        "width": 390,
+        "height": 844
+      },
+      {
+        "width": 1440,
+        "height": 920
+      }
+    ],
+    "scalesRequested": [
+      1,
+      2
+    ],
+    "scoredFrames": 16,
+    "scoredSampleCount": 33079200
+  },
+  "cases": [
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 1,
+      "pixelsPerFrame": 329160,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "b01f09980ec89b5605a7e55ad4f4a1099ea1c53cfcc0d0f66b8dc0cee984c7f7",
+          "target": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "repeat": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "moved": "fa6556733bf07887e215c48c32c45a34e4cc370a1004085831a150e795696711"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "b9dc040aa2e9269ab627b6f310261c217792cecc3a43c4bbda5e0013bd1bf4c7",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 324,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 324,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 197,
+            "rightInk": 186,
+            "totalTextInk": 383,
+            "leftInkBox": {
+              "x": 276,
+              "y": 2,
+              "width": 41,
+              "height": 17
+            },
+            "rightInkBox": {
+              "x": 354,
+              "y": 3,
+              "width": 34,
+              "height": 12
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 275,
+              "xMax": 319
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 324,
+              "xMax": 348
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 353,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 275,
+                "xMax": 319
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 324,
+                "xMax": 348
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 353,
+                "xMax": 388
+              }
+            ]
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "b9dc040aa2e9269ab627b6f310261c217792cecc3a43c4bbda5e0013bd1bf4c7",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 324,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 324,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 197,
+            "rightInk": 186,
+            "totalTextInk": 383,
+            "leftInkBox": {
+              "x": 276,
+              "y": 2,
+              "width": 41,
+              "height": 17
+            },
+            "rightInkBox": {
+              "x": 354,
+              "y": 3,
+              "width": 34,
+              "height": 12
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 275,
+              "xMax": 319
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 324,
+              "xMax": 348
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 353,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 275,
+                "xMax": 319
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 324,
+                "xMax": 348
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 353,
+                "xMax": 388
+              }
+            ]
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "b9dc040aa2e9269ab627b6f310261c217792cecc3a43c4bbda5e0013bd1bf4c7",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 324,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 324,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 197,
+            "rightInk": 186,
+            "totalTextInk": 383,
+            "leftInkBox": {
+              "x": 276,
+              "y": 2,
+              "width": 41,
+              "height": 17
+            },
+            "rightInkBox": {
+              "x": 354,
+              "y": 3,
+              "width": 34,
+              "height": 12
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 275,
+              "xMax": 319
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 324,
+              "xMax": 348
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 353,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 275,
+                "xMax": 319
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 324,
+                "xMax": 348
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 353,
+                "xMax": 388
+              }
+            ]
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "91a586fd4a5117e07abfcaa58a6f19dad281d8bdb4fbe55528d23dc8911a130f",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום  العربية ￼",
+          "anchorOffset": 14,
+          "iterLocation": [
+            294,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            294,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            270,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            270,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 270,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 270,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 0,
+            "rightInk": 383,
+            "totalTextInk": 383,
+            "leftInkBox": null,
+            "rightInkBox": {
+              "x": 300,
+              "y": 2,
+              "width": 88,
+              "height": 17
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 270,
+              "xMax": 294
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום  العربية ",
+              "xMin": 299,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 270,
+                "xMax": 294
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום  العربية ",
+                "xMin": 299,
+                "xMax": 388
+              }
+            ]
+          }
+        }
+      ],
+      "comparisons": {
+        "direction": "rtl",
+        "expectedShiftDirection": "left",
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": false,
+        "boundsMovedLeft": true,
+        "boundsMovedExpected": true,
+        "anchorShiftLogicalX": -54,
+        "pixelAnchorShiftLogicalX": -54,
+        "iterAnchorShiftLogicalX": -54,
+        "movedDirectionVerifiedIndependently": true,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 772,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 270,
+            "y": 2,
+            "width": 78,
+            "height": 17
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 772,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 270,
+            "y": 2,
+            "width": 78,
+            "height": 17
+          },
+          "nonzero": true
+        }
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 2,
+      "pixelsPerFrame": 1316640,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "b01f09980ec89b5605a7e55ad4f4a1099ea1c53cfcc0d0f66b8dc0cee984c7f7",
+          "target": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "repeat": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "moved": "fa6556733bf07887e215c48c32c45a34e4cc370a1004085831a150e795696711"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "75131352d1ea1bc6d5619b2b006da4b6d81963dfe5b8ff65982ff352bd29b61b",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 648,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 648,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 701,
+            "rightInk": 580,
+            "totalTextInk": 1281,
+            "leftInkBox": {
+              "x": 552,
+              "y": 5,
+              "width": 83,
+              "height": 33
+            },
+            "rightInkBox": {
+              "x": 708,
+              "y": 6,
+              "width": 68,
+              "height": 24
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 275,
+              "xMax": 319
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 324,
+              "xMax": 348
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 353,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 275,
+                "xMax": 319
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 324,
+                "xMax": 348
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 353,
+                "xMax": 388
+              }
+            ]
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "75131352d1ea1bc6d5619b2b006da4b6d81963dfe5b8ff65982ff352bd29b61b",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 648,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 648,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 701,
+            "rightInk": 580,
+            "totalTextInk": 1281,
+            "leftInkBox": {
+              "x": 552,
+              "y": 5,
+              "width": 83,
+              "height": 33
+            },
+            "rightInkBox": {
+              "x": 708,
+              "y": 6,
+              "width": 68,
+              "height": 24
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 275,
+              "xMax": 319
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 324,
+              "xMax": 348
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 353,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 275,
+                "xMax": 319
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 324,
+                "xMax": 348
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 353,
+                "xMax": 388
+              }
+            ]
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "75131352d1ea1bc6d5619b2b006da4b6d81963dfe5b8ff65982ff352bd29b61b",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            348,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            324,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 648,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 648,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 701,
+            "rightInk": 580,
+            "totalTextInk": 1281,
+            "leftInkBox": {
+              "x": 552,
+              "y": 5,
+              "width": 83,
+              "height": 33
+            },
+            "rightInkBox": {
+              "x": 708,
+              "y": 6,
+              "width": 68,
+              "height": 24
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 275,
+              "xMax": 319
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 324,
+              "xMax": 348
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 353,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 275,
+                "xMax": 319
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 324,
+                "xMax": 348
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 353,
+                "xMax": 388
+              }
+            ]
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "fb0ee36760fe6a6e271ea4468f3081d91ad9451695ea486f9db1b91d0314770c",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום  العربية ￼",
+          "anchorOffset": 14,
+          "iterLocation": [
+            294,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            294,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            270,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            270,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 540,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 540,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 0,
+            "rightInk": 1281,
+            "totalTextInk": 1281,
+            "leftInkBox": null,
+            "rightInkBox": {
+              "x": 600,
+              "y": 5,
+              "width": 176,
+              "height": 33
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 270,
+              "xMax": 294
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום  العربية ",
+              "xMin": 299,
+              "xMax": 388
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 270,
+                "xMax": 294
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום  العربية ",
+                "xMin": 299,
+                "xMax": 388
+              }
+            ]
+          }
+        }
+      ],
+      "comparisons": {
+        "direction": "rtl",
+        "expectedShiftDirection": "left",
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": false,
+        "boundsMovedLeft": true,
+        "boundsMovedExpected": true,
+        "anchorShiftLogicalX": -54,
+        "pixelAnchorShiftLogicalX": -54,
+        "iterAnchorShiftLogicalX": -54,
+        "movedDirectionVerifiedIndependently": true,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 2968,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 540,
+            "y": 5,
+            "width": 156,
+            "height": 33
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 2968,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 540,
+            "y": 5,
+            "width": 156,
+            "height": 33
+          },
+          "nonzero": true
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 1,
+      "pixelsPerFrame": 1324800,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "b01f09980ec89b5605a7e55ad4f4a1099ea1c53cfcc0d0f66b8dc0cee984c7f7",
+          "target": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "repeat": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "moved": "fa6556733bf07887e215c48c32c45a34e4cc370a1004085831a150e795696711"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "5840cf368909c491a6fa7c960de54ebd168269165045336eb69718579b6eca6f",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 1374,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 1374,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 197,
+            "rightInk": 186,
+            "totalTextInk": 383,
+            "leftInkBox": {
+              "x": 1326,
+              "y": 2,
+              "width": 41,
+              "height": 17
+            },
+            "rightInkBox": {
+              "x": 1404,
+              "y": 3,
+              "width": 34,
+              "height": 12
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 1325,
+              "xMax": 1369
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1374,
+              "xMax": 1398
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 1403,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 1325,
+                "xMax": 1369
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1374,
+                "xMax": 1398
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 1403,
+                "xMax": 1438
+              }
+            ]
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "5840cf368909c491a6fa7c960de54ebd168269165045336eb69718579b6eca6f",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 1374,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 1374,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 197,
+            "rightInk": 186,
+            "totalTextInk": 383,
+            "leftInkBox": {
+              "x": 1326,
+              "y": 2,
+              "width": 41,
+              "height": 17
+            },
+            "rightInkBox": {
+              "x": 1404,
+              "y": 3,
+              "width": 34,
+              "height": 12
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 1325,
+              "xMax": 1369
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1374,
+              "xMax": 1398
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 1403,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 1325,
+                "xMax": 1369
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1374,
+                "xMax": 1398
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 1403,
+                "xMax": 1438
+              }
+            ]
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "5840cf368909c491a6fa7c960de54ebd168269165045336eb69718579b6eca6f",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 1374,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 1374,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 197,
+            "rightInk": 186,
+            "totalTextInk": 383,
+            "leftInkBox": {
+              "x": 1326,
+              "y": 2,
+              "width": 41,
+              "height": 17
+            },
+            "rightInkBox": {
+              "x": 1404,
+              "y": 3,
+              "width": 34,
+              "height": 12
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 1325,
+              "xMax": 1369
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1374,
+              "xMax": 1398
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 1403,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 1325,
+                "xMax": 1369
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1374,
+                "xMax": 1398
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 1403,
+                "xMax": 1438
+              }
+            ]
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "17eb4d51880b7ac512f1090899d8046bcc8d95f3bf2498356deb2c7203381b36",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום  العربية ￼",
+          "anchorOffset": 14,
+          "iterLocation": [
+            1344,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1344,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1320,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1320,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 1320,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "measuredBox": {
+              "x": 1320,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 0,
+            "rightInk": 383,
+            "totalTextInk": 383,
+            "leftInkBox": null,
+            "rightInkBox": {
+              "x": 1350,
+              "y": 2,
+              "width": 88,
+              "height": 17
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1320,
+              "xMax": 1344
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום  العربية ",
+              "xMin": 1349,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1320,
+                "xMax": 1344
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום  العربية ",
+                "xMin": 1349,
+                "xMax": 1438
+              }
+            ]
+          }
+        }
+      ],
+      "comparisons": {
+        "direction": "rtl",
+        "expectedShiftDirection": "left",
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": false,
+        "boundsMovedLeft": true,
+        "boundsMovedExpected": true,
+        "anchorShiftLogicalX": -54,
+        "pixelAnchorShiftLogicalX": -54,
+        "iterAnchorShiftLogicalX": -54,
+        "movedDirectionVerifiedIndependently": true,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 772,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 1320,
+            "y": 2,
+            "width": 78,
+            "height": 17
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 772,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 1320,
+            "y": 2,
+            "width": 78,
+            "height": 17
+          },
+          "nonzero": true
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 2,
+      "pixelsPerFrame": 5299200,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "b01f09980ec89b5605a7e55ad4f4a1099ea1c53cfcc0d0f66b8dc0cee984c7f7",
+          "target": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "repeat": "ff5ea4c1781caea0ac98cdf8589ecc8197506b7f71e1f7208ebb2de0cdcc7bee",
+          "moved": "fa6556733bf07887e215c48c32c45a34e4cc370a1004085831a150e795696711"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "da4d1f4adea2135f43debdafc13e704493f08e3f11c59b143c8e5d5dded8a0ac",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 2748,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 2748,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 701,
+            "rightInk": 580,
+            "totalTextInk": 1281,
+            "leftInkBox": {
+              "x": 2652,
+              "y": 5,
+              "width": 83,
+              "height": 33
+            },
+            "rightInkBox": {
+              "x": 2808,
+              "y": 6,
+              "width": 68,
+              "height": 24
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 1325,
+              "xMax": 1369
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1374,
+              "xMax": 1398
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 1403,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 1325,
+                "xMax": 1369
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1374,
+                "xMax": 1398
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 1403,
+                "xMax": 1438
+              }
+            ]
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "da4d1f4adea2135f43debdafc13e704493f08e3f11c59b143c8e5d5dded8a0ac",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 2748,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 2748,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 701,
+            "rightInk": 580,
+            "totalTextInk": 1281,
+            "leftInkBox": {
+              "x": 2652,
+              "y": 5,
+              "width": 83,
+              "height": 33
+            },
+            "rightInkBox": {
+              "x": 2808,
+              "y": 6,
+              "width": 68,
+              "height": 24
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 1325,
+              "xMax": 1369
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1374,
+              "xMax": 1398
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 1403,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 1325,
+                "xMax": 1369
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1374,
+                "xMax": 1398
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 1403,
+                "xMax": 1438
+              }
+            ]
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "da4d1f4adea2135f43debdafc13e704493f08e3f11c59b143c8e5d5dded8a0ac",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום ￼ العربية ",
+          "anchorOffset": 5,
+          "iterLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1398,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1374,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 2748,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 2748,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 701,
+            "rightInk": 580,
+            "totalTextInk": 1281,
+            "leftInkBox": {
+              "x": 2652,
+              "y": 5,
+              "width": 83,
+              "height": 33
+            },
+            "rightInkBox": {
+              "x": 2808,
+              "y": 6,
+              "width": 68,
+              "height": 24
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 2,
+              "kind": "text",
+              "label": " العربية ",
+              "xMin": 1325,
+              "xMax": 1369
+            },
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1374,
+              "xMax": 1398
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום ",
+              "xMin": 1403,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 2,
+                "kind": "text",
+                "label": " العربية ",
+                "xMin": 1325,
+                "xMax": 1369
+              },
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1374,
+                "xMax": 1398
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום ",
+                "xMin": 1403,
+                "xMax": 1438
+              }
+            ]
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "0b18cfb89ab381d78248da7b276b46c55128ab840ffb3476ce3fa9dff1784571",
+          "direction": "rtl",
+          "directionInfo": {
+            "widgetDirection": "rtl",
+            "defaultWidgetDirection": "ltr",
+            "pangoContextBaseDir": "rtl",
+            "bufferStrongBaseDir": "rtl",
+            "pangoAutoDir": true,
+            "pangoResolvedDir": "rtl",
+            "pangoRunLevels": [
+              1,
+              1
+            ],
+            "pangoUnknownGlyphs": 0,
+            "pangoFontsUsed": [
+              "DejaVu Sans 12"
+            ],
+            "justification": "left"
+          },
+          "bufferText": "שלום  العربية ￼",
+          "anchorOffset": 14,
+          "iterLocation": [
+            1344,
+            3,
+            -24,
+            12
+          ],
+          "iterWindowLocation": [
+            1344,
+            3,
+            -24,
+            12
+          ],
+          "iterNormalized": [
+            1320,
+            3,
+            24,
+            12
+          ],
+          "iterBoundsDelta": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "anchorBounds": [
+            1320,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 2640,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "measuredBox": {
+              "x": 2640,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 0,
+            "rightInk": 1281,
+            "totalTextInk": 1281,
+            "leftInkBox": null,
+            "rightInkBox": {
+              "x": 2700,
+              "y": 5,
+              "width": 176,
+              "height": 33
+            }
+          },
+          "measuredVisualOrder": [
+            {
+              "runIndex": 1,
+              "kind": "anchor",
+              "label": "chip",
+              "xMin": 1320,
+              "xMax": 1344
+            },
+            {
+              "runIndex": 0,
+              "kind": "text",
+              "label": "שלום  العربية ",
+              "xMin": 1349,
+              "xMax": 1438
+            }
+          ],
+          "visualCheck": {
+            "indicesOk": true,
+            "kindsOk": true,
+            "monotonicX": true,
+            "intraRunOrdersOk": true,
+            "pixelOrderAgrees": true,
+            "visualOrder": [
+              {
+                "runIndex": 1,
+                "kind": "anchor",
+                "label": "chip",
+                "xMin": 1320,
+                "xMax": 1344
+              },
+              {
+                "runIndex": 0,
+                "kind": "text",
+                "label": "שלום  العربية ",
+                "xMin": 1349,
+                "xMax": 1438
+              }
+            ]
+          }
+        }
+      ],
+      "comparisons": {
+        "direction": "rtl",
+        "expectedShiftDirection": "left",
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": false,
+        "boundsMovedLeft": true,
+        "boundsMovedExpected": true,
+        "anchorShiftLogicalX": -54,
+        "pixelAnchorShiftLogicalX": -54,
+        "iterAnchorShiftLogicalX": -54,
+        "movedDirectionVerifiedIndependently": true,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 2968,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 2640,
+            "y": 5,
+            "width": 156,
+            "height": 33
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 2968,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 2640,
+            "y": 5,
+            "width": 156,
+            "height": 33
+          },
+          "nonzero": true
+        }
+      }
+    }
+  ]
+}

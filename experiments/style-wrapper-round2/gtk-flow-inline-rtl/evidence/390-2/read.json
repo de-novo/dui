@@ -1,0 +1,20 @@
+{
+  "operation": "Gtk.TextView.anchor",
+  "values": {
+    "runs": [
+      {
+        "kind": "text",
+        "text": "שלום "
+      },
+      {
+        "kind": "anchor",
+        "widget": "chip"
+      },
+      {
+        "kind": "text",
+        "text": " العربية "
+      }
+    ],
+    "direction": "rtl"
+  }
+}

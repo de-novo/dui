@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
@@ -70,6 +71,16 @@ def build_css(authored):
     )
 
 
+def normalize_rect(rect):
+    """Normalize a [x, y, w, h] rectangle, handling negative Pango RTL widths."""
+    x, y, w, h = rect
+    x0 = min(x, x + w)
+    x1 = max(x, x + w)
+    y0 = min(y, y + h)
+    y1 = max(y, y + h)
+    return [x0, y0, x1 - x0, y1 - y0]
+
+
 def direction_to_name(direction, ltr_value, rtl_value, none_value=None, default_direction=None):
     effective = direction
     if none_value is not None and effective == none_value:
@@ -77,6 +88,16 @@ def direction_to_name(direction, ltr_value, rtl_value, none_value=None, default_
     if effective == ltr_value:
         return "ltr"
     if effective == rtl_value:
+        return "rtl"
+    raise ValueError(f"unsupported Gtk.TextDirection: {direction!r}")
+
+
+def raw_direction_name(direction, ltr_value, rtl_value, none_value=None):
+    if none_value is not None and direction == none_value:
+        return "none"
+    if direction == ltr_value:
+        return "ltr"
+    if direction == rtl_value:
         return "rtl"
     raise ValueError(f"unsupported Gtk.TextDirection: {direction!r}")
 
@@ -124,6 +145,7 @@ def extract_from_text_view(view, ltr_value, rtl_value, none_value=None, default_
     runs = []
     anchors = []
     pending = []
+    buffer_chars = []
 
     def flush_text():
         if pending:
@@ -148,8 +170,11 @@ def extract_from_text_view(view, ltr_value, rtl_value, none_value=None, default_
                 "anchor": anchor,
                 "widget_obj": widget,
             })
+            buffer_chars.append("\ufffc")
         else:
-            pending.append(it.get_char())
+            ch = it.get_char()
+            pending.append(ch)
+            buffer_chars.append(ch)
         if not it.forward_char():
             break
     flush_text()
@@ -168,7 +193,134 @@ def extract_from_text_view(view, ltr_value, rtl_value, none_value=None, default_
             "direction": direction,
         },
         "anchors": anchors,
+        "bufferText": "".join(buffer_chars),
     }
+
+
+def measure_char_locations(view, widget_window_type=None):
+    """Read live per-character iter locations and widget coordinates from a GtkTextView."""
+    buf = view.get_buffer()
+    it = buf.get_start_iter()
+    end = buf.get_end_iter()
+    locations = []
+    run_index = -1
+    in_text = False
+
+    while not it.equal(end):
+        anchor = it.get_child_anchor()
+        if anchor is not None:
+            run_index += 1
+            in_text = False
+            ch = "\ufffc"
+            kind = "anchor"
+        else:
+            if not in_text:
+                run_index += 1
+                in_text = True
+            ch = it.get_char()
+            kind = "text"
+
+        rect = view.get_iter_location(it)
+        raw_rect = [int(rect.x), int(rect.y), int(rect.width), int(rect.height)]
+        visual_rect = normalize_rect(raw_rect)
+        if widget_window_type is not None and hasattr(view, "buffer_to_window_coords"):
+            wx, wy = view.buffer_to_window_coords(widget_window_type, raw_rect[0], raw_rect[1])
+            widget_rect = normalize_rect([int(wx), int(wy), raw_rect[2], raw_rect[3]])
+        else:
+            widget_rect = list(visual_rect)
+
+        locations.append({
+            "offset": int(it.get_offset()),
+            "runIndex": run_index,
+            "kind": kind,
+            "char": ch,
+            "codepoint": f"U+{ord(ch):04X}",
+            "bidi": unicodedata.bidirectional(ch),
+            "iterRect": raw_rect,
+            "visualRect": visual_rect,
+            "widgetRect": widget_rect,
+        })
+        if not it.forward_char():
+            break
+
+    return locations
+
+
+def _union_rects(rects):
+    x0 = min(r[0] for r in rects)
+    y0 = min(r[1] for r in rects)
+    x1 = max(r[0] + r[2] for r in rects)
+    y1 = max(r[1] + r[3] for r in rects)
+    return [x0, y0, x1 - x0, y1 - y0]
+
+
+def summarize_visual_runs(runs, char_locations, widget_bounds_by_id=None):
+    """Aggregate live character iter locations into per-run visual bounds and screen order."""
+    run_bounds = []
+    for idx, run in enumerate(runs):
+        chars = [c for c in char_locations if c["runIndex"] == idx]
+        if not chars:
+            raise ValueError(f"no character locations recorded for run {idx}")
+        all_rect = _union_rects([c["widgetRect"] for c in chars])
+        if run["kind"] == "text":
+            strong_chars = [c for c in chars if c["bidi"] in ("L", "R", "AL")]
+            basis = strong_chars if strong_chars else chars
+            strong_rect = _union_rects([c["widgetRect"] for c in basis])
+            mids = [c["widgetRect"][0] + (c["widgetRect"][2] / 2.0) for c in strong_chars]
+            if len(mids) == 0:
+                intra_order = "none"
+            elif len(mids) == 1:
+                intra_order = "single"
+            elif all(mids[i] >= mids[i + 1] for i in range(len(mids) - 1)) and mids[0] > mids[-1]:
+                intra_order = "rtl"
+            elif all(mids[i] <= mids[i + 1] for i in range(len(mids) - 1)) and mids[0] < mids[-1]:
+                intra_order = "ltr"
+            else:
+                intra_order = "mixed"
+            run_bounds.append({
+                "runIndex": idx,
+                "kind": "text",
+                "text": run["text"],
+                "startOffset": chars[0]["offset"],
+                "endOffset": chars[-1]["offset"],
+                "charCount": len(chars),
+                "strongCharCount": len(strong_chars),
+                "strongBidiClasses": sorted({c["bidi"] for c in strong_chars}),
+                "allRect": all_rect,
+                "strongRect": strong_rect,
+                "intraRunOrder": intra_order,
+            })
+        elif run["kind"] == "anchor":
+            wb = (widget_bounds_by_id or {}).get(run["widget"])
+            run_bounds.append({
+                "runIndex": idx,
+                "kind": "anchor",
+                "widget": run["widget"],
+                "startOffset": chars[0]["offset"],
+                "endOffset": chars[-1]["offset"],
+                "charCount": len(chars),
+                "allRect": all_rect,
+                "strongRect": all_rect,
+                "widgetBounds": wb,
+            })
+        else:
+            raise ValueError(f"unsupported run kind: {run['kind']!r}")
+
+    ordered = sorted(
+        run_bounds,
+        key=lambda entry: (entry["strongRect"][0], entry["strongRect"][0] + entry["strongRect"][2]),
+    )
+    visual_order = [
+        {
+            "runIndex": entry["runIndex"],
+            "kind": entry["kind"],
+            "label": entry["widget"] if entry["kind"] == "anchor" else entry["text"],
+            "xMin": entry["strongRect"][0],
+            "xMax": entry["strongRect"][0] + entry["strongRect"][2],
+        }
+        for entry in ordered
+    ]
+    return run_bounds, visual_order
 
 
 def realize_into_text_view(view, plan, widget_lookup, ltr_value, rtl_value):
@@ -304,20 +456,174 @@ def _new_independent_text_view(Gtk):
     return view
 
 
-def run_capture(phase, out_dir):
+def _pango_direction_name(value, Pango):
+    mapping = {
+        int(Pango.Direction.LTR): "ltr",
+        int(Pango.Direction.RTL): "rtl",
+        int(Pango.Direction.TTB_LTR): "ttb-ltr",
+        int(Pango.Direction.TTB_RTL): "ttb-rtl",
+        int(Pango.Direction.WEAK_LTR): "weak-ltr",
+        int(Pango.Direction.WEAK_RTL): "weak-rtl",
+        int(Pango.Direction.NEUTRAL): "neutral",
+    }
+    return mapping.get(int(value), f"unknown({int(value)})")
+
+
+def _inspect_live_direction(view, extracted, Gtk, Pango):
+    ctx = view.get_pango_context()
+    plain_text = "".join(r["text"] for r in extracted["values"]["runs"] if r["kind"] == "text")
+    layout = view.create_pango_layout(plain_text)
+    line = layout.get_line_readonly(0) if hasattr(layout, "get_line_readonly") else layout.get_line(0)
+    if line is not None and hasattr(line, "get_resolved_direction"):
+        resolved_dir = _pango_direction_name(line.get_resolved_direction(), Pango)
+    elif hasattr(layout, "get_direction"):
+        resolved_dir = _pango_direction_name(layout.get_direction(0), Pango)
+    else:
+        resolved_dir = None
+    fonts_used = []
+    run_levels = []
+    try:
+        it = layout.get_iter()
+        while True:
+            run = it.get_run_readonly() if hasattr(it, "get_run_readonly") else it.get_run()
+            if run is not None and getattr(run, "item", None) is not None:
+                run_levels.append(int(run.item.analysis.level))
+                font = run.item.analysis.font
+                if font is not None:
+                    desc = font.describe().to_string()
+                    if desc not in fonts_used:
+                        fonts_used.append(desc)
+            if not it.next_run():
+                break
+    except Exception as err:
+        fonts_used = [f"error:{err}"]
+
+    return {
+        "widgetDirection": raw_direction_name(
+            view.get_direction(),
+            Gtk.TextDirection.LTR,
+            Gtk.TextDirection.RTL,
+            none_value=Gtk.TextDirection.NONE,
+        ),
+        "defaultWidgetDirection": raw_direction_name(
+            Gtk.Widget.get_default_direction(),
+            Gtk.TextDirection.LTR,
+            Gtk.TextDirection.RTL,
+            none_value=Gtk.TextDirection.NONE,
+        ),
+        "pangoContextBaseDir": _pango_direction_name(ctx.get_base_dir(), Pango),
+        "bufferStrongBaseDir": _pango_direction_name(Pango.find_base_dir(extracted["bufferText"], -1), Pango),
+        "pangoAutoDir": bool(layout.get_auto_dir()),
+        "pangoResolvedDir": resolved_dir,
+        "pangoRunLevels": run_levels,
+        "pangoUnknownGlyphs": int(layout.get_unknown_glyphs_count()),
+        "pangoFontsUsed": fonts_used,
+        "justification": view.get_justification().value_nick,
+    }
+
+
+def _run_direction_control_probe(Gtk, GLib, Pango, authored, width, height):
+    """Measure live GtkTextView layout across direction/script combinations without assuming set_direction forces base_dir."""
+    cases = [
+        (
+            "rtl_widget_latin_text",
+            "rtl",
+            [
+                {"type": "text", "text": "Left "},
+                {"type": "child-anchor", "widgetId": authored["widget"]["id"]},
+                {"type": "text", "text": " Right "},
+            ],
+        ),
+        (
+            "rtl_widget_latin_text_moved",
+            "rtl",
+            [
+                {"type": "text", "text": "Left "},
+                {"type": "text", "text": " Right "},
+                {"type": "child-anchor", "widgetId": authored["widget"]["id"]},
+            ],
+        ),
+        (
+            "ltr_widget_rtl_text",
+            "ltr",
+            authored["insertions"],
+        ),
+        (
+            "ltr_widget_rtl_text_moved",
+            "ltr",
+            [
+                *[e for e in authored["insertions"] if e["type"] != "child-anchor"],
+                *[e for e in authored["insertions"] if e["type"] == "child-anchor"],
+            ],
+        ),
+    ]
+    results = {}
+    for label, direction, insertions in cases:
+        builder = Gtk.Builder.new_from_file(str(HERE / "source.ui"))
+        view = _new_independent_text_view(Gtk)
+        probe_authored = dict(authored, direction=direction, insertions=insertions)
+        anchors = populate_authored_text_view(
+            view,
+            probe_authored,
+            lambda widget_id, b=builder: None if widget_id == "inline-view" else b.get_object(widget_id),
+            Gtk.TextDirection.LTR,
+            Gtk.TextDirection.RTL,
+        )
+        chip = anchors[0]["widget_obj"]
+        window = Gtk.Window(decorated=False, resizable=False)
+        window.set_default_size(width, height)
+        window.set_child(view)
+        window.present()
+        chip_bounds = _wait_for_stable_anchor(GLib, window, chip, width, height)
+        extracted = extract_from_text_view(
+            view,
+            Gtk.TextDirection.LTR,
+            Gtk.TextDirection.RTL,
+            none_value=Gtk.TextDirection.NONE,
+            default_direction=Gtk.Widget.get_default_direction(),
+        )
+        anchor_iter = view.get_buffer().get_iter_at_child_anchor(extracted["anchors"][0]["anchor"])
+        iter_rect = view.get_iter_location(anchor_iter)
+        wx, wy = view.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, int(iter_rect.x), int(iter_rect.y))
+        char_locs = measure_char_locations(view, Gtk.TextWindowType.WIDGET)
+        run_bounds, visual_order = summarize_visual_runs(
+            extracted["values"]["runs"],
+            char_locs,
+            {authored["widget"]["id"]: chip_bounds},
+        )
+        results[label] = {
+            "requestedDirection": direction,
+            "bufferText": extracted["bufferText"],
+            "runs": extracted["values"]["runs"],
+            "directionInfo": _inspect_live_direction(view, extracted, Gtk, Pango),
+            "anchorOffset": int(anchor_iter.get_offset()),
+            "iterLocation": [int(iter_rect.x), int(iter_rect.y), int(iter_rect.width), int(iter_rect.height)],
+            "iterWindowLocation": [int(wx), int(wy), int(iter_rect.width), int(iter_rect.height)],
+            "bounds": {authored["widget"]["id"]: chip_bounds},
+            "runVisualBounds": run_bounds,
+            "measuredVisualOrder": visual_order,
+        }
+        window.destroy()
+    return results
+
+
+def run_capture(phase, out_dir, authored_path=None):
     if phase not in ("extract", "realize"):
         raise ValueError(f"phase must be 'extract' or 'realize', got {phase!r}")
     sys.path.insert(0, str(HERE.parent / "gtk-grid-native"))
     from probe import gtk_version, import_gtk, snapshot_window
 
     Gdk, GLib, Gtk = import_gtk()
-    from gi.repository import GdkX11
+    import gi
+
+    gi.require_version("Pango", "1.0")
+    from gi.repository import GdkX11, Pango
 
     Gtk.init()
     version = gtk_version(Gtk)["version"]
     assert version == PINNED_GTK_VERSION, f"expected GTK {PINNED_GTK_VERSION}, got {version}"
 
-    authored = load_authored()
+    authored = load_authored(authored_path)
     css = Gtk.CssProvider()
     css_text = build_css(authored)
     if hasattr(css, "load_from_string"):
@@ -335,6 +641,7 @@ def run_capture(phase, out_dir):
     scale = int(os.environ["GDK_SCALE"])
     linked = linked_runtime()
     modes = ("source",) if phase == "extract" else ("target", "repeat", "moved")
+    direction_probes = {}
 
     for width, height in VIEWPORTS:
         case = out / f"{width}-{scale}"
@@ -376,20 +683,22 @@ def run_capture(phase, out_dir):
             chip_bounds = _wait_for_stable_anchor(GLib, window, chip, width, height)
             assert window.get_scale_factor() == scale
 
+            extracted = extract_from_text_view(
+                view,
+                Gtk.TextDirection.LTR,
+                Gtk.TextDirection.RTL,
+                none_value=Gtk.TextDirection.NONE,
+                default_direction=Gtk.Widget.get_default_direction(),
+            )
+            assert len(extracted["anchors"]) == 1
+            anchor_info = extracted["anchors"][0]
+
             if mode == "source":
-                extracted = extract_from_text_view(
-                    view,
-                    Gtk.TextDirection.LTR,
-                    Gtk.TextDirection.RTL,
-                    none_value=Gtk.TextDirection.NONE,
-                    default_direction=Gtk.Widget.get_default_direction(),
-                )
-                assert len(extracted["anchors"]) == 1
-                anchor_info = extracted["anchors"][0]
                 (case / "read.json").write_text(
                     json.dumps(
                         {"operation": extracted["operation"], "values": extracted["values"]},
                         indent=2,
+                        ensure_ascii=False,
                     )
                     + "\n",
                     encoding="utf-8",
@@ -398,6 +707,20 @@ def run_capture(phase, out_dir):
             buf = view.get_buffer()
             anchor_iter = buf.get_iter_at_child_anchor(anchor_info["anchor"])
             iter_rect = view.get_iter_location(anchor_iter)
+            iter_wx, iter_wy = view.buffer_to_window_coords(
+                Gtk.TextWindowType.WIDGET,
+                int(iter_rect.x),
+                int(iter_rect.y),
+            )
+            char_locations = measure_char_locations(view, Gtk.TextWindowType.WIDGET)
+            run_visual_bounds, measured_visual_order = summarize_visual_runs(
+                extracted["values"]["runs"],
+                char_locations,
+                {anchor_info["widget"]: chip_bounds},
+            )
+            direction_info = _inspect_live_direction(view, extracted, Gtk, Pango)
+            view_bounds = _read_bounds(view, window)
+
             # Read the root drawable before asking GSK for a separate offscreen snapshot.
             window.get_display().sync()
             xid = GdkX11.X11Surface.get_xid(window.get_surface())
@@ -411,13 +734,11 @@ def run_capture(phase, out_dir):
                 "gtk": version,
                 "backend": os.environ.get("GDK_BACKEND"),
                 "mode": mode,
-                "direction": direction_to_name(
-                    view.get_direction(),
-                    Gtk.TextDirection.LTR,
-                    Gtk.TextDirection.RTL,
-                    none_value=Gtk.TextDirection.NONE,
-                    default_direction=Gtk.Widget.get_default_direction(),
-                ),
+                "direction": extracted["values"]["direction"],
+                "directionInfo": direction_info,
+                "bufferText": extracted["bufferText"],
+                "bufferCharCount": len(extracted["bufferText"]),
+                "liveRuns": extracted["values"]["runs"],
                 "anchorWidget": anchor_info["widget"],
                 "anchorOffset": int(anchor_iter.get_offset()),
                 "iterLocation": [
@@ -426,20 +747,57 @@ def run_capture(phase, out_dir):
                     int(iter_rect.width),
                     int(iter_rect.height),
                 ],
+                "iterWindowLocation": [
+                    int(iter_wx),
+                    int(iter_wy),
+                    int(iter_rect.width),
+                    int(iter_rect.height),
+                ],
                 "bounds": {anchor_info["widget"]: chip_bounds},
+                "viewBounds": view_bounds,
+                "charLocations": char_locations,
+                "runVisualBounds": run_visual_bounds,
+                "measuredVisualOrder": measured_visual_order,
                 "pangoFont": pango_font.to_string() if pango_font else None,
                 "linked": linked,
                 "capture": snap,
                 "x11": {"xid": hex(xid), "xwdSha256": hashlib.sha256(xwd).hexdigest()},
             }
-            (case / f"{mode}.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+            (case / f"{mode}.json").write_text(
+                json.dumps(record, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
             window.destroy()
+
+        if phase == "extract" and scale == 1 and authored["direction"] == "rtl":
+            direction_probes[f"{width}-{scale}"] = _run_direction_control_probe(
+                Gtk, GLib, Pango, authored, width, height
+            )
+
+    if direction_probes:
+        (out / "direction-probe.json").write_text(
+            json.dumps(
+                {"gtk": version, "scale": scale, "cases": direction_probes},
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
 
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: capture.py <extract|realize> <out-dir>")
-    run_capture(sys.argv[1], sys.argv[2])
+    args = sys.argv[1:]
+    authored_path = None
+    if "--authored" in args:
+        idx = args.index("--authored")
+        if idx + 1 >= len(args):
+            raise SystemExit("missing value for --authored")
+        authored_path = args[idx + 1]
+        del args[idx : idx + 2]
+    if len(args) != 2:
+        raise SystemExit("usage: capture.py [--authored <path>] <extract|realize> <out-dir>")
+    run_capture(args[0], args[1], authored_path=authored_path)
 
 
 if __name__ == "__main__":

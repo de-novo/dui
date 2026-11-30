@@ -1,0 +1,1120 @@
+{
+  "gtk": "4.24.1",
+  "scale": 1,
+  "cases": {
+    "390-1": {
+      "rtl_widget_latin_text": {
+        "requestedDirection": "rtl",
+        "bufferText": "Left ￼ Right ",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "Left "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          },
+          {
+            "kind": "text",
+            "text": " Right "
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "rtl",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "rtl",
+          "bufferStrongBaseDir": "ltr",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "ltr",
+          "pangoRunLevels": [
+            0
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 5,
+        "iterLocation": [
+          35,
+          3,
+          24,
+          12
+        ],
+        "iterWindowLocation": [
+          35,
+          3,
+          24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            35.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "Left ",
+            "startOffset": 0,
+            "endOffset": 4,
+            "charCount": 5,
+            "strongCharCount": 4,
+            "strongBidiClasses": [
+              "L"
+            ],
+            "allRect": [
+              0,
+              0,
+              35,
+              19
+            ],
+            "strongRect": [
+              0,
+              0,
+              30,
+              19
+            ],
+            "intraRunOrder": "ltr"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 5,
+            "endOffset": 5,
+            "charCount": 1,
+            "allRect": [
+              35,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              35,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              35.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          },
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "text": " Right ",
+            "startOffset": 6,
+            "endOffset": 12,
+            "charCount": 7,
+            "strongCharCount": 5,
+            "strongBidiClasses": [
+              "L"
+            ],
+            "allRect": [
+              59,
+              0,
+              52,
+              19
+            ],
+            "strongRect": [
+              64,
+              0,
+              42,
+              19
+            ],
+            "intraRunOrder": "ltr"
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "Left ",
+            "xMin": 0,
+            "xMax": 30
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 35,
+            "xMax": 59
+          },
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "label": " Right ",
+            "xMin": 64,
+            "xMax": 106
+          }
+        ]
+      },
+      "rtl_widget_latin_text_moved": {
+        "requestedDirection": "rtl",
+        "bufferText": "Left  Right ￼",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "Left  Right "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "rtl",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "rtl",
+          "bufferStrongBaseDir": "ltr",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "ltr",
+          "pangoRunLevels": [
+            0
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 12,
+        "iterLocation": [
+          87,
+          3,
+          24,
+          12
+        ],
+        "iterWindowLocation": [
+          87,
+          3,
+          24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            87.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "Left  Right ",
+            "startOffset": 0,
+            "endOffset": 11,
+            "charCount": 12,
+            "strongCharCount": 9,
+            "strongBidiClasses": [
+              "L"
+            ],
+            "allRect": [
+              0,
+              0,
+              87,
+              19
+            ],
+            "strongRect": [
+              0,
+              0,
+              82,
+              19
+            ],
+            "intraRunOrder": "ltr"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 12,
+            "endOffset": 12,
+            "charCount": 1,
+            "allRect": [
+              87,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              87,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              87.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "Left  Right ",
+            "xMin": 0,
+            "xMax": 82
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 87,
+            "xMax": 111
+          }
+        ]
+      },
+      "ltr_widget_rtl_text": {
+        "requestedDirection": "ltr",
+        "bufferText": "שלום ￼ العربية ",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "שלום "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          },
+          {
+            "kind": "text",
+            "text": " العربية "
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "ltr",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "ltr",
+          "bufferStrongBaseDir": "rtl",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "rtl",
+          "pangoRunLevels": [
+            1,
+            1
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 5,
+        "iterLocation": [
+          348,
+          3,
+          -24,
+          12
+        ],
+        "iterWindowLocation": [
+          348,
+          3,
+          -24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            324.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "שלום ",
+            "startOffset": 0,
+            "endOffset": 4,
+            "charCount": 5,
+            "strongCharCount": 4,
+            "strongBidiClasses": [
+              "R"
+            ],
+            "allRect": [
+              348,
+              0,
+              40,
+              19
+            ],
+            "strongRect": [
+              353,
+              0,
+              35,
+              19
+            ],
+            "intraRunOrder": "rtl"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 5,
+            "endOffset": 5,
+            "charCount": 1,
+            "allRect": [
+              324,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              324,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              324.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          },
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "text": " العربية ",
+            "startOffset": 6,
+            "endOffset": 14,
+            "charCount": 9,
+            "strongCharCount": 7,
+            "strongBidiClasses": [
+              "AL"
+            ],
+            "allRect": [
+              270,
+              0,
+              54,
+              19
+            ],
+            "strongRect": [
+              275,
+              0,
+              44,
+              19
+            ],
+            "intraRunOrder": "rtl"
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "label": " العربية ",
+            "xMin": 275,
+            "xMax": 319
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 324,
+            "xMax": 348
+          },
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "שלום ",
+            "xMin": 353,
+            "xMax": 388
+          }
+        ]
+      },
+      "ltr_widget_rtl_text_moved": {
+        "requestedDirection": "ltr",
+        "bufferText": "שלום  العربية ￼",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "שלום  العربية "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "ltr",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "ltr",
+          "bufferStrongBaseDir": "rtl",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "rtl",
+          "pangoRunLevels": [
+            1,
+            1
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 14,
+        "iterLocation": [
+          294,
+          3,
+          -24,
+          12
+        ],
+        "iterWindowLocation": [
+          294,
+          3,
+          -24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            270.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "שלום  العربية ",
+            "startOffset": 0,
+            "endOffset": 13,
+            "charCount": 14,
+            "strongCharCount": 11,
+            "strongBidiClasses": [
+              "AL",
+              "R"
+            ],
+            "allRect": [
+              294,
+              0,
+              94,
+              19
+            ],
+            "strongRect": [
+              299,
+              0,
+              89,
+              19
+            ],
+            "intraRunOrder": "rtl"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 14,
+            "endOffset": 14,
+            "charCount": 1,
+            "allRect": [
+              270,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              270,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              270.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 270,
+            "xMax": 294
+          },
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "שלום  العربية ",
+            "xMin": 299,
+            "xMax": 388
+          }
+        ]
+      }
+    },
+    "1440-1": {
+      "rtl_widget_latin_text": {
+        "requestedDirection": "rtl",
+        "bufferText": "Left ￼ Right ",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "Left "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          },
+          {
+            "kind": "text",
+            "text": " Right "
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "rtl",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "rtl",
+          "bufferStrongBaseDir": "ltr",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "ltr",
+          "pangoRunLevels": [
+            0
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 5,
+        "iterLocation": [
+          35,
+          3,
+          24,
+          12
+        ],
+        "iterWindowLocation": [
+          35,
+          3,
+          24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            35.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "Left ",
+            "startOffset": 0,
+            "endOffset": 4,
+            "charCount": 5,
+            "strongCharCount": 4,
+            "strongBidiClasses": [
+              "L"
+            ],
+            "allRect": [
+              0,
+              0,
+              35,
+              19
+            ],
+            "strongRect": [
+              0,
+              0,
+              30,
+              19
+            ],
+            "intraRunOrder": "ltr"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 5,
+            "endOffset": 5,
+            "charCount": 1,
+            "allRect": [
+              35,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              35,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              35.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          },
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "text": " Right ",
+            "startOffset": 6,
+            "endOffset": 12,
+            "charCount": 7,
+            "strongCharCount": 5,
+            "strongBidiClasses": [
+              "L"
+            ],
+            "allRect": [
+              59,
+              0,
+              52,
+              19
+            ],
+            "strongRect": [
+              64,
+              0,
+              42,
+              19
+            ],
+            "intraRunOrder": "ltr"
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "Left ",
+            "xMin": 0,
+            "xMax": 30
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 35,
+            "xMax": 59
+          },
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "label": " Right ",
+            "xMin": 64,
+            "xMax": 106
+          }
+        ]
+      },
+      "rtl_widget_latin_text_moved": {
+        "requestedDirection": "rtl",
+        "bufferText": "Left  Right ￼",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "Left  Right "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "rtl",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "rtl",
+          "bufferStrongBaseDir": "ltr",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "ltr",
+          "pangoRunLevels": [
+            0
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 12,
+        "iterLocation": [
+          87,
+          3,
+          24,
+          12
+        ],
+        "iterWindowLocation": [
+          87,
+          3,
+          24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            87.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "Left  Right ",
+            "startOffset": 0,
+            "endOffset": 11,
+            "charCount": 12,
+            "strongCharCount": 9,
+            "strongBidiClasses": [
+              "L"
+            ],
+            "allRect": [
+              0,
+              0,
+              87,
+              19
+            ],
+            "strongRect": [
+              0,
+              0,
+              82,
+              19
+            ],
+            "intraRunOrder": "ltr"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 12,
+            "endOffset": 12,
+            "charCount": 1,
+            "allRect": [
+              87,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              87,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              87.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "Left  Right ",
+            "xMin": 0,
+            "xMax": 82
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 87,
+            "xMax": 111
+          }
+        ]
+      },
+      "ltr_widget_rtl_text": {
+        "requestedDirection": "ltr",
+        "bufferText": "שלום ￼ العربية ",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "שלום "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          },
+          {
+            "kind": "text",
+            "text": " العربية "
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "ltr",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "ltr",
+          "bufferStrongBaseDir": "rtl",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "rtl",
+          "pangoRunLevels": [
+            1,
+            1
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 5,
+        "iterLocation": [
+          1398,
+          3,
+          -24,
+          12
+        ],
+        "iterWindowLocation": [
+          1398,
+          3,
+          -24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            1374.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "שלום ",
+            "startOffset": 0,
+            "endOffset": 4,
+            "charCount": 5,
+            "strongCharCount": 4,
+            "strongBidiClasses": [
+              "R"
+            ],
+            "allRect": [
+              1398,
+              0,
+              40,
+              19
+            ],
+            "strongRect": [
+              1403,
+              0,
+              35,
+              19
+            ],
+            "intraRunOrder": "rtl"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 5,
+            "endOffset": 5,
+            "charCount": 1,
+            "allRect": [
+              1374,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              1374,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              1374.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          },
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "text": " العربية ",
+            "startOffset": 6,
+            "endOffset": 14,
+            "charCount": 9,
+            "strongCharCount": 7,
+            "strongBidiClasses": [
+              "AL"
+            ],
+            "allRect": [
+              1320,
+              0,
+              54,
+              19
+            ],
+            "strongRect": [
+              1325,
+              0,
+              44,
+              19
+            ],
+            "intraRunOrder": "rtl"
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 2,
+            "kind": "text",
+            "label": " العربية ",
+            "xMin": 1325,
+            "xMax": 1369
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 1374,
+            "xMax": 1398
+          },
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "שלום ",
+            "xMin": 1403,
+            "xMax": 1438
+          }
+        ]
+      },
+      "ltr_widget_rtl_text_moved": {
+        "requestedDirection": "ltr",
+        "bufferText": "שלום  العربية ￼",
+        "runs": [
+          {
+            "kind": "text",
+            "text": "שלום  العربية "
+          },
+          {
+            "kind": "anchor",
+            "widget": "chip"
+          }
+        ],
+        "directionInfo": {
+          "widgetDirection": "ltr",
+          "defaultWidgetDirection": "ltr",
+          "pangoContextBaseDir": "ltr",
+          "bufferStrongBaseDir": "rtl",
+          "pangoAutoDir": true,
+          "pangoResolvedDir": "rtl",
+          "pangoRunLevels": [
+            1,
+            1
+          ],
+          "pangoUnknownGlyphs": 0,
+          "pangoFontsUsed": [
+            "DejaVu Sans 12"
+          ],
+          "justification": "left"
+        },
+        "anchorOffset": 14,
+        "iterLocation": [
+          1344,
+          3,
+          -24,
+          12
+        ],
+        "iterWindowLocation": [
+          1344,
+          3,
+          -24,
+          12
+        ],
+        "bounds": {
+          "chip": [
+            1320.0,
+            3.0,
+            24.0,
+            12.0
+          ]
+        },
+        "runVisualBounds": [
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "text": "שלום  العربية ",
+            "startOffset": 0,
+            "endOffset": 13,
+            "charCount": 14,
+            "strongCharCount": 11,
+            "strongBidiClasses": [
+              "AL",
+              "R"
+            ],
+            "allRect": [
+              1344,
+              0,
+              94,
+              19
+            ],
+            "strongRect": [
+              1349,
+              0,
+              89,
+              19
+            ],
+            "intraRunOrder": "rtl"
+          },
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "widget": "chip",
+            "startOffset": 14,
+            "endOffset": 14,
+            "charCount": 1,
+            "allRect": [
+              1320,
+              3,
+              24,
+              12
+            ],
+            "strongRect": [
+              1320,
+              3,
+              24,
+              12
+            ],
+            "widgetBounds": [
+              1320.0,
+              3.0,
+              24.0,
+              12.0
+            ]
+          }
+        ],
+        "measuredVisualOrder": [
+          {
+            "runIndex": 1,
+            "kind": "anchor",
+            "label": "chip",
+            "xMin": 1320,
+            "xMax": 1344
+          },
+          {
+            "runIndex": 0,
+            "kind": "text",
+            "label": "שלום  العربية ",
+            "xMin": 1349,
+            "xMax": 1438
+          }
+        ]
+      }
+    }
+  }
+}

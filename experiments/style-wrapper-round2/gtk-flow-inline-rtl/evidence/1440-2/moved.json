@@ -1,0 +1,569 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "moved",
+  "direction": "rtl",
+  "directionInfo": {
+    "widgetDirection": "rtl",
+    "defaultWidgetDirection": "ltr",
+    "pangoContextBaseDir": "rtl",
+    "bufferStrongBaseDir": "rtl",
+    "pangoAutoDir": true,
+    "pangoResolvedDir": "rtl",
+    "pangoRunLevels": [
+      1,
+      1
+    ],
+    "pangoUnknownGlyphs": 0,
+    "pangoFontsUsed": [
+      "DejaVu Sans 12"
+    ],
+    "justification": "left"
+  },
+  "bufferText": "שלום  العربية ￼",
+  "bufferCharCount": 15,
+  "liveRuns": [
+    {
+      "kind": "text",
+      "text": "שלום  العربية "
+    },
+    {
+      "kind": "anchor",
+      "widget": "chip"
+    }
+  ],
+  "anchorWidget": "chip",
+  "anchorOffset": 14,
+  "iterLocation": [
+    1344,
+    3,
+    -24,
+    12
+  ],
+  "iterWindowLocation": [
+    1344,
+    3,
+    -24,
+    12
+  ],
+  "bounds": {
+    "chip": [
+      1320.0,
+      3.0,
+      24.0,
+      12.0
+    ]
+  },
+  "viewBounds": [
+    0.0,
+    0.0,
+    1440.0,
+    920.0
+  ],
+  "charLocations": [
+    {
+      "offset": 0,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ש",
+      "codepoint": "U+05E9",
+      "bidi": "R",
+      "iterRect": [
+        1438,
+        0,
+        -11,
+        19
+      ],
+      "visualRect": [
+        1427,
+        0,
+        11,
+        19
+      ],
+      "widgetRect": [
+        1427,
+        0,
+        11,
+        19
+      ]
+    },
+    {
+      "offset": 1,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ל",
+      "codepoint": "U+05DC",
+      "bidi": "R",
+      "iterRect": [
+        1427,
+        0,
+        -9,
+        19
+      ],
+      "visualRect": [
+        1418,
+        0,
+        9,
+        19
+      ],
+      "widgetRect": [
+        1418,
+        0,
+        9,
+        19
+      ]
+    },
+    {
+      "offset": 2,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ו",
+      "codepoint": "U+05D5",
+      "bidi": "R",
+      "iterRect": [
+        1418,
+        0,
+        -4,
+        19
+      ],
+      "visualRect": [
+        1414,
+        0,
+        4,
+        19
+      ],
+      "widgetRect": [
+        1414,
+        0,
+        4,
+        19
+      ]
+    },
+    {
+      "offset": 3,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ם",
+      "codepoint": "U+05DD",
+      "bidi": "R",
+      "iterRect": [
+        1414,
+        0,
+        -11,
+        19
+      ],
+      "visualRect": [
+        1403,
+        0,
+        11,
+        19
+      ],
+      "widgetRect": [
+        1403,
+        0,
+        11,
+        19
+      ]
+    },
+    {
+      "offset": 4,
+      "runIndex": 0,
+      "kind": "text",
+      "char": " ",
+      "codepoint": "U+0020",
+      "bidi": "WS",
+      "iterRect": [
+        1403,
+        0,
+        -5,
+        19
+      ],
+      "visualRect": [
+        1398,
+        0,
+        5,
+        19
+      ],
+      "widgetRect": [
+        1398,
+        0,
+        5,
+        19
+      ]
+    },
+    {
+      "offset": 5,
+      "runIndex": 0,
+      "kind": "text",
+      "char": " ",
+      "codepoint": "U+0020",
+      "bidi": "WS",
+      "iterRect": [
+        1398,
+        0,
+        -5,
+        19
+      ],
+      "visualRect": [
+        1393,
+        0,
+        5,
+        19
+      ],
+      "widgetRect": [
+        1393,
+        0,
+        5,
+        19
+      ]
+    },
+    {
+      "offset": 6,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ا",
+      "codepoint": "U+0627",
+      "bidi": "AL",
+      "iterRect": [
+        1393,
+        0,
+        -4,
+        19
+      ],
+      "visualRect": [
+        1389,
+        0,
+        4,
+        19
+      ],
+      "widgetRect": [
+        1389,
+        0,
+        4,
+        19
+      ]
+    },
+    {
+      "offset": 7,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ل",
+      "codepoint": "U+0644",
+      "bidi": "AL",
+      "iterRect": [
+        1388,
+        0,
+        -5,
+        19
+      ],
+      "visualRect": [
+        1383,
+        0,
+        5,
+        19
+      ],
+      "widgetRect": [
+        1383,
+        0,
+        5,
+        19
+      ]
+    },
+    {
+      "offset": 8,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ع",
+      "codepoint": "U+0639",
+      "bidi": "AL",
+      "iterRect": [
+        1383,
+        0,
+        -8,
+        19
+      ],
+      "visualRect": [
+        1375,
+        0,
+        8,
+        19
+      ],
+      "widgetRect": [
+        1375,
+        0,
+        8,
+        19
+      ]
+    },
+    {
+      "offset": 9,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ر",
+      "codepoint": "U+0631",
+      "bidi": "AL",
+      "iterRect": [
+        1376,
+        0,
+        -9,
+        19
+      ],
+      "visualRect": [
+        1367,
+        0,
+        9,
+        19
+      ],
+      "widgetRect": [
+        1367,
+        0,
+        9,
+        19
+      ]
+    },
+    {
+      "offset": 10,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ب",
+      "codepoint": "U+0628",
+      "bidi": "AL",
+      "iterRect": [
+        1367,
+        0,
+        -4,
+        19
+      ],
+      "visualRect": [
+        1363,
+        0,
+        4,
+        19
+      ],
+      "widgetRect": [
+        1363,
+        0,
+        4,
+        19
+      ]
+    },
+    {
+      "offset": 11,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ي",
+      "codepoint": "U+064A",
+      "bidi": "AL",
+      "iterRect": [
+        1362,
+        0,
+        -5,
+        19
+      ],
+      "visualRect": [
+        1357,
+        0,
+        5,
+        19
+      ],
+      "widgetRect": [
+        1357,
+        0,
+        5,
+        19
+      ]
+    },
+    {
+      "offset": 12,
+      "runIndex": 0,
+      "kind": "text",
+      "char": "ة",
+      "codepoint": "U+0629",
+      "bidi": "AL",
+      "iterRect": [
+        1358,
+        0,
+        -9,
+        19
+      ],
+      "visualRect": [
+        1349,
+        0,
+        9,
+        19
+      ],
+      "widgetRect": [
+        1349,
+        0,
+        9,
+        19
+      ]
+    },
+    {
+      "offset": 13,
+      "runIndex": 0,
+      "kind": "text",
+      "char": " ",
+      "codepoint": "U+0020",
+      "bidi": "WS",
+      "iterRect": [
+        1349,
+        0,
+        -5,
+        19
+      ],
+      "visualRect": [
+        1344,
+        0,
+        5,
+        19
+      ],
+      "widgetRect": [
+        1344,
+        0,
+        5,
+        19
+      ]
+    },
+    {
+      "offset": 14,
+      "runIndex": 1,
+      "kind": "anchor",
+      "char": "￼",
+      "codepoint": "U+FFFC",
+      "bidi": "ON",
+      "iterRect": [
+        1344,
+        3,
+        -24,
+        12
+      ],
+      "visualRect": [
+        1320,
+        3,
+        24,
+        12
+      ],
+      "widgetRect": [
+        1320,
+        3,
+        24,
+        12
+      ]
+    }
+  ],
+  "runVisualBounds": [
+    {
+      "runIndex": 0,
+      "kind": "text",
+      "text": "שלום  العربية ",
+      "startOffset": 0,
+      "endOffset": 13,
+      "charCount": 14,
+      "strongCharCount": 11,
+      "strongBidiClasses": [
+        "AL",
+        "R"
+      ],
+      "allRect": [
+        1344,
+        0,
+        94,
+        19
+      ],
+      "strongRect": [
+        1349,
+        0,
+        89,
+        19
+      ],
+      "intraRunOrder": "rtl"
+    },
+    {
+      "runIndex": 1,
+      "kind": "anchor",
+      "widget": "chip",
+      "startOffset": 14,
+      "endOffset": 14,
+      "charCount": 1,
+      "allRect": [
+        1320,
+        3,
+        24,
+        12
+      ],
+      "strongRect": [
+        1320,
+        3,
+        24,
+        12
+      ],
+      "widgetBounds": [
+        1320.0,
+        3.0,
+        24.0,
+        12.0
+      ]
+    }
+  ],
+  "measuredVisualOrder": [
+    {
+      "runIndex": 1,
+      "kind": "anchor",
+      "label": "chip",
+      "xMin": 1320,
+      "xMax": 1344
+    },
+    {
+      "runIndex": 0,
+      "kind": "text",
+      "label": "שלום  العربية ",
+      "xMin": 1349,
+      "xMax": 1438
+    }
+  ],
+  "pangoFont": "DejaVu Sans,sans-serif 16px",
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 2880,
+    "height": 1840,
+    "logicalWidth": 1440,
+    "logicalHeight": 920,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "0b18cfb89ab381d78248da7b276b46c55128ab840ffb3476ce3fa9dff1784571"
+  },
+  "x11": {
+    "xid": "0x200027",
+    "xwdSha256": "face4995c89c61f6d17a6bed67f6ef7df6f55d5ae3d5d721b640e170ba138fe1"
+  }
+}
