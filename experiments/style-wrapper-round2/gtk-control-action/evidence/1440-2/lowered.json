@@ -1,0 +1,274 @@
+{
+  "fact": {
+    "meaning": "control.action",
+    "fields": {
+      "label": "Save",
+      "enabled": true,
+      "action": "probe.counter-primary"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Button",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": true,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": true,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "labelChanged": {
+    "operation": "button",
+    "fields": {
+      "label": "Export Archive 2026",
+      "enabled": true,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "label-changed",
+      "field": "label",
+      "from": "Save",
+      "to": "Export Archive 2026"
+    }
+  },
+  "actionRebound": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": true,
+      "action": "probe.counter-alt"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "action-rebound",
+      "field": "action",
+      "from": "probe.counter-primary",
+      "to": "probe.counter-alt"
+    }
+  },
+  "unbound": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": true,
+      "action": ""
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "unbound",
+      "field": "action",
+      "from": "probe.counter-primary",
+      "to": ""
+    }
+  },
+  "disabled": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": false,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "disabled",
+      "field": "enabled",
+      "from": true,
+      "to": false
+    }
+  },
+  "disabledActionFact": {
+    "meaning": "control.action",
+    "fields": {
+      "label": "Save",
+      "enabled": false,
+      "action": "probe.counter-primary"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Button",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {
+        "actionEnabled": false
+      }
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "actionEnabled",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "disabledAction": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": false,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {
+      "actionEnabled": false
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "actionEnabled",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ],
+    "control": {
+      "kind": "disabled-action",
+      "field": "enabled",
+      "platformField": "actionEnabled",
+      "from": true,
+      "to": false
+    }
+  },
+  "disabledActionCrossPlatformWeb": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": false,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "actionEnabled",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkButton size comes from CSS and the child. There is no HTML user-agent button appearance.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "ua-appearance",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "blank": {
+    "operation": "button",
+    "fields": {
+      "label": "",
+      "enabled": true,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "blank",
+      "field": "label",
+      "from": "Save",
+      "to": ""
+    }
+  },
+  "disabledBlank": {
+    "operation": "button",
+    "fields": {
+      "label": "",
+      "enabled": false,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "disabled-blank",
+      "field": "enabled",
+      "from": true,
+      "to": false
+    }
+  },
+  "primaryCrossPlatformWeb": {
+    "operation": "button",
+    "fields": {
+      "label": "Save",
+      "enabled": true,
+      "action": "probe.counter-primary"
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkButton size comes from CSS and the child. There is no HTML user-agent button appearance.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "ua-appearance",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "fact": "1f915c99fcc9877b21366b6f73a53e9e6907badaba63c6f18423994b8f91cedd",
+    "target": "ab65f01d222e5e539f3f73dc4fa7dfd4742f99349ac97bb79140fd0e8f41a305",
+    "repeat": "ab65f01d222e5e539f3f73dc4fa7dfd4742f99349ac97bb79140fd0e8f41a305",
+    "labelChanged": "d24c3cfe71119c4724a18043db8fc0f28e815601c019346b85c0f2e2e4add9c4",
+    "actionRebound": "bc4bb7a2dba7bc603b2b119d95bcec0da54349828d1d5489b13e85c68d4c0390",
+    "unbound": "f699d6d3e65419854ff4292e856c61562e3127d9691282e2e2ac632ca89aed2a",
+    "disabled": "026dcd85f697aff6d361b22f8f2658e3f6901f9f99a4a0bf00ed58490d9f800f",
+    "disabledActionFact": "689ee170f146d8d87c44317d88f46577536dd03d6b27dcad972ba35d21860ce1",
+    "disabledAction": "638ffa01776a0b0ff1b24f108df4a191322b80bb1dd37bf4dee203ac5732e46b",
+    "disabledActionCrossPlatformWeb": "309d899a0851761ebeed8e1caa628d1aa4b1fbfd40a20c6e7d8060869080b04c",
+    "blank": "d1be3f0c39732d7c7ce873b0f5ba9430faf5377fa664055bf3ac2adf8d66ad4a",
+    "disabledBlank": "746f8ac4baa0e952b6c9f47e7718a5281eeb7269eb7a9f0a99f67ce7c92dfd46",
+    "primaryCrossPlatformWeb": "3fa0bed03be34601254bac91ec080b4c8d7deb64cba813764f520875ed496d6e"
+  }
+}

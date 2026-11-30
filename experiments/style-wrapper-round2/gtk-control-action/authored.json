@@ -1,0 +1,69 @@
+{
+  "meaning": "control.action",
+  "platform": "gtk",
+  "sourceOperation": "Gtk.Button",
+  "targetOperation": "button",
+  "primaryWidgetId": "button-primary",
+  "actionGroupPrefix": "probe",
+  "actions": {
+    "primary": "probe.counter-primary",
+    "alternate": "probe.counter-alt"
+  },
+  "presentation": {
+    "background": "#ffffff",
+    "stagePadding": 16,
+    "box": {
+      "width": 240,
+      "height": 44
+    },
+    "borderWidth": 2,
+    "paddingVertical": 8,
+    "paddingHorizontal": 12,
+    "fontFamily": "DejaVu Sans",
+    "fontSizePx": 16,
+    "enabledFill": "#f2f6ff",
+    "enabledBorder": "#1d4ed8",
+    "enabledTextColor": "#111111",
+    "disabledFill": "#d6dce5",
+    "disabledBorder": "#6b7280",
+    "disabledTextColor": "#4b5563",
+    "activeSentinelColor": "#e11d48"
+  },
+  "landmarks": {
+    "shortLabelLeftClearMaxX": 96,
+    "shortLabelRightClearMinX": 176
+  },
+  "activation": {
+    "triggerMethod": "Gtk.Widget.activate",
+    "expectedGtkTimeoutMs": 250,
+    "minWaitMs": 420,
+    "waitBudgetMs": 700,
+    "postSettleMs": 100
+  },
+  "primary": {
+    "label": "Save",
+    "enabled": true,
+    "action": "probe.counter-primary"
+  },
+  "controls": {
+    "labelChanged": {
+      "label": "Export Archive 2026"
+    },
+    "actionRebound": {
+      "action": "probe.counter-alt"
+    },
+    "unbound": {
+      "action": ""
+    },
+    "disabled": {
+      "enabled": false
+    },
+    "disabledAction": {
+      "enabled": false,
+      "actionEnabled": false
+    },
+    "blank": {
+      "label": ""
+    }
+  }
+}

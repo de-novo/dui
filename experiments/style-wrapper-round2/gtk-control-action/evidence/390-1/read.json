@@ -1,0 +1,8 @@
+{
+  "operation": "Gtk.Button",
+  "values": {
+    "label": "Save",
+    "enabled": true,
+    "action": "probe.counter-primary"
+  }
+}

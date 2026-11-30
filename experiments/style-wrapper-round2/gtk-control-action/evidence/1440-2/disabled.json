@@ -1,0 +1,306 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "disabled",
+  "viewport": [
+    1440,
+    920
+  ],
+  "scale": 2,
+  "extractedValues": {
+    "label": "Save",
+    "enabled": false,
+    "action": "probe.counter-primary"
+  },
+  "buttonState": {
+    "widgetClass": "Button",
+    "widgetGType": "GtkButton",
+    "isPlainGtkButton": true,
+    "cssName": "button",
+    "cssClasses": [
+      "text-button"
+    ],
+    "childWidgetGType": "GtkLabel",
+    "childCssName": "label",
+    "childText": "Save",
+    "childBounds": [
+      30,
+      26,
+      212,
+      24
+    ],
+    "childLayout": {
+      "ink": [
+        1,
+        2,
+        38,
+        14
+      ],
+      "logical": [
+        0,
+        0,
+        40,
+        19
+      ],
+      "offsets": [
+        86,
+        2
+      ]
+    },
+    "labelRaw": "Save",
+    "label": "Save",
+    "labelLength": 4,
+    "hasFrame": true,
+    "useUnderline": false,
+    "canShrink": false,
+    "sensitive": false,
+    "isSensitive": false,
+    "focusable": true,
+    "canFocus": true,
+    "hasFocus": false,
+    "isFocus": false,
+    "stateFlags": [
+      "dir-ltr",
+      "insensitive"
+    ],
+    "hasInsensitiveFlag": true,
+    "hasFocusedFlag": false,
+    "hasActiveFlag": false,
+    "windowIsActive": true,
+    "initialFocusWidget": null,
+    "windowFocusWidget": null,
+    "actionNameRaw": "probe.counter-primary",
+    "action": "probe.counter-primary",
+    "actionTargetValue": null,
+    "actionGroupPrefix": "probe",
+    "actionRegisteredInGroup": true,
+    "actionEnabledInGroup": true
+  },
+  "stageBounds": [
+    0,
+    0,
+    1440,
+    920
+  ],
+  "buttonBounds": [
+    16,
+    16,
+    240,
+    44
+  ],
+  "buttonMeasure": {
+    "horizontal": {
+      "min": 240,
+      "nat": 240
+    },
+    "vertical": {
+      "min": 44,
+      "nat": 44
+    }
+  },
+  "activationProbe": {
+    "capturedBeforeActivation": true,
+    "triggerMethod": "Gtk.Widget.activate",
+    "syntheticClickedEmitted": false,
+    "userPointerDelivered": false,
+    "userKeyboardDelivered": false,
+    "preActivation": {
+      "boundActionName": "probe.counter-primary",
+      "actionRegisteredInGroup": true,
+      "actionEnabledInGroup": true,
+      "sensitive": false,
+      "isSensitive": false,
+      "stateFlags": [
+        "dir-ltr",
+        "insensitive"
+      ],
+      "cssClasses": [
+        "text-button"
+      ],
+      "activateSignalCount": 0,
+      "clickedSignalCount": 0,
+      "actionHandlerCounts": {
+        "probe.counter-primary": 0,
+        "probe.counter-alt": 0
+      },
+      "totalActionDispatches": 0
+    },
+    "triggerWallUtc": "2026-11-30T09:20:45.405339Z",
+    "activateReturn": true,
+    "activateReturnMs": 0.101,
+    "timing": {
+      "expectedGtkTimeoutMs": 250,
+      "minWaitMs": 420,
+      "waitBudgetMs": 700,
+      "postSettleMs": 100,
+      "waitElapsedMs": 423.215,
+      "activateSignalMs": [
+        0.056
+      ],
+      "clickedSignalMs": [
+        252.689
+      ],
+      "actionDispatchMs": [
+        252.797
+      ],
+      "keyboardActivatingObservedMs": 3.479,
+      "keyboardActivatingClearedMs": 254.052,
+      "activeStateFlagObservedMs": null,
+      "activeStateFlagClearedMs": null,
+      "completedWithinWaitBudget": true
+    },
+    "observedKeyboardActivatingClass": true,
+    "observedActiveStateFlag": false,
+    "postActivation": {
+      "boundActionName": "probe.counter-primary",
+      "sensitive": false,
+      "isSensitive": false,
+      "stateFlags": [
+        "dir-ltr",
+        "insensitive"
+      ],
+      "cssClasses": [
+        "text-button"
+      ],
+      "activateSignalCount": 1,
+      "clickedSignalCount": 1,
+      "actionHandlerCounts": {
+        "probe.counter-primary": 1,
+        "probe.counter-alt": 0
+      },
+      "totalActionDispatches": 1,
+      "dispatchedActions": [
+        {
+          "actionName": "probe.counter-primary",
+          "elapsedMs": 252.797
+        }
+      ]
+    },
+    "events": [
+      {
+        "seq": 1,
+        "kind": "widget-signal",
+        "name": "Gtk.Button::activate",
+        "elapsedMs": 0.056,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "keyboard-activating",
+          "text-button"
+        ]
+      },
+      {
+        "seq": 2,
+        "kind": "widget-signal",
+        "name": "Gtk.Button::clicked",
+        "elapsedMs": 252.689,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ]
+      },
+      {
+        "seq": 3,
+        "kind": "action-handler",
+        "name": "probe.counter-primary",
+        "elapsedMs": 252.797,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ]
+      }
+    ],
+    "outcome": "disabled-programmatic-activate-dispatched-enabled-action"
+  },
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.46.4",
+        "sha256": "8740b21b15423da495da1c89e83d0fb64ca871bd4da47341d0422d7afb3b25e3",
+        "size": 747768
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5800.0",
+        "sha256": "56662db0a08c92c9747def3f13c41703fff575b81b0ce0dbad4fb14f311e1d99",
+        "size": 129184
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz-subset.so.0.61232.0",
+        "sha256": "5391f1d877a4430bc8b40b3fc4804d16aab2e066f37eb8a68154507fd2ee8608",
+        "size": 1132920
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5800.0",
+        "sha256": "01f236d79af9dd5ac167fa7bde6f383de9c8deb64e17038cd8df1e492de835e3",
+        "size": 75984
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpng16.so.16.59.0",
+        "sha256": "6bba994dcdc65ba08a8dddd43c1e33d6d562597b8ddc0bbde2482673b1f59760",
+        "size": 231648
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.6",
+        "sha256": "2be9211294e2bc088b73617cfe615c0d8f8786c54546bb9eb72130e82c9ed44b",
+        "size": 870552
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0",
+        "sha256": "b330ca2b82b22fbce5e1a15dabfeffdd97e9976c3a3e48a2696628bfd34526d5",
+        "size": 1220816
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.9000.0",
+        "sha256": "90e050acdf0a61be75230cb8cfa6262c6c0739bd28f72ff69c432746e2a1c58c",
+        "size": 1957416
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 2880,
+    "height": 1840,
+    "logicalWidth": 1440,
+    "logicalHeight": 920,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "6014404f51b1b5d80ffbf08cfc363c7a3e68d104e7e561b3f2e7bb8b4b495cef"
+  },
+  "x11": {
+    "xid": "0x200087",
+    "xwdSha256": "2e7cc56f8ff7e4616ad050ab43d1317061df93f8369e6c640fba90f21a5386ba"
+  }
+}

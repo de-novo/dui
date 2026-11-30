@@ -1,0 +1,1163 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "viewport": [
+    1440,
+    920
+  ],
+  "scale": 1,
+  "actionGroupPrefix": "probe",
+  "registeredActions": [
+    "probe.counter-primary",
+    "probe.counter-alt"
+  ],
+  "triggerMethod": "Gtk.Widget.activate",
+  "modes": {
+    "source": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:20.645942Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.063,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 420.983,
+        "activateSignalMs": [
+          0.042
+        ],
+        "clickedSignalMs": [
+          254.473
+        ],
+        "actionDispatchMs": [
+          254.603
+        ],
+        "keyboardActivatingObservedMs": 1.243,
+        "keyboardActivatingClearedMs": 256.949,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 254.603
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.042,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 254.473,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 254.603,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "dispatched-bound-action"
+    },
+    "target": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:28.862282Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.059,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 420.413,
+        "activateSignalMs": [
+          0.041
+        ],
+        "clickedSignalMs": [
+          251.3
+        ],
+        "actionDispatchMs": [
+          251.391
+        ],
+        "keyboardActivatingObservedMs": 1.173,
+        "keyboardActivatingClearedMs": 252.285,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 251.391
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.041,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 251.3,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 251.391,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "dispatched-bound-action"
+    },
+    "repeat": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:29.506682Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.06,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 421.875,
+        "activateSignalMs": [
+          0.04
+        ],
+        "clickedSignalMs": [
+          251.974
+        ],
+        "actionDispatchMs": [
+          252.067
+        ],
+        "keyboardActivatingObservedMs": 1.176,
+        "keyboardActivatingClearedMs": 253.166,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 252.067
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.04,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 251.974,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 252.067,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "dispatched-bound-action"
+    },
+    "label-changed": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:30.151517Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.073,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 423.101,
+        "activateSignalMs": [
+          0.048
+        ],
+        "clickedSignalMs": [
+          252.167
+        ],
+        "actionDispatchMs": [
+          252.268
+        ],
+        "keyboardActivatingObservedMs": 1.005,
+        "keyboardActivatingClearedMs": 253.351,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 252.268
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.048,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 252.167,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 252.268,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "dispatched-bound-action"
+    },
+    "action-rebound": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-alt",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:30.797357Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.065,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 422.213,
+        "activateSignalMs": [
+          0.045
+        ],
+        "clickedSignalMs": [
+          252.549
+        ],
+        "actionDispatchMs": [
+          252.647
+        ],
+        "keyboardActivatingObservedMs": 0.994,
+        "keyboardActivatingClearedMs": 253.513,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-alt",
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 1
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-alt",
+            "elapsedMs": 252.647
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.045,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 252.549,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-alt",
+          "elapsedMs": 252.647,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "dispatched-bound-action"
+    },
+    "unbound": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": null,
+        "actionRegisteredInGroup": false,
+        "actionEnabledInGroup": null,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:31.459025Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.09,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 424.763,
+        "activateSignalMs": [
+          0.057
+        ],
+        "clickedSignalMs": [
+          253.88
+        ],
+        "actionDispatchMs": [],
+        "keyboardActivatingObservedMs": 1.758,
+        "keyboardActivatingClearedMs": 255.127,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": null,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0,
+        "dispatchedActions": []
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.057,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 253.88,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "clicked-without-action-binding"
+    },
+    "disabled": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": false,
+        "isSensitive": false,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:32.114790Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.083,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 421.546,
+        "activateSignalMs": [
+          0.051
+        ],
+        "clickedSignalMs": [
+          251.823
+        ],
+        "actionDispatchMs": [
+          251.922
+        ],
+        "keyboardActivatingObservedMs": 1.074,
+        "keyboardActivatingClearedMs": 252.899,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": false,
+        "isSensitive": false,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 251.922
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.051,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 251.823,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 251.922,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "disabled-programmatic-activate-dispatched-enabled-action"
+    },
+    "disabled-action": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": false,
+        "sensitive": false,
+        "isSensitive": false,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:32.756678Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.065,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 422.461,
+        "activateSignalMs": [
+          0.045
+        ],
+        "clickedSignalMs": [
+          252.092
+        ],
+        "actionDispatchMs": [],
+        "keyboardActivatingObservedMs": 1.215,
+        "keyboardActivatingClearedMs": 253.06,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": false,
+        "isSensitive": false,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0,
+        "dispatchedActions": []
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.045,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 252.092,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "disabled-clicked-emitted-action-blocked"
+    },
+    "blank": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:33.396479Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.077,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 422.509,
+        "activateSignalMs": [
+          0.058
+        ],
+        "clickedSignalMs": [
+          251.678
+        ],
+        "actionDispatchMs": [
+          251.787
+        ],
+        "keyboardActivatingObservedMs": 0.939,
+        "keyboardActivatingClearedMs": 252.857,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": true,
+        "isSensitive": true,
+        "stateFlags": [
+          "dir-ltr"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 251.787
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.058,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 251.678,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 251.787,
+          "stateFlags": [
+            "dir-ltr"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "dispatched-bound-action"
+    },
+    "disabled-blank": {
+      "capturedBeforeActivation": true,
+      "triggerMethod": "Gtk.Widget.activate",
+      "syntheticClickedEmitted": false,
+      "userPointerDelivered": false,
+      "userKeyboardDelivered": false,
+      "preActivation": {
+        "boundActionName": "probe.counter-primary",
+        "actionRegisteredInGroup": true,
+        "actionEnabledInGroup": true,
+        "sensitive": false,
+        "isSensitive": false,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 0,
+        "clickedSignalCount": 0,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 0,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 0
+      },
+      "triggerWallUtc": "2026-11-30T09:20:34.061062Z",
+      "activateReturn": true,
+      "activateReturnMs": 0.077,
+      "timing": {
+        "expectedGtkTimeoutMs": 250,
+        "minWaitMs": 420,
+        "waitBudgetMs": 700,
+        "postSettleMs": 100,
+        "waitElapsedMs": 424.532,
+        "activateSignalMs": [
+          0.053
+        ],
+        "clickedSignalMs": [
+          253.168
+        ],
+        "actionDispatchMs": [
+          253.266
+        ],
+        "keyboardActivatingObservedMs": 1.117,
+        "keyboardActivatingClearedMs": 254.383,
+        "activeStateFlagObservedMs": null,
+        "activeStateFlagClearedMs": null,
+        "completedWithinWaitBudget": true
+      },
+      "observedKeyboardActivatingClass": true,
+      "observedActiveStateFlag": false,
+      "postActivation": {
+        "boundActionName": "probe.counter-primary",
+        "sensitive": false,
+        "isSensitive": false,
+        "stateFlags": [
+          "dir-ltr",
+          "insensitive"
+        ],
+        "cssClasses": [
+          "text-button"
+        ],
+        "activateSignalCount": 1,
+        "clickedSignalCount": 1,
+        "actionHandlerCounts": {
+          "probe.counter-primary": 1,
+          "probe.counter-alt": 0
+        },
+        "totalActionDispatches": 1,
+        "dispatchedActions": [
+          {
+            "actionName": "probe.counter-primary",
+            "elapsedMs": 253.266
+          }
+        ]
+      },
+      "events": [
+        {
+          "seq": 1,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::activate",
+          "elapsedMs": 0.053,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "keyboard-activating",
+            "text-button"
+          ]
+        },
+        {
+          "seq": 2,
+          "kind": "widget-signal",
+          "name": "Gtk.Button::clicked",
+          "elapsedMs": 253.168,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        },
+        {
+          "seq": 3,
+          "kind": "action-handler",
+          "name": "probe.counter-primary",
+          "elapsedMs": 253.266,
+          "stateFlags": [
+            "dir-ltr",
+            "insensitive"
+          ],
+          "cssClasses": [
+            "text-button"
+          ]
+        }
+      ],
+      "outcome": "disabled-programmatic-activate-dispatched-enabled-action"
+    }
+  }
+}

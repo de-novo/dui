@@ -1,0 +1,19 @@
+<interface>
+  <object class="GtkButton" id="button-primary">
+    <property name="name">button-primary</property>
+    <property name="label">Save</property>
+    <property name="sensitive">true</property>
+    <property name="action-name">probe.counter-primary</property>
+    <property name="has-frame">true</property>
+    <property name="use-underline">false</property>
+    <property name="can-shrink">false</property>
+    <property name="width-request">240</property>
+    <property name="height-request">44</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="focusable">true</property>
+    <property name="can-focus">true</property>
+  </object>
+</interface>
