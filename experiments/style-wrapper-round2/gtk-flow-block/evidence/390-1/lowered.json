@@ -1,0 +1,34 @@
+{
+  "fact": {
+    "meaning": "flow.block",
+    "fields": {
+      "children": [
+        "first",
+        "second"
+      ],
+      "spacing": 6
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Box.vertical",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "box-allocate",
+    "fields": {
+      "children": [
+        "first",
+        "second"
+      ],
+      "spacing": 6
+    },
+    "platformFields": {},
+    "diagnostics": []
+  }
+}

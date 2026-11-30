@@ -1,0 +1,157 @@
+{
+  "gtk": "4.24.1",
+  "cases": [
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 1,
+      "pixelsPerFrame": 329160,
+      "rows": [
+        {
+          "mode": "source",
+          "secondY": 34,
+          "sha256": "1a1f54dfc3a6c51a88fb1776b93c94ce66ca3d54a24cfaf8789a7667735b439c",
+          "changedPixels": 0
+        },
+        {
+          "mode": "target",
+          "secondY": 34,
+          "sha256": "1a1f54dfc3a6c51a88fb1776b93c94ce66ca3d54a24cfaf8789a7667735b439c",
+          "changedPixels": 0
+        },
+        {
+          "mode": "repeat",
+          "secondY": 34,
+          "sha256": "1a1f54dfc3a6c51a88fb1776b93c94ce66ca3d54a24cfaf8789a7667735b439c",
+          "changedPixels": 0
+        },
+        {
+          "mode": "no-spacing",
+          "secondY": 28,
+          "sha256": "1333bc24a11cbf90426283dfbf717a4f7ac8147457b450ed54cfc76ac20f7280",
+          "changedPixels": 288
+        },
+        {
+          "mode": "no-top-margin",
+          "secondY": 25,
+          "sha256": "dee992a2964ec39e6db4fd5b191f1bb887ff61952f41bbd502b61a3c30a064c0",
+          "changedPixels": 432
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 2,
+      "pixelsPerFrame": 1316640,
+      "rows": [
+        {
+          "mode": "source",
+          "secondY": 34,
+          "sha256": "6b64820de84ec37c11c203f9f6a81f2a0ab749c316e5fee6aefc57b0e0fa2c3b",
+          "changedPixels": 0
+        },
+        {
+          "mode": "target",
+          "secondY": 34,
+          "sha256": "6b64820de84ec37c11c203f9f6a81f2a0ab749c316e5fee6aefc57b0e0fa2c3b",
+          "changedPixels": 0
+        },
+        {
+          "mode": "repeat",
+          "secondY": 34,
+          "sha256": "6b64820de84ec37c11c203f9f6a81f2a0ab749c316e5fee6aefc57b0e0fa2c3b",
+          "changedPixels": 0
+        },
+        {
+          "mode": "no-spacing",
+          "secondY": 28,
+          "sha256": "4d3718a464cb4a0610e9f24d2336b11371cdacf8e0185588c386a7305dda5760",
+          "changedPixels": 1152
+        },
+        {
+          "mode": "no-top-margin",
+          "secondY": 25,
+          "sha256": "64b4d88cfab614ce034dfc4588e023ff389e6135f814b6ab79f754f446ec6377",
+          "changedPixels": 1728
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 1,
+      "pixelsPerFrame": 1324800,
+      "rows": [
+        {
+          "mode": "source",
+          "secondY": 34,
+          "sha256": "dbe20b0fbc52749d8713cd734b53a82ebf0a2cff3cd2f990838fbc25d031a878",
+          "changedPixels": 0
+        },
+        {
+          "mode": "target",
+          "secondY": 34,
+          "sha256": "dbe20b0fbc52749d8713cd734b53a82ebf0a2cff3cd2f990838fbc25d031a878",
+          "changedPixels": 0
+        },
+        {
+          "mode": "repeat",
+          "secondY": 34,
+          "sha256": "dbe20b0fbc52749d8713cd734b53a82ebf0a2cff3cd2f990838fbc25d031a878",
+          "changedPixels": 0
+        },
+        {
+          "mode": "no-spacing",
+          "secondY": 28,
+          "sha256": "6aec18c2fb8cbda36f3ddc512d798561d46617558b590b51d9fef90436521607",
+          "changedPixels": 288
+        },
+        {
+          "mode": "no-top-margin",
+          "secondY": 25,
+          "sha256": "72fd202ec3fefda27f75359f085a767f3b8bef42dda524b6f601016ffcac6b3d",
+          "changedPixels": 432
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 2,
+      "pixelsPerFrame": 5299200,
+      "rows": [
+        {
+          "mode": "source",
+          "secondY": 34,
+          "sha256": "23e62b494e465d324f282f5dd23d56b8bd9ec4d74a3e28d4650f0fe08a6273a7",
+          "changedPixels": 0
+        },
+        {
+          "mode": "target",
+          "secondY": 34,
+          "sha256": "23e62b494e465d324f282f5dd23d56b8bd9ec4d74a3e28d4650f0fe08a6273a7",
+          "changedPixels": 0
+        },
+        {
+          "mode": "repeat",
+          "secondY": 34,
+          "sha256": "23e62b494e465d324f282f5dd23d56b8bd9ec4d74a3e28d4650f0fe08a6273a7",
+          "changedPixels": 0
+        },
+        {
+          "mode": "no-spacing",
+          "secondY": 28,
+          "sha256": "0e8f87c018b961966ded9a0543d5e06bd638de83d9cce8f5c79e93165f3448d6",
+          "changedPixels": 1152
+        },
+        {
+          "mode": "no-top-margin",
+          "secondY": 25,
+          "sha256": "9ce594f243024b4bbf01fefaca3083899ead94a2b9fea0cee69b5d26d32eed3e",
+          "changedPixels": 1728
+        }
+      ]
+    }
+  ]
+}

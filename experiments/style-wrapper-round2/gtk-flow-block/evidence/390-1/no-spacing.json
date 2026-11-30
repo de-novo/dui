@@ -1,0 +1,1 @@
+{"gtk": "4.24.1", "bounds": {"first": [0.0, 0.0, 40.0, 12.0], "second": [0.0, 28.0, 24.0, 10.0]}, "capture": {"width": 390, "height": 844, "logicalWidth": 390, "logicalHeight": 844, "scaleFactor": 1, "renderer": "CairoRenderer", "sha256": "1333bc24a11cbf90426283dfbf717a4f7ac8147457b450ed54cfc76ac20f7280"}}
