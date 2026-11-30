@@ -1,0 +1,209 @@
+{
+  "fact": {
+    "meaning": "layout.axis",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Box.orientation",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "box-allocate",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "box-allocate",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "flipped": {
+    "operation": "box-allocate",
+    "fields": {
+      "axis": "vertical",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "falsifier": {
+      "kind": "axis-flip",
+      "fromAxis": "horizontal",
+      "toAxis": "vertical"
+    }
+  },
+  "homogeneousFact": {
+    "meaning": "layout.axis",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Box.orientation",
+      "location": {
+        "file": "source.ui",
+        "line": 47
+      },
+      "residual": {
+        "homogeneous": true
+      }
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "homogeneous",
+        "location": {
+          "file": "source.ui",
+          "line": 47
+        }
+      }
+    ]
+  },
+  "homogeneousDropped": {
+    "operation": "box-allocate",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "homogeneous",
+        "location": {
+          "file": "source.ui",
+          "line": 47
+        }
+      }
+    ],
+    "control": {
+      "kind": "dropped-homogeneous",
+      "droppedFields": [
+        "homogeneous"
+      ]
+    }
+  },
+  "homogeneousReplayed": {
+    "operation": "box-allocate",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "platformFields": {
+      "homogeneous": true
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "homogeneous",
+        "location": {
+          "file": "source.ui",
+          "line": 47
+        }
+      }
+    ]
+  },
+  "homogeneousCrossPlatformWeb": {
+    "operation": "flex-layout",
+    "fields": {
+      "axis": "horizontal",
+      "children": [
+        "first",
+        "second",
+        "third"
+      ],
+      "spacing": 10
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "homogeneous",
+        "location": {
+          "file": "source.ui",
+          "line": 47
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "Orientation and spacing set the axis. Homogeneous allocation is not flex-basis or flex-shrink.",
+        "location": {
+          "file": "source.ui",
+          "line": 47
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "flex-basis-and-shrink",
+        "location": {
+          "file": "source.ui",
+          "line": 47
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "fact": "d9414aa083d1c0bccaaca46fd0669b0044741670cfdb1aa0840bd270c14aab12",
+    "target": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+    "repeat": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+    "flipped": "62fe20f40b45ca2cee2b14514419bcd90062699aa259bb0edd2186c005559e4f",
+    "homogeneousFact": "531325b1f3c6e72180b6f896ae49cc203abe41c615cc06072a6e1c4881b3806a",
+    "homogeneousDropped": "7a8ce435c8499bb699a98da65e16f3b943ca76d4f0ae7dc7f589b9217933781c",
+    "homogeneousReplayed": "c0398a6e029bb0d91152e37b3f6fdb0fc18f5f48d9aea7586452086ee22bd4e4",
+    "homogeneousCrossPlatformWeb": "8da2846618b5aa8beba9326edccc906682f4f1fde1c624a7bdae760383859eff"
+  }
+}

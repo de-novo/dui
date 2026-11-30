@@ -1,0 +1,90 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "target",
+  "viewport": [
+    1440,
+    920
+  ],
+  "scale": 2,
+  "liveBox": {
+    "axis": "horizontal",
+    "orientation": "horizontal",
+    "spacing": 10,
+    "homogeneous": false,
+    "children": [
+      "first",
+      "second",
+      "third"
+    ]
+  },
+  "boxBounds": [
+    0.0,
+    0.0,
+    132.0,
+    28.0
+  ],
+  "bounds": {
+    "first": [
+      0.0,
+      0.0,
+      24.0,
+      14.0
+    ],
+    "second": [
+      34.0,
+      0.0,
+      56.0,
+      20.0
+    ],
+    "third": [
+      100.0,
+      0.0,
+      32.0,
+      28.0
+    ]
+  },
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 2880,
+    "height": 1840,
+    "logicalWidth": 1440,
+    "logicalHeight": 920,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "b2324a7bc49533966a9ad9d7be8c0a5f89e5746c1ff50fe9caf232f490d6fe94"
+  },
+  "x11": {
+    "xid": "0x200027",
+    "xwdSha256": "6a964c550d2eaa5168dad94b37c8f7c844a1927e802d3e18f4e03186eb6e46c3"
+  }
+}

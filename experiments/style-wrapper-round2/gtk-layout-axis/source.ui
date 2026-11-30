@@ -1,0 +1,100 @@
+<interface>
+  <object class="GtkBox" id="axis-box">
+    <property name="name">axis-box</property>
+    <property name="orientation">horizontal</property>
+    <property name="spacing">10</property>
+    <property name="homogeneous">false</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <child>
+      <object class="GtkDrawingArea" id="src-first">
+        <property name="name">first</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">24</property>
+        <property name="height-request">14</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkDrawingArea" id="src-second">
+        <property name="name">second</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">56</property>
+        <property name="height-request">20</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkDrawingArea" id="src-third">
+        <property name="name">third</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">32</property>
+        <property name="height-request">28</property>
+      </object>
+    </child>
+  </object>
+  <object class="GtkBox" id="axis-box-homogeneous">
+    <property name="name">axis-box-homogeneous</property>
+    <property name="orientation">horizontal</property>
+    <property name="spacing">10</property>
+    <property name="homogeneous">true</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <child>
+      <object class="GtkDrawingArea" id="hom-first">
+        <property name="name">first</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">24</property>
+        <property name="height-request">14</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkDrawingArea" id="hom-second">
+        <property name="name">second</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">56</property>
+        <property name="height-request">20</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkDrawingArea" id="hom-third">
+        <property name="name">third</property>
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <property name="hexpand">false</property>
+        <property name="vexpand">false</property>
+        <property name="can-focus">false</property>
+        <property name="focusable">false</property>
+        <property name="width-request">32</property>
+        <property name="height-request">28</property>
+      </object>
+    </child>
+  </object>
+</interface>

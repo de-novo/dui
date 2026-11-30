@@ -1,0 +1,4452 @@
+{
+  "ok": true,
+  "meaning": "layout.axis",
+  "sourceOperation": "Gtk.Box.orientation",
+  "targetOperation": "box-allocate",
+  "gtk": "4.24.1",
+  "threshold": 20,
+  "modes": [
+    "source",
+    "target",
+    "repeat",
+    "flipped",
+    "homogeneous-source",
+    "homogeneous-dropped",
+    "homogeneous-replayed"
+  ],
+  "limits": {
+    "channelThreshold": 20,
+    "sample": "full-frame",
+    "subsampleStride": null,
+    "viewports": [
+      {
+        "width": 390,
+        "height": 844
+      },
+      {
+        "width": 1440,
+        "height": 920
+      }
+    ],
+    "scalesRequested": [
+      1,
+      2
+    ],
+    "scoredFrames": 28,
+    "scoredSampleCount": 57888600
+  },
+  "cases": [
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 1,
+      "pixelsPerFrame": 329160,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "d9414aa083d1c0bccaaca46fd0669b0044741670cfdb1aa0840bd270c14aab12",
+          "target": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "repeat": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "flipped": "62fe20f40b45ca2cee2b14514419bcd90062699aa259bb0edd2186c005559e4f",
+          "homogeneousFact": "531325b1f3c6e72180b6f896ae49cc203abe41c615cc06072a6e1c4881b3806a",
+          "homogeneousDropped": "7a8ce435c8499bb699a98da65e16f3b943ca76d4f0ae7dc7f589b9217933781c",
+          "homogeneousReplayed": "c0398a6e029bb0d91152e37b3f6fdb0fc18f5f48d9aea7586452086ee22bd4e4",
+          "homogeneousCrossPlatformWeb": "8da2846618b5aa8beba9326edccc906682f4f1fde1c624a7bdae760383859eff"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "2653e0904b6448544cee544a8e60b620fd437306089d6533f77981a9c79629ca",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "2653e0904b6448544cee544a8e60b620fd437306089d6533f77981a9c79629ca",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "2653e0904b6448544cee544a8e60b620fd437306089d6533f77981a9c79629ca",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "flipped",
+          "sha256": "1c577a7881b69106f57097f73ba264fe394d4ec240259d0cf980911b5278b807",
+          "liveBox": {
+            "axis": "vertical",
+            "orientation": "vertical",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 24,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 24,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                0,
+                24,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 54,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 54,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                54,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-source",
+          "sha256": "c0d7115acf77c1cc930ce6872623e9596fa4954ba6dadfb9949ab1f3a17fb7d0",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-dropped",
+          "sha256": "2653e0904b6448544cee544a8e60b620fd437306089d6533f77981a9c79629ca",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-replayed",
+          "sha256": "c0d7115acf77c1cc930ce6872623e9596fa4954ba6dadfb9949ab1f3a17fb7d0",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "exactHomogeneousDroppedTargetSha256": true,
+        "exactHomogeneousSourceReplayedSha256": true,
+        "expectedFlipDiffPixels": 4032,
+        "expectedHomogeneousDiffPixels": 2632,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsFlipped": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 4032,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 132,
+            "height": 82
+          },
+          "nonzero": true
+        },
+        "sourceVsFlipped": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 4032,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 132,
+            "height": 82
+          },
+          "nonzero": true
+        },
+        "homogeneousSourceVsDropped": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 2632,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 34,
+            "y": 0,
+            "width": 130,
+            "height": 28
+          },
+          "nonzero": true
+        },
+        "homogeneousDroppedVsTarget": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "homogeneousSourceVsReplayed": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        }
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 2,
+      "pixelsPerFrame": 1316640,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "d9414aa083d1c0bccaaca46fd0669b0044741670cfdb1aa0840bd270c14aab12",
+          "target": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "repeat": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "flipped": "62fe20f40b45ca2cee2b14514419bcd90062699aa259bb0edd2186c005559e4f",
+          "homogeneousFact": "531325b1f3c6e72180b6f896ae49cc203abe41c615cc06072a6e1c4881b3806a",
+          "homogeneousDropped": "7a8ce435c8499bb699a98da65e16f3b943ca76d4f0ae7dc7f589b9217933781c",
+          "homogeneousReplayed": "c0398a6e029bb0d91152e37b3f6fdb0fc18f5f48d9aea7586452086ee22bd4e4",
+          "homogeneousCrossPlatformWeb": "8da2846618b5aa8beba9326edccc906682f4f1fde1c624a7bdae760383859eff"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "44380d134b9bccf4c0da23b019995c198c3a91d437ae31098192840f7e0bf049",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "44380d134b9bccf4c0da23b019995c198c3a91d437ae31098192840f7e0bf049",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "44380d134b9bccf4c0da23b019995c198c3a91d437ae31098192840f7e0bf049",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "flipped",
+          "sha256": "9c471364dd36a30e8dd58ed1185b6688b34669730fc87e1789a60ff4ae9eb323",
+          "liveBox": {
+            "axis": "vertical",
+            "orientation": "vertical",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 48,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 48,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                0,
+                24,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 108,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 108,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                0,
+                54,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-source",
+          "sha256": "53b58caade535f3b86e7fe22727a04246fd7d19430b288cf8845a98c380f28e0",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-dropped",
+          "sha256": "44380d134b9bccf4c0da23b019995c198c3a91d437ae31098192840f7e0bf049",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-replayed",
+          "sha256": "53b58caade535f3b86e7fe22727a04246fd7d19430b288cf8845a98c380f28e0",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "exactHomogeneousDroppedTargetSha256": true,
+        "exactHomogeneousSourceReplayedSha256": true,
+        "expectedFlipDiffPixels": 16128,
+        "expectedHomogeneousDiffPixels": 10528,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsFlipped": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 16128,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 264,
+            "height": 164
+          },
+          "nonzero": true
+        },
+        "sourceVsFlipped": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 16128,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 264,
+            "height": 164
+          },
+          "nonzero": true
+        },
+        "homogeneousSourceVsDropped": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 10528,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 68,
+            "y": 0,
+            "width": 260,
+            "height": 56
+          },
+          "nonzero": true
+        },
+        "homogeneousDroppedVsTarget": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "homogeneousSourceVsReplayed": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 1,
+      "pixelsPerFrame": 1324800,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "d9414aa083d1c0bccaaca46fd0669b0044741670cfdb1aa0840bd270c14aab12",
+          "target": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "repeat": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "flipped": "62fe20f40b45ca2cee2b14514419bcd90062699aa259bb0edd2186c005559e4f",
+          "homogeneousFact": "531325b1f3c6e72180b6f896ae49cc203abe41c615cc06072a6e1c4881b3806a",
+          "homogeneousDropped": "7a8ce435c8499bb699a98da65e16f3b943ca76d4f0ae7dc7f589b9217933781c",
+          "homogeneousReplayed": "c0398a6e029bb0d91152e37b3f6fdb0fc18f5f48d9aea7586452086ee22bd4e4",
+          "homogeneousCrossPlatformWeb": "8da2846618b5aa8beba9326edccc906682f4f1fde1c624a7bdae760383859eff"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "521ad0cbee407d59a6fbff03d675f3247217c8880e8db6f2b7557ed88417c7cb",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "521ad0cbee407d59a6fbff03d675f3247217c8880e8db6f2b7557ed88417c7cb",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "521ad0cbee407d59a6fbff03d675f3247217c8880e8db6f2b7557ed88417c7cb",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "flipped",
+          "sha256": "fac761189e03d9d2774c45d6f073943244755ef732e38ff083837d4a330872ac",
+          "liveBox": {
+            "axis": "vertical",
+            "orientation": "vertical",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 24,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 24,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                0,
+                24,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 54,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 54,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                54,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-source",
+          "sha256": "ed62aa13539fb0c93f0bbd665590613b20c5e30b66f73deed172ee8e1999a098",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-dropped",
+          "sha256": "521ad0cbee407d59a6fbff03d675f3247217c8880e8db6f2b7557ed88417c7cb",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 34,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 100,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-replayed",
+          "sha256": "ed62aa13539fb0c93f0bbd665590613b20c5e30b66f73deed172ee8e1999a098",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 14
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 336,
+              "insideMatch": 336,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredDeviceBox": {
+                "x": 66,
+                "y": 0,
+                "width": 56,
+                "height": 20
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 1120,
+              "insideMatch": 1120,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 32,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 896,
+              "insideMatch": 896,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "exactHomogeneousDroppedTargetSha256": true,
+        "exactHomogeneousSourceReplayedSha256": true,
+        "expectedFlipDiffPixels": 4032,
+        "expectedHomogeneousDiffPixels": 2632,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsFlipped": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 4032,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 132,
+            "height": 82
+          },
+          "nonzero": true
+        },
+        "sourceVsFlipped": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 4032,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 132,
+            "height": 82
+          },
+          "nonzero": true
+        },
+        "homogeneousSourceVsDropped": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 2632,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 34,
+            "y": 0,
+            "width": 130,
+            "height": 28
+          },
+          "nonzero": true
+        },
+        "homogeneousDroppedVsTarget": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "homogeneousSourceVsReplayed": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 2,
+      "pixelsPerFrame": 5299200,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "d9414aa083d1c0bccaaca46fd0669b0044741670cfdb1aa0840bd270c14aab12",
+          "target": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "repeat": "974c6c6e797390633a89f86ccabbf0f619e6a0cdebde7e42f761f971059fec41",
+          "flipped": "62fe20f40b45ca2cee2b14514419bcd90062699aa259bb0edd2186c005559e4f",
+          "homogeneousFact": "531325b1f3c6e72180b6f896ae49cc203abe41c615cc06072a6e1c4881b3806a",
+          "homogeneousDropped": "7a8ce435c8499bb699a98da65e16f3b943ca76d4f0ae7dc7f589b9217933781c",
+          "homogeneousReplayed": "c0398a6e029bb0d91152e37b3f6fdb0fc18f5f48d9aea7586452086ee22bd4e4",
+          "homogeneousCrossPlatformWeb": "8da2846618b5aa8beba9326edccc906682f4f1fde1c624a7bdae760383859eff"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "b2324a7bc49533966a9ad9d7be8c0a5f89e5746c1ff50fe9caf232f490d6fe94",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "b2324a7bc49533966a9ad9d7be8c0a5f89e5746c1ff50fe9caf232f490d6fe94",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "b2324a7bc49533966a9ad9d7be8c0a5f89e5746c1ff50fe9caf232f490d6fe94",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "flipped",
+          "sha256": "093ce33fb800b0f94bdf1ca37b3c21053b1ee963c3dfbf88d30475d383b64df2",
+          "liveBox": {
+            "axis": "vertical",
+            "orientation": "vertical",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            56,
+            82
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              0,
+              24,
+              56,
+              20
+            ],
+            "third": [
+              0,
+              54,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 48,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 48,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                0,
+                24,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 108,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 108,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                0,
+                54,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-source",
+          "sha256": "1868eb93d5909f9a814c421c2901780e37458951603576dd34a5226c026304cd",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-dropped",
+          "sha256": "b2324a7bc49533966a9ad9d7be8c0a5f89e5746c1ff50fe9caf232f490d6fe94",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": false,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            132,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              34,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              100,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 68,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                34,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 200,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                100,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        },
+        {
+          "mode": "homogeneous-replayed",
+          "sha256": "1868eb93d5909f9a814c421c2901780e37458951603576dd34a5226c026304cd",
+          "liveBox": {
+            "axis": "horizontal",
+            "orientation": "horizontal",
+            "spacing": 10,
+            "homogeneous": true,
+            "children": [
+              "first",
+              "second",
+              "third"
+            ]
+          },
+          "expectedBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "actualBoxBounds": [
+            0,
+            0,
+            188,
+            28
+          ],
+          "expectedBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "actualBounds": {
+            "first": [
+              0,
+              0,
+              24,
+              14
+            ],
+            "second": [
+              66,
+              0,
+              56,
+              20
+            ],
+            "third": [
+              132,
+              0,
+              32,
+              28
+            ]
+          },
+          "unexpectedPixels": 0,
+          "pixelBoxes": {
+            "first": {
+              "expectedDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredDeviceBox": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 28
+              },
+              "measuredLogicalBounds": [
+                0,
+                0,
+                24,
+                14
+              ],
+              "inside": 1344,
+              "insideMatch": 1344,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "second": {
+              "expectedDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredDeviceBox": {
+                "x": 132,
+                "y": 0,
+                "width": 112,
+                "height": 40
+              },
+              "measuredLogicalBounds": [
+                66,
+                0,
+                56,
+                20
+              ],
+              "inside": 4480,
+              "insideMatch": 4480,
+              "outsideMatch": 0,
+              "agrees": true
+            },
+            "third": {
+              "expectedDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredDeviceBox": {
+                "x": 264,
+                "y": 0,
+                "width": 64,
+                "height": 56
+              },
+              "measuredLogicalBounds": [
+                132,
+                0,
+                32,
+                28
+              ],
+              "inside": 3584,
+              "insideMatch": 3584,
+              "outsideMatch": 0,
+              "agrees": true
+            }
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "exactHomogeneousDroppedTargetSha256": true,
+        "exactHomogeneousSourceReplayedSha256": true,
+        "expectedFlipDiffPixels": 16128,
+        "expectedHomogeneousDiffPixels": 10528,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsFlipped": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 16128,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 264,
+            "height": 164
+          },
+          "nonzero": true
+        },
+        "sourceVsFlipped": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 16128,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 264,
+            "height": 164
+          },
+          "nonzero": true
+        },
+        "homogeneousSourceVsDropped": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 10528,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 68,
+            "y": 0,
+            "width": 260,
+            "height": 56
+          },
+          "nonzero": true
+        },
+        "homogeneousDroppedVsTarget": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "homogeneousSourceVsReplayed": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "operation": "Gtk.Box.orientation",
+  "values": {
+    "axis": "horizontal",
+    "children": [
+      "first",
+      "second",
+      "third"
+    ],
+    "spacing": 10
+  }
+}
