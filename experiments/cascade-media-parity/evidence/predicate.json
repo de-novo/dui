@@ -1,0 +1,5018 @@
+{
+  "scope": "predicate parity only; the candidate is not substituted into the extractor",
+  "candidate": {
+    "policy": "lightningcss typed media query; boolean only for one all-query with a single non-negative px width feature; qualifier not flips; every other typed shape is unknown; locations are not adopted",
+    "name": "lightningcss",
+    "version": "1.33.0",
+    "license": "MPL-2.0",
+    "optionalDependencies": {
+      "lightningcss-darwin-x64": "1.33.0",
+      "lightningcss-linux-x64-gnu": "1.33.0",
+      "lightningcss-win32-x64-msvc": "1.33.0",
+      "lightningcss-win32-arm64-msvc": "1.33.0",
+      "lightningcss-darwin-arm64": "1.33.0",
+      "lightningcss-linux-arm64-gnu": "1.33.0",
+      "lightningcss-linux-arm-gnueabihf": "1.33.0",
+      "lightningcss-linux-arm64-musl": "1.33.0",
+      "lightningcss-linux-x64-musl": "1.33.0",
+      "lightningcss-freebsd-x64": "1.33.0",
+      "lightningcss-android-arm64": "1.33.0"
+    },
+    "platforms": [
+      {
+        "name": "lightningcss-linux-x64-gnu",
+        "version": "1.33.0",
+        "license": "MPL-2.0"
+      }
+    ]
+  },
+  "baseline": {
+    "commit": "0276127126ded559680f2caae34fea582deddc8e",
+    "blob": "03250028a6bf760d31e8fe353f71ea245afb9fdf",
+    "functionSha256": "d60caef511986dbc1d24a7e77377fd2f64a4665882c0b38e121f97835728faa1",
+    "source": "git show of crates/dui-lang-typescript/src/style/built.rs at 0276127; fn width_query body is compiled, not reimplemented"
+  },
+  "widths": [
+    0,
+    389,
+    390,
+    391,
+    1439,
+    1440,
+    1441
+  ],
+  "counts": {
+    "queries": 107,
+    "widths": 7,
+    "cases": 749,
+    "agree": 658,
+    "counterexamples": 91,
+    "byGroup": {
+      "boundary": {
+        "cases": 91,
+        "agree": 91,
+        "counterexamples": 0
+      },
+      "strict": {
+        "cases": 98,
+        "agree": 98,
+        "counterexamples": 0
+      },
+      "minifier": {
+        "cases": 77,
+        "agree": 77,
+        "counterexamples": 0
+      },
+      "fraction": {
+        "cases": 98,
+        "agree": 98,
+        "counterexamples": 0
+      },
+      "non-px": {
+        "cases": 63,
+        "agree": 56,
+        "counterexamples": 7
+      },
+      "invalid": {
+        "cases": 154,
+        "agree": 126,
+        "counterexamples": 28
+      },
+      "compound": {
+        "cases": 91,
+        "agree": 77,
+        "counterexamples": 14
+      },
+      "normalize": {
+        "cases": 77,
+        "agree": 35,
+        "counterexamples": 42
+      }
+    },
+    "byDirection": {
+      "unknown->false": 28,
+      "unknown->matched": 56,
+      "false->unknown": 2,
+      "matched->unknown": 5
+    }
+  },
+  "counterexamples": [
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 0,
+      "baseline": "false",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "false->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 389,
+      "baseline": "false",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "false->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 390,
+      "baseline": "matched",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "matched->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 391,
+      "baseline": "matched",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "matched->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 1439,
+      "baseline": "matched",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "matched->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 1440,
+      "baseline": "matched",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "matched->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "width": 1441,
+      "baseline": "matched",
+      "candidate": "unknown",
+      "reason": "parse-error",
+      "op": null,
+      "threshold": null,
+      "negate": null,
+      "direction": "matched->unknown"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 0,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 389,
+      "baseline": "unknown",
+      "candidate": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->false"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 390,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 391,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 1439,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 1440,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    },
+    {
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "width": 1441,
+      "baseline": "unknown",
+      "candidate": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false,
+      "direction": "unknown->matched"
+    }
+  ],
+  "parses": [
+    {
+      "id": 1,
+      "group": "boundary",
+      "query": "(min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 2,
+      "group": "boundary",
+      "query": "(min-width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 3,
+      "group": "boundary",
+      "query": "(min-width: 800px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 800
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 4,
+      "group": "boundary",
+      "query": "(max-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 5,
+      "group": "boundary",
+      "query": "(max-width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 6,
+      "group": "boundary",
+      "query": "(width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "width",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 7,
+      "group": "boundary",
+      "query": "(width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "width",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 8,
+      "group": "boundary",
+      "query": "(min-width: 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 9,
+      "group": "boundary",
+      "query": "(min-width: 0)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 10,
+      "group": "boundary",
+      "query": "(width: 0)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "width",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 11,
+      "group": "boundary",
+      "query": "(max-width: 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 12,
+      "group": "boundary",
+      "query": "( max-width: 1440px )",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 13,
+      "group": "boundary",
+      "query": "(min-width:390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 14,
+      "group": "strict",
+      "query": "(width > 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 15,
+      "group": "strict",
+      "query": "(width >= 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 16,
+      "group": "strict",
+      "query": "(width < 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 17,
+      "group": "strict",
+      "query": "(width <= 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 18,
+      "group": "strict",
+      "query": "(width > 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 19,
+      "group": "strict",
+      "query": "(width >= 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 20,
+      "group": "strict",
+      "query": "(width < 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 21,
+      "group": "strict",
+      "query": "(width <= 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 22,
+      "group": "strict",
+      "query": "(width > 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 23,
+      "group": "strict",
+      "query": "(width >= 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 24,
+      "group": "strict",
+      "query": "(width < 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 25,
+      "group": "strict",
+      "query": "(width <= 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 26,
+      "group": "strict",
+      "query": "(width < 391px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 391
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 27,
+      "group": "strict",
+      "query": "(width >= 800px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 800
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 28,
+      "group": "minifier",
+      "query": "not all and (min-width: 391px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 391
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 29,
+      "group": "minifier",
+      "query": "not all and (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 30,
+      "group": "minifier",
+      "query": "not all and (min-width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 31,
+      "group": "minifier",
+      "query": "not all and (min-width: 1441px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1441
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 32,
+      "group": "minifier",
+      "query": "not all and (max-width: 389px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 389
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 33,
+      "group": "minifier",
+      "query": "not all and (width >= 391px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 391
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 34,
+      "group": "minifier",
+      "query": "not all and (width > 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 35,
+      "group": "minifier",
+      "query": "not all and (width <= 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 36,
+      "group": "minifier",
+      "query": "not all and (width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "width",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 37,
+      "group": "minifier",
+      "query": "not all and (min-width: 0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 38,
+      "group": "minifier",
+      "query": "  not all and (min-width: 391px)  ",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 391
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 39,
+      "group": "fraction",
+      "query": "(min-width: 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 40,
+      "group": "fraction",
+      "query": "(max-width: 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 41,
+      "group": "fraction",
+      "query": "(width > 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 42,
+      "group": "fraction",
+      "query": "(width >= 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 43,
+      "group": "fraction",
+      "query": "(width < 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 44,
+      "group": "fraction",
+      "query": "(width <= 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 45,
+      "group": "fraction",
+      "query": "(width: 390.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "width",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 46,
+      "group": "fraction",
+      "query": "(min-width: 1439.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1439.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 47,
+      "group": "fraction",
+      "query": "(max-width: 1439.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1439.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 48,
+      "group": "fraction",
+      "query": "(width > 1439.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1439.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 49,
+      "group": "fraction",
+      "query": "(width <= 1439.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1439.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 50,
+      "group": "fraction",
+      "query": "(min-width: 0.5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 51,
+      "group": "fraction",
+      "query": "(min-width: 390.0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 52,
+      "group": "fraction",
+      "query": "(min-width: .5px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 53,
+      "group": "non-px",
+      "query": "(min-width: 10em)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "em",
+                    "value": 10
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-em"
+    },
+    {
+      "id": 54,
+      "group": "non-px",
+      "query": "(min-width: 10rem)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "rem",
+                    "value": 10
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-rem"
+    },
+    {
+      "id": 55,
+      "group": "non-px",
+      "query": "(min-width: 50vw)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "vw",
+                    "value": 50
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-vw"
+    },
+    {
+      "id": 56,
+      "group": "non-px",
+      "query": "(min-width: 1in)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "in",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-in"
+    },
+    {
+      "id": 57,
+      "group": "non-px",
+      "query": "(min-width: 12pt)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "pt",
+                    "value": 12
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-pt"
+    },
+    {
+      "id": 58,
+      "group": "non-px",
+      "query": "(min-width: 10%)",
+      "thrown": "Invalid media query",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 59,
+      "group": "non-px",
+      "query": "(min-width: 10)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 10
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 60,
+      "group": "non-px",
+      "query": "(width >= 10em)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "em",
+                    "value": 10
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-em"
+    },
+    {
+      "id": 61,
+      "group": "non-px",
+      "query": "(min-width: 0em)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "em",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "unit-em"
+    },
+    {
+      "id": 62,
+      "group": "invalid",
+      "query": "",
+      "thrown": null,
+      "warnings": [],
+      "typed": [],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "query-count"
+    },
+    {
+      "id": 63,
+      "group": "invalid",
+      "query": "(min-width: var(--w))",
+      "thrown": "Invalid media query",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 64,
+      "group": "invalid",
+      "query": "(min-width: calc(390px))",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 65,
+      "group": "invalid",
+      "query": "(min-width: calc(100px + 1px))",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 101
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 66,
+      "group": "invalid",
+      "query": "(min-width: -1px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": -1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "negative-or-nonfinite"
+    },
+    {
+      "id": 67,
+      "group": "invalid",
+      "query": "(min-width: -0px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 68,
+      "group": "invalid",
+      "query": "(min-width:)",
+      "thrown": "Invalid media query",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 69,
+      "group": "invalid",
+      "query": "(min-width: px)",
+      "thrown": "Invalid media query",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 70,
+      "group": "invalid",
+      "query": "()",
+      "thrown": "The brackets cannot be empty",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 71,
+      "group": "invalid",
+      "query": "(min-width: 390px",
+      "thrown": "Unexpected token CurlyBracketBlock",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 72,
+      "group": "invalid",
+      "query": "min-width: 390px",
+      "thrown": "Unexpected token Colon",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 73,
+      "group": "invalid",
+      "query": "(not-a-feature: 1px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "not-a-feature",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "feature-not-a-feature"
+    },
+    {
+      "id": 74,
+      "group": "invalid",
+      "query": "(hover)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "boolean",
+              "name": "hover"
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "boolean-feature"
+    },
+    {
+      "id": 75,
+      "group": "invalid",
+      "query": "(min-width: 1e2px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 100
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 76,
+      "group": "invalid",
+      "query": "(min-width: +390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 77,
+      "group": "invalid",
+      "query": "(min-width: 390.px)",
+      "thrown": "Unexpected token Delim('.')",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 78,
+      "group": "invalid",
+      "query": "(min-width: 0390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 79,
+      "group": "invalid",
+      "query": "@media (min-width: 390px)",
+      "thrown": "Unexpected token AtKeyword(\"media\")",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 80,
+      "group": "invalid",
+      "query": "(min-width: 390px) { }",
+      "thrown": "Invalid empty selector",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 81,
+      "group": "invalid",
+      "query": "(resolution: 1dppx)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "plain",
+              "name": "resolution",
+              "value": {
+                "type": "resolution",
+                "value": {
+                  "type": "dppx",
+                  "value": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "feature-resolution"
+    },
+    {
+      "id": 82,
+      "group": "invalid",
+      "query": "(min-width: 390px /* note */)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 83,
+      "group": "invalid",
+      "query": "(min-width: --w)",
+      "thrown": "Invalid media query",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 84,
+      "group": "compound",
+      "query": "(min-width: 100px) and (max-width: 4000px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "operation",
+            "operator": "and",
+            "conditions": [
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "greater-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 100
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "less-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 4000
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "condition-operation"
+    },
+    {
+      "id": 85,
+      "group": "compound",
+      "query": "(min-width: 100px) or (orientation: portrait)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "operation",
+            "operator": "or",
+            "conditions": [
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "greater-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 100
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "feature",
+                "value": {
+                  "type": "plain",
+                  "name": "orientation",
+                  "value": {
+                    "type": "ident",
+                    "value": "portrait"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "condition-operation"
+    },
+    {
+      "id": 86,
+      "group": "compound",
+      "query": "screen and (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "screen",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "media-type"
+    },
+    {
+      "id": 87,
+      "group": "compound",
+      "query": "only screen and (min-width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "only",
+          "mediaType": "screen",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "qualifier"
+    },
+    {
+      "id": 88,
+      "group": "compound",
+      "query": "(min-width: 390px), (max-width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "less-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 1440
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "query-count"
+    },
+    {
+      "id": 89,
+      "group": "compound",
+      "query": "not (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "not",
+            "value": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "condition-not"
+    },
+    {
+      "id": 90,
+      "group": "compound",
+      "query": "not screen and (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "screen",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "media-type"
+    },
+    {
+      "id": 91,
+      "group": "compound",
+      "query": "((min-width: 390px))",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 92,
+      "group": "compound",
+      "query": "(width >= 100px) and (width <= 4000px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "operation",
+            "operator": "and",
+            "conditions": [
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "greater-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 100
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "less-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 4000
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "condition-operation"
+    },
+    {
+      "id": 93,
+      "group": "compound",
+      "query": "(100px <= width <= 4000px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "interval",
+              "name": "width",
+              "start": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 100
+                  }
+                }
+              },
+              "startOperator": "less-than-equal",
+              "end": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 4000
+                  }
+                }
+              },
+              "endOperator": "less-than-equal"
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "interval"
+    },
+    {
+      "id": 94,
+      "group": "compound",
+      "query": "(min-width: 390px) and (min-width: 1440px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "operation",
+            "operator": "and",
+            "conditions": [
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "greater-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 390
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "greater-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 1440
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "condition-operation"
+    },
+    {
+      "id": 95,
+      "group": "compound",
+      "query": "all and (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 96,
+      "group": "compound",
+      "query": "only all and (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "only",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "qualifier"
+    },
+    {
+      "id": 97,
+      "group": "normalize",
+      "query": "(MIN-WIDTH: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 98,
+      "group": "normalize",
+      "query": "(min-width: 390PX)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 99,
+      "group": "normalize",
+      "query": "not all and(min-width: 390px)",
+      "thrown": "Unexpected token Function(\"and\")",
+      "warnings": [],
+      "typed": null,
+      "loc": null,
+      "mediaRules": 0,
+      "reason": "parse-error"
+    },
+    {
+      "id": 100,
+      "group": "normalize",
+      "query": "not  all and (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 101,
+      "group": "normalize",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 102,
+      "group": "normalize",
+      "query": "\n(min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 103,
+      "group": "normalize",
+      "query": "/*c*/(min-width: 390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 104,
+      "group": "normalize",
+      "query": "(min-width: 390px)/*c*/",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 105,
+      "group": "normalize",
+      "query": "( width >= 390px )",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 106,
+      "group": "normalize",
+      "query": "(width>=390px)",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    },
+    {
+      "id": 107,
+      "group": "normalize",
+      "query": "(min-width: 390px) ",
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "loc": {
+        "source_index": 0,
+        "line": 0,
+        "column": 1
+      },
+      "mediaRules": 1,
+      "reason": "single-width-px"
+    }
+  ]
+}

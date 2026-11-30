@@ -1,0 +1,671 @@
+{
+  "fixture": {
+    "cssSha256": "2d0450cd089c4e054e574141d5d3265bb8c51512efd41373914663e01522cb68",
+    "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+    "widths": {
+      "390": {
+        "declarations": [
+          {
+            "property": "borderTopLeftRadius",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 2
+            },
+            "syntax": "stylesheet",
+            "text": "border-radius: 2px;",
+            "location": {
+              "column": 11,
+              "end": 335,
+              "file": "built.css",
+              "line": 15,
+              "start": 316
+            },
+            "slice": "border-radius: 2px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "borderTopRightRadius",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 2
+            },
+            "syntax": "stylesheet",
+            "text": "border-radius: 2px;",
+            "location": {
+              "column": 11,
+              "end": 335,
+              "file": "built.css",
+              "line": 15,
+              "start": 316
+            },
+            "slice": "border-radius: 2px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "borderBottomRightRadius",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 2
+            },
+            "syntax": "stylesheet",
+            "text": "border-radius: 2px;",
+            "location": {
+              "column": 11,
+              "end": 335,
+              "file": "built.css",
+              "line": 15,
+              "start": 316
+            },
+            "slice": "border-radius: 2px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "borderBottomLeftRadius",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 2
+            },
+            "syntax": "stylesheet",
+            "text": "border-radius: 2px;",
+            "location": {
+              "column": 11,
+              "end": 335,
+              "file": "built.css",
+              "line": 15,
+              "start": 316
+            },
+            "slice": "border-radius: 2px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "color: red;"
+            },
+            "syntax": "stylesheet",
+            "text": "color: red;",
+            "location": {
+              "column": 11,
+              "end": 154,
+              "file": "built.css",
+              "line": 6,
+              "start": 143
+            },
+            "slice": "color: red;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "borderRadius",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 2
+            },
+            "syntax": "stylesheet",
+            "text": "border-radius: 2px;",
+            "location": {
+              "column": 11,
+              "end": 335,
+              "file": "built.css",
+              "line": 15,
+              "start": 316
+            },
+            "slice": "border-radius: 2px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 40
+            },
+            "syntax": "stylesheet",
+            "text": "width: 40px;",
+            "location": {
+              "column": 11,
+              "end": 261,
+              "file": "built.css",
+              "line": 12,
+              "start": 249
+            },
+            "slice": "width: 40px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          }
+        ]
+      },
+      "1440": {
+        "declarations": [
+          {
+            "property": "color",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "color: red;"
+            },
+            "syntax": "stylesheet",
+            "text": "color: red;",
+            "location": {
+              "column": 11,
+              "end": 154,
+              "file": "built.css",
+              "line": 6,
+              "start": 143
+            },
+            "slice": "color: red;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 40
+            },
+            "syntax": "stylesheet",
+            "text": "width: 40px;",
+            "location": {
+              "column": 11,
+              "end": 261,
+              "file": "built.css",
+              "line": 12,
+              "start": 249
+            },
+            "slice": "width: 40px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 76,
+              "file": "built.css",
+              "line": 3,
+              "start": 62
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 76,
+              "file": "built.css",
+              "line": 3,
+              "start": 62
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 76,
+              "file": "built.css",
+              "line": 3,
+              "start": 62
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 76,
+              "file": "built.css",
+              "line": 3,
+              "start": 62
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          }
+        ]
+      }
+    }
+  },
+  "fixture-comma": {
+    "cssSha256": "4467e130e75aa52dff2547bf69e93372fc41824eb1e8120eef625f0227ef2943",
+    "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+    "widths": {
+      "390": {
+        "declarations": [
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          }
+        ]
+      },
+      "1440": {
+        "declarations": [
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "unresolved",
+              "reason": "Cannot determine style value from built CSS",
+              "text": "padding: 12px;"
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 92,
+              "file": "built.css",
+              "line": 3,
+              "start": 78
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          }
+        ]
+      }
+    }
+  },
+  "fixture-range": {
+    "cssSha256": "bac08f694b010aacb8c9d9023495a62565ed5ae6a2bd2263da141ab018235c11",
+    "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+    "widths": {
+      "390": {
+        "declarations": [
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 8
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 8px;",
+            "location": {
+              "column": 9,
+              "end": 21,
+              "file": "built.css",
+              "line": 1,
+              "start": 8
+            },
+            "slice": "padding: 8px;",
+            "sliceMatchesText": true
+          }
+        ]
+      },
+      "1440": {
+        "declarations": [
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 74,
+              "file": "built.css",
+              "line": 3,
+              "start": 60
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 74,
+              "file": "built.css",
+              "line": 3,
+              "start": 60
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 74,
+              "file": "built.css",
+              "line": 3,
+              "start": 60
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "unit": "px",
+              "value": 12
+            },
+            "syntax": "stylesheet",
+            "text": "padding: 12px;",
+            "location": {
+              "column": 11,
+              "end": 74,
+              "file": "built.css",
+              "line": 3,
+              "start": 60
+            },
+            "slice": "padding: 12px;",
+            "sliceMatchesText": true
+          }
+        ]
+      }
+    }
+  }
+}

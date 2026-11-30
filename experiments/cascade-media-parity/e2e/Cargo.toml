@@ -1,0 +1,13 @@
+[package]
+name = "cascade-media-e2e"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Calls the real extract_at_width. Research only."
+
+[workspace]
+
+[dependencies]
+dui-lang-typescript = { path = "../../../crates/dui-lang-typescript" }
+serde_json = "1"

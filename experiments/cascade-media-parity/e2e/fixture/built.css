@@ -1,0 +1,16 @@
+.card { padding: 8px; }
+@media (min-width: 800px) {
+  .card { padding: 12px; }
+}
+@media (min-width: 100px) and (max-width: 4000px) {
+  .card { color: red; }
+}
+@media (max-width: 100px) {
+  .card { gap: 4px; }
+}
+@media (min-width: 390px) {
+  .card { width: 40px; }
+}
+@media not all and (min-width: 391px) {
+  .card { border-radius: 2px; }
+}

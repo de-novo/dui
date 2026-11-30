@@ -1,0 +1,9 @@
+{
+  "name": "cascade-media-parity",
+  "private": true,
+  "type": "module",
+  "description": "Research-only probe. Not a product dependency.",
+  "dependencies": {
+    "lightningcss": "1.33.0"
+  }
+}
