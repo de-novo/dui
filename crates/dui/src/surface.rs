@@ -72,6 +72,12 @@ pub(crate) fn probe_project_surface_signals(
     }
 }
 
+pub(crate) fn is_next_project(project: &Path) -> bool {
+    let profile = json!({});
+    let signals = probe_project_surface_signals(project, &profile);
+    signals.has_next && !signals.has_vite
+}
+
 pub(crate) fn read_project_profile(project: &Path) -> Result<Value, (u8, Value)> {
     let profile: Value = match fs::read(project.join("dui.json")) {
         Ok(bytes) => serde_json::from_slice(&bytes)

@@ -35,12 +35,12 @@ pub(crate) fn capture_target(
     }
     // An explicit host/profile keeps its existing route discovery and capture contract.
     if !capture && target.is_none() && !project.join("dui.json").exists() {
-        if let Some(entry) = crate::tsx_map::entry(&project)? {
+        let non_tsx_framework =
+            crate::surface::is_next_project(&project) || crate::vue::is_vue_project(&project);
+        if !non_tsx_framework && let Some(entry) = crate::tsx_map::entry(&project)? {
             return crate::tsx_map::publish(&project, &entry);
         }
-        if !crate::vue::is_vue_project(&project)
-            && let Some(entry) = dui_lang_html::conventional_entry(&project)
-        {
+        if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(&project) {
             return crate::html_map::publish(&project, &entry);
         }
     }
@@ -48,7 +48,18 @@ pub(crate) fn capture_target(
     let manifest = work.path().join("map.json");
     let explicit = target.is_some();
     match target {
-        None => discover(&project, &manifest)?,
+        None => {
+            if !capture
+                && !project.join("dui.json").exists()
+                && !is_vite_project(&project)
+                && !crate::vue::is_vue_project(&project)
+                && crate::surface::detect_map_surface(&project)?.is_none()
+                && let Some(err) = crate::tsx_map::unproven_entry_diagnostic(&project)?
+            {
+                return Err(err);
+            }
+            discover(&project, &manifest)?
+        }
         Some(target) => {
             let profile = match target {
                 WebTarget::Url(url) if is_vite_project(&project) => url_with_router(&project, url)?,
@@ -524,6 +535,60 @@ mod tests {
                 .expect("detect vite")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn non_vite_unproven_tsx_project_gives_entry_diagnostic_before_requiring_vite() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("package.json"),
+            r#"{"name":"browserify-no-bootstrap","devDependencies":{"browserify":"16.2.3"}}"#,
+        )
+        .expect("write package.json");
+        fs::create_dir_all(dir.path().join("js")).expect("mkdir js");
+        fs::write(
+            dir.path().join("js/footer.tsx"),
+            "export function Footer(){return <footer/>;}",
+        )
+        .expect("write footer");
+        fs::write(
+            dir.path().join("js/item.tsx"),
+            "export function Item(){return <li/>;}",
+        )
+        .expect("write item");
+
+        let (code, body) = capture(dir.path(), false).expect_err("should require --entry");
+        assert_eq!(code, 2);
+        assert_eq!(body["candidates"], json!(["js/footer.tsx", "js/item.tsx"]));
+        let reason = body["reason"].as_str().expect("reason");
+        assert!(reason.contains("--entry"));
+        assert!(!reason.to_ascii_lowercase().contains("vite"));
+    }
+
+    #[test]
+    fn nextjs_project_is_not_intercepted_by_tsx_entry_discovery() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("package.json"),
+            r#"{"name":"next-demo","dependencies":{"next":"16.4.6","react":"19.3.1"}}"#,
+        )
+        .expect("write package.json");
+        fs::create_dir_all(dir.path().join("src")).expect("mkdir src");
+        fs::write(
+            dir.path().join("src/A.tsx"),
+            "export function A(){return <main/>;}",
+        )
+        .expect("write A");
+        fs::write(
+            dir.path().join("src/B.tsx"),
+            "export function B(){return <main/>;}",
+        )
+        .expect("write B");
+        assert!(crate::surface::is_next_project(dir.path()));
+        let detected = crate::surface::detect_map_surface(dir.path())
+            .expect("detect next")
+            .expect("next manifest");
+        assert_eq!(detected["host"], "next");
     }
 
     #[test]
