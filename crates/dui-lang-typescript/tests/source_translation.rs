@@ -1,5 +1,5 @@
 use dui_core::source_model as m;
-use dui_lang_typescript::{extract, extract_in_context};
+use dui_lang_typescript::{extract, extract_in_context, extract_with_css};
 use std::fs;
 use std::path::Path;
 
@@ -2417,6 +2417,161 @@ export default function Page() {
         assert!(
             !matches!(page.root, m::Node::RenderFunction(_)),
             "{name} treated a function as a child"
+        );
+    }
+}
+
+#[test]
+fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
+    let cases = [
+        (
+            "named container query",
+            "@container status (width>=88px){.note{display:block}}.icon{color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "unquoted url declarations",
+            "@font-face{font-family:Sans;src:url(../media/font-abc123.woff2)format(\"woff2\");font-display:swap}.icon{background-image:url(../media/icon-a.svg);color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "attribute case-sensitivity flags",
+            ".prose :where(ol[type=A s]):not(:where([class~=not-prose] *)){list-style-type:upper-alpha}ol[type=\"a\" i]{color:#445566}.icon{color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "escaped space in :not attribute selector",
+            ".box[data-dir=vertical]:not([class^=h-]):not([class*=\\ h-]){align-self:stretch}.icon{color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "all four constructs combined",
+            "@font-face{font-family:Sans;src:url(../media/font-abc123.woff2)format(\"woff2\");font-display:swap}@container status (width>=88px){.note{display:block}}.prose :where(ol[type=A s]):not(:where([class~=not-prose] *)){list-style-type:upper-alpha}.box[data-dir=vertical]:not([class^=h-]):not([class*=\\ h-]){align-self:stretch}.icon{background-image:url(../media/icon-a.svg);color:#112233}.card{color:#123456;padding:12px}",
+        ),
+    ];
+    for (name, css) in cases {
+        let dir = tempfile::tempdir().expect("temp project");
+        fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+        fs::write(dir.path().join("dist/assets/bundle.css"), css).expect("built css");
+        fs::write(
+            dir.path().join("App.tsx"),
+            "export default function App() { return <section className=\"card\"><span className=\"icon\">Hi</span></section>; }\n",
+        )
+        .expect("entry");
+        let model = extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        )
+        .unwrap_or_else(|err| panic!("{name}: expected recovery, got: {err}"));
+        m::validate(&model).expect(name);
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .all(|d| d.code != "unsupported-stylesheet"),
+            "{name}: unexpected unsupported-stylesheet diagnostic: {:#?}",
+            model.diagnostics
+        );
+        let app = component_named(&model, "App");
+        let m::Node::Element(card) = &app.root else {
+            panic!("{name}: App root must remain an element");
+        };
+        assert!(
+            card.style.iter().any(|d| {
+                d.property == m::StyleProperty::Color
+                    && d.value
+                        == m::StyleValue::Color {
+                            value: "#123456".into(),
+                        }
+            }),
+            "{name}: missing .card color: {:#?}",
+            card.style
+        );
+        assert!(
+            card.style.iter().any(|d| {
+                d.property == m::StyleProperty::PaddingTop
+                    && d.value
+                        == m::StyleValue::Length {
+                            value: 12.,
+                            unit: m::LengthUnit::Px,
+                        }
+            }),
+            "{name}: missing .card padding: {:#?}",
+            card.style
+        );
+        let m::Node::Element(icon) = &card.children[0] else {
+            panic!("{name}: expected .icon child element");
+        };
+        assert!(
+            icon.style.iter().any(|d| {
+                d.property == m::StyleProperty::Color
+                    && d.value
+                        == m::StyleValue::Color {
+                            value: "#112233".into(),
+                        }
+            }),
+            "{name}: missing .icon color: {:#?}",
+            icon.style
+        );
+    }
+}
+
+#[test]
+fn built_css_still_rejects_unbundled_imports_and_malformed_constructs() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+    fs::write(
+        dir.path().join("App.tsx"),
+        "export default function App() { return <section className=\"card\">Hi</section>; }\n",
+    )
+    .expect("entry");
+    let css_path = dir.path().join("dist/assets/bundle.css");
+
+    fs::write(
+        &css_path,
+        "@import \"https://cdn.example.com/font.css\";\n@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+    )
+    .expect("unbundled css");
+    assert_eq!(
+        extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        ),
+        Err("Built CSS must include its imports in one bundle".into())
+    );
+
+    fs::write(
+        &css_path,
+        "@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+    )
+    .expect("bundled css");
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("dist/assets/bundle.css")),
+    )
+    .expect("removing leading @import should recover");
+    m::validate(&model).expect("valid model");
+
+    for bad_css in [
+        ".card{color:#123456",
+        ".card{color:}",
+        "@container status (width>=88px){.note{color:}}",
+        "@container none (width>=88px){.note{display:block}}",
+        "@container 123 (width>=88px){.note{display:block}}",
+        ".icon{background-image:url(../media/icon-a.svg}",
+        "@font-face{src:url(../media/font.woff2)format(\"woff2\"}",
+        "ol[type=A bogus]{color:#112233}",
+        ".a]){color:#112233}",
+        ".a:not([class*=\\ h-){height:10px}",
+    ] {
+        fs::write(&css_path, bad_css).expect("bad css");
+        assert_eq!(
+            extract_with_css(
+                dir.path(),
+                Path::new("App.tsx"),
+                Some(Path::new("dist/assets/bundle.css")),
+            ),
+            Err("Cannot parse built CSS: dist/assets/bundle.css".into()),
+            "expected parse rejection for: {bad_css}"
         );
     }
 }
