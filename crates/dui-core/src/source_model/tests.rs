@@ -58,6 +58,314 @@ fn reference_model_is_valid_and_canonical() {
     assert_eq!(model.to_json().expect("serializes"), REFERENCE);
 }
 
+fn additive_v1_document() -> Value {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    let target = document["components"][0]["root"]["id"]
+        .as_str()
+        .expect("root id")
+        .to_owned();
+    let declaration = |property: &str, value: Value| {
+        json!({
+            "property": property,
+            "value": value,
+            "from": {"syntax": "modifier", "text": property, "location": location.clone()}
+        })
+    };
+    let length = |value: f64, unit: &str| json!({"kind": "length", "value": value, "unit": unit});
+    let additions = [
+        declaration("overflowY", json!({"kind": "keyword", "value": "scroll"})),
+        declaration(
+            "writingDirection",
+            json!({"kind": "keyword", "value": "rtl"}),
+        ),
+        declaration(
+            "boxSizing",
+            json!({"kind": "keyword", "value": "border-box"}),
+        ),
+        declaration(
+            "gridTemplateColumns",
+            json!({"kind": "tracks", "tracks": [
+                {"value": 120, "unit": "px"},
+                {"fr": 1},
+                "auto",
+                "min-content",
+                "max-content",
+                {"min": {"value": 10, "unit": "sp"}, "max": {"fr": 2}}
+            ]}),
+        ),
+        declaration(
+            "gridTemplateRows",
+            json!({"kind": "tracks", "tracks": [
+                {"min": "auto", "max": {"value": 20, "unit": "sp"}}
+            ]}),
+        ),
+        declaration("gridColumnStart", json!({"kind": "number", "value": 1})),
+        declaration("gridColumnSpan", json!({"kind": "number", "value": 2})),
+        declaration("gridRowStart", json!({"kind": "keyword", "value": "auto"})),
+        declaration("gridRowSpan", json!({"kind": "number", "value": 1})),
+        declaration(
+            "transform",
+            json!({"kind": "transforms", "operations": [
+                {"translate": {"x": {"value": 2, "unit": "sp"}, "y": {"value": 4, "unit": "px"}}},
+                {"scale": {"x": 1, "y": 1.5}},
+                {"rotate": {"degrees": 15}}
+            ]}),
+        ),
+        declaration("transformOriginX", length(50.0, "percent")),
+        declaration("transformOriginY", length(8.0, "sp")),
+        declaration("isolation", json!({"kind": "keyword", "value": "isolate"})),
+        declaration(
+            "fontOpticalSize",
+            json!({"kind": "keyword", "value": "auto"}),
+        ),
+        declaration("lineSpacing", length(1.5, "sp")),
+    ];
+    document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .extend(additions);
+    document["components"][0]["root"]["role"] = json!("container");
+    document["components"][0]["root"]["children"]
+        .as_array_mut()
+        .expect("children")
+        .push(json!({
+            "kind": "layer",
+            "id": format!("{target}/layer"),
+            "style": [declaration("isolation", json!({"kind": "keyword", "value": "isolate"}))],
+            "from": {"syntax": "modifier", "text": "padding(8)", "location": location.clone()},
+            "children": [{
+                "kind": "element",
+                "id": format!("{target}/layer/box"),
+                "tag": "div",
+                "role": "button",
+                "location": location.clone()
+            }],
+            "location": location.clone()
+        }));
+    let state = document["components"][0]["root"]["children"]
+        .as_array()
+        .expect("children")
+        .iter()
+        .find(|node| node["kind"] == "branch")
+        .expect("branch")["on"]
+        .clone();
+    let motion_location = location.clone();
+    let motion = |id: &str, trigger: Value| {
+        json!({
+            "id": id,
+            "target": target,
+            "property": "width",
+            "trigger": trigger,
+            "from": length(10.0, "px"),
+            "to": length(20.0, "sp"),
+            "durationMs": 300,
+            "delayMs": 25,
+            "easing": {"kind": "cubicBezier", "points": [0.2, 0, 0, 1]},
+            "iterations": 2,
+            "reducedMotion": {"kind": "replacement", "value": length(20.0, "px")},
+            "location": motion_location.clone()
+        })
+    };
+    document["motion"] = json!([
+        motion("motion-01-gesture", json!({"kind": "gesture"})),
+        motion(
+            "motion-02-presence",
+            json!({"kind": "presence", "phase": "enter"})
+        ),
+        motion("motion-03-scroll", json!({"kind": "scroll"})),
+        motion(
+            "motion-04-state",
+            json!({"kind": "state", "condition": {"expr": state}})
+        ),
+    ]);
+    document
+}
+
+#[test]
+fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
+    let document = additive_v1_document();
+    let text = document.to_string();
+    let model = SourceModel::from_json(&text).expect("additive v1 model is valid");
+    assert_eq!(model.motion.len(), 4);
+    let required = model.required_features();
+    for feature in [
+        ReaderFeature::StyleProperty(StyleProperty::OverflowY),
+        ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
+        ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
+        ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+        ReaderFeature::StyleProperty(StyleProperty::Transform),
+        ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+        ReaderFeature::SpLength,
+        ReaderFeature::TracksValue,
+        ReaderFeature::TransformsValue,
+        ReaderFeature::LayerNode,
+        ReaderFeature::ElementRole,
+        ReaderFeature::Motion,
+    ] {
+        assert!(required.contains(&feature), "missing {feature:?}");
+    }
+    let serialized = model.to_json().expect("serializes");
+    assert!(serialized.contains(r#""durationMs": 300"#));
+    assert!(serialized.contains(r#""unit": "sp""#));
+    let reparsed = SourceModel::from_json(&serialized).expect("round trip");
+    assert_eq!(reparsed, model);
+}
+
+#[test]
+fn strict_base_reader_rejects_additive_features_cleanly() {
+    let text = additive_v1_document().to_string();
+    let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
+        .expect_err("base reader lacks additive features");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.message.contains("unsupported additive feature"))
+    );
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.pointer.starts_with("/motion/"))
+    );
+
+    let mut partial = ReaderCapabilities::base();
+    for feature in [
+        ReaderFeature::StyleProperty(StyleProperty::OverflowY),
+        ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
+        ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
+        ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+        ReaderFeature::StyleProperty(StyleProperty::GridTemplateRows),
+        ReaderFeature::StyleProperty(StyleProperty::GridColumnStart),
+        ReaderFeature::StyleProperty(StyleProperty::GridColumnSpan),
+        ReaderFeature::StyleProperty(StyleProperty::GridRowStart),
+        ReaderFeature::StyleProperty(StyleProperty::GridRowSpan),
+        ReaderFeature::StyleProperty(StyleProperty::Transform),
+        ReaderFeature::StyleProperty(StyleProperty::TransformOriginX),
+        ReaderFeature::StyleProperty(StyleProperty::TransformOriginY),
+        ReaderFeature::StyleProperty(StyleProperty::Isolation),
+        ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
+        ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+        ReaderFeature::SpLength,
+        ReaderFeature::TracksValue,
+        ReaderFeature::TransformsValue,
+        ReaderFeature::LayerNode,
+        ReaderFeature::ElementRole,
+    ] {
+        partial = partial.with_feature(feature);
+    }
+    let errors = SourceModel::from_json_with_capabilities(&text, &partial)
+        .expect_err("motion was not declared");
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].message.contains("Motion"));
+}
+
+#[test]
+fn reader_rejects_invalid_additive_values_and_references() {
+    let cases: Vec<(&str, &str, Mutation)> = vec![
+        (
+            "grid span below one",
+            "not a value for",
+            Box::new(|d| {
+                for style in d["components"][0]["root"]["style"]
+                    .as_array_mut()
+                    .expect("style")
+                {
+                    if style["property"] == "gridColumnSpan" {
+                        style["value"] = json!({"kind": "number", "value": 0});
+                    }
+                }
+            }),
+        ),
+        (
+            "fractional grid start",
+            "not a value for",
+            Box::new(|d| {
+                for style in d["components"][0]["root"]["style"]
+                    .as_array_mut()
+                    .expect("style")
+                {
+                    if style["property"] == "gridColumnStart" {
+                        style["value"] = json!({"kind": "number", "value": 1.5});
+                    }
+                }
+            }),
+        ),
+        (
+            "empty tracks",
+            "must list at least one track",
+            Box::new(|d| {
+                for style in d["components"][0]["root"]["style"]
+                    .as_array_mut()
+                    .expect("style")
+                {
+                    if style["property"] == "gridTemplateColumns" {
+                        style["value"]["tracks"] = json!([]);
+                    }
+                }
+            }),
+        ),
+        (
+            "transform on a length property",
+            "not a value for",
+            Box::new(|d| {
+                for style in d["components"][0]["root"]["style"]
+                    .as_array_mut()
+                    .expect("style")
+                {
+                    if style["property"] == "transform" {
+                        style["property"] = json!("width");
+                    }
+                }
+            }),
+        ),
+        (
+            "layer without a child",
+            "exactly one child",
+            Box::new(|d| {
+                let layer = d["components"][0]["root"]["children"]
+                    .as_array_mut()
+                    .expect("children")
+                    .iter_mut()
+                    .find(|node| node["kind"] == "layer")
+                    .expect("layer");
+                layer["children"] = json!([]);
+            }),
+        ),
+        (
+            "motion target unknown",
+            "unknown node",
+            Box::new(|d| d["motion"][0]["target"] = json!("src/Orders.tsx#Missing")),
+        ),
+        (
+            "motion value does not fit property",
+            "not a value for",
+            Box::new(|d| d["motion"][0]["property"] = json!("transform")),
+        ),
+        (
+            "motion iterations not positive",
+            "positive",
+            Box::new(|d| d["motion"][0]["iterations"] = json!(0)),
+        ),
+        (
+            "unsorted motion",
+            "must sort after",
+            Box::new(|d| {
+                let motion = d["motion"].as_array_mut().expect("motion");
+                motion.swap(0, 1);
+            }),
+        ),
+    ];
+    for (name, expected, mutate) in cases {
+        let mut document = additive_v1_document();
+        mutate(&mut document);
+        let errors = rust_errors(&document);
+        assert!(
+            errors.iter().any(|error| error.contains(expected)),
+            "{name}: expected {expected:?} in {errors:?}"
+        );
+    }
+}
+
 #[test]
 fn reader_accepts_additive_document_context_and_length_refinement() {
     let mut document = reference();
@@ -103,6 +411,7 @@ fn reference_model_covers_styles_tokens_branches_and_lists() {
                 styled += element.style.len();
                 "element"
             }
+            Node::Layer(_) => "layer",
             Node::Instance(_) => "instance",
             Node::Text(_) => "text",
             Node::Branch(_) => "branch",

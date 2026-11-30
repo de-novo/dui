@@ -128,6 +128,7 @@ fn component_names(nodes: &[Node], out: &mut Vec<String>) {
                 component_names(&node.children, out);
             }
             Node::Fragment(node) => component_names(&node.children, out),
+            Node::Layer(node) => component_names(&node.children, out),
             Node::CreateElement(node) => component_names(&node.children, out),
             Node::Text(_)
             | Node::Branch(_)
@@ -159,6 +160,11 @@ fn collect_text(node: &Node, out: &mut String) {
             }
         }
         Node::Instance(node) => {
+            for child in &node.children {
+                collect_text(child, out);
+            }
+        }
+        Node::Layer(node) => {
             for child in &node.children {
                 collect_text(child, out);
             }
@@ -211,6 +217,11 @@ fn branches(node: &Node, out: &mut Vec<m::Branch>) {
             }
         }
         Node::Instance(node) => {
+            for child in &node.children {
+                branches(child, out);
+            }
+        }
+        Node::Layer(node) => {
             for child in &node.children {
                 branches(child, out);
             }

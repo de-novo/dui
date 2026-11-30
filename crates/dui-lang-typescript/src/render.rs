@@ -833,9 +833,11 @@ impl Context<'_> {
         segments.reverse();
         let mut expr = if self.class_render && n.kind() == "this" {
             if matches!(segments.first(), Some(Segment::Static(name, _)) if name == "state") {
-                let Some(slot) = self.slots.iter().find(|slot| {
-                    slot.name == "state" && slot.kind == m::SlotKind::Local
-                }) else {
+                let Some(slot) = self
+                    .slots
+                    .iter()
+                    .find(|slot| slot.name == "state" && slot.kind == m::SlotKind::Local)
+                else {
                     return None;
                 };
                 let Some(m::Expr::Literal { value }) = slot.initial.as_ref() else {
@@ -859,7 +861,8 @@ impl Context<'_> {
                     path,
                 }
             } else {
-                if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props") {
+                if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props")
+                {
                     return None;
                 }
                 let Some(Segment::Static(name, _)) = segments.get(1) else {
@@ -1170,9 +1173,8 @@ impl Context<'_> {
         let n = unwrap_expr(node);
         if n.kind() == "ternary_expression" {
             let arm = |node| {
-                self.structured_operand_at(node, depth + 1).or_else(|| {
-                    (self.file.text(node) == "undefined").then_some(m::Expr::Undefined)
-                })
+                self.structured_operand_at(node, depth + 1)
+                    .or_else(|| (self.file.text(node) == "undefined").then_some(m::Expr::Undefined))
             };
             return Some(m::Expr::Conditional {
                 condition: Box::new(self.structured_operand_at(field(n, "condition")?, depth + 1)?),
@@ -2486,6 +2488,7 @@ impl Context<'_> {
             tag: alias
                 .as_ref()
                 .map_or_else(|| name.into(), |(_, export)| export.clone()),
+            role: None,
             module: alias.map(|(module, _)| module).or_else(|| {
                 binding
                     .filter(|(module, _)| {

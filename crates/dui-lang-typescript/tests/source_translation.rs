@@ -881,6 +881,7 @@ export default function App() {
                 m::Node::CreateElement(_) => "createElement",
                 m::Node::Fragment(_) => "fragment",
                 m::Node::Element(_) => "element",
+                m::Node::Layer(_) => "layer",
                 m::Node::Instance(_) => "instance",
                 m::Node::Text(_) => "text",
                 m::Node::Branch(_) => "branch",

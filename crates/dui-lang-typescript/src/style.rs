@@ -177,6 +177,8 @@ fn needs_refinement(value: &V) -> bool {
         V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
+        | V::Tracks { .. }
+        | V::Transforms { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -392,6 +394,8 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     v @ (V::Color { .. } | V::Length { .. } | V::Clamp { .. }) => Some(v.clone()),
                     V::Number { .. }
                     | V::Keyword { .. }
+                    | V::Tracks { .. }
+                    | V::Transforms { .. }
                     | V::Token { .. }
                     | V::Unresolved { .. } => None,
                 });
@@ -557,7 +561,9 @@ fn token_value(token: &m::Token) -> V {
             | V::Clamp { .. }
             | V::Color { .. }
             | V::Number { .. }
-            | V::Keyword { .. }) => Some(Box::new(value.clone())),
+            | V::Keyword { .. }
+            | V::Tracks { .. }
+            | V::Transforms { .. }) => Some(Box::new(value.clone())),
         },
     }
 }

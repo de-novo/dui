@@ -2527,6 +2527,7 @@ fn extract_in_context_impl(
         screens: vec![],
         components: vec![],
         document_style: None,
+        motion: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges: vec![],
