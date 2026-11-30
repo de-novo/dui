@@ -1,0 +1,38 @@
+Host: bx_8n7e9nby
+Resume: --no-env --ttl 1800, ready 2026-11-30T01:24:26.911Z, url null, inbound boat-only
+Pin: git archive 0276127126ded559680f2caae34fea582deddc8e of /home/user/dui
+Worktree HEAD left unbuilt: cde937da2b68b1daffec3ec8e834ea3d30c98aef
+CARGO_HOME=/usr/local/cargo
+CARGO_TARGET_DIR=/tmp/cascade-padding-cost-target
+CASCADE_PADDING_EXPAND=/tmp/cascade-padding-cost/candidate-snapshot/expand.mjs
+Release profile: lto=false, codegen-units=16
+Width: None. No browser.
+
+npm ci --omit=dev
+  cwd /tmp/cascade-padding-cost/candidate-snapshot
+  added 3 packages, 0 vulnerabilities
+  lightningcss 1.33.0
+
+python3 prepare.py /tmp/cascade-padding-cost /tmp/cascade-padding-cost-ws
+  built.rs initializer is padding_expansion: crate::padding_expand::load(&f.src)?
+  snapshot sha256 of expand.mjs, package.json, package-lock.json, padding_expand.rs match the parity copy
+  candidate Cargo.toml deps match the parity manifest versions
+
+cargo build --release --offline --manifest-path /tmp/cascade-padding-cost-ws/Cargo.toml -p cascade-padding-cost
+  one invocation, exit 0
+  Finished release profile [optimized] target(s) in 25.74s
+  binary sha256 ec22c48f58a6cb001d4b6200683400667146104d4cfd4e537df3bc1b7488ab0e
+  binary bytes 5772400
+
+/tmp/cascade-padding-cost-target/release/cascade-padding-cost loop \
+  /tmp/cascade-padding-cost/fixture /tmp/cascade-padding-cost/evidence/recovered-404
+  52 rows (8 warmup + 44 sample), 0 errors
+
+# 13 fresh-process rounds, rounds 0 and 1 discarded, same even/odd arm order
+/tmp/cascade-padding-cost-target/release/cascade-padding-cost once \
+  <arm> <fixture> /tmp/cascade-padding-cost/fixture
+  52 rows, status 0
+
+Library-only library.mjs was not run again.
+Earlier paired.mjs was not run again. It was copied out of boat history cmd_yzsn0ruvd3ng.
+No other paired.mjs was on the VM disk. /tmp is not part of the snapshot.

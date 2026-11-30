@@ -1,0 +1,354 @@
+{
+  "host": {
+    "uname": "Linux-6.8.0-117-generic-x86_64-with-glibc2.39",
+    "node": "v24.22.1",
+    "npm": "11.19.1",
+    "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+    "cargo": "cargo 1.97.1 (c980f4866 2026-06-30)",
+    "nproc": 4,
+    "commitOnVm": "cde937da2b68b1daffec3ec8e834ea3d30c98aef",
+    "pin": "0276127126ded559680f2caae34fea582deddc8e",
+    "binarySha256": "ec22c48f58a6cb001d4b6200683400667146104d4cfd4e537df3bc1b7488ab0e",
+    "binaryBytes": 5772400,
+    "productStatusUnchanged": true,
+    "lightningcss": {
+      "version": "1.33.0",
+      "license": "MPL-2.0"
+    },
+    "clock": {
+      "inProcess": "Instant around extract_at_width only. serde_json and padding projection are outside. Candidate load() starts node inside that Instant. Stock does not.",
+      "processWall": "Python perf_counter_ns around the fresh once process, same argv shape for both arms.",
+      "processInner": "The same Instant, copied from the child JSON nanos field.",
+      "warmupDiscarded": 2,
+      "kept": 11,
+      "interleaveEven": [
+        [
+          "stock",
+          "asymmetric"
+        ],
+        [
+          "candidate",
+          "asymmetric"
+        ],
+        [
+          "candidate",
+          "symmetric"
+        ],
+        [
+          "stock",
+          "symmetric"
+        ]
+      ],
+      "interleaveOdd": [
+        [
+          "candidate",
+          "asymmetric"
+        ],
+        [
+          "stock",
+          "asymmetric"
+        ],
+        [
+          "stock",
+          "symmetric"
+        ],
+        [
+          "candidate",
+          "symmetric"
+        ]
+      ],
+      "width": null,
+      "browser": false
+    }
+  },
+  "pin": {
+    "commit": "0276127126ded559680f2caae34fea582deddc8e",
+    "styleBlob": "38e091dad14e045162715b1f482803044afd0293",
+    "builtBlob": "03250028a6bf760d31e8fe353f71ea245afb9fdf",
+    "shorthandSha256": "6621e70af680a6873b1a8d8502354b6cbed06f02a2cebabc252924f376fd1aaf",
+    "shorthandBodyNonEmpty": 32,
+    "candidateShorthandIdentical": true,
+    "builtRsLineDelta": 10,
+    "libRsLineDelta": 1,
+    "overlaySha256": "62511454fa3fc48d1c8cd610e62d845800b5d1e4584de51e3af90d251b015a15",
+    "productCheckoutUntouched": true
+  },
+  "verified": {
+    "snapshotSha256": {
+      "expand.mjs": "44ba6558d01501cfb4dee69d8c1942711f0c7e8993ab3ddf69b5d8d3acd88bf5",
+      "package.json": "295cacc7d499e0e71cf19e43af0f88e37613048ae36b66abac2149abfc5ad749",
+      "package-lock.json": "d943b5a859438a783f0e675a8aa364a48429e5144623076eca1eadac5cae45ed",
+      "padding_expand.rs": "62511454fa3fc48d1c8cd610e62d845800b5d1e4584de51e3af90d251b015a15"
+    },
+    "loadCall": "load(&f.src)",
+    "manifestDepsMatchParity": true
+  },
+  "counts": {
+    "shorthandBodyNonEmpty": 32,
+    "shorthandSha256": "6621e70af680a6873b1a8d8502354b6cbed06f02a2cebabc252924f376fd1aaf",
+    "shorthandKept": true,
+    "builtRs": {
+      "added": 10,
+      "removed": 0
+    },
+    "libRs": {
+      "added": 1,
+      "removed": 0
+    },
+    "paddingExpandRsNonEmpty": 462,
+    "loadBodyNonEmpty": 93,
+    "decideBodyNonEmpty": 156,
+    "expandCssBodyNonEmpty": 59,
+    "expandMjsNonEmpty": 121,
+    "productAdded": 0,
+    "productDeleted": 0,
+    "cargoTomlRewrite": "workspace inheritance replaced with the pin's version numbers so the copy can compile outside the product workspace"
+  },
+  "summaryMs": [
+    {
+      "n": 11,
+      "min": 30.464562,
+      "q1": 31.511077,
+      "median": 32.068871,
+      "q3": 32.943159,
+      "max": 39.06999,
+      "iqr": 1.4320820000000012,
+      "spreadMaxMin": 8.605427999999996,
+      "stage": "extract-at-width",
+      "arm": "candidate",
+      "fixture": "asymmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 28.203902,
+      "q1": 30.745430499999998,
+      "median": 32.07394,
+      "q3": 33.3878375,
+      "max": 35.921616,
+      "iqr": 2.6424070000000057,
+      "spreadMaxMin": 7.717714000000001,
+      "stage": "extract-at-width",
+      "arm": "candidate",
+      "fixture": "symmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 0.167803,
+      "q1": 0.19710149999999999,
+      "median": 0.201656,
+      "q3": 0.2166935,
+      "max": 0.240578,
+      "iqr": 0.019592000000000026,
+      "spreadMaxMin": 0.07277499999999998,
+      "stage": "extract-at-width",
+      "arm": "stock",
+      "fixture": "asymmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 0.08081,
+      "q1": 0.08995800000000001,
+      "median": 0.171369,
+      "q3": 0.19813399999999998,
+      "max": 0.22544,
+      "iqr": 0.10817599999999997,
+      "spreadMaxMin": 0.14462999999999998,
+      "stage": "extract-at-width",
+      "arm": "stock",
+      "fixture": "symmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 31.150288,
+      "q1": 31.803539,
+      "median": 32.825179,
+      "q3": 34.170773499999996,
+      "max": 35.721712,
+      "iqr": 2.367234499999995,
+      "spreadMaxMin": 4.571423999999997,
+      "stage": "process-e2e",
+      "arm": "candidate",
+      "fixture": "asymmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 31.691917,
+      "q1": 32.2716525,
+      "median": 35.696024,
+      "q3": 37.144833000000006,
+      "max": 41.355435,
+      "iqr": 4.873180500000004,
+      "spreadMaxMin": 9.663518,
+      "stage": "process-e2e",
+      "arm": "candidate",
+      "fixture": "symmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 1.298759,
+      "q1": 1.3531054999999999,
+      "median": 1.432107,
+      "q3": 1.480512,
+      "max": 1.679108,
+      "iqr": 0.1274065000000002,
+      "spreadMaxMin": 0.38034900000000005,
+      "stage": "process-e2e",
+      "arm": "stock",
+      "fixture": "asymmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 1.007257,
+      "q1": 1.12504,
+      "median": 1.212177,
+      "q3": 1.3285595,
+      "max": 1.518839,
+      "iqr": 0.20351949999999985,
+      "spreadMaxMin": 0.511582,
+      "stage": "process-e2e",
+      "arm": "stock",
+      "fixture": "symmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 30.057242,
+      "q1": 30.773952,
+      "median": 31.672422,
+      "q3": 33.219216,
+      "max": 34.728402,
+      "iqr": 2.4452640000000017,
+      "spreadMaxMin": 4.671160000000004,
+      "stage": "process-e2e-inner",
+      "arm": "candidate",
+      "fixture": "asymmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 30.604332,
+      "q1": 31.117077000000002,
+      "median": 34.765281,
+      "q3": 35.845197,
+      "max": 40.328562,
+      "iqr": 4.728119999999997,
+      "spreadMaxMin": 9.724229999999999,
+      "stage": "process-e2e-inner",
+      "arm": "candidate",
+      "fixture": "symmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 0.234276,
+      "q1": 0.2387705,
+      "median": 0.272658,
+      "q3": 0.2794305,
+      "max": 0.33304,
+      "iqr": 0.04066000000000003,
+      "spreadMaxMin": 0.09876399999999999,
+      "stage": "process-e2e-inner",
+      "arm": "stock",
+      "fixture": "asymmetric",
+      "unit": "ms"
+    },
+    {
+      "n": 11,
+      "min": 0.176429,
+      "q1": 0.212806,
+      "median": 0.227824,
+      "q3": 0.2396965,
+      "max": 0.289279,
+      "iqr": 0.02689050000000001,
+      "spreadMaxMin": 0.11285,
+      "stage": "process-e2e-inner",
+      "arm": "stock",
+      "fixture": "symmetric",
+      "unit": "ms"
+    }
+  ],
+  "schemaIdentity": [
+    {
+      "stage": "extract-at-width",
+      "arm": "stock",
+      "fixture": "asymmetric",
+      "n": 11,
+      "modelSha256": [
+        "40c2a92c2c2f0a53a925c40b682df1124fb8da01acbb92023bb2a9a47a2468b4"
+      ]
+    },
+    {
+      "stage": "extract-at-width",
+      "arm": "stock",
+      "fixture": "symmetric",
+      "n": 11,
+      "modelSha256": [
+        "6d66ad62bd0a76a5870b500a5ebbc578873730d701381da9a1084f2d9dab4e86"
+      ]
+    },
+    {
+      "stage": "extract-at-width",
+      "arm": "candidate",
+      "fixture": "asymmetric",
+      "n": 11,
+      "modelSha256": [
+        "ba6cf2a69c4bb6fd878379be05ad7504b6a185a89002ff2c770ba5be4a745df1"
+      ]
+    },
+    {
+      "stage": "extract-at-width",
+      "arm": "candidate",
+      "fixture": "symmetric",
+      "n": 11,
+      "modelSha256": [
+        "6d66ad62bd0a76a5870b500a5ebbc578873730d701381da9a1084f2d9dab4e86"
+      ]
+    },
+    {
+      "stage": "process-e2e",
+      "arm": "stock",
+      "fixture": "asymmetric",
+      "n": 11,
+      "modelSha256": [
+        "40c2a92c2c2f0a53a925c40b682df1124fb8da01acbb92023bb2a9a47a2468b4"
+      ]
+    },
+    {
+      "stage": "process-e2e",
+      "arm": "stock",
+      "fixture": "symmetric",
+      "n": 11,
+      "modelSha256": [
+        "6d66ad62bd0a76a5870b500a5ebbc578873730d701381da9a1084f2d9dab4e86"
+      ]
+    },
+    {
+      "stage": "process-e2e",
+      "arm": "candidate",
+      "fixture": "asymmetric",
+      "n": 11,
+      "modelSha256": [
+        "ba6cf2a69c4bb6fd878379be05ad7504b6a185a89002ff2c770ba5be4a745df1"
+      ]
+    },
+    {
+      "stage": "process-e2e",
+      "arm": "candidate",
+      "fixture": "symmetric",
+      "n": 11,
+      "modelSha256": [
+        "6d66ad62bd0a76a5870b500a5ebbc578873730d701381da9a1084f2d9dab4e86"
+      ]
+    }
+  ],
+  "priorLibraryOnly": "evidence/summary.json and evidence/bundle.json; not remeasured",
+  "extractErrors": [],
+  "processErrors": []
+}

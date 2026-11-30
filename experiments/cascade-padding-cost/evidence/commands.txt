@@ -1,0 +1,43 @@
+Host: bx_8n7e9nby
+Pin: git archive 0276127126ded559680f2caae34fea582deddc8e of /home/user/dui
+Worktree HEAD left unbuilt: cde937da2b68b1daffec3ec8e834ea3d30c98aef
+CARGO_HOME=/usr/local/cargo
+CARGO_TARGET_DIR=/tmp/cascade-padding-cost-target
+Release profile: lto=false, codegen-units=16
+
+npm ci --omit=dev
+  cwd /tmp/cascade-padding-cost/candidate-snapshot
+  added 3 packages, 0 vulnerabilities
+  lightningcss 1.33.0
+  lightningcss-linux-x64-gnu 1.33.0
+
+node library.mjs
+  cwd /tmp/cascade-padding-cost
+  dedicated warm expandCss, import prep, cold node expand.mjs
+
+python3 prepare.py /tmp/cascade-padding-cost /tmp/cascade-padding-cost-ws
+  pin.json shorthand identical, built.rs +10, lib.rs +1
+
+cargo build --release --offline --manifest-path /tmp/cascade-padding-cost-ws/Cargo.toml -p cascade-padding-cost
+  no pre-existing lock for the scratch workspace
+cargo build --release --manifest-path /tmp/cascade-padding-cost-ws/Cargo.toml -p cascade-padding-cost
+  dependency download, then E0308 in padding-cost-candidate
+  no timed binary from this build
+
+# stock-only rebuild after replacing cost/src/main.rs and dropping the candidate dependency
+cargo build --release --offline --manifest-path /tmp/cascade-padding-cost-ws/Cargo.toml -p cascade-padding-cost
+  binary sha256 01d87282750c9cec63fdeb845b70ee9c4fced7eb1403e86d82a830ee5098cae8
+
+/tmp/cascade-padding-cost-target/release/cascade-padding-cost loop \
+  /tmp/cascade-padding-cost/fixture /tmp/cascade-padding-cost/evidence
+  26 rows, 0 errors
+
+# 11 fresh processes, fixtures interleaved even/odd
+/tmp/cascade-padding-cost-target/release/cascade-padding-cost once \
+  /tmp/cascade-padding-cost/fixture asymmetric
+/tmp/cascade-padding-cost-target/release/cascade-padding-cost once \
+  /tmp/cascade-padding-cost/fixture symmetric
+  22 rows, status 0
+
+node /tmp/cascade-padding-cost/paired.mjs
+  52 rows, exit 0, finished 2026-11-30T01:10:14.350Z
