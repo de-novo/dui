@@ -1,0 +1,44 @@
+{
+  "sandbox": "bx_b2433yv3",
+  "name": "dui-render-forms",
+  "type": "small",
+  "resume": {
+    "at": "2026-11-30T01:25:25Z",
+    "flags": ["--no-env", "--ttl", "1800"],
+    "preStartCounts": [1, 5, 30],
+    "caps": [8, 45, 150],
+    "vmHoursRemaining": 294.54,
+    "vmHours": 555.56,
+    "nextStartDollars": 0
+  },
+  "ready": {
+    "url": null,
+    "desktopUrl": null,
+    "inbound": "boat-only",
+    "archiveAfter": "2026-11-30T01:55:25.647Z"
+  },
+  "stop": {
+    "id": "stop_b6c715899aa4eb5b",
+    "forced": false,
+    "status": "completed",
+    "requestedAt": "2026-11-30T01:34:34.497Z",
+    "endedAt": "2026-11-30T01:34:36.176Z",
+    "stoppedAt": "2026-11-30T01:34:36.147Z"
+  },
+  "snapshot": {
+    "status": "completed",
+    "attemptAt": "2026-11-30T01:34:34.961Z",
+    "completedAt": "2026-11-30T01:34:36.108Z",
+    "verifiedAt": "2026-11-30T01:34:36.108Z",
+    "available": true
+  },
+  "afterStop": {
+    "state": "stopped",
+    "url": null,
+    "desktopUrl": null,
+    "inbound": "boat-only",
+    "health": "ok"
+  },
+  "checkout": "06e2298dab57d99defbcca76c6ad6fdb7cd65361",
+  "evidenceOnVm": "/home/user/renderer-geometry-visible"
+}

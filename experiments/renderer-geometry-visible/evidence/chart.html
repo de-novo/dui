@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>visible card latency</title>
+<style>body{font-family:ui-sans-serif,sans-serif;margin:24px;background:#fff;color:#111}p{max-width:640px}</style>
+<h1>Write return to visible card</h1>
+<p>21 warm alternating edits. Replacement, rAF readiness, and compositor-surface screenshot acquisition. Physical display scanout was not measured.</p>
+<svg width="640" height="280" viewBox="0 0 640 280">
+  <rect width="640" height="280" fill="#fff"/>
+  <line x1="48" y1="16" x2="48" y2="244" stroke="#ccc"/>
+  <line x1="48" y1="244" x2="624" y2="244" stroke="#ccc"/>
+  <text x="4" y="24" font-size="11" fill="#444">67 ms</text>
+  <polyline fill="none" stroke="#1d4e89" stroke-width="2" points="48.0,233.1 76.8,232.3 105.6,233.0 134.4,234.2 163.2,233.7 192.0,234.3 220.8,233.3 249.6,234.1 278.4,233.9 307.2,232.2 336.0,229.3 364.8,233.4 393.6,230.8 422.4,234.1 451.2,234.1 480.0,234.3 508.8,233.0 537.6,233.9 566.4,232.5 595.2,233.4 624.0,232.7"/><polyline fill="none" stroke="#b45309" stroke-width="2" points="48.0,196.3 76.8,199.4 105.6,198.8 134.4,198.6 163.2,200.6 192.0,198.7 220.8,200.8 249.6,197.8 278.4,201.2 307.2,201.1 336.0,197.7 364.8,196.8 393.6,198.8 422.4,199.7 451.2,199.3 480.0,196.1 508.8,196.2 537.6,197.5 566.4,200.4 595.2,200.4 624.0,201.4"/><polyline fill="none" stroke="#0f766e" stroke-width="2" points="48.0,16.0 76.8,79.4 105.6,76.5 134.4,74.4 163.2,77.1 192.0,74.7 220.8,76.7 249.6,73.6 278.4,75.8 307.2,79.1 336.0,76.3 364.8,76.4 393.6,75.1 422.4,74.1 451.2,76.5 480.0,78.0 508.8,71.3 537.6,76.4 566.4,74.4 595.2,75.1 624.0,77.2"/>
+  <text x="48" y="270" fill="#1d4e89" font-size="12">replacement</text><text x="188" y="270" fill="#b45309" font-size="12">raf</text><text x="328" y="270" fill="#0f766e" font-size="12">screenshot</text>
+</svg>
