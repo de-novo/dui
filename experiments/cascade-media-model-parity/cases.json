@@ -1,0 +1,27 @@
+{
+  "jsx": "export function App() {\n  return <div className=\"card\">Example</div>;\n}\n",
+  "baseRule": ".card { padding: 8px; }",
+  "mediaRule": ".card { padding: 12px; }",
+  "widths": [390, 1440],
+  "cases": [
+    {"id": "cx-unitless-10", "group": "counterexample", "query": "(min-width: 10)"},
+    {"id": "cx-calc-390", "group": "counterexample", "query": "(min-width: calc(390px))"},
+    {"id": "cx-calc-sum", "group": "counterexample", "query": "(min-width: calc(100px + 1px))"},
+    {"id": "cx-comment-inside", "group": "counterexample", "query": "(min-width: 390px /* note */)"},
+    {"id": "cx-double-paren", "group": "counterexample", "query": "((min-width: 390px))"},
+    {"id": "cx-all-and", "group": "counterexample", "query": "all and (min-width: 390px)"},
+    {"id": "cx-upper-name", "group": "counterexample", "query": "(MIN-WIDTH: 390px)"},
+    {"id": "cx-upper-unit", "group": "counterexample", "query": "(min-width: 390PX)"},
+    {"id": "cx-not-two-spaces", "group": "counterexample", "query": "not  all and (min-width: 390px)"},
+    {"id": "cx-not-upper", "group": "counterexample", "query": "NOT ALL AND (min-width: 390px)"},
+    {"id": "cx-comment-before", "group": "counterexample", "query": "/*c*/(min-width: 390px)"},
+    {"id": "cx-comment-after", "group": "counterexample", "query": "(min-width: 390px)/*c*/"},
+    {"id": "cx-trailing-dot", "group": "counterexample", "query": "(min-width: 390.px)"},
+    {"id": "ordinary-width", "group": "ordinary-width", "query": "(min-width: 800px)"},
+    {"id": "ordinary-width-boundary", "group": "ordinary-width", "query": "(min-width: 390px)"},
+    {"id": "ordinary-range", "group": "ordinary-range", "query": "(width >= 800px)"},
+    {"id": "ordinary-range-strict", "group": "ordinary-range", "query": "(width > 390px)"},
+    {"id": "unknown-comma", "group": "unknown-comma", "query": "(min-width: 1px), (min-width: 2px)"},
+    {"id": "unknown-compound", "group": "unknown-compound", "query": "(min-width: 100px) and (max-width: 4000px)"}
+  ]
+}

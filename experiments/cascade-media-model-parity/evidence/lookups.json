@@ -1,0 +1,642 @@
+[
+  {
+    "id": "cx-unitless-10",
+    "width": 390,
+    "raw": "(min-width: 10)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 10,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-unitless-10",
+    "width": 1440,
+    "raw": "(min-width: 10)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 10,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 10,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-calc-390",
+    "width": 390,
+    "raw": "(min-width: calc(390px))",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-calc-390",
+    "width": 1440,
+    "raw": "(min-width: calc(390px))",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-calc-sum",
+    "width": 390,
+    "raw": "(min-width: calc(100px + 1px))",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 101,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-calc-sum",
+    "width": 1440,
+    "raw": "(min-width: calc(100px + 1px))",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 101,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 101,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-comment-inside",
+    "width": 390,
+    "raw": "(min-width: 390px /* note */)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-comment-inside",
+    "width": 1440,
+    "raw": "(min-width: 390px /* note */)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-double-paren",
+    "width": 390,
+    "raw": "((min-width: 390px))",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-double-paren",
+    "width": 1440,
+    "raw": "((min-width: 390px))",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-all-and",
+    "width": 390,
+    "raw": "all and (min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-all-and",
+    "width": 1440,
+    "raw": "all and (min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-upper-name",
+    "width": 390,
+    "raw": "(MIN-WIDTH: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-upper-name",
+    "width": 1440,
+    "raw": "(MIN-WIDTH: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-upper-unit",
+    "width": 390,
+    "raw": "(min-width: 390PX)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-upper-unit",
+    "width": 1440,
+    "raw": "(min-width: 390PX)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-not-two-spaces",
+    "width": 390,
+    "raw": "not  all and (min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "false",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": true,
+    "entry": {
+      "verdict": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-not-two-spaces",
+    "width": 1440,
+    "raw": "not  all and (min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "false",
+    "pinnedVerdict": "unknown",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": true,
+    "entry": {
+      "verdict": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": true
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-comment-before",
+    "width": 390,
+    "raw": "(min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-comment-before",
+    "width": 1440,
+    "raw": "(min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-comment-after",
+    "width": 390,
+    "raw": "(min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "cx-comment-after",
+    "width": 1440,
+    "raw": "(min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-width",
+    "width": 390,
+    "raw": "(min-width: 800px)",
+    "lookup": "hit",
+    "mapVerdict": "false",
+    "pinnedVerdict": "false",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 800,
+    "negate": false,
+    "entry": {
+      "verdict": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 800,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-width",
+    "width": 1440,
+    "raw": "(min-width: 800px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 800,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 800,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-width-boundary",
+    "width": 390,
+    "raw": "(min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-width-boundary",
+    "width": 1440,
+    "raw": "(min-width: 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-range",
+    "width": 390,
+    "raw": "(width >= 800px)",
+    "lookup": "hit",
+    "mapVerdict": "false",
+    "pinnedVerdict": "false",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 800,
+    "negate": false,
+    "entry": {
+      "verdict": "false",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 800,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-range",
+    "width": 1440,
+    "raw": "(width >= 800px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">=",
+    "threshold": 800,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">=",
+      "threshold": 800,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-range-strict",
+    "width": 390,
+    "raw": "(width > 390px)",
+    "lookup": "hit",
+    "mapVerdict": "false",
+    "pinnedVerdict": "false",
+    "reason": "single-width-px",
+    "op": ">",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "false",
+      "reason": "single-width-px",
+      "op": ">",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "ordinary-range-strict",
+    "width": 1440,
+    "raw": "(width > 390px)",
+    "lookup": "hit",
+    "mapVerdict": "matched",
+    "pinnedVerdict": "matched",
+    "reason": "single-width-px",
+    "op": ">",
+    "threshold": 390,
+    "negate": false,
+    "entry": {
+      "verdict": "matched",
+      "reason": "single-width-px",
+      "op": ">",
+      "threshold": 390,
+      "negate": false
+    },
+    "ok": true
+  },
+  {
+    "id": "unknown-compound",
+    "width": 390,
+    "raw": "(min-width: 100px) and (max-width: 4000px)",
+    "lookup": "hit",
+    "mapVerdict": "unknown",
+    "pinnedVerdict": "unknown",
+    "reason": "condition-operation",
+    "op": null,
+    "threshold": null,
+    "negate": null,
+    "entry": {
+      "verdict": "unknown",
+      "reason": "condition-operation",
+      "op": null,
+      "threshold": null,
+      "negate": null
+    },
+    "ok": true
+  },
+  {
+    "id": "unknown-compound",
+    "width": 1440,
+    "raw": "(min-width: 100px) and (max-width: 4000px)",
+    "lookup": "hit",
+    "mapVerdict": "unknown",
+    "pinnedVerdict": "unknown",
+    "reason": "condition-operation",
+    "op": null,
+    "threshold": null,
+    "negate": null,
+    "entry": {
+      "verdict": "unknown",
+      "reason": "condition-operation",
+      "op": null,
+      "threshold": null,
+      "negate": null
+    },
+    "ok": true
+  }
+]

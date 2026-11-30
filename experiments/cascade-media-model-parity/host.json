@@ -1,0 +1,57 @@
+{
+  "sandboxId": "bx_b2433yv3",
+  "name": "dui-render-forms",
+  "type": "small",
+  "billingMultiplier": 0.5,
+  "access": "owner",
+  "state": "stopped",
+  "url": null,
+  "inbound": "boat-only",
+  "networkStatus": "pending",
+  "networkPendingReason": "host",
+  "archiveAfter": null,
+  "stop": {
+    "id": "stop_98ea7f87432901ae",
+    "forced": false,
+    "status": "completed",
+    "requestedAt": "2026-11-30T00:41:58.135Z",
+    "endedAt": "2026-11-30T00:41:59.644Z",
+    "stoppedAt": "2026-11-30T00:41:59.609Z"
+  },
+  "snapshot": {
+    "id": "0e2848a4-f3b8-4faf-b80b-7df627bf3e87",
+    "status": "completed",
+    "kind": "incremental",
+    "origin": "captured",
+    "chainId": "500bc593-57b8-4170-acad-61b4da8e5e36",
+    "generation": 58,
+    "completedAt": "2026-11-30T00:41:59.562Z",
+    "verifiedAt": "2026-11-30T00:41:59.562Z",
+    "contentFileCount": 2,
+    "contentSizeBytes": 62
+  },
+  "priorSnapshotThisResume": {
+    "id": "42b5c338-f1b8-4a2b-84eb-fe583fdc6122",
+    "generation": 55,
+    "kind": "incremental",
+    "completedAt": "2026-11-30T00:35:09.475Z",
+    "contentFileCount": 761,
+    "contentSizeBytes": 193814212,
+    "note": "Incremental capture during the release build. Later generations 56–58 are smaller increments on the same chain. The measurement copied into evidence/ is the local record."
+  },
+  "toolchain": {
+    "rustc": "1.97.1 (8bab26f4f 2026-07-14)",
+    "cargo": "1.97.1 (c980f4866 2026-06-30)",
+    "node": "v24.22.1",
+    "npm": "11.19.1",
+    "python": "3.12.3",
+    "commit": "06e2298dab57d99defbcca76c6ad6fdb7cd65361"
+  },
+  "resume": {
+    "at": "2026-11-30T00:32:21Z",
+    "flags": ["--no-env", "--ttl", "1800"],
+    "hoursRemainingAtResume": 295.05,
+    "nextStartDollars": 0
+  },
+  "spend": "This run's only start was that resume. The stop is not a start. No other host was used."
+}

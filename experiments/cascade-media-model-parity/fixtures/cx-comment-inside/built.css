@@ -1,0 +1,4 @@
+.card { padding: 8px; }
+@media (min-width: 390px /* note */) {
+  .card { padding: 12px; }
+}

@@ -1,0 +1,4 @@
+.card { padding: 8px; }
+@media (min-width: 100px) and (max-width: 4000px) {
+  .card { padding: 12px; }
+}

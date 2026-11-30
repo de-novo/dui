@@ -1,0 +1,1682 @@
+{
+  "generator": "experiments/cascade-media-parity/candidate.mjs evaluate(), copied beside this package so Node resolves lightningcss from this package",
+  "policy": "boolean only for one all-query with a single finite non-negative px width feature; a not qualifier flips; every other typed shape is unknown",
+  "lightningcss": {
+    "name": "lightningcss",
+    "version": "1.33.0",
+    "license": "MPL-2.0",
+    "optionalDependencies": {
+      "lightningcss-darwin-x64": "1.33.0",
+      "lightningcss-linux-x64-gnu": "1.33.0",
+      "lightningcss-win32-x64-msvc": "1.33.0",
+      "lightningcss-win32-arm64-msvc": "1.33.0",
+      "lightningcss-darwin-arm64": "1.33.0",
+      "lightningcss-linux-arm64-gnu": "1.33.0",
+      "lightningcss-linux-arm-gnueabihf": "1.33.0",
+      "lightningcss-linux-arm64-musl": "1.33.0",
+      "lightningcss-linux-x64-musl": "1.33.0",
+      "lightningcss-freebsd-x64": "1.33.0",
+      "lightningcss-android-arm64": "1.33.0"
+    },
+    "platforms": [
+      {
+        "name": "lightningcss-linux-x64-gnu",
+        "version": "1.33.0",
+        "license": "MPL-2.0"
+      }
+    ]
+  },
+  "widths": [
+    390,
+    1440
+  ],
+  "key": "exact raw string passed to width_query; JSON object key equality",
+  "notLoadedDuringExtract": true,
+  "entries": {
+    "((min-width: 390px))": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(MIN-WIDTH: 390px)": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(min-width: 10)": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 10,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 10,
+        "negate": false
+      }
+    },
+    "(min-width: 100px) and (max-width: 4000px)": {
+      "390": {
+        "verdict": "unknown",
+        "reason": "condition-operation",
+        "op": null,
+        "threshold": null,
+        "negate": null
+      },
+      "1440": {
+        "verdict": "unknown",
+        "reason": "condition-operation",
+        "op": null,
+        "threshold": null,
+        "negate": null
+      }
+    },
+    "(min-width: 390PX)": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(min-width: 390px /* note */)": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(min-width: 390px)": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(min-width: 800px)": {
+      "390": {
+        "verdict": "false",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 800,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 800,
+        "negate": false
+      }
+    },
+    "(min-width: calc(100px + 1px))": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 101,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 101,
+        "negate": false
+      }
+    },
+    "(min-width: calc(390px))": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(width > 390px)": {
+      "390": {
+        "verdict": "false",
+        "reason": "single-width-px",
+        "op": ">",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "(width >= 800px)": {
+      "390": {
+        "verdict": "false",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 800,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 800,
+        "negate": false
+      }
+    },
+    "all and (min-width: 390px)": {
+      "390": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      },
+      "1440": {
+        "verdict": "matched",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": false
+      }
+    },
+    "not  all and (min-width: 390px)": {
+      "390": {
+        "verdict": "false",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": true
+      },
+      "1440": {
+        "verdict": "false",
+        "reason": "single-width-px",
+        "op": ">=",
+        "threshold": 390,
+        "negate": true
+      }
+    }
+  },
+  "typed": {
+    "((min-width: 390px))": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(MIN-WIDTH: 390px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: 10)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 10
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: 100px) and (max-width: 4000px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "operation",
+            "operator": "and",
+            "conditions": [
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "greater-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 100
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "feature",
+                "value": {
+                  "type": "range",
+                  "name": "width",
+                  "operator": "less-than-equal",
+                  "value": {
+                    "type": "length",
+                    "value": {
+                      "type": "value",
+                      "value": {
+                        "unit": "px",
+                        "value": 4000
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reason": "condition-operation",
+      "mediaRules": 1
+    },
+    "(min-width: 390PX)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: 390px /* note */)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: 390px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: 800px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 800
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: calc(100px + 1px))": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 101
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(min-width: calc(390px))": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(width > 390px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "(width >= 800px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 800
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "all and (min-width: 390px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": null,
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    },
+    "not  all and (min-width: 390px)": {
+      "thrown": null,
+      "warnings": [],
+      "typed": [
+        {
+          "qualifier": "not",
+          "mediaType": "all",
+          "condition": {
+            "type": "feature",
+            "value": {
+              "type": "range",
+              "name": "width",
+              "operator": "greater-than-equal",
+              "value": {
+                "type": "length",
+                "value": {
+                  "type": "value",
+                  "value": {
+                    "unit": "px",
+                    "value": 390
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "reason": "single-width-px",
+      "mediaRules": 1
+    }
+  },
+  "authored": [
+    {
+      "id": "cx-unitless-10",
+      "group": "counterexample",
+      "query": "(min-width: 10)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 10,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 10,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 10
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-calc-390",
+      "group": "counterexample",
+      "query": "(min-width: calc(390px))",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-calc-sum",
+      "group": "counterexample",
+      "query": "(min-width: calc(100px + 1px))",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 101,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 101,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 101
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-comment-inside",
+      "group": "counterexample",
+      "query": "(min-width: 390px /* note */)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-double-paren",
+      "group": "counterexample",
+      "query": "((min-width: 390px))",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-all-and",
+      "group": "counterexample",
+      "query": "all and (min-width: 390px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-upper-name",
+      "group": "counterexample",
+      "query": "(MIN-WIDTH: 390px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-upper-unit",
+      "group": "counterexample",
+      "query": "(min-width: 390PX)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-not-two-spaces",
+      "group": "counterexample",
+      "query": "not  all and (min-width: 390px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": true
+        },
+        "1440": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": true
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": "not",
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-not-upper",
+      "group": "counterexample",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "inLookupMap": false,
+      "byWidth": {
+        "390": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": true
+        },
+        "1440": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": true
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": "not",
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-comment-before",
+      "group": "counterexample",
+      "query": "/*c*/(min-width: 390px)",
+      "inLookupMap": false,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-comment-after",
+      "group": "counterexample",
+      "query": "(min-width: 390px)/*c*/",
+      "inLookupMap": false,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cx-trailing-dot",
+      "group": "counterexample",
+      "query": "(min-width: 390.px)",
+      "inLookupMap": false,
+      "byWidth": {
+        "390": {
+          "verdict": "unknown",
+          "reason": "parse-error",
+          "op": null,
+          "threshold": null,
+          "negate": null
+        },
+        "1440": {
+          "verdict": "unknown",
+          "reason": "parse-error",
+          "op": null,
+          "threshold": null,
+          "negate": null
+        }
+      },
+      "typed": {
+        "thrown": "Unexpected token Delim('.')",
+        "reason": "parse-error",
+        "typed": null
+      }
+    },
+    {
+      "id": "ordinary-width",
+      "group": "ordinary-width",
+      "query": "(min-width: 800px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 800,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 800,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 800
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ordinary-width-boundary",
+      "group": "ordinary-width",
+      "query": "(min-width: 390px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ordinary-range",
+      "group": "ordinary-range",
+      "query": "(width >= 800px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 800,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">=",
+          "threshold": 800,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 800
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ordinary-range-strict",
+      "group": "ordinary-range",
+      "query": "(width > 390px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "false",
+          "reason": "single-width-px",
+          "op": ">",
+          "threshold": 390,
+          "negate": false
+        },
+        "1440": {
+          "verdict": "matched",
+          "reason": "single-width-px",
+          "op": ">",
+          "threshold": 390,
+          "negate": false
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "single-width-px",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 390
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-comma",
+      "group": "unknown-comma",
+      "query": "(min-width: 1px), (min-width: 2px)",
+      "inLookupMap": false,
+      "byWidth": {
+        "390": {
+          "verdict": "unknown",
+          "reason": "query-count",
+          "op": null,
+          "threshold": null,
+          "negate": null
+        },
+        "1440": {
+          "verdict": "unknown",
+          "reason": "query-count",
+          "op": null,
+          "threshold": null,
+          "negate": null
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "query-count",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "feature",
+              "value": {
+                "type": "range",
+                "name": "width",
+                "operator": "greater-than-equal",
+                "value": {
+                  "type": "length",
+                  "value": {
+                    "type": "value",
+                    "value": {
+                      "unit": "px",
+                      "value": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-compound",
+      "group": "unknown-compound",
+      "query": "(min-width: 100px) and (max-width: 4000px)",
+      "inLookupMap": true,
+      "byWidth": {
+        "390": {
+          "verdict": "unknown",
+          "reason": "condition-operation",
+          "op": null,
+          "threshold": null,
+          "negate": null
+        },
+        "1440": {
+          "verdict": "unknown",
+          "reason": "condition-operation",
+          "op": null,
+          "threshold": null,
+          "negate": null
+        }
+      },
+      "typed": {
+        "thrown": null,
+        "reason": "condition-operation",
+        "typed": [
+          {
+            "qualifier": null,
+            "mediaType": "all",
+            "condition": {
+              "type": "operation",
+              "operator": "and",
+              "conditions": [
+                {
+                  "type": "feature",
+                  "value": {
+                    "type": "range",
+                    "name": "width",
+                    "operator": "greater-than-equal",
+                    "value": {
+                      "type": "length",
+                      "value": {
+                        "type": "value",
+                        "value": {
+                          "unit": "px",
+                          "value": 100
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "feature",
+                  "value": {
+                    "type": "range",
+                    "name": "width",
+                    "operator": "less-than-equal",
+                    "value": {
+                      "type": "length",
+                      "value": {
+                        "type": "value",
+                        "value": {
+                          "unit": "px",
+                          "value": 4000
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

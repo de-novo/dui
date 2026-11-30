@@ -1,0 +1,9 @@
+{
+  "name": "cascade-media-model-parity",
+  "private": true,
+  "type": "module",
+  "description": "Research-only model pairing. Not a product dependency.",
+  "dependencies": {
+    "lightningcss": "1.33.0"
+  }
+}

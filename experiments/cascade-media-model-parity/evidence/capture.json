@@ -1,0 +1,984 @@
+{
+  "extractorCall": "extract_at_width",
+  "mode": "capture",
+  "projects": {
+    "cx-all-and": {
+      "css": ".card { padding: 8px; }\n@media all and (min-width: 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "f994cc052b5e445957998da6d26f5b7dbd5025d6d186e76b6c028d472a304bf1",
+      "group": "counterexample",
+      "query": "all and (min-width: 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f994cc052b5e445957998da6d26f5b7dbd5025d6d186e76b6c028d472a304bf1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "binary_query",
+              "raw": "all and (min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "all and (min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f994cc052b5e445957998da6d26f5b7dbd5025d6d186e76b6c028d472a304bf1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f994cc052b5e445957998da6d26f5b7dbd5025d6d186e76b6c028d472a304bf1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "binary_query",
+              "raw": "all and (min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "all and (min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f994cc052b5e445957998da6d26f5b7dbd5025d6d186e76b6c028d472a304bf1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":70,\"end\":84}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-calc-390": {
+      "css": ".card { padding: 8px; }\n@media (min-width: calc(390px)) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "509d5bd696d9da4460b6138fca2b88079f4edfa5626fc463e8223395ab40c852",
+      "group": "counterexample",
+      "query": "(min-width: calc(390px))",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"509d5bd696d9da4460b6138fca2b88079f4edfa5626fc463e8223395ab40c852\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: calc(390px))"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: calc(390px))",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"509d5bd696d9da4460b6138fca2b88079f4edfa5626fc463e8223395ab40c852\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"509d5bd696d9da4460b6138fca2b88079f4edfa5626fc463e8223395ab40c852\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: calc(390px))"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: calc(390px))",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"509d5bd696d9da4460b6138fca2b88079f4edfa5626fc463e8223395ab40c852\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":68,\"end\":82}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-calc-sum": {
+      "css": ".card { padding: 8px; }\n@media (min-width: calc(100px + 1px)) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "41d1908fe04495ccf103d59659282e1bc4e4a59dae15f0bcf314c1786b3a111b",
+      "group": "counterexample",
+      "query": "(min-width: calc(100px + 1px))",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"41d1908fe04495ccf103d59659282e1bc4e4a59dae15f0bcf314c1786b3a111b\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: calc(100px + 1px))"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: calc(100px + 1px))",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"41d1908fe04495ccf103d59659282e1bc4e4a59dae15f0bcf314c1786b3a111b\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"41d1908fe04495ccf103d59659282e1bc4e4a59dae15f0bcf314c1786b3a111b\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: calc(100px + 1px))"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: calc(100px + 1px))",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"41d1908fe04495ccf103d59659282e1bc4e4a59dae15f0bcf314c1786b3a111b\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":74,\"end\":88}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-comment-after": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 390px)/*c*/ {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "f04c041dee3e24677e1b1933788b144b654244abf5eeae091195bc1811858e3c",
+      "group": "counterexample",
+      "query": "(min-width: 390px)/*c*/",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f04c041dee3e24677e1b1933788b144b654244abf5eeae091195bc1811858e3c\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f04c041dee3e24677e1b1933788b144b654244abf5eeae091195bc1811858e3c\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f04c041dee3e24677e1b1933788b144b654244abf5eeae091195bc1811858e3c\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f04c041dee3e24677e1b1933788b144b654244abf5eeae091195bc1811858e3c\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-comment-before": {
+      "css": ".card { padding: 8px; }\n@media /*c*/(min-width: 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "30e76bda1e3d6484491c4dac2a443c82bc59b693a60bac3fe3c9a32dc58fc70f",
+      "group": "counterexample",
+      "query": "/*c*/(min-width: 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"30e76bda1e3d6484491c4dac2a443c82bc59b693a60bac3fe3c9a32dc58fc70f\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"30e76bda1e3d6484491c4dac2a443c82bc59b693a60bac3fe3c9a32dc58fc70f\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"30e76bda1e3d6484491c4dac2a443c82bc59b693a60bac3fe3c9a32dc58fc70f\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"30e76bda1e3d6484491c4dac2a443c82bc59b693a60bac3fe3c9a32dc58fc70f\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":67,\"end\":81}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-comment-inside": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 390px /* note */) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "f8395380d9fe5215c26d3d718a6917bb4289c730367d80dd1f004b024d624959",
+      "group": "counterexample",
+      "query": "(min-width: 390px /* note */)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f8395380d9fe5215c26d3d718a6917bb4289c730367d80dd1f004b024d624959\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px /* note */)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 390px /* note */)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f8395380d9fe5215c26d3d718a6917bb4289c730367d80dd1f004b024d624959\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f8395380d9fe5215c26d3d718a6917bb4289c730367d80dd1f004b024d624959\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px /* note */)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 390px /* note */)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"f8395380d9fe5215c26d3d718a6917bb4289c730367d80dd1f004b024d624959\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":73,\"end\":87}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-double-paren": {
+      "css": ".card { padding: 8px; }\n@media ((min-width: 390px)) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "b8a49bdc95f95212304abedbf6ff44a43ec890095bdf441ceb3bf544ba3196d6",
+      "group": "counterexample",
+      "query": "((min-width: 390px))",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"b8a49bdc95f95212304abedbf6ff44a43ec890095bdf441ceb3bf544ba3196d6\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "parenthesized_query",
+              "raw": "((min-width: 390px))"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "((min-width: 390px))",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"b8a49bdc95f95212304abedbf6ff44a43ec890095bdf441ceb3bf544ba3196d6\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"b8a49bdc95f95212304abedbf6ff44a43ec890095bdf441ceb3bf544ba3196d6\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "parenthesized_query",
+              "raw": "((min-width: 390px))"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "((min-width: 390px))",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"b8a49bdc95f95212304abedbf6ff44a43ec890095bdf441ceb3bf544ba3196d6\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":64,\"end\":78}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-not-two-spaces": {
+      "css": ".card { padding: 8px; }\n@media not  all and (min-width: 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "d9ec48fc5278dc76b5f770f8b13f0e7b427d5a4ed8bda4fd38b6f4be56f06ec9",
+      "group": "counterexample",
+      "query": "not  all and (min-width: 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"d9ec48fc5278dc76b5f770f8b13f0e7b427d5a4ed8bda4fd38b6f4be56f06ec9\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "binary_query",
+              "raw": "not  all and (min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "not  all and (min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"d9ec48fc5278dc76b5f770f8b13f0e7b427d5a4ed8bda4fd38b6f4be56f06ec9\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"d9ec48fc5278dc76b5f770f8b13f0e7b427d5a4ed8bda4fd38b6f4be56f06ec9\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "binary_query",
+              "raw": "not  all and (min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "not  all and (min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"d9ec48fc5278dc76b5f770f8b13f0e7b427d5a4ed8bda4fd38b6f4be56f06ec9\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":75,\"end\":89}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-not-upper": {
+      "css": ".card { padding: 8px; }\n@media NOT ALL AND (min-width: 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "14b8ae34e655bbcdfbb5457382778a0da03e3f06a9922655d4f6c0e1c0d36a9b",
+      "group": "counterexample",
+      "query": "NOT ALL AND (min-width: 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}",
+          "log": [],
+          "stockBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}"
+        },
+        "390": {
+          "candidateBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}",
+          "log": [],
+          "stockBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}"
+        }
+      }
+    },
+    "cx-trailing-dot": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 390.px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "a6ae5f8d4edc0ee3de08abab83338b951ee79269e7bb3fac97ae10ac0eaf26eb",
+      "group": "counterexample",
+      "query": "(min-width: 390.px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}",
+          "log": [],
+          "stockBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}"
+        },
+        "390": {
+          "candidateBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}",
+          "log": [],
+          "stockBytes": "{\"error\":\"Cannot parse built CSS: built.css\"}"
+        }
+      }
+    },
+    "cx-unitless-10": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 10) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "4c02245cd41539f1a69b9e23caae6a713657930f93b2c9646bc3ca8958c1c386",
+      "group": "counterexample",
+      "query": "(min-width: 10)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4c02245cd41539f1a69b9e23caae6a713657930f93b2c9646bc3ca8958c1c386\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 10)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 10)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4c02245cd41539f1a69b9e23caae6a713657930f93b2c9646bc3ca8958c1c386\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4c02245cd41539f1a69b9e23caae6a713657930f93b2c9646bc3ca8958c1c386\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 10)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 10)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4c02245cd41539f1a69b9e23caae6a713657930f93b2c9646bc3ca8958c1c386\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-upper-name": {
+      "css": ".card { padding: 8px; }\n@media (MIN-WIDTH: 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "93c7a7ef22364dc47712f85497795aff5a0a49b9a55e2e244175787a3a5ea5f1",
+      "group": "counterexample",
+      "query": "(MIN-WIDTH: 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"93c7a7ef22364dc47712f85497795aff5a0a49b9a55e2e244175787a3a5ea5f1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(MIN-WIDTH: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(MIN-WIDTH: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"93c7a7ef22364dc47712f85497795aff5a0a49b9a55e2e244175787a3a5ea5f1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"93c7a7ef22364dc47712f85497795aff5a0a49b9a55e2e244175787a3a5ea5f1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(MIN-WIDTH: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(MIN-WIDTH: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"93c7a7ef22364dc47712f85497795aff5a0a49b9a55e2e244175787a3a5ea5f1\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "cx-upper-unit": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 390PX) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "e50be5b9018b85e695188702ca034b0dbc6ae38bc5171c520261d452420c2c67",
+      "group": "counterexample",
+      "query": "(min-width: 390PX)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"e50be5b9018b85e695188702ca034b0dbc6ae38bc5171c520261d452420c2c67\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390PX)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 390PX)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"e50be5b9018b85e695188702ca034b0dbc6ae38bc5171c520261d452420c2c67\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"e50be5b9018b85e695188702ca034b0dbc6ae38bc5171c520261d452420c2c67\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390PX)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 390PX)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"e50be5b9018b85e695188702ca034b0dbc6ae38bc5171c520261d452420c2c67\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "ordinary-range": {
+      "css": ".card { padding: 8px; }\n@media (width >= 800px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "bac08f694b010aacb8c9d9023495a62565ed5ae6a2bd2263da141ab018235c11",
+      "group": "ordinary-range",
+      "query": "(width >= 800px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bac08f694b010aacb8c9d9023495a62565ed5ae6a2bd2263da141ab018235c11\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":79}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "parenthesized_query",
+              "raw": "(width >= 800px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(width >= 800px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bac08f694b010aacb8c9d9023495a62565ed5ae6a2bd2263da141ab018235c11\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":60,\"end\":74}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":79}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bac08f694b010aacb8c9d9023495a62565ed5ae6a2bd2263da141ab018235c11\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":79}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "parenthesized_query",
+              "raw": "(width >= 800px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "false",
+              "raw": "(width >= 800px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bac08f694b010aacb8c9d9023495a62565ed5ae6a2bd2263da141ab018235c11\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":79}}]}"
+        }
+      }
+    },
+    "ordinary-range-strict": {
+      "css": ".card { padding: 8px; }\n@media (width > 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "fe65d373cbbc7b3a848c23cdea814156cd5118d6d89c4104b71cb6da95ccc130",
+      "group": "ordinary-range",
+      "query": "(width > 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"fe65d373cbbc7b3a848c23cdea814156cd5118d6d89c4104b71cb6da95ccc130\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":78}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "parenthesized_query",
+              "raw": "(width > 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(width > 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"fe65d373cbbc7b3a848c23cdea814156cd5118d6d89c4104b71cb6da95ccc130\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":59,\"end\":73}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":78}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"fe65d373cbbc7b3a848c23cdea814156cd5118d6d89c4104b71cb6da95ccc130\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":78}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "parenthesized_query",
+              "raw": "(width > 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "false",
+              "raw": "(width > 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"fe65d373cbbc7b3a848c23cdea814156cd5118d6d89c4104b71cb6da95ccc130\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}],\"diagnostics\":[{\"code\":\"parse-error\",\"message\":\"Source contains syntax the parser could not read\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":1,\"start\":0,\"end\":78}}]}"
+        }
+      }
+    },
+    "ordinary-width": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 800px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "2881f136a4754787e918d5a890a38ce4d3772780d69b446540189fd0b91e9026",
+      "group": "ordinary-width",
+      "query": "(min-width: 800px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"2881f136a4754787e918d5a890a38ce4d3772780d69b446540189fd0b91e9026\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 800px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 800px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"2881f136a4754787e918d5a890a38ce4d3772780d69b446540189fd0b91e9026\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"2881f136a4754787e918d5a890a38ce4d3772780d69b446540189fd0b91e9026\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 800px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "false",
+              "raw": "(min-width: 800px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"2881f136a4754787e918d5a890a38ce4d3772780d69b446540189fd0b91e9026\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":8,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 8px;\",\"location\":{\"file\":\"built.css\",\"line\":1,\"column\":9,\"start\":8,\"end\":21}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "ordinary-width-boundary": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 390px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "bba09bd1acd325c2c1422b867fd98510df288f4be72f83fe4cd9aafb6c25b93d",
+      "group": "ordinary-width",
+      "query": "(min-width: 390px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bba09bd1acd325c2c1422b867fd98510df288f4be72f83fe4cd9aafb6c25b93d\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bba09bd1acd325c2c1422b867fd98510df288f4be72f83fe4cd9aafb6c25b93d\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bba09bd1acd325c2c1422b867fd98510df288f4be72f83fe4cd9aafb6c25b93d\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "feature_query",
+              "raw": "(min-width: 390px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "matched",
+              "raw": "(min-width: 390px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"bba09bd1acd325c2c1422b867fd98510df288f4be72f83fe4cd9aafb6c25b93d\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"length\",\"value\":12,\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":62,\"end\":76}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "unknown-comma": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 1px), (min-width: 2px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "4467e130e75aa52dff2547bf69e93372fc41824eb1e8120eef625f0227ef2943",
+      "group": "unknown-comma",
+      "query": "(min-width: 1px), (min-width: 2px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4467e130e75aa52dff2547bf69e93372fc41824eb1e8120eef625f0227ef2943\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "children": [
+                {
+                  "kind": "feature_query",
+                  "text": "(min-width: 1px)"
+                },
+                {
+                  "kind": "feature_query",
+                  "text": "(min-width: 2px)"
+                },
+                {
+                  "kind": "block",
+                  "text": "{\n  .card { padding: 12px; }\n}"
+                }
+              ],
+              "event": "skip"
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4467e130e75aa52dff2547bf69e93372fc41824eb1e8120eef625f0227ef2943\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4467e130e75aa52dff2547bf69e93372fc41824eb1e8120eef625f0227ef2943\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "children": [
+                {
+                  "kind": "feature_query",
+                  "text": "(min-width: 1px)"
+                },
+                {
+                  "kind": "feature_query",
+                  "text": "(min-width: 2px)"
+                },
+                {
+                  "kind": "block",
+                  "text": "{\n  .card { padding: 12px; }\n}"
+                }
+              ],
+              "event": "skip"
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"4467e130e75aa52dff2547bf69e93372fc41824eb1e8120eef625f0227ef2943\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":78,\"end\":92}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    },
+    "unknown-compound": {
+      "css": ".card { padding: 8px; }\n@media (min-width: 100px) and (max-width: 4000px) {\n  .card { padding: 12px; }\n}\n",
+      "cssSha256": "99efaf4b12c6bfb8e5b1c3aed62bf830dc8fbd5d11bf6e5b19d9524877ff7a57",
+      "group": "unknown-compound",
+      "query": "(min-width: 100px) and (max-width: 4000px)",
+      "tsxSha256": "b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f",
+      "widths": {
+        "1440": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"99efaf4b12c6bfb8e5b1c3aed62bf830dc8fbd5d11bf6e5b19d9524877ff7a57\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "binary_query",
+              "raw": "(min-width: 100px) and (max-width: 4000px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 100px) and (max-width: 4000px)",
+              "reason": null,
+              "threshold": null,
+              "width": 1440
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"99efaf4b12c6bfb8e5b1c3aed62bf830dc8fbd5d11bf6e5b19d9524877ff7a57\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        },
+        "390": {
+          "candidateBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"99efaf4b12c6bfb8e5b1c3aed62bf830dc8fbd5d11bf6e5b19d9524877ff7a57\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}",
+          "log": [
+            {
+              "event": "query",
+              "nodeKind": "binary_query",
+              "raw": "(min-width: 100px) and (max-width: 4000px)"
+            },
+            {
+              "event": "call",
+              "lookup": "capture",
+              "mapVerdict": null,
+              "negate": null,
+              "op": null,
+              "pinnedVerdict": "unknown",
+              "raw": "(min-width: 100px) and (max-width: 4000px)",
+              "reason": null,
+              "threshold": null,
+              "width": 390
+            }
+          ],
+          "stockBytes": "{\"schemaVersion\":1,\"extractor\":{\"name\":\"dui-lang-typescript\",\"version\":\"0.2.0\"},\"files\":[{\"path\":\"App.tsx\",\"language\":\"typescript\",\"sha256\":\"b932474dcf3fe19f5b3dc5ea3c51bfd06d62c9390b149329a8d64a343cc3d58f\"},{\"path\":\"built.css\",\"language\":\"css\",\"sha256\":\"99efaf4b12c6bfb8e5b1c3aed62bf830dc8fbd5d11bf6e5b19d9524877ff7a57\"}],\"screens\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"component\":\"App.tsx#App\",\"origin\":\"syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71}}],\"components\":[{\"id\":\"App.tsx#App\",\"name\":\"App\",\"location\":{\"file\":\"App.tsx\",\"line\":1,\"column\":8,\"start\":7,\"end\":71},\"root\":{\"kind\":\"element\",\"id\":\"App.tsx#App@0\",\"tag\":\"div\",\"style\":[{\"property\":\"paddingTop\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingBottom\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingStart\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}},{\"property\":\"paddingEnd\",\"value\":{\"kind\":\"unresolved\",\"text\":\"padding: 12px;\",\"reason\":\"Cannot determine style value from built CSS\"},\"from\":{\"syntax\":\"stylesheet\",\"text\":\"padding: 12px;\",\"location\":{\"file\":\"built.css\",\"line\":3,\"column\":11,\"start\":86,\"end\":100}}}],\"unresolvedStyle\":[{\"syntax\":\"class\",\"text\":\"card\",\"reason\":\"Unsupported style syntax\",\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":26,\"start\":49,\"end\":53}}],\"children\":[{\"kind\":\"text\",\"id\":\"App.tsx#App@0.0\",\"parts\":[{\"kind\":\"literal\",\"value\":\"Example\"}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":32,\"start\":55,\"end\":62}}],\"location\":{\"file\":\"App.tsx\",\"line\":2,\"column\":10,\"start\":33,\"end\":68}}}]}"
+        }
+      }
+    }
+  },
+  "schema": 1,
+  "widths": [
+    390,
+    1440
+  ]
+}
