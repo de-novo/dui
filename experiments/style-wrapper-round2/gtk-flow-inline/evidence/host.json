@@ -1,0 +1,57 @@
+{
+  "vm": "bx_b2433yv3",
+  "size": "small",
+  "preflight": {
+    "time": "2026-11-30T03:19:15.066568+00:00",
+    "localStarts": [
+      0,
+      0,
+      32
+    ],
+    "apiStarts": [
+      0,
+      0,
+      25
+    ],
+    "active": {
+      "pageInfo": {
+        "hasMore": false,
+        "limit": 200,
+        "nextCursor": null
+      },
+      "sandboxes": []
+    },
+    "hours": {
+      "periodEnd": "2026-12-18T02:02:05.000Z",
+      "vmHours": 555.56,
+      "vmHoursRemaining": 294.36
+    },
+    "nextStartDollars": 0
+  },
+  "resumeFlags": [
+    "--no-env",
+    "--ttl",
+    "1800"
+  ],
+  "command": {
+    "commandId": "cmd_ygjdb1vzyvm2",
+    "startedAt": "2026-11-30T03:30:07.535Z",
+    "finishedAt": "2026-11-30T03:30:51.855Z",
+    "exitCode": 0
+  },
+  "retrievedArchiveSha256": "e2ee4d6e90f06f4058250ec0c119e45ff6a76aaee34a6e0347b431786f5e2bf3",
+  "reports": {
+    "evidence/display.json": "e9d0a542de4a024d0529e6cdf10d46b5a19fd8f7c2a5d55f63031a319a311b44",
+    "evidence/report.json": "84c236be75875d6931d4b5601d1a4878df5fb68ef48f89e0fe7aeca27d7b06e9"
+  },
+  "stop": {
+    "id": "stop_b8ecc2a980ef1a59",
+    "forced": false,
+    "state": "stopped",
+    "endedAt": "2026-11-30T03:31:01.737Z",
+    "snapshotVerifiedAt": "2026-11-30T03:31:01.621Z",
+    "snapshotStatus": "completed",
+    "inbound": "boat-only",
+    "url": null
+  }
+}

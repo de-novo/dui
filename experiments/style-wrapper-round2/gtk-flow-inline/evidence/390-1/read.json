@@ -1,0 +1,20 @@
+{
+  "operation": "Gtk.TextView.anchor",
+  "values": {
+    "runs": [
+      {
+        "kind": "text",
+        "text": "Left "
+      },
+      {
+        "kind": "anchor",
+        "widget": "chip"
+      },
+      {
+        "kind": "text",
+        "text": " Right "
+      }
+    ],
+    "direction": "ltr"
+  }
+}

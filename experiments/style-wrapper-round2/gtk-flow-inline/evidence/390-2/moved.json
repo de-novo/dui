@@ -1,0 +1,66 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "moved",
+  "direction": "ltr",
+  "anchorWidget": "chip",
+  "anchorOffset": 12,
+  "iterLocation": [
+    87,
+    3,
+    24,
+    12
+  ],
+  "bounds": {
+    "chip": [
+      87.0,
+      3.0,
+      24.0,
+      12.0
+    ]
+  },
+  "pangoFont": "DejaVu Sans,sans-serif 16px",
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core\t2.37-9\ngir1.2-gtk-4.0:amd64\t4.24.1+ds-1\nlibc6:amd64\t2.44-1ubuntu2\nlibcairo2:amd64\t1.18.4-3\nlibglib2.0-0t64:amd64\t2.90.0-1\nlibgtk-4-1:amd64\t4.24.1+ds-1\nlibpango-1.0-0:amd64\t1.58.0-1\nx11-apps\t7.7+11build4\n"
+  },
+  "capture": {
+    "width": 780,
+    "height": 1688,
+    "logicalWidth": 390,
+    "logicalHeight": 844,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "96df37501e5fef3d91c4542fa27bae1adf029cde58b41d5365eee8147c380e73"
+  },
+  "x11": {
+    "xid": "0x200015",
+    "xwdSha256": "3ab2f8d42a301d1e6d48ead80c148de1a939d69d1153841cf60b5a1e733efa4d"
+  }
+}

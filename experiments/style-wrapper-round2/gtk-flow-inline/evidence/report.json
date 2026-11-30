@@ -1,0 +1,771 @@
+{
+  "ok": true,
+  "meaning": "flow.inline",
+  "sourceOperation": "Gtk.TextView.anchor",
+  "targetOperation": "text-child-anchor",
+  "gtk": "4.24.1",
+  "threshold": 20,
+  "limits": {
+    "channelThreshold": 20,
+    "sample": "full-frame",
+    "subsampleStride": null,
+    "viewports": [
+      {
+        "width": 390,
+        "height": 844
+      },
+      {
+        "width": 1440,
+        "height": 920
+      }
+    ],
+    "scalesRequested": [
+      1,
+      2
+    ],
+    "scoredFrames": 16,
+    "scoredSampleCount": 33079200
+  },
+  "cases": [
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 1,
+      "pixelsPerFrame": 329160,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "46b8f9344e987a2cad8f2f402345e950f98b6878447372f13950a08ea20a7069",
+          "target": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "repeat": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "moved": "a1ad2a90e53d4edd2ce79c5ed7b1790d113c42a29e2919e850edb73295119e49"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "3eb831f8cdc9427392e588174f00721ba7b2f416e0d7db927fba01d33d9e0277",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 35,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 179,
+            "rightInk": 281,
+            "totalTextInk": 460
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "3eb831f8cdc9427392e588174f00721ba7b2f416e0d7db927fba01d33d9e0277",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 35,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 179,
+            "rightInk": 281,
+            "totalTextInk": 460
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "3eb831f8cdc9427392e588174f00721ba7b2f416e0d7db927fba01d33d9e0277",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 35,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 179,
+            "rightInk": 281,
+            "totalTextInk": 460
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "50d86ef1575d47fa456964b4e3511c6bd383a86a555e861dadcfcf602e9ffaff",
+          "anchorOffset": 12,
+          "anchorBounds": [
+            87,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 87,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 460,
+            "rightInk": 0,
+            "totalTextInk": 460
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": true,
+        "anchorShiftLogicalX": 52,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 840,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 35,
+            "y": 2,
+            "width": 76,
+            "height": 16
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 329160,
+          "overThreshold": 840,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 35,
+            "y": 2,
+            "width": 76,
+            "height": 16
+          },
+          "nonzero": true
+        }
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scale": 2,
+      "pixelsPerFrame": 1316640,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "46b8f9344e987a2cad8f2f402345e950f98b6878447372f13950a08ea20a7069",
+          "target": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "repeat": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "moved": "a1ad2a90e53d4edd2ce79c5ed7b1790d113c42a29e2919e850edb73295119e49"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "57537e0438e7381f69e521403da491c8695fa4e58cc71025f83a0e1e9753e00c",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 70,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 567,
+            "rightInk": 893,
+            "totalTextInk": 1460
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "57537e0438e7381f69e521403da491c8695fa4e58cc71025f83a0e1e9753e00c",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 70,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 567,
+            "rightInk": 893,
+            "totalTextInk": 1460
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "57537e0438e7381f69e521403da491c8695fa4e58cc71025f83a0e1e9753e00c",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 70,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 567,
+            "rightInk": 893,
+            "totalTextInk": 1460
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "96df37501e5fef3d91c4542fa27bae1adf029cde58b41d5365eee8147c380e73",
+          "anchorOffset": 12,
+          "anchorBounds": [
+            87,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 174,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 1460,
+            "rightInk": 0,
+            "totalTextInk": 1460
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": true,
+        "anchorShiftLogicalX": 52,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 3160,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 70,
+            "y": 5,
+            "width": 152,
+            "height": 32
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 1316640,
+          "overThreshold": 3160,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 70,
+            "y": 5,
+            "width": 152,
+            "height": 32
+          },
+          "nonzero": true
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 1,
+      "pixelsPerFrame": 1324800,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "46b8f9344e987a2cad8f2f402345e950f98b6878447372f13950a08ea20a7069",
+          "target": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "repeat": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "moved": "a1ad2a90e53d4edd2ce79c5ed7b1790d113c42a29e2919e850edb73295119e49"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "81404e3acb0a1f0bc509a72ba8bfe74d05dac2e10e3f92c55eb0172f46a4c848",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 35,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 179,
+            "rightInk": 281,
+            "totalTextInk": 460
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "81404e3acb0a1f0bc509a72ba8bfe74d05dac2e10e3f92c55eb0172f46a4c848",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 35,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 179,
+            "rightInk": 281,
+            "totalTextInk": 460
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "81404e3acb0a1f0bc509a72ba8bfe74d05dac2e10e3f92c55eb0172f46a4c848",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 35,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 179,
+            "rightInk": 281,
+            "totalTextInk": 460
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "fc7794a79f3e35e7d6445a5a192c6f9b7bffd7cc230bd9b6ed97b2956982fca5",
+          "anchorOffset": 12,
+          "anchorBounds": [
+            87,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 87,
+              "y": 3,
+              "width": 24,
+              "height": 12
+            },
+            "inside": 288,
+            "insideMatch": 288,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 460,
+            "rightInk": 0,
+            "totalTextInk": 460
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": true,
+        "anchorShiftLogicalX": 52,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 840,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 35,
+            "y": 2,
+            "width": 76,
+            "height": 16
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 1324800,
+          "overThreshold": 840,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 35,
+            "y": 2,
+            "width": 76,
+            "height": 16
+          },
+          "nonzero": true
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "scale": 2,
+      "pixelsPerFrame": 5299200,
+      "ok": true,
+      "errors": [],
+      "planCheck": {
+        "ok": true,
+        "hashes": {
+          "fact": "46b8f9344e987a2cad8f2f402345e950f98b6878447372f13950a08ea20a7069",
+          "target": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "repeat": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+          "moved": "a1ad2a90e53d4edd2ce79c5ed7b1790d113c42a29e2919e850edb73295119e49"
+        }
+      },
+      "rows": [
+        {
+          "mode": "source",
+          "sha256": "975753f64392ca5e6a33b2caf6b6038383d5ba634dae536edb23888ae491a873",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 70,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 567,
+            "rightInk": 893,
+            "totalTextInk": 1460
+          }
+        },
+        {
+          "mode": "target",
+          "sha256": "975753f64392ca5e6a33b2caf6b6038383d5ba634dae536edb23888ae491a873",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 70,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 567,
+            "rightInk": 893,
+            "totalTextInk": 1460
+          }
+        },
+        {
+          "mode": "repeat",
+          "sha256": "975753f64392ca5e6a33b2caf6b6038383d5ba634dae536edb23888ae491a873",
+          "anchorOffset": 5,
+          "anchorBounds": [
+            35,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 70,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 567,
+            "rightInk": 893,
+            "totalTextInk": 1460
+          }
+        },
+        {
+          "mode": "moved",
+          "sha256": "d53cd3f3cbd22b1a3c22a8927c714d7b93f6308944d9b112fefa319f6d572208",
+          "anchorOffset": 12,
+          "anchorBounds": [
+            87,
+            3,
+            24,
+            12
+          ],
+          "anchorInk": {
+            "rect": {
+              "x": 174,
+              "y": 6,
+              "width": 48,
+              "height": 24
+            },
+            "inside": 1152,
+            "insideMatch": 1152,
+            "outsideMatch": 0,
+            "agrees": true
+          },
+          "textInk": {
+            "leftInk": 1460,
+            "rightInk": 0,
+            "totalTextInk": 1460
+          }
+        }
+      ],
+      "comparisons": {
+        "exactSourceTargetSha256": true,
+        "exactTargetRepeatSha256": true,
+        "offsetsMatch": true,
+        "offsetMoved": true,
+        "boundsMovedRight": true,
+        "anchorShiftLogicalX": 52,
+        "sourceVsTarget": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsRepeat": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 0,
+          "maxChannel": 0,
+          "threshold": 20,
+          "box": null,
+          "nonzero": false
+        },
+        "targetVsMoved": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 3160,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 70,
+            "y": 5,
+            "width": 152,
+            "height": 32
+          },
+          "nonzero": true
+        },
+        "sourceVsMoved": {
+          "ok": true,
+          "sampleCount": 5299200,
+          "overThreshold": 3160,
+          "maxChannel": 255,
+          "threshold": 20,
+          "box": {
+            "x": 70,
+            "y": 5,
+            "width": 152,
+            "height": 32
+          },
+          "nonzero": true
+        }
+      }
+    }
+  ]
+}

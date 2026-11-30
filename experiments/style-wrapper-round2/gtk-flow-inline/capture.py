@@ -4,10 +4,12 @@
 Opt-in GTK 4.24.1 experiment. Pure extraction/realization helpers are importable without GTK.
 """
 
+import gzip
 import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -309,6 +311,8 @@ def run_capture(phase, out_dir):
     from probe import gtk_version, import_gtk, snapshot_window
 
     Gdk, GLib, Gtk = import_gtk()
+    from gi.repository import GdkX11
+
     Gtk.init()
     version = gtk_version(Gtk)["version"]
     assert version == PINNED_GTK_VERSION, f"expected GTK {PINNED_GTK_VERSION}, got {version}"
@@ -394,6 +398,11 @@ def run_capture(phase, out_dir):
             buf = view.get_buffer()
             anchor_iter = buf.get_iter_at_child_anchor(anchor_info["anchor"])
             iter_rect = view.get_iter_location(anchor_iter)
+            # Read the root drawable before asking GSK for a separate offscreen snapshot.
+            window.get_display().sync()
+            xid = GdkX11.X11Surface.get_xid(window.get_surface())
+            xwd = subprocess.check_output(["xwd", "-silent", "-nobdrs", "-screen", "-id", hex(xid)])
+            (case / f"{mode}.xwd.gz").write_bytes(gzip.compress(xwd, mtime=0))
             snap = snapshot_window(window, str(case / f"{mode}.png"))
             assert [snap["width"], snap["height"]] == [width * scale, height * scale]
 
@@ -421,6 +430,7 @@ def run_capture(phase, out_dir):
                 "pangoFont": pango_font.to_string() if pango_font else None,
                 "linked": linked,
                 "capture": snap,
+                "x11": {"xid": hex(xid), "xwdSha256": hashlib.sha256(xwd).hexdigest()},
             }
             (case / f"{mode}.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             window.destroy()

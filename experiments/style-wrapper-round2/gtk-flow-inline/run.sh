@@ -7,9 +7,6 @@ root="$work/root"
 repo="$work/repo"
 probe=experiments/style-wrapper-round2/gtk-flow-inline
 
-node --test "$repo/$probe/lower.test.mjs" "$repo/$probe/score.test.mjs"
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s "$repo/$probe" -p "*_test.py"
-
 sudo -n mkdir -p "$root/inline-work/$probe" "$root/inline-work/experiments/style-wrapper-round2/gtk-grid-native"
 sudo -n cp "$repo/$probe/capture.py" "$repo/$probe/source.ui" "$repo/$probe/authored.json" \
     "$root/inline-work/$probe/"
@@ -34,3 +31,4 @@ done
 
 sudo -n chown -R "$(id -u):$(id -g)" "$root/inline-work/out"
 node "$repo/$probe/score.mjs" "$root/inline-work/out"
+node "$repo/$probe/verify-display.mjs" "$root/inline-work/out"

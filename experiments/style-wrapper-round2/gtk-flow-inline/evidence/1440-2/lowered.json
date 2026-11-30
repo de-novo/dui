@@ -1,0 +1,110 @@
+{
+  "fact": {
+    "meaning": "flow.inline",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "Left "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        },
+        {
+          "kind": "text",
+          "text": " Right "
+        }
+      ],
+      "direction": "ltr"
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.TextView.anchor",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "text-child-anchor",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "Left "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        },
+        {
+          "kind": "text",
+          "text": " Right "
+        }
+      ],
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "text-child-anchor",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "Left "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        },
+        {
+          "kind": "text",
+          "text": " Right "
+        }
+      ],
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "moved": {
+    "operation": "text-child-anchor",
+    "fields": {
+      "runs": [
+        {
+          "kind": "text",
+          "text": "Left "
+        },
+        {
+          "kind": "text",
+          "text": " Right "
+        },
+        {
+          "kind": "anchor",
+          "widget": "chip"
+        }
+      ],
+      "direction": "ltr"
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "falsifier": {
+      "kind": "moved-anchor",
+      "widget": "chip",
+      "fromIndex": 1,
+      "toIndex": 2
+    }
+  },
+  "hashes": {
+    "fact": "46b8f9344e987a2cad8f2f402345e950f98b6878447372f13950a08ea20a7069",
+    "target": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+    "repeat": "24b64ce8820d7b1f9450e4eb68d27896749e4ae3a40c52a207272d834797fbdd",
+    "moved": "a1ad2a90e53d4edd2ce79c5ed7b1790d113c42a29e2919e850edb73295119e49"
+  }
+}
