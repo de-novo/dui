@@ -1,0 +1,30 @@
+<interface>
+  <object class="GtkStringList" id="source-records">
+    <items>
+      <item>rec-71|North</item>
+      <item>rec-42|Export Archive 2026</item>
+      <item>rec-88|Oak</item>
+      <item>rec-19|Cedar Report</item>
+    </items>
+  </object>
+  <object class="GtkNoSelection" id="source-selection">
+    <property name="model">source-records</property>
+  </object>
+  <object class="GtkSignalListItemFactory" id="source-factory"/>
+  <object class="GtkListView" id="list-primary">
+    <property name="name">list-primary</property>
+    <property name="model">source-selection</property>
+    <property name="orientation">vertical</property>
+    <property name="single-click-activate">false</property>
+    <property name="show-separators">false</property>
+    <property name="enable-rubberband">false</property>
+    <property name="width-request">280</property>
+    <property name="height-request">164</property>
+    <property name="halign">start</property>
+    <property name="valign">start</property>
+    <property name="hexpand">false</property>
+    <property name="vexpand">false</property>
+    <property name="focusable">false</property>
+    <property name="can-focus">false</property>
+  </object>
+</interface>

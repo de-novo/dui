@@ -1,0 +1,64 @@
+{
+  "meaning": "list.items",
+  "platform": "gtk",
+  "sourceOperation": "Gtk.ListView",
+  "targetOperation": "list-rows",
+  "primaryWidgetId": "list-primary",
+  "sourceRecordsId": "source-records",
+  "sourceSelectionId": "source-selection",
+  "sourceFactoryId": "source-factory",
+  "recordSeparator": "|",
+  "presentation": {
+    "background": "#ffffff",
+    "stagePadding": 16,
+    "box": {
+      "width": 280,
+      "height": 164
+    },
+    "borderWidth": 2,
+    "rowHeight": 40,
+    "rowPaddingHorizontal": 12,
+    "fontFamily": "DejaVu Sans",
+    "fontSizePx": 16,
+    "listFill": "#f2f6ff",
+    "listBorder": "#1d4ed8",
+    "textColor": "#111111",
+    "activeSentinelColor": "#e11d48"
+  },
+  "landmarks": {
+    "midWingMinX": 100,
+    "farWingMinX": 160
+  },
+  "primary": {
+    "items": [
+      "North",
+      "Export Archive 2026",
+      "Oak",
+      "Cedar Report"
+    ],
+    "keys": [
+      "rec-71",
+      "rec-42",
+      "rec-88",
+      "rec-19"
+    ]
+  },
+  "controls": {
+    "reorderPermutation": [
+      0,
+      2,
+      1,
+      3
+    ],
+    "reorderSwapIndices": [
+      1,
+      2
+    ],
+    "rekeyedKeys": [
+      "alt-71",
+      "alt-42",
+      "alt-88",
+      "alt-19"
+    ]
+  }
+}

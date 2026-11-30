@@ -1,0 +1,129 @@
+{
+  "gtk": "4.24.1",
+  "viewport": [
+    390,
+    844
+  ],
+  "scale": 2,
+  "modes": {
+    "source": {
+      "extractedValues": {
+        "items": [
+          "North",
+          "Export Archive 2026",
+          "Oak",
+          "Cedar Report"
+        ],
+        "keys": [
+          "rec-71",
+          "rec-42",
+          "rec-88",
+          "rec-19"
+        ]
+      },
+      "modelGType": "GtkNoSelection",
+      "innerModelGType": "GtkStringList",
+      "factoryGType": "GtkSignalListItemFactory",
+      "rowCount": 4,
+      "rows": [
+        {
+          "position": 0,
+          "siblingIndex": 0,
+          "rowWidgetId": "row-widget-1",
+          "listItemId": "list-item-1",
+          "modelObjectId": "string-obj-1",
+          "itemKey": "rec-71",
+          "keySource": "model-string-record",
+          "boundText": "North",
+          "rowBounds": [
+            18,
+            18,
+            276,
+            40
+          ],
+          "childBounds": [
+            30,
+            18,
+            252,
+            40
+          ]
+        },
+        {
+          "position": 1,
+          "siblingIndex": 1,
+          "rowWidgetId": "row-widget-2",
+          "listItemId": "list-item-2",
+          "modelObjectId": "string-obj-2",
+          "itemKey": "rec-42",
+          "keySource": "model-string-record",
+          "boundText": "Export Archive 2026",
+          "rowBounds": [
+            18,
+            58,
+            276,
+            40
+          ],
+          "childBounds": [
+            30,
+            58,
+            252,
+            40
+          ]
+        },
+        {
+          "position": 2,
+          "siblingIndex": 2,
+          "rowWidgetId": "row-widget-3",
+          "listItemId": "list-item-3",
+          "modelObjectId": "string-obj-3",
+          "itemKey": "rec-88",
+          "keySource": "model-string-record",
+          "boundText": "Oak",
+          "rowBounds": [
+            18,
+            98,
+            276,
+            40
+          ],
+          "childBounds": [
+            30,
+            98,
+            252,
+            40
+          ]
+        },
+        {
+          "position": 3,
+          "siblingIndex": 3,
+          "rowWidgetId": "row-widget-4",
+          "listItemId": "list-item-4",
+          "modelObjectId": "string-obj-4",
+          "itemKey": "rec-19",
+          "keySource": "model-string-record",
+          "boundText": "Cedar Report",
+          "rowBounds": [
+            18,
+            138,
+            276,
+            40
+          ],
+          "childBounds": [
+            30,
+            138,
+            252,
+            40
+          ]
+        }
+      ],
+      "factoryCounts": {
+        "setup": 4,
+        "bind": 4,
+        "unbind": 0,
+        "teardown": 0,
+        "positionChanged": 0
+      },
+      "liveReorderProbe": null,
+      "rowReuseProbe": null
+    }
+  }
+}

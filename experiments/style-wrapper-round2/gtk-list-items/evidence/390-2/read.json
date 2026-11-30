@@ -1,0 +1,17 @@
+{
+  "operation": "Gtk.ListView",
+  "values": {
+    "items": [
+      "North",
+      "Export Archive 2026",
+      "Oak",
+      "Cedar Report"
+    ],
+    "keys": [
+      "rec-71",
+      "rec-42",
+      "rec-88",
+      "rec-19"
+    ]
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "fact": {
+    "meaning": "list.items",
+    "fields": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ]
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.ListView",
+      "location": {
+        "file": "source.ui",
+        "line": 14
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "list-rows",
+    "fields": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ]
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "list-rows",
+    "fields": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ]
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "reordered": {
+    "operation": "list-rows",
+    "fields": {
+      "items": [
+        "North",
+        "Oak",
+        "Export Archive 2026",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-88",
+        "rec-42",
+        "rec-19"
+      ]
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "reordered",
+      "permutation": [
+        0,
+        2,
+        1,
+        3
+      ],
+      "movedKeys": [
+        "rec-88",
+        "rec-42"
+      ],
+      "fixedKeys": [
+        "rec-71",
+        "rec-19"
+      ]
+    }
+  },
+  "rekeyed": {
+    "operation": "list-rows",
+    "fields": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "alt-71",
+        "alt-42",
+        "alt-88",
+        "alt-19"
+      ]
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "rekeyed",
+      "field": "keys",
+      "from": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ],
+      "to": [
+        "alt-71",
+        "alt-42",
+        "alt-88",
+        "alt-19"
+      ]
+    }
+  },
+  "empty": {
+    "operation": "list-rows",
+    "fields": {
+      "items": [],
+      "keys": []
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "empty",
+      "fromCount": 4,
+      "toCount": 0
+    }
+  },
+  "primaryCrossPlatformWeb": {
+    "operation": "list-boxes",
+    "fields": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ]
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "A list item factory binds rows from a selection model. Rows are recycled and have no HTML markers.",
+        "location": {
+          "file": "source.ui",
+          "line": 14
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "markers",
+        "location": {
+          "file": "source.ui",
+          "line": 14
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "fact": "1b257047d60cc053898a20cd73219dcf2cec45a9afbe030b42a99d75e4ef0974",
+    "target": "e79423525faaedc42c4f74ab64f62295748e1c92974a63b011ee4cc197841688",
+    "repeat": "e79423525faaedc42c4f74ab64f62295748e1c92974a63b011ee4cc197841688",
+    "reordered": "51bf27e458927b0ba230f1c03e0f386a096f55336e21c43148007077914a9a3b",
+    "rekeyed": "d295eeacbda76857b0b7a89a5842731f0011ea31e509d290ca6aec631fed5953",
+    "empty": "99ea0404e8a20955a85f8e3e5779084d2228507bd6cdc22868a8def92b4b84ba",
+    "primaryCrossPlatformWeb": "a36563c7ea235c46d8eeec70372cc8186162ccedd1211f2dbbd257c9a15b97a1"
+  }
+}

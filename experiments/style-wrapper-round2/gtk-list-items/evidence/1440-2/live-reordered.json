@@ -1,0 +1,1075 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "live-reordered",
+  "viewport": [
+    1440,
+    920
+  ],
+  "scale": 2,
+  "extractedValues": {
+    "items": [
+      "North",
+      "Oak",
+      "Export Archive 2026",
+      "Cedar Report"
+    ],
+    "keys": [
+      "rec-71",
+      "rec-88",
+      "rec-42",
+      "rec-19"
+    ]
+  },
+  "listViewState": {
+    "widgetClass": "ListView",
+    "widgetGType": "GtkListView",
+    "isPlainGtkListView": true,
+    "cssName": "listview",
+    "cssClasses": [
+      "vertical",
+      "view"
+    ],
+    "orientation": "vertical",
+    "showSeparators": false,
+    "singleClickActivate": false,
+    "enableRubberband": false,
+    "modelGType": "GtkNoSelection",
+    "innerModelGType": "GListStore",
+    "modelNItems": 4,
+    "factoryGType": "GtkSignalListItemFactory",
+    "directChildCount": 4,
+    "rowCount": 4,
+    "focusable": false,
+    "canFocus": false,
+    "hasFocus": false,
+    "isFocus": false,
+    "stateFlags": [
+      "dir-ltr"
+    ],
+    "windowIsActive": true,
+    "initialFocusWidget": null,
+    "windowFocusWidget": null,
+    "rows": [
+      {
+        "siblingIndex": 0,
+        "position": 0,
+        "rowWidgetGType": "GtkListItemWidget",
+        "rowCssName": "row",
+        "rowStateFlags": [
+          "dir-ltr"
+        ],
+        "rowBounds": [
+          18,
+          18,
+          276,
+          40
+        ],
+        "childWidgetGType": "GtkLabel",
+        "childCssName": "label",
+        "rowWidgetId": "row-widget-1",
+        "listItemId": "list-item-1",
+        "bindCount": 1,
+        "boundKeysHistory": [
+          "rec-71"
+        ],
+        "boundText": "North",
+        "itemKey": "rec-71",
+        "modelObjectId": "model-item-1",
+        "keySource": "model-gobject-property",
+        "childBounds": [
+          30,
+          18,
+          252,
+          40
+        ],
+        "childLayout": {
+          "ink": [
+            1,
+            2,
+            43,
+            14
+          ],
+          "logical": [
+            0,
+            0,
+            45,
+            19
+          ],
+          "offsets": [
+            0,
+            10
+          ]
+        }
+      },
+      {
+        "siblingIndex": 1,
+        "position": 1,
+        "rowWidgetGType": "GtkListItemWidget",
+        "rowCssName": "row",
+        "rowStateFlags": [
+          "dir-ltr"
+        ],
+        "rowBounds": [
+          18,
+          58,
+          276,
+          40
+        ],
+        "childWidgetGType": "GtkLabel",
+        "childCssName": "label",
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "bindCount": 1,
+        "boundKeysHistory": [
+          "rec-88"
+        ],
+        "boundText": "Oak",
+        "itemKey": "rec-88",
+        "modelObjectId": "model-item-3",
+        "keySource": "model-gobject-property",
+        "childBounds": [
+          30,
+          58,
+          252,
+          40
+        ],
+        "childLayout": {
+          "ink": [
+            0,
+            2,
+            32,
+            14
+          ],
+          "logical": [
+            0,
+            0,
+            32,
+            19
+          ],
+          "offsets": [
+            0,
+            10
+          ]
+        }
+      },
+      {
+        "siblingIndex": 2,
+        "position": 2,
+        "rowWidgetGType": "GtkListItemWidget",
+        "rowCssName": "row",
+        "rowStateFlags": [
+          "dir-ltr"
+        ],
+        "rowBounds": [
+          18,
+          98,
+          276,
+          40
+        ],
+        "childWidgetGType": "GtkLabel",
+        "childCssName": "label",
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "bindCount": 1,
+        "boundKeysHistory": [
+          "rec-42"
+        ],
+        "boundText": "Export Archive 2026",
+        "itemKey": "rec-42",
+        "modelObjectId": "model-item-2",
+        "keySource": "model-gobject-property",
+        "childBounds": [
+          30,
+          98,
+          252,
+          40
+        ],
+        "childLayout": {
+          "ink": [
+            1,
+            2,
+            162,
+            17
+          ],
+          "logical": [
+            0,
+            0,
+            164,
+            19
+          ],
+          "offsets": [
+            0,
+            10
+          ]
+        }
+      },
+      {
+        "siblingIndex": 3,
+        "position": 3,
+        "rowWidgetGType": "GtkListItemWidget",
+        "rowCssName": "row",
+        "rowStateFlags": [
+          "dir-ltr"
+        ],
+        "rowBounds": [
+          18,
+          138,
+          276,
+          40
+        ],
+        "childWidgetGType": "GtkLabel",
+        "childCssName": "label",
+        "rowWidgetId": "row-widget-4",
+        "listItemId": "list-item-4",
+        "bindCount": 1,
+        "boundKeysHistory": [
+          "rec-19"
+        ],
+        "boundText": "Cedar Report",
+        "itemKey": "rec-19",
+        "modelObjectId": "model-item-4",
+        "keySource": "model-gobject-property",
+        "childBounds": [
+          30,
+          138,
+          252,
+          40
+        ],
+        "childLayout": {
+          "ink": [
+            0,
+            2,
+            106,
+            17
+          ],
+          "logical": [
+            0,
+            0,
+            106,
+            19
+          ],
+          "offsets": [
+            0,
+            10
+          ]
+        }
+      }
+    ]
+  },
+  "stageBounds": [
+    0,
+    0,
+    1440,
+    920
+  ],
+  "listViewBounds": [
+    16,
+    16,
+    280,
+    164
+  ],
+  "listViewMeasure": {
+    "horizontal": {
+      "min": 280,
+      "nat": 280
+    },
+    "vertical": {
+      "min": 164,
+      "nat": 164
+    }
+  },
+  "factoryLifecycle": {
+    "setupCount": 4,
+    "bindCount": 4,
+    "unbindCount": 0,
+    "teardownCount": 0,
+    "positionChangedCount": 2,
+    "eventCount": 10,
+    "events": [
+      {
+        "seq": 1,
+        "event": "setup",
+        "rowWidgetId": "row-widget-1",
+        "listItemId": "list-item-1",
+        "position": null,
+        "previousPosition": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 2,
+        "event": "bind",
+        "rowWidgetId": "row-widget-1",
+        "listItemId": "list-item-1",
+        "position": 0,
+        "itemKey": "rec-71",
+        "itemLabel": "North",
+        "modelObjectId": "model-item-1",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 3,
+        "event": "setup",
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "position": null,
+        "previousPosition": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 4,
+        "event": "bind",
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "position": 1,
+        "itemKey": "rec-42",
+        "itemLabel": "Export Archive 2026",
+        "modelObjectId": "model-item-2",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 5,
+        "event": "setup",
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "position": null,
+        "previousPosition": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 6,
+        "event": "bind",
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "position": 2,
+        "itemKey": "rec-88",
+        "itemLabel": "Oak",
+        "modelObjectId": "model-item-3",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 7,
+        "event": "setup",
+        "rowWidgetId": "row-widget-4",
+        "listItemId": "list-item-4",
+        "position": null,
+        "previousPosition": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 8,
+        "event": "bind",
+        "rowWidgetId": "row-widget-4",
+        "listItemId": "list-item-4",
+        "position": 3,
+        "itemKey": "rec-19",
+        "itemLabel": "Cedar Report",
+        "modelObjectId": "model-item-4",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 9,
+        "event": "position-changed",
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "position": 1,
+        "previousPosition": 2,
+        "itemKey": "rec-88",
+        "itemLabel": "Oak",
+        "modelObjectId": "model-item-3",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": "rec-88"
+      },
+      {
+        "seq": 10,
+        "event": "position-changed",
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "position": 2,
+        "previousPosition": 1,
+        "itemKey": "rec-42",
+        "itemLabel": "Export Archive 2026",
+        "modelObjectId": "model-item-2",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": "rec-42"
+      }
+    ],
+    "widgets": {
+      "row-widget-1": {
+        "rowWidgetId": "row-widget-1",
+        "listItemId": "list-item-1",
+        "setupSeq": 1,
+        "bindCount": 1,
+        "unbindCount": 0,
+        "tornDown": false,
+        "currentKey": "rec-71",
+        "currentLabel": "North",
+        "currentModelObjectId": "model-item-1",
+        "currentKeySource": "model-gobject-property",
+        "currentPosition": 0,
+        "boundKeysHistory": [
+          "rec-71"
+        ]
+      },
+      "row-widget-2": {
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "setupSeq": 3,
+        "bindCount": 1,
+        "unbindCount": 0,
+        "tornDown": false,
+        "currentKey": "rec-42",
+        "currentLabel": "Export Archive 2026",
+        "currentModelObjectId": "model-item-2",
+        "currentKeySource": "model-gobject-property",
+        "currentPosition": 2,
+        "boundKeysHistory": [
+          "rec-42"
+        ]
+      },
+      "row-widget-3": {
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "setupSeq": 5,
+        "bindCount": 1,
+        "unbindCount": 0,
+        "tornDown": false,
+        "currentKey": "rec-88",
+        "currentLabel": "Oak",
+        "currentModelObjectId": "model-item-3",
+        "currentKeySource": "model-gobject-property",
+        "currentPosition": 1,
+        "boundKeysHistory": [
+          "rec-88"
+        ]
+      },
+      "row-widget-4": {
+        "rowWidgetId": "row-widget-4",
+        "listItemId": "list-item-4",
+        "setupSeq": 7,
+        "bindCount": 1,
+        "unbindCount": 0,
+        "tornDown": false,
+        "currentKey": "rec-19",
+        "currentLabel": "Cedar Report",
+        "currentModelObjectId": "model-item-4",
+        "currentKeySource": "model-gobject-property",
+        "currentPosition": 3,
+        "boundKeysHistory": [
+          "rec-19"
+        ]
+      }
+    }
+  },
+  "liveReorderProbe": {
+    "mutationMethod": "Gio.ListStore.splice",
+    "swapIndices": [
+      1,
+      2
+    ],
+    "fixedIndices": [
+      0,
+      3
+    ],
+    "movedKeysBefore": [
+      "rec-42",
+      "rec-88"
+    ],
+    "fixedKeys": [
+      "rec-71",
+      "rec-19"
+    ],
+    "before": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ],
+      "rowWidgetIds": [
+        "row-widget-1",
+        "row-widget-2",
+        "row-widget-3",
+        "row-widget-4"
+      ],
+      "listItemIds": [
+        "list-item-1",
+        "list-item-2",
+        "list-item-3",
+        "list-item-4"
+      ],
+      "modelObjectIds": [
+        "model-item-1",
+        "model-item-2",
+        "model-item-3",
+        "model-item-4"
+      ],
+      "rowBounds": [
+        [
+          18,
+          18,
+          276,
+          40
+        ],
+        [
+          18,
+          58,
+          276,
+          40
+        ],
+        [
+          18,
+          98,
+          276,
+          40
+        ],
+        [
+          18,
+          138,
+          276,
+          40
+        ]
+      ],
+      "factoryCounts": {
+        "setup": 4,
+        "bind": 4,
+        "unbind": 0,
+        "teardown": 0,
+        "positionChanged": 0
+      }
+    },
+    "after": {
+      "items": [
+        "North",
+        "Oak",
+        "Export Archive 2026",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-88",
+        "rec-42",
+        "rec-19"
+      ],
+      "rowWidgetIds": [
+        "row-widget-1",
+        "row-widget-3",
+        "row-widget-2",
+        "row-widget-4"
+      ],
+      "listItemIds": [
+        "list-item-1",
+        "list-item-3",
+        "list-item-2",
+        "list-item-4"
+      ],
+      "modelObjectIds": [
+        "model-item-1",
+        "model-item-3",
+        "model-item-2",
+        "model-item-4"
+      ],
+      "rowBounds": [
+        [
+          18,
+          18,
+          276,
+          40
+        ],
+        [
+          18,
+          58,
+          276,
+          40
+        ],
+        [
+          18,
+          98,
+          276,
+          40
+        ],
+        [
+          18,
+          138,
+          276,
+          40
+        ]
+      ],
+      "factoryCounts": {
+        "setup": 4,
+        "bind": 4,
+        "unbind": 0,
+        "teardown": 0,
+        "positionChanged": 2
+      }
+    },
+    "factoryDelta": {
+      "setup": 0,
+      "bind": 0,
+      "unbind": 0,
+      "teardown": 0,
+      "positionChanged": 2
+    },
+    "movedItemsPreservedKeyPair": true,
+    "movedModelObjectsPreservedIdentity": true,
+    "fixedModelObjectsPreservedIdentity": true,
+    "fixedRowWidgetsPreserved": true,
+    "rowReuse": {
+      "classification": "moved-bound-row-widgets-by-gobject-identity",
+      "reboundAcrossKeys": [],
+      "sameWidgetFollowedItem": [
+        {
+          "rowWidgetId": "row-widget-3",
+          "itemKey": "rec-88",
+          "fromPosition": 2,
+          "toPosition": 1
+        },
+        {
+          "rowWidgetId": "row-widget-2",
+          "itemKey": "rec-42",
+          "fromPosition": 1,
+          "toPosition": 2
+        }
+      ],
+      "newlyCreatedOnMoved": []
+    },
+    "eventsDuringReorder": [
+      {
+        "seq": 9,
+        "event": "position-changed",
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "position": 1,
+        "previousPosition": 2,
+        "itemKey": "rec-88",
+        "itemLabel": "Oak",
+        "modelObjectId": "model-item-3",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": "rec-88"
+      },
+      {
+        "seq": 10,
+        "event": "position-changed",
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "position": 2,
+        "previousPosition": 1,
+        "itemKey": "rec-42",
+        "itemLabel": "Export Archive 2026",
+        "modelObjectId": "model-item-2",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": "rec-42"
+      }
+    ]
+  },
+  "rowReuseProbe": {
+    "mutationMethod": "Gio.ListStore.splice",
+    "swapIndices": [
+      1,
+      2
+    ],
+    "fixedIndices": [
+      0,
+      3
+    ],
+    "movedKeysBefore": [
+      "rec-88",
+      "rec-42"
+    ],
+    "fixedKeys": [
+      "rec-71",
+      "rec-19"
+    ],
+    "before": {
+      "items": [
+        "North",
+        "Oak",
+        "Export Archive 2026",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-88",
+        "rec-42",
+        "rec-19"
+      ],
+      "rowWidgetIds": [
+        "row-widget-1",
+        "row-widget-3",
+        "row-widget-2",
+        "row-widget-4"
+      ],
+      "listItemIds": [
+        "list-item-1",
+        "list-item-3",
+        "list-item-2",
+        "list-item-4"
+      ],
+      "modelObjectIds": [
+        "model-item-1",
+        "model-item-3",
+        "model-item-2",
+        "model-item-4"
+      ],
+      "rowBounds": [
+        [
+          18,
+          18,
+          276,
+          40
+        ],
+        [
+          18,
+          58,
+          276,
+          40
+        ],
+        [
+          18,
+          98,
+          276,
+          40
+        ],
+        [
+          18,
+          138,
+          276,
+          40
+        ]
+      ],
+      "factoryCounts": {
+        "setup": 4,
+        "bind": 4,
+        "unbind": 0,
+        "teardown": 0,
+        "positionChanged": 2
+      }
+    },
+    "after": {
+      "items": [
+        "North",
+        "Export Archive 2026",
+        "Oak",
+        "Cedar Report"
+      ],
+      "keys": [
+        "rec-71",
+        "rec-42",
+        "rec-88",
+        "rec-19"
+      ],
+      "rowWidgetIds": [
+        "row-widget-1",
+        "row-widget-5",
+        "row-widget-6",
+        "row-widget-4"
+      ],
+      "listItemIds": [
+        "list-item-1",
+        "list-item-5",
+        "list-item-6",
+        "list-item-4"
+      ],
+      "modelObjectIds": [
+        "model-item-1",
+        "model-item-fresh-a",
+        "model-item-fresh-b",
+        "model-item-4"
+      ],
+      "rowBounds": [
+        [
+          18,
+          18,
+          276,
+          40
+        ],
+        [
+          18,
+          58,
+          276,
+          40
+        ],
+        [
+          18,
+          98,
+          276,
+          40
+        ],
+        [
+          18,
+          138,
+          276,
+          40
+        ]
+      ],
+      "factoryCounts": {
+        "setup": 6,
+        "bind": 6,
+        "unbind": 2,
+        "teardown": 2,
+        "positionChanged": 2
+      }
+    },
+    "factoryDelta": {
+      "setup": 2,
+      "bind": 2,
+      "unbind": 2,
+      "teardown": 2,
+      "positionChanged": 0
+    },
+    "movedItemsPreservedKeyPair": true,
+    "movedModelObjectsPreservedIdentity": false,
+    "fixedModelObjectsPreservedIdentity": true,
+    "fixedRowWidgetsPreserved": true,
+    "rowReuse": {
+      "classification": "recreated-row-widgets-on-splice",
+      "reboundAcrossKeys": [],
+      "sameWidgetFollowedItem": [],
+      "newlyCreatedOnMoved": [
+        {
+          "rowWidgetId": "row-widget-5",
+          "itemKey": "rec-42",
+          "fromPosition": 2,
+          "toPosition": 1
+        },
+        {
+          "rowWidgetId": "row-widget-6",
+          "itemKey": "rec-88",
+          "fromPosition": 1,
+          "toPosition": 2
+        }
+      ]
+    },
+    "eventsDuringReorder": [
+      {
+        "seq": 11,
+        "event": "setup",
+        "rowWidgetId": "row-widget-5",
+        "listItemId": "list-item-5",
+        "position": null,
+        "previousPosition": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 12,
+        "event": "bind",
+        "rowWidgetId": "row-widget-5",
+        "listItemId": "list-item-5",
+        "position": 1,
+        "itemKey": "rec-42",
+        "itemLabel": "Export Archive 2026",
+        "modelObjectId": "model-item-fresh-a",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 13,
+        "event": "setup",
+        "rowWidgetId": "row-widget-6",
+        "listItemId": "list-item-6",
+        "position": null,
+        "previousPosition": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 14,
+        "event": "bind",
+        "rowWidgetId": "row-widget-6",
+        "listItemId": "list-item-6",
+        "position": 2,
+        "itemKey": "rec-88",
+        "itemLabel": "Oak",
+        "modelObjectId": "model-item-fresh-b",
+        "keySource": "model-gobject-property",
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 15,
+        "event": "unbind",
+        "rowWidgetId": "row-widget-2",
+        "listItemId": "list-item-2",
+        "position": 2,
+        "itemKey": "rec-42",
+        "itemLabel": "Export Archive 2026",
+        "modelObjectId": "model-item-2",
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": "rec-42"
+      },
+      {
+        "seq": 16,
+        "event": "teardown",
+        "rowWidgetId": null,
+        "listItemId": null,
+        "position": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      },
+      {
+        "seq": 17,
+        "event": "unbind",
+        "rowWidgetId": "row-widget-3",
+        "listItemId": "list-item-3",
+        "position": 1,
+        "itemKey": "rec-88",
+        "itemLabel": "Oak",
+        "modelObjectId": "model-item-3",
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": "rec-88"
+      },
+      {
+        "seq": 18,
+        "event": "teardown",
+        "rowWidgetId": null,
+        "listItemId": null,
+        "position": null,
+        "itemKey": null,
+        "itemLabel": null,
+        "modelObjectId": null,
+        "keySource": null,
+        "wasWidgetReused": false,
+        "previousItemKey": null
+      }
+    ],
+    "capturedBeforeProbe": true,
+    "probeKind": "fresh-gobject-splice-swap"
+  },
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.46.4",
+        "sha256": "8740b21b15423da495da1c89e83d0fb64ca871bd4da47341d0422d7afb3b25e3",
+        "size": 747768
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5800.0",
+        "sha256": "56662db0a08c92c9747def3f13c41703fff575b81b0ce0dbad4fb14f311e1d99",
+        "size": 129184
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz-subset.so.0.61232.0",
+        "sha256": "5391f1d877a4430bc8b40b3fc4804d16aab2e066f37eb8a68154507fd2ee8608",
+        "size": 1132920
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5800.0",
+        "sha256": "01f236d79af9dd5ac167fa7bde6f383de9c8deb64e17038cd8df1e492de835e3",
+        "size": 75984
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpng16.so.16.59.0",
+        "sha256": "6bba994dcdc65ba08a8dddd43c1e33d6d562597b8ddc0bbde2482673b1f59760",
+        "size": 231648
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.6",
+        "sha256": "2be9211294e2bc088b73617cfe615c0d8f8786c54546bb9eb72130e82c9ed44b",
+        "size": 870552
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0",
+        "sha256": "b330ca2b82b22fbce5e1a15dabfeffdd97e9976c3a3e48a2696628bfd34526d5",
+        "size": 1220816
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.9000.0",
+        "sha256": "90e050acdf0a61be75230cb8cfa6262c6c0739bd28f72ff69c432746e2a1c58c",
+        "size": 1957416
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 2880,
+    "height": 1840,
+    "logicalWidth": 1440,
+    "logicalHeight": 920,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "71478b782051255c8d1e47e9d2031d572b8cf38fa1b0ea72deb77e0f49945ad0"
+  },
+  "x11": {
+    "xid": "0x200042",
+    "xwdSha256": "b202fcd172f826d17f031502eb4b7c8fbc6a8de3aa875d26bc1725236ea3a330"
+  }
+}
