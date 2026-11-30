@@ -95,6 +95,7 @@ flowchart LR
 | `components` | `id`, `name`, `location`, `slots`, and one `root` node |
 | `itemSchemas` | Shapes of collection items: `id`, `name`, `fields` (`name`, `type`, `optional`), `origin`, `location` |
 | `tokens` | Design tokens: `id`, `name` as written, `group`, `value`, optional `modes`, `syntax`, and a `location` or a `package` |
+| `motion` | Optional ordered motion items. Each item has `id`, the target node `target`, one style `property`, `trigger`, endpoint values `from` and `to`, `durationMs`, `easing`, optional `delayMs`, `iterations` and `reducedMotion`, and `location` |
 | `edges` | Navigation: `id`, the trigger node `from`, `kind`, `to`, `origin`, `location` |
 | `diagnostics` | `code`, `message` and an optional `location` for anything else the adapter wants to report |
 
@@ -193,13 +194,16 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 
 | Node `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `element` | `tag`, `module`, `props`, `style`, `unresolvedStyle`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
+| `element` | `tag`, `module`, optional `role`, `props`, `style`, `unresolvedStyle`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
+| `layer` | `style`, `from`, `children` | A box that wraps exactly one child. Outer layers apply before inner layers, preserving modifier order such as padding-then-background versus background-then-padding |
 | `instance` | `component`, `props`, `children` | A use of a model component. Prop names match the target's `prop` slots |
 | `text` | `parts` | Text made of literal and bound parts |
 | `branch` | `on`, `arms` | UI that depends on a value: `if`, `&&`, ternaries and `switch`. Each arm has `when` and `children` |
 | `list` | `source`, `item`, `itemType`, `key`, `children` | UI repeated for each item. `children` is the per-item template |
 | `outlet` | `slot` | Draws the UI content held by a `node` slot |
 | `placeholder` | `reason` | Source the adapter could not map |
+
+An element `role` is a platform-neutral kind independent of the source spelling in `tag`: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll` or `link`. The field is optional; absent means no role was declared.
 
 Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>}`, `{"truthy": true|false}` or `"otherwise"`. `otherwise` comes last. A reviewer can pick a value of `on` or an arm directly, so toggling `isOpen` or a list count changes the picture without running code.
 
@@ -229,17 +233,39 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | | `textAlign` | `start`, `center`, `end`, `justify` |
 | Radius and border | `borderRadius`, `borderWidth` | length |
 
+The additive v1 style vocabulary adds these properties. As with the original vocabulary, `unresolved` is accepted everywhere and `inherit` remains the universal keyword; an absent property means "not specified" and has no new default.
+
+| Property | Allowed values | Meaning |
+| --- | --- | --- |
+| `overflowY` | keyword: `auto`, `scroll`, `hidden`, `clip`, `visible` | How vertically overflowing content is shown, clipped or scrolled |
+| `writingDirection` | keyword: `ltr`, `rtl` | Whether this element and descendants take start and end from left-to-right or right-to-left writing; absence follows the parent, and absence at the root means unspecified |
+| `boxSizing` | keyword: `content-box`, `border-box` | Whether widths, heights and size limits are measured on the content box or border box |
+| `gridTemplateColumns`, `gridTemplateRows` | `tracks` | The ordered list of column or row tracks |
+| `gridColumnStart`, `gridRowStart` | integer number at least 1, or keyword `auto` | The first grid line where a child is placed |
+| `gridColumnSpan`, `gridRowSpan` | integer number at least 1 | How many grid tracks a child occupies |
+| `transform` | `transforms` | Ordered paint-time translate, scale and rotate operations; they do not move the layout box |
+| `transformOriginX`, `transformOriginY` | length or clamp | The transform reference point; when absent it is the element center |
+| `isolation` | keyword: `auto`, `isolate` | With `isolate`, this element starts a new stacking group so descendant `zIndex` values do not interleave outside it |
+| `fontOpticalSize` | length or clamp, or keyword `auto` | The font optical-size axis; `auto` follows the font size |
+| `lineSpacing` | length or clamp | Extra spacing added between lines, separate from the `lineHeight` line-box height |
+
+`direction` remains the layout axis (`row`, `column`, `overlay`) and does not carry writing direction. `fontFamily` remains its source fallback-list text: families are tried in order, generic names use the platform default font, and a missing font is diagnostic evidence rather than a schema type change. `order` affects only visible placement, not reading order. When `boxShadow` is present it wins; the five `shadow*` properties describe one shadow only when `boxShadow` is absent.
+
 `Start` and `end` are the leading and trailing sides in the writing direction.
 
 | Value `kind` | Fields |
 | --- | --- |
-| `length` | `value` and `unit`: `px`, `rem`, `em`, `percent`, `pt`, `dp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
+| `length` | `value` and `unit`: `px`, `rem`, `em`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
 | `clamp` | literal length operands `min`, `preferred` and `max` |
 | `color` | `value`: lowercase sRGB `#rrggbb` or `#rrggbbaa` |
 | `number` | `value` |
 | `keyword` | `value` from the property's list |
+| `tracks` | nonempty ordered `tracks`. Each track is a length, `{fr: number}`, keyword `auto`, `min-content` or `max-content`, or a `{min, max}` pair of tracks |
+| `transforms` | nonempty ordered `operations`: `{translate: {x, y: length}}`, `{scale: {x, y: number}}` or `{rotate: {degrees: number}}` |
 | `token` | `token` ID and, when resolved, the final value as `resolved` |
 | `unresolved` | Source `text` and a `reason`, plus optional typed `refinement`. Accepted for every property |
+
+`sp` is a logical-pixel length multiplied by the render environment's font scale. The font scale is runtime input supplied by the fixture or review environment; when it is not supplied it is 1. Three-dimensional transforms, matrices and richer transform grammar stay `unresolved`.
 
 Viewport lengths and bounded literal `clamp()` expressions are exported in the existing `unresolved` envelope with typed numeric `refinement`, so a v1 consumer that does not know the refinement retains its prior fallback. Arbitrary calc expressions, unbounded or non-literal clamps and unsupported units remain unresolved without a refinement.
 
@@ -263,20 +289,35 @@ Within one imported theme stylesheet, a color or radius token can refer to anoth
 
 `kind` is `link` (a declarative link such as `<Link>` or `NavigationLink`), `navigate` (an imperative call) or `present` (a sheet or dialog over the current screen). `to` is a `screen`, a `route` path that matches no screen in the model, or an `opaque` expression. An edge starts at the node that triggers it. Its screens follow from the screens that draw that node, including through component instances (`SourceModel::screen_edges`).
 
-## 9. Validation and versions
+## 9. Motion
+
+`motion` is an optional top-level list, sorted by `id` like the other lists. One item describes one style property on one existing target node. `from`, `to` and a replacement `reducedMotion.value` must be values accepted by that property. `durationMs` is finite and non-negative, `delayMs` is finite, and `iterations` is finite and positive when present.
+
+| Field | Shape |
+| --- | --- |
+| `trigger` | `{"kind":"state","condition":<condition>}`, `{"kind":"presence","phase":"enter"|"exit"}`, `{"kind":"gesture"}` or `{"kind":"scroll"}` |
+| `easing` | `{"kind":"linear"}`, `{"kind":"ease"}`, `{"kind":"ease-in"}`, `{"kind":"ease-out"}`, `{"kind":"ease-in-out"}` or `{"kind":"cubicBezier","points":[number,number,number,number]}` |
+| `reducedMotion` | `{"kind":"none"}` or `{"kind":"replacement","value":<style value>}` |
+
+A state trigger carries the same condition shape as style declarations. Gesture velocity, scroll progress and the animation clock are playback inputs, not source facts. Reduced-motion substitution is declarative data; the runtime decides whether it applies.
+
+## 10. Validation and versions
 
 The JSON Schema checks shapes, enums, patterns and required fields. The Rust reader (`SourceModel::from_json`) also checks the rules a schema cannot express:
 
 - sorted, unique identifiers, and slot names unique within a component;
 - every location and import names a listed file;
-- every reference resolves: screen and instance components, instance props, slot reads within the same component, item reads inside their list, item schemas, tokens, and edge nodes and screens;
+- every reference resolves: screen and instance components, instance props, slot reads within the same component, item reads inside their list, item schemas, tokens, edge nodes and screens, and motion targets;
+- a `layer` wraps exactly one child, grid starts and spans are integers at least 1, and motion timing values are finite and in range;
 - style values fit their property, token aliases do not loop, and `otherwise` arms come last.
 
 `npm run check:source-model` validates the reference against the schema, checks that bad shapes are rejected, and runs the reader's tests. Those tests also check that every reference location points at the fixture source and that the file digests match.
 
+Reader feature negotiation is explicit in `dui-core`. `SourceModel::from_json` is equivalent to `from_json_with_capabilities` with `ReaderCapabilities::current()`. A reader declares additive features in `ReaderCapabilities`; `ReaderCapabilities::base()` declares none, and validation reports `unsupported additive feature` errors rather than silently ignoring fields. `SourceModel::required_features()` reports the additive features a document uses. This is reader negotiation only. Platform capability and loss data stay outside the schema in shared rule-pack JSON records that point at v1 field paths.
+
 Version 1 changes only by addition. A new optional field, a new style property, a new enum value or a new node kind that older readers can ignore stays in version 1. Removing or renaming a field, enum value or kind, making an optional field required, or changing what an existing value means creates `schemaVersion` 2 with a new schema file; the version 1 file and reader then stop changing. `npm run check:source-model-additive` compares the version 1 schema with the pull request's base and fails on any removal or rename. Readers reject versions they do not know.
 
-## 10. Drawing the model
+## 11. Drawing the model
 
 A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for `wasm32-unknown-unknown`, so the desktop viewer and a web canvas share one reader. Every property maps onto a flexbox engine. [GPUI](roadmap.md#default-pipeline), the reference target, maps them as follows. Cards drawn this way are labeled approximate.
 

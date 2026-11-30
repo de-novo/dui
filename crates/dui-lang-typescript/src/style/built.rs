@@ -1457,6 +1457,7 @@ fn canonical_length(length: m::Length) -> String {
         m::LengthUnit::Vmin => "vmin",
         m::LengthUnit::Vmax => "vmax",
         m::LengthUnit::Percent => "%",
+        m::LengthUnit::Sp => "sp",
     };
     number + unit
 }
@@ -2963,6 +2964,7 @@ impl<'a> Sheet<'a> {
             let ancestor = m::Element {
                 id: String::new(),
                 tag: name,
+                role: None,
                 module: None,
                 props: BTreeMap::new(),
                 style: vec![],

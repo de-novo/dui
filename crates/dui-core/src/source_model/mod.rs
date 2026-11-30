@@ -38,6 +38,10 @@ pub struct SourceModel {
     /// Effective document typography extracted from a bundled stylesheet, when proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document_style: Option<DocumentStyle>,
+    /// Declared motion timelines and bindings. Playback inputs such as clocks and gesture
+    /// velocity remain outside the source model.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub motion: Vec<Motion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub item_schemas: Vec<ItemSchema>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -305,6 +309,8 @@ pub enum Expr {
 pub enum Node {
     Fragment(Fragment),
     Element(Element),
+    /// A one-child ordered wrapper. Nesting layers reproduces modifier order exactly.
+    Layer(Layer),
     Instance(Instance),
     Text(Text),
     Branch(Branch),
@@ -343,6 +349,9 @@ pub struct Fragment {
 pub struct Element {
     pub id: String,
     pub tag: String,
+    /// Platform-neutral element kind. `tag` remains the source spelling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<ElementRole>,
     /// Package that exports the tag, for components from libraries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
@@ -353,6 +362,35 @@ pub struct Element {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved_style: Vec<UnresolvedStyle>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<Node>,
+    pub location: Location,
+}
+
+/// A platform-neutral element kind, independent of the source tag spelling.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ElementRole {
+    Container,
+    Text,
+    Image,
+    Button,
+    TextField,
+    List,
+    ListItem,
+    Scroll,
+    Link,
+}
+
+/// A box that wraps exactly one child. Outer layers apply before inner layers so
+/// ordered modifiers such as padding-then-background and background-then-padding stay distinct.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Layer {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub style: Vec<StyleDeclaration>,
+    /// The source modifier or style operation this layer preserves.
+    pub from: StyleSource,
     pub children: Vec<Node>,
     pub location: Location,
 }
@@ -733,6 +771,23 @@ pub enum StyleProperty {
     // Radius and border
     BorderRadius,
     BorderWidth,
+
+    // Additive schema-v1 style properties.
+    OverflowY,
+    WritingDirection,
+    BoxSizing,
+    GridTemplateColumns,
+    GridTemplateRows,
+    GridColumnStart,
+    GridColumnSpan,
+    GridRowStart,
+    GridRowSpan,
+    Transform,
+    TransformOriginX,
+    TransformOriginY,
+    Isolation,
+    FontOpticalSize,
+    LineSpacing,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -760,6 +815,14 @@ pub enum StyleValue {
     Keyword {
         value: String,
     },
+    /// Ordered grid track definitions.
+    Tracks {
+        tracks: Vec<GridTrack>,
+    },
+    /// Ordered paint-time transform operations. They do not move the layout box.
+    Transforms {
+        operations: Vec<TransformOperation>,
+    },
     /// A design token, with its value when the adapter resolved it.
     Token {
         token: String,
@@ -774,6 +837,88 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// One grid track in a `tracks` value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GridTrack {
+    Length(Length),
+    Fraction(FractionTrack),
+    Keyword(GridTrackKeyword),
+    MinMax(MinMaxTrack),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FractionTrack {
+    #[serde(serialize_with = "number")]
+    pub fr: f64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GridTrackKeyword {
+    Auto,
+    MinContent,
+    MaxContent,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MinMaxTrack {
+    pub min: Box<GridTrack>,
+    pub max: Box<GridTrack>,
+}
+
+/// One ordered paint-time transform operation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TransformOperation {
+    Translate(TranslateOperation),
+    Scale(ScaleOperation),
+    Rotate(RotateOperation),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TranslateOperation {
+    pub translate: TranslateAxes,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TranslateAxes {
+    pub x: Length,
+    pub y: Length,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScaleOperation {
+    pub scale: ScaleAxes,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScaleAxes {
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RotateOperation {
+    pub rotate: RotateDegrees,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RotateDegrees {
+    #[serde(serialize_with = "number")]
+    pub degrees: f64,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -795,6 +940,7 @@ pub enum LengthUnit {
     Percent,
     Pt,
     Dp,
+    Sp,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -803,6 +949,73 @@ pub struct Length {
     #[serde(serialize_with = "number")]
     pub value: f64,
     pub unit: LengthUnit,
+}
+
+/// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
+/// none of these features; existing strict readers reject documents that carry them.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum ReaderFeature {
+    StyleProperty(StyleProperty),
+    SpLength,
+    TracksValue,
+    TransformsValue,
+    LayerNode,
+    ElementRole,
+    Motion,
+}
+
+/// Reader-declared support for additive schema-v1 features.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ReaderCapabilities {
+    features: BTreeSet<ReaderFeature>,
+}
+
+impl ReaderCapabilities {
+    /// The strict base-v1 feature set: none of the additive features.
+    pub fn base() -> Self {
+        Self::default()
+    }
+
+    /// Every additive feature known to this crate.
+    pub fn current() -> Self {
+        let mut capabilities = Self::base();
+        for feature in [
+            ReaderFeature::StyleProperty(StyleProperty::OverflowY),
+            ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
+            ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
+            ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+            ReaderFeature::StyleProperty(StyleProperty::GridTemplateRows),
+            ReaderFeature::StyleProperty(StyleProperty::GridColumnStart),
+            ReaderFeature::StyleProperty(StyleProperty::GridColumnSpan),
+            ReaderFeature::StyleProperty(StyleProperty::GridRowStart),
+            ReaderFeature::StyleProperty(StyleProperty::GridRowSpan),
+            ReaderFeature::StyleProperty(StyleProperty::Transform),
+            ReaderFeature::StyleProperty(StyleProperty::TransformOriginX),
+            ReaderFeature::StyleProperty(StyleProperty::TransformOriginY),
+            ReaderFeature::StyleProperty(StyleProperty::Isolation),
+            ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
+            ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+            ReaderFeature::SpLength,
+            ReaderFeature::TracksValue,
+            ReaderFeature::TransformsValue,
+            ReaderFeature::LayerNode,
+            ReaderFeature::ElementRole,
+            ReaderFeature::Motion,
+        ] {
+            capabilities.features.insert(feature);
+        }
+        capabilities
+    }
+
+    /// Returns this set with one additional declared feature.
+    pub fn with_feature(mut self, feature: ReaderFeature) -> Self {
+        self.features.insert(feature);
+        self
+    }
+
+    pub fn supports(&self, feature: ReaderFeature) -> bool {
+        self.features.contains(&feature)
+    }
 }
 
 /// When a declaration applies. All present fields must hold.
@@ -838,6 +1051,78 @@ pub enum Interaction {
 pub enum ColorScheme {
     Light,
     Dark,
+}
+
+/// A declared motion item. `from` and `to` are endpoints of one style property; playback
+/// supplies clocks, gesture samples and scroll progress.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Motion {
+    pub id: String,
+    /// Existing node whose property changes.
+    pub target: String,
+    pub property: StyleProperty,
+    pub trigger: MotionTrigger,
+    pub from: StyleValue,
+    pub to: StyleValue,
+    #[serde(serialize_with = "number")]
+    pub duration_ms: f64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub delay_ms: Option<f64>,
+    pub easing: MotionEasing,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub iterations: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reduced_motion: Option<ReducedMotion>,
+    pub location: Location,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum MotionTrigger {
+    State { condition: Condition },
+    Presence { phase: PresencePhase },
+    Gesture,
+    Scroll,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PresencePhase {
+    Enter,
+    Exit,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", deny_unknown_fields)]
+pub enum MotionEasing {
+    #[serde(rename = "linear")]
+    Linear,
+    #[serde(rename = "ease")]
+    Ease,
+    #[serde(rename = "ease-in")]
+    EaseIn,
+    #[serde(rename = "ease-out")]
+    EaseOut,
+    #[serde(rename = "ease-in-out")]
+    EaseInOut,
+    #[serde(rename = "cubicBezier")]
+    CubicBezier { points: [f64; 4] },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ReducedMotion {
+    None,
+    Replacement { value: StyleValue },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -940,6 +1225,16 @@ pub struct Diagnostic {
 
 /// Writes whole numbers without a fraction (`600`, not `600.0`) so the canonical text
 /// matches what other JSON writers produce.
+fn optional_number<S: serde::Serializer>(
+    value: &Option<f64>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    match value {
+        Some(value) => number(value, serializer),
+        None => serializer.serialize_none(),
+    }
+}
+
 fn number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
     const EXACT: f64 = 9_007_199_254_740_992.0;
     if value.fract() == 0.0 && value.abs() < EXACT {
@@ -952,8 +1247,19 @@ fn number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::
 }
 
 impl SourceModel {
-    /// Parses and validates a model document.
+    /// Parses and validates a model document for a reader that supports every v1 addition
+    /// known to this crate.
     pub fn from_json(text: &str) -> Result<Self, Vec<ModelError>> {
+        Self::from_json_with_capabilities(text, &ReaderCapabilities::current())
+    }
+
+    /// Parses and validates a model document, then rejects additive v1 features the reader
+    /// did not declare. Readers built before an addition already reject it through strict
+    /// deserialization; this negotiation gives newer readers the same explicit boundary.
+    pub fn from_json_with_capabilities(
+        text: &str,
+        capabilities: &ReaderCapabilities,
+    ) -> Result<Self, Vec<ModelError>> {
         let model: Self = serde_json::from_str(text).map_err(|error| {
             vec![ModelError {
                 pointer: String::new(),
@@ -961,7 +1267,21 @@ impl SourceModel {
             }]
         })?;
         validate(&model)?;
+        model.validate_reader_capabilities(capabilities)?;
         Ok(model)
+    }
+
+    /// Additive v1 features this document uses.
+    pub fn required_features(&self) -> BTreeSet<ReaderFeature> {
+        validate::required_features(self)
+    }
+
+    /// Checks whether this reader declared every additive feature used by the document.
+    pub fn validate_reader_capabilities(
+        &self,
+        capabilities: &ReaderCapabilities,
+    ) -> Result<(), Vec<ModelError>> {
+        validate::validate_reader_capabilities(self, capabilities)
     }
 
     /// Canonical JSON text: two-space indentation and a trailing newline.
@@ -1033,6 +1353,7 @@ impl Node {
         match self {
             Self::Fragment(node) => &node.id,
             Self::Element(node) => &node.id,
+            Self::Layer(node) => &node.id,
             Self::Instance(node) => &node.id,
             Self::Text(node) => &node.id,
             Self::Branch(node) => &node.id,
@@ -1049,6 +1370,7 @@ impl Node {
         match self {
             Self::Fragment(node) => &node.location,
             Self::Element(node) => &node.location,
+            Self::Layer(node) => &node.location,
             Self::Instance(node) => &node.location,
             Self::Text(node) => &node.location,
             Self::Branch(node) => &node.location,
@@ -1066,6 +1388,7 @@ impl Node {
         match self {
             Self::Fragment(node) => node.children.iter().collect(),
             Self::Element(node) => node.children.iter().collect(),
+            Self::Layer(node) => node.children.iter().collect(),
             Self::Instance(node) => node.children.iter().collect(),
             Self::List(node) => node.children.iter().collect(),
             Self::Branch(node) => node.arms.iter().flat_map(|arm| &arm.children).collect(),

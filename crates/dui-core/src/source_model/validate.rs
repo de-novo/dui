@@ -3,8 +3,10 @@
 //! aliases do not loop.
 
 use super::{
-    Component, Condition, Edge, EdgeTarget, Expr, FontSource, Location, Match, Node,
-    SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue, TypeRef,
+    Component, Condition, Edge, EdgeTarget, Expr, FontSource, GridTrack, Location, Match, Motion,
+    MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, ReducedMotion,
+    SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue,
+    TransformOperation, TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -143,6 +145,7 @@ impl<'a> Check<'a> {
         self.sorted("/itemSchemas", &model.item_schemas, |schema| &schema.id);
         self.sorted("/tokens", &model.tokens, |token| &token.id);
         self.sorted("/edges", &model.edges, |edge| &edge.id);
+        self.sorted("/motion", &model.motion, |motion| &motion.id);
 
         for (index, file) in model.files.iter().enumerate() {
             let pointer = format!("/files/{index}");
@@ -203,6 +206,10 @@ impl<'a> Check<'a> {
 
         for (index, component) in model.components.iter().enumerate() {
             self.component(&format!("/components/{index}"), component);
+        }
+
+        for (index, motion) in model.motion.iter().enumerate() {
+            self.motion(&format!("/motion/{index}"), motion);
         }
 
         if let Some(document) = &model.document_style {
@@ -540,6 +547,25 @@ impl<'a> Check<'a> {
                 }
             }
             StyleValue::Keyword { value } => self.non_empty(format!("{pointer}/value"), value),
+            StyleValue::Tracks { tracks } => {
+                if tracks.is_empty() {
+                    self.error(format!("{pointer}/tracks"), "must list at least one track");
+                }
+                for (index, track) in tracks.iter().enumerate() {
+                    self.grid_track(&format!("{pointer}/tracks/{index}"), track);
+                }
+            }
+            StyleValue::Transforms { operations } => {
+                if operations.is_empty() {
+                    self.error(
+                        format!("{pointer}/operations"),
+                        "must list at least one operation",
+                    );
+                }
+                for (index, operation) in operations.iter().enumerate() {
+                    self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -567,6 +593,57 @@ impl<'a> Check<'a> {
                     } else {
                         self.style_value(&format!("{pointer}/refinement"), refinement);
                     }
+                }
+            }
+        }
+    }
+
+    fn grid_track(&mut self, pointer: &str, track: &GridTrack) {
+        match track {
+            GridTrack::Length(length) => {
+                if !length.value.is_finite() {
+                    self.error(format!("{pointer}/value"), "must be a finite number");
+                }
+            }
+            GridTrack::Fraction(fraction) => {
+                if !fraction.fr.is_finite() {
+                    self.error(format!("{pointer}/fr"), "must be a finite number");
+                }
+            }
+            GridTrack::Keyword(_) => {}
+            GridTrack::MinMax(minmax) => {
+                self.grid_track(&format!("{pointer}/min"), &minmax.min);
+                self.grid_track(&format!("{pointer}/max"), &minmax.max);
+            }
+        }
+    }
+
+    fn transform_operation(&mut self, pointer: &str, operation: &TransformOperation) {
+        match operation {
+            TransformOperation::Translate(translate) => {
+                for (axis, length) in [("x", &translate.translate.x), ("y", &translate.translate.y)]
+                {
+                    if !length.value.is_finite() {
+                        self.error(
+                            format!("{pointer}/translate/{axis}/value"),
+                            "must be a finite number",
+                        );
+                    }
+                }
+            }
+            TransformOperation::Scale(scale) => {
+                for (axis, value) in [("x", scale.scale.x), ("y", scale.scale.y)] {
+                    if !value.is_finite() {
+                        self.error(format!("{pointer}/scale/{axis}"), "must be a finite number");
+                    }
+                }
+            }
+            TransformOperation::Rotate(rotate) => {
+                if !rotate.rotate.degrees.is_finite() {
+                    self.error(
+                        format!("{pointer}/rotate/degrees"),
+                        "must be a finite number",
+                    );
                 }
             }
         }
@@ -642,6 +719,20 @@ impl<'a> Check<'a> {
                     self.location(&format!("{style_pointer}/location"), &style.location);
                 }
                 self.children(&format!("{pointer}/children"), &element.children, scope);
+            }
+            Node::Layer(layer) => {
+                for (index, declaration) in layer.style.iter().enumerate() {
+                    self.declaration(&format!("{pointer}/style/{index}"), declaration, scope);
+                }
+                self.non_empty(format!("{pointer}/from/text"), &layer.from.text);
+                self.location(&format!("{pointer}/from/location"), &layer.from.location);
+                if layer.children.len() != 1 {
+                    self.error(
+                        format!("{pointer}/children"),
+                        "layer must wrap exactly one child",
+                    );
+                }
+                self.children(&format!("{pointer}/children"), &layer.children, scope);
             }
             Node::Instance(instance) => {
                 match self.components.get(instance.component.as_str()) {
@@ -993,6 +1084,8 @@ impl<'a> Check<'a> {
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
+            | StyleValue::Tracks { .. }
+            | StyleValue::Transforms { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1044,6 +1137,8 @@ impl<'a> Check<'a> {
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
+            | StyleValue::Tracks { .. }
+            | StyleValue::Transforms { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1123,6 +1218,115 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn motion_style_value(&mut self, pointer: &str, property: StyleProperty, value: &StyleValue) {
+        self.style_value(pointer, value);
+        let checked = match value {
+            StyleValue::Token { token, resolved } => {
+                if !self.tokens.contains_key(token.as_str()) {
+                    self.error(
+                        format!("{pointer}/token"),
+                        format!("unknown token {token:?}"),
+                    );
+                }
+                resolved
+                    .as_deref()
+                    .map(|resolved| (format!("{pointer}/resolved"), resolved))
+            }
+            other @ (StyleValue::Length { .. }
+            | StyleValue::Clamp { .. }
+            | StyleValue::Color { .. }
+            | StyleValue::Number { .. }
+            | StyleValue::Keyword { .. }
+            | StyleValue::Tracks { .. }
+            | StyleValue::Transforms { .. }
+            | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
+        };
+        if let Some((pointer, value)) = checked
+            && !accepts(property, value)
+        {
+            self.error(pointer, format!("not a value for {:?}", property));
+        }
+        if let StyleValue::Unresolved {
+            refinement: Some(refinement),
+            ..
+        } = value
+            && !accepts(property, refinement)
+        {
+            self.error(
+                format!("{pointer}/refinement"),
+                format!("not a value for {:?}", property),
+            );
+        }
+    }
+
+    fn motion(&mut self, pointer: &str, motion: &'a Motion) {
+        self.non_empty(format!("{pointer}/id"), &motion.id);
+        self.location(&format!("{pointer}/location"), &motion.location);
+        let scope = self.nodes.get(motion.target.as_str()).map(|node| Scope {
+            component: node.component,
+            slots: node
+                .component
+                .slots
+                .iter()
+                .map(|slot| (slot.id.as_str(), slot))
+                .collect(),
+            lists: node.lists.clone(),
+            bindings: node.bindings.clone(),
+        });
+        if scope.is_none() {
+            self.error(
+                format!("{pointer}/target"),
+                format!("unknown node {:?}", motion.target),
+            );
+        }
+        self.motion_style_value(&format!("{pointer}/from"), motion.property, &motion.from);
+        self.motion_style_value(&format!("{pointer}/to"), motion.property, &motion.to);
+        if !motion.duration_ms.is_finite() || motion.duration_ms < 0.0 {
+            self.error(
+                format!("{pointer}/durationMs"),
+                "must be a finite non-negative number",
+            );
+        }
+        if let Some(delay) = motion.delay_ms
+            && !delay.is_finite()
+        {
+            self.error(format!("{pointer}/delayMs"), "must be a finite number");
+        }
+        if let Some(iterations) = motion.iterations
+            && (!iterations.is_finite() || iterations <= 0.0)
+        {
+            self.error(
+                format!("{pointer}/iterations"),
+                "must be a finite positive number",
+            );
+        }
+        if let MotionEasing::CubicBezier { points } = &motion.easing {
+            for (index, point) in points.iter().enumerate() {
+                if !point.is_finite() {
+                    self.error(
+                        format!("{pointer}/easing/points/{index}"),
+                        "must be a finite number",
+                    );
+                }
+            }
+        }
+        if let Some(reduced) = &motion.reduced_motion {
+            match reduced {
+                ReducedMotion::None => {}
+                ReducedMotion::Replacement { value } => self.motion_style_value(
+                    &format!("{pointer}/reducedMotion/value"),
+                    motion.property,
+                    value,
+                ),
+            }
+        }
+        if let MotionTrigger::State { condition } = &motion.trigger
+            && let Some(scope) = scope
+        {
+            self.condition(&format!("{pointer}/trigger/condition"), condition, &scope);
+        }
+    }
+
     fn edge(&mut self, pointer: &str, edge: &'a Edge) {
         self.non_empty(format!("{pointer}/id"), &edge.id);
         self.location(&format!("{pointer}/location"), &edge.location);
@@ -1166,10 +1370,420 @@ impl<'a> Check<'a> {
     }
 }
 
+/// Additive features used by a model, with the first JSON pointer where each appears.
+pub fn required_features(model: &SourceModel) -> BTreeSet<ReaderFeature> {
+    let mut scan = FeatureScan::default();
+    scan.model(model);
+    scan.uses.keys().copied().collect()
+}
+
+/// Rejects additive v1 features a reader did not declare. This is a negotiation error,
+/// separate from schema and semantic validation.
+pub fn validate_reader_capabilities(
+    model: &SourceModel,
+    capabilities: &ReaderCapabilities,
+) -> Result<(), Vec<ModelError>> {
+    let mut scan = FeatureScan::default();
+    scan.model(model);
+    let errors: Vec<ModelError> = scan
+        .uses
+        .iter()
+        .filter(|(feature, _)| !capabilities.supports(**feature))
+        .map(|(feature, pointer)| ModelError {
+            pointer: pointer.clone(),
+            message: format!("unsupported additive feature {feature:?} for this reader"),
+        })
+        .collect();
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
+#[derive(Default)]
+struct FeatureScan {
+    uses: BTreeMap<ReaderFeature, String>,
+}
+
+impl FeatureScan {
+    fn mark(&mut self, feature: ReaderFeature, pointer: &str) {
+        self.uses
+            .entry(feature)
+            .or_insert_with(|| pointer.to_owned());
+    }
+
+    fn property(&mut self, property: StyleProperty, pointer: &str) {
+        use StyleProperty as P;
+        if matches!(
+            property,
+            P::OverflowY
+                | P::WritingDirection
+                | P::BoxSizing
+                | P::GridTemplateColumns
+                | P::GridTemplateRows
+                | P::GridColumnStart
+                | P::GridColumnSpan
+                | P::GridRowStart
+                | P::GridRowSpan
+                | P::Transform
+                | P::TransformOriginX
+                | P::TransformOriginY
+                | P::Isolation
+                | P::FontOpticalSize
+                | P::LineSpacing
+        ) {
+            self.mark(ReaderFeature::StyleProperty(property), pointer);
+        }
+    }
+
+    fn length(&mut self, pointer: &str, length: &super::Length) {
+        if length.unit == super::LengthUnit::Sp {
+            self.mark(ReaderFeature::SpLength, pointer);
+        }
+    }
+
+    fn model(&mut self, model: &SourceModel) {
+        for (index, component) in model.components.iter().enumerate() {
+            let pointer = format!("/components/{index}");
+            for (slot_index, slot) in component.slots.iter().enumerate() {
+                if let Some(initial) = &slot.initial {
+                    self.expr(&format!("{pointer}/slots/{slot_index}/initial"), initial);
+                }
+            }
+            self.node(&format!("{pointer}/root"), &component.root);
+        }
+        if let Some(document) = &model.document_style {
+            for (component, classes) in &document.display_classes {
+                for (index, class) in classes.iter().enumerate() {
+                    self.declaration(
+                        &format!("/documentStyle/displayClasses/{component}/{index}/declaration"),
+                        &class.declaration,
+                    );
+                }
+            }
+            for (name, part) in [("root", &document.root), ("body", &document.body)] {
+                if let Some(part) = part {
+                    for (index, declaration) in part.style.iter().enumerate() {
+                        self.declaration(
+                            &format!("/documentStyle/{name}/style/{index}"),
+                            declaration,
+                        );
+                    }
+                }
+            }
+        }
+        for (index, token) in model.tokens.iter().enumerate() {
+            self.style_value(&format!("/tokens/{index}/value"), &token.value);
+            for (mode, value) in &token.modes {
+                self.style_value(&format!("/tokens/{index}/modes/{mode}"), value);
+            }
+        }
+        for (index, edge) in model.edges.iter().enumerate() {
+            if let EdgeTarget::Opaque { expr } = &edge.to {
+                self.expr(&format!("/edges/{index}/to/expr"), expr);
+            }
+        }
+        for (index, motion) in model.motion.iter().enumerate() {
+            self.motion(&format!("/motion/{index}"), motion);
+        }
+    }
+
+    fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration) {
+        self.property(declaration.property, &format!("{pointer}/property"));
+        self.style_value(&format!("{pointer}/value"), &declaration.value);
+        if let Some(condition) = &declaration.when {
+            self.condition(&format!("{pointer}/when"), condition);
+        }
+    }
+
+    fn style_value(&mut self, pointer: &str, value: &StyleValue) {
+        match value {
+            StyleValue::Length { unit, .. } => {
+                if *unit == super::LengthUnit::Sp {
+                    self.mark(ReaderFeature::SpLength, pointer);
+                }
+            }
+            StyleValue::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length(&format!("{pointer}/min"), min);
+                self.length(&format!("{pointer}/preferred"), preferred);
+                self.length(&format!("{pointer}/max"), max);
+            }
+            StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
+            StyleValue::Tracks { tracks } => {
+                self.mark(ReaderFeature::TracksValue, pointer);
+                for (index, track) in tracks.iter().enumerate() {
+                    self.grid_track(&format!("{pointer}/tracks/{index}"), track);
+                }
+            }
+            StyleValue::Transforms { operations } => {
+                self.mark(ReaderFeature::TransformsValue, pointer);
+                for (index, operation) in operations.iter().enumerate() {
+                    self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
+                }
+            }
+            StyleValue::Token { resolved, .. } => {
+                if let Some(resolved) = resolved {
+                    self.style_value(&format!("{pointer}/resolved"), resolved);
+                }
+            }
+            StyleValue::Unresolved { refinement, .. } => {
+                if let Some(refinement) = refinement {
+                    self.style_value(&format!("{pointer}/refinement"), refinement);
+                }
+            }
+        }
+    }
+
+    fn grid_track(&mut self, pointer: &str, track: &GridTrack) {
+        match track {
+            GridTrack::Length(length) => self.length(pointer, length),
+            GridTrack::Fraction(_) | GridTrack::Keyword(_) => {}
+            GridTrack::MinMax(minmax) => {
+                self.grid_track(&format!("{pointer}/min"), &minmax.min);
+                self.grid_track(&format!("{pointer}/max"), &minmax.max);
+            }
+        }
+    }
+
+    fn transform_operation(&mut self, pointer: &str, operation: &TransformOperation) {
+        if let TransformOperation::Translate(translate) = operation {
+            self.length(&format!("{pointer}/translate/x"), &translate.translate.x);
+            self.length(&format!("{pointer}/translate/y"), &translate.translate.y);
+        }
+    }
+
+    fn condition(&mut self, pointer: &str, condition: &Condition) {
+        for (name, length) in [
+            ("minWidth", &condition.min_width),
+            ("maxWidth", &condition.max_width),
+        ] {
+            if let Some(length) = length {
+                self.length(&format!("{pointer}/{name}"), length);
+            }
+        }
+        if let Some(expr) = &condition.expr {
+            self.expr(&format!("{pointer}/expr"), expr);
+        }
+    }
+
+    fn node(&mut self, pointer: &str, node: &Node) {
+        match node {
+            Node::Fragment(fragment) => {
+                if let Some(provides) = &fragment.provides {
+                    self.expr(&format!("{pointer}/provides/value"), &provides.value);
+                }
+                self.nodes(&format!("{pointer}/children"), &fragment.children);
+            }
+            Node::Element(element) => {
+                if element.role.is_some() {
+                    self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
+                }
+                for (name, value) in &element.props {
+                    self.expr(&format!("{pointer}/props/{name}"), value);
+                }
+                for (index, declaration) in element.style.iter().enumerate() {
+                    self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                self.nodes(&format!("{pointer}/children"), &element.children);
+            }
+            Node::Layer(layer) => {
+                self.mark(ReaderFeature::LayerNode, pointer);
+                for (index, declaration) in layer.style.iter().enumerate() {
+                    self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                self.nodes(&format!("{pointer}/children"), &layer.children);
+            }
+            Node::Instance(instance) => {
+                for (index, source) in instance.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source);
+                }
+                for (name, value) in &instance.props {
+                    self.expr(&format!("{pointer}/props/{name}"), value);
+                }
+                self.nodes(&format!("{pointer}/children"), &instance.children);
+            }
+            Node::Text(text) => {
+                for (index, part) in text.parts.iter().enumerate() {
+                    self.expr(&format!("{pointer}/parts/{index}"), part);
+                }
+            }
+            Node::Branch(branch) => {
+                self.expr(&format!("{pointer}/on"), &branch.on);
+                for (index, arm) in branch.arms.iter().enumerate() {
+                    self.nodes(&format!("{pointer}/arms/{index}/children"), &arm.children);
+                }
+            }
+            Node::List(list) => {
+                self.expr(&format!("{pointer}/source"), &list.source);
+                if let Some(key) = &list.key {
+                    self.expr(&format!("{pointer}/key"), key);
+                }
+                self.nodes(&format!("{pointer}/children"), &list.children);
+            }
+            Node::Outlet(_) | Node::Placeholder(_) => {}
+            Node::RenderFunction(function) => {
+                self.nodes(&format!("{pointer}/children"), &function.children);
+            }
+            Node::Invoke(invoke) => {
+                self.expr(&format!("{pointer}/callee"), &invoke.callee);
+                for (index, argument) in invoke.arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
+            }
+            Node::CreateElement(create) => {
+                self.expr(&format!("{pointer}/tag"), &create.tag);
+                for (name, value) in &create.props {
+                    self.expr(&format!("{pointer}/props/{name}"), value);
+                }
+                self.nodes(&format!("{pointer}/children"), &create.children);
+            }
+        }
+    }
+
+    fn nodes(&mut self, pointer: &str, nodes: &[Node]) {
+        for (index, node) in nodes.iter().enumerate() {
+            self.node(&format!("{pointer}/{index}"), node);
+        }
+    }
+
+    fn expr(&mut self, pointer: &str, expr: &Expr) {
+        match expr {
+            Expr::ViewportMatches {
+                min_width,
+                max_width,
+            } => {
+                for (name, length) in [("minWidth", min_width), ("maxWidth", max_width)] {
+                    if let Some(length) = length {
+                        self.length(&format!("{pointer}/{name}"), length);
+                    }
+                }
+            }
+            Expr::Context { .. }
+            | Expr::Literal { .. }
+            | Expr::Slot { .. }
+            | Expr::Item { .. }
+            | Expr::Binding { .. }
+            | Expr::Undefined => {}
+            Expr::Record { base, fields } => {
+                if let Some(base) = base {
+                    self.expr(&format!("{pointer}/base"), base);
+                }
+                for (key, value) in fields {
+                    self.expr(&format!("{pointer}/fields/{key}"), value);
+                }
+            }
+            Expr::Array { items } => {
+                for (index, item) in items.iter().enumerate() {
+                    self.expr(&format!("{pointer}/items/{index}"), item);
+                }
+            }
+            Expr::Project { source, body, .. } => {
+                self.expr(&format!("{pointer}/source"), source);
+                self.expr(&format!("{pointer}/body"), body);
+            }
+            Expr::Entries { source } => self.expr(&format!("{pointer}/source"), source),
+            Expr::Template { node } | Expr::NodeValue { node } => {
+                self.node(&format!("{pointer}/node"), node);
+            }
+            Expr::Object { properties } => {
+                for (key, value) in properties {
+                    self.expr(&format!("{pointer}/properties/{key}"), value);
+                }
+            }
+            Expr::Index { object, key } | Expr::OptionalIndex { object, key } => {
+                self.expr(&format!("{pointer}/object"), object);
+                self.expr(&format!("{pointer}/key"), key);
+            }
+            Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                self.expr(&format!("{pointer}/condition"), condition);
+                self.expr(&format!("{pointer}/consequent"), consequent);
+                self.expr(&format!("{pointer}/alternate"), alternate);
+            }
+            Expr::Unary { value, .. } => self.expr(&format!("{pointer}/value"), value),
+            Expr::Binary { left, right, .. } => {
+                self.expr(&format!("{pointer}/left"), left);
+                self.expr(&format!("{pointer}/right"), right);
+            }
+            Expr::Opaque { reads, .. } => {
+                for (index, read) in reads.iter().enumerate() {
+                    self.expr(&format!("{pointer}/reads/{index}"), read);
+                }
+            }
+        }
+    }
+
+    fn motion(&mut self, pointer: &str, motion: &Motion) {
+        self.mark(ReaderFeature::Motion, pointer);
+        self.property(motion.property, &format!("{pointer}/property"));
+        self.style_value(&format!("{pointer}/from"), &motion.from);
+        self.style_value(&format!("{pointer}/to"), &motion.to);
+        if let Some(ReducedMotion::Replacement { value }) = &motion.reduced_motion {
+            self.style_value(&format!("{pointer}/reducedMotion/value"), value);
+        }
+        if let MotionTrigger::State { condition } = &motion.trigger {
+            self.condition(&format!("{pointer}/trigger/condition"), condition);
+        }
+    }
+}
+
 /// Which values a property takes. Unresolved values are accepted everywhere.
 fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
     const SIZE: &[&str] = &["auto", "fill", "fit"];
+    match property {
+        P::GridTemplateColumns | P::GridTemplateRows => {
+            return matches!(
+                value,
+                StyleValue::Tracks { .. } | StyleValue::Unresolved { .. }
+            );
+        }
+        P::Transform => {
+            return matches!(
+                value,
+                StyleValue::Transforms { .. } | StyleValue::Unresolved { .. }
+            );
+        }
+        P::GridColumnStart | P::GridRowStart => {
+            return match value {
+                StyleValue::Number { value } => {
+                    value.is_finite() && value.fract() == 0.0 && *value >= 1.0
+                }
+                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
+        P::GridColumnSpan | P::GridRowSpan => {
+            return match value {
+                StyleValue::Number { value } => {
+                    value.is_finite() && value.fract() == 0.0 && *value >= 1.0
+                }
+                StyleValue::Keyword { value } => value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
+        _ => {}
+    }
     let (length, number, color, keywords): (bool, bool, bool, Option<&[&str]>) = match property {
         P::Display => (
             false,
@@ -1191,7 +1805,7 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "none",
             ]),
         ),
-        P::OverflowX => (
+        P::OverflowX | P::OverflowY => (
             false,
             false,
             false,
@@ -1265,7 +1879,10 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::FontSize
         | P::LetterSpacing
         | P::BorderRadius
-        | P::BorderWidth => (true, false, false, Some(&[])),
+        | P::BorderWidth
+        | P::TransformOriginX
+        | P::TransformOriginY
+        | P::LineSpacing => (true, false, false, Some(&[])),
         P::MarginTop | P::MarginBottom | P::MarginStart | P::MarginEnd => {
             (true, false, false, Some(&["auto"]))
         }
@@ -1344,6 +1961,17 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             Some(&["start", "center", "end", "justify", "left", "right"]),
         ),
+        P::WritingDirection => (false, false, false, Some(&["ltr", "rtl"])),
+        P::BoxSizing => (false, false, false, Some(&["content-box", "border-box"])),
+        P::Isolation => (false, false, false, Some(&["auto", "isolate"])),
+        P::FontOpticalSize => (true, false, false, Some(&["auto"])),
+        P::GridTemplateColumns
+        | P::GridTemplateRows
+        | P::GridColumnStart
+        | P::GridColumnSpan
+        | P::GridRowStart
+        | P::GridRowSpan
+        | P::Transform => unreachable!("grid and transform values return before the scalar table"),
     };
     match value {
         StyleValue::Length { .. } | StyleValue::Clamp { .. } => length,
@@ -1355,7 +1983,9 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             value == "inherit" || keywords.is_none_or(|allowed| allowed.contains(&value.as_str()))
         }
         StyleValue::Unresolved { .. } => true,
-        StyleValue::Token { .. } => false,
+        StyleValue::Tracks { .. } | StyleValue::Transforms { .. } | StyleValue::Token { .. } => {
+            false
+        }
     }
 }
 

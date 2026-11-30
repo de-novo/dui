@@ -645,6 +645,7 @@ impl Build<'_> {
         Some(m::Node::Element(m::Element {
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
+            role: None,
             module: None,
             props,
             style,
@@ -1045,6 +1046,7 @@ pub fn extract_with_assets_in_root(
         screens,
         components,
         document_style,
+        motion: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges,
