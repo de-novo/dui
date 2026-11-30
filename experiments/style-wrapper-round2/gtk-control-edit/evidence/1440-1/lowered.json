@@ -1,0 +1,359 @@
+{
+  "fact": {
+    "meaning": "control.edit",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Text",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "target": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "repeat": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "valueChanged": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "Grace Hopper 1906",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "value-changed",
+      "field": "value",
+      "from": "Ada 42",
+      "to": "Grace Hopper 1906"
+    }
+  },
+  "hintChangedPopulated": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Search workspace 2026",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "hint-changed-populated",
+      "field": "hint",
+      "from": "Enter name",
+      "to": "Search workspace 2026"
+    }
+  },
+  "disabledPopulated": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": false
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "disabled-populated",
+      "field": "enabled",
+      "from": true,
+      "to": false
+    }
+  },
+  "readonlyEditableFalseFact": {
+    "meaning": "control.edit",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Text",
+      "location": {
+        "file": "source.ui",
+        "line": 2
+      },
+      "residual": {
+        "editable": false
+      }
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "editable",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "readonlyEditableFalse": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {
+      "editable": false
+    },
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "editable",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ],
+    "control": {
+      "kind": "readonly-editable-false",
+      "platformField": "editable",
+      "from": true,
+      "to": false
+    }
+  },
+  "readonlyCrossPlatformWeb": {
+    "operation": "text-input",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "platform-specific-field",
+        "field": "editable",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkText is a single-line entry. Input-method and CSS node padding are not a user-agent stylesheet.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "ua-appearance-ime",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "blank": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "",
+      "hint": "",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "blank",
+      "fields": [
+        "value",
+        "hint"
+      ],
+      "from": {
+        "value": "Ada 42",
+        "hint": "Enter name"
+      },
+      "to": {
+        "value": "",
+        "hint": ""
+      }
+    }
+  },
+  "disabledBlank": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "",
+      "hint": "",
+      "enabled": false
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "disabled-blank",
+      "field": "enabled",
+      "from": true,
+      "to": false
+    }
+  },
+  "primaryCrossPlatformWeb": {
+    "operation": "text-input",
+    "fields": {
+      "value": "Ada 42",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkText is a single-line entry. Input-method and CSS node padding are not a user-agent stylesheet.",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "ua-appearance-ime",
+        "location": {
+          "file": "source.ui",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "emptyFact": {
+    "meaning": "control.edit",
+    "fields": {
+      "value": "",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "source": {
+      "platform": "gtk",
+      "operation": "Gtk.Text",
+      "location": {
+        "file": "source.ui",
+        "line": 21
+      },
+      "residual": {}
+    },
+    "diagnostics": []
+  },
+  "emptyTarget": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": []
+  },
+  "hintChangedEmpty": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "",
+      "hint": "Search workspace 2026",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "hint-changed-empty",
+      "field": "hint",
+      "from": "Enter name",
+      "to": "Search workspace 2026"
+    }
+  },
+  "disabledEmptyHint": {
+    "operation": "single-line-text",
+    "fields": {
+      "value": "",
+      "hint": "Enter name",
+      "enabled": false
+    },
+    "platformFields": {},
+    "diagnostics": [],
+    "control": {
+      "kind": "disabled-empty-hint",
+      "field": "enabled",
+      "from": true,
+      "to": false
+    }
+  },
+  "emptyCrossPlatformWeb": {
+    "operation": "text-input",
+    "fields": {
+      "value": "",
+      "hint": "Enter name",
+      "enabled": true
+    },
+    "platformFields": {},
+    "diagnostics": [
+      {
+        "code": "check-platform-semantics",
+        "platform": "gtk",
+        "detail": "GtkText is a single-line entry. Input-method and CSS node padding are not a user-agent stylesheet.",
+        "location": {
+          "file": "source.ui",
+          "line": 21
+        }
+      },
+      {
+        "code": "check-platform-semantics",
+        "platform": "web",
+        "detail": "ua-appearance-ime",
+        "location": {
+          "file": "source.ui",
+          "line": 21
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "fact": "7eae8cb0399ec5e2d859b539727f576296f73be6a4da1b1219d208fe28cd6098",
+    "target": "9f72c77d6684eb628f0bff6380e547fb090c0e8f225c9b610aed945cff2ede78",
+    "repeat": "9f72c77d6684eb628f0bff6380e547fb090c0e8f225c9b610aed945cff2ede78",
+    "valueChanged": "ae619a5d2c7a80f8f3d8ca18e0bb578fc07bd64fe81c94c491531fe56c7eacc2",
+    "hintChangedPopulated": "abce5c8143d4d111c1591cd48e3a1d31270c13e7a58ce303534157fcc9ffb2a8",
+    "disabledPopulated": "0022c04b8178aac6c9bb8fee9f8ea2327efb9236faa4fe78e4b0ffc69662a55c",
+    "readonlyEditableFalseFact": "0d84f28d31b5c8f1600e96366d3fe770341675e748f6b2eeb3ff417a12355e7d",
+    "readonlyEditableFalse": "0bbec93621525ee660c322a225739277187b7d518cc306308eccbbe0e6b84fcf",
+    "readonlyCrossPlatformWeb": "b1612d5defff58e44c1834c375973c989816a455f4e50ebb67294fa08cb218ae",
+    "blank": "25e42eb77b52243c929d1a1ecd62918ccbac5e382e3221ead1facffb3a41ea0e",
+    "disabledBlank": "c78fe2c3177c59d0386ff441bcf816e4301cea9e5421154fcd9d6c07bc4c32fb",
+    "primaryCrossPlatformWeb": "c78ee0df70a5d37a3f3f7d4f79ddf8a088e06578ac98bf6f0a49f15886dcb326",
+    "emptyFact": "f074d33a7614846000e8eb3e5c98154f2b30f2a13d457f3160cbdc9a67840fee",
+    "emptyTarget": "448c843fc2204c27ea6480acb248600c6ca8df125dcaf9a326aa46fc33b823a2",
+    "hintChangedEmpty": "ed641a6f316d3aa83d8ef6848be913c8096e87d3f6c7788702f870bcd0710299",
+    "disabledEmptyHint": "2143c5f0d7ac66263a7ba5bfcc3bf86b4dbae7c8cd5fd795970d88717174299d",
+    "emptyCrossPlatformWeb": "6035f1379deab279177ec8c24177926a4bb01fafbb835eda339fbc7667f621f0"
+  }
+}

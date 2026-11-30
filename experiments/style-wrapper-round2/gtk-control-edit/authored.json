@@ -1,0 +1,65 @@
+{
+  "meaning": "control.edit",
+  "platform": "gtk",
+  "sourceOperation": "Gtk.Text",
+  "targetOperation": "single-line-text",
+  "primaryWidgetId": "text-primary",
+  "emptyWidgetId": "text-empty",
+  "presentation": {
+    "background": "#ffffff",
+    "stagePadding": 16,
+    "box": {
+      "width": 280,
+      "height": 44
+    },
+    "borderWidth": 2,
+    "paddingVertical": 8,
+    "paddingHorizontal": 10,
+    "widthChars": 12,
+    "xalign": 0.0,
+    "fontFamily": "DejaVu Sans",
+    "fontSizePx": 16,
+    "enabledFill": "#f2f6ff",
+    "enabledBorder": "#1d4ed8",
+    "enabledTextColor": "#111111",
+    "enabledPlaceholderColor": "#b45309",
+    "disabledFill": "#d6dce5",
+    "disabledBorder": "#6b7280",
+    "disabledTextColor": "#4b5563",
+    "disabledPlaceholderColor": "#9a480f",
+    "caretSentinelColor": "#e11d48",
+    "selectionSentinelColor": "#ec4899"
+  },
+  "landmarks": {
+    "shortValueRightClearX": 130,
+    "shortHintRightClearX": 145
+  },
+  "primary": {
+    "value": "Ada 42",
+    "hint": "Enter name",
+    "enabled": true
+  },
+  "empty": {
+    "value": "",
+    "hint": "Enter name",
+    "enabled": true
+  },
+  "controls": {
+    "valueChanged": {
+      "value": "Grace Hopper 1906"
+    },
+    "hintChanged": {
+      "hint": "Search workspace 2026"
+    },
+    "disabled": {
+      "enabled": false
+    },
+    "readonly": {
+      "editable": false
+    },
+    "blank": {
+      "value": "",
+      "hint": ""
+    }
+  }
+}

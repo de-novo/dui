@@ -1,0 +1,8 @@
+{
+  "operation": "Gtk.Text",
+  "values": {
+    "value": "Ada 42",
+    "hint": "Enter name",
+    "enabled": true
+  }
+}

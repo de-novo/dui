@@ -1,0 +1,8 @@
+{
+  "operation": "Gtk.Text",
+  "values": {
+    "value": "",
+    "hint": "Enter name",
+    "enabled": true
+  }
+}

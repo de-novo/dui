@@ -1,0 +1,247 @@
+{
+  "gtk": "4.24.1",
+  "backend": "x11",
+  "mode": "hint-changed-populated",
+  "viewport": [
+    1440,
+    920
+  ],
+  "scale": 2,
+  "extractedValues": {
+    "value": "Ada 42",
+    "hint": "Search workspace 2026",
+    "enabled": true
+  },
+  "textState": {
+    "widgetClass": "Text",
+    "widgetGType": "GtkText",
+    "isGtkEntry": false,
+    "cssName": "text",
+    "cssClasses": [],
+    "childWidgetTypes": [
+      "GtkLabel"
+    ],
+    "bufferType": "EntryBuffer",
+    "bufferText": "Ada 42",
+    "bufferLength": 6,
+    "textLength": 6,
+    "value": "Ada 42",
+    "placeholderTextRaw": "Search workspace 2026",
+    "hint": "Search workspace 2026",
+    "sensitive": true,
+    "isSensitive": true,
+    "editable": true,
+    "focusable": true,
+    "canFocus": true,
+    "hasFocus": false,
+    "isFocus": false,
+    "stateFlags": [
+      "dir-ltr"
+    ],
+    "hasInsensitiveFlag": false,
+    "hasFocusedFlag": false,
+    "windowIsActive": true,
+    "initialFocusWidget": "realized-hint-changed-populated",
+    "windowFocusWidget": null,
+    "selection": {
+      "hasSelection": false,
+      "start": 0,
+      "end": 0
+    },
+    "cursorPosition": 0,
+    "caretExpectedVisible": false,
+    "visibility": true,
+    "overwriteMode": false,
+    "maxLength": 0,
+    "widthChars": 12,
+    "xalign": 0,
+    "propagateTextWidth": false,
+    "truncateMultiline": true,
+    "inputPurpose": "free-form",
+    "inputHints": 0,
+    "imModule": null,
+    "settings": {
+      "gtkCursorBlink": false,
+      "gtkEntrySelectOnFocus": false,
+      "gtkKeynavUseCaret": false
+    },
+    "cursorExtents": {
+      "start": [
+        0,
+        2,
+        0,
+        18
+      ],
+      "end": [
+        56,
+        2,
+        0,
+        18
+      ],
+      "advancePx": 56,
+      "positions": [
+        [
+          0,
+          2,
+          0,
+          18
+        ],
+        [
+          10,
+          2,
+          0,
+          18
+        ],
+        [
+          20,
+          2,
+          0,
+          18
+        ],
+        [
+          30,
+          2,
+          0,
+          18
+        ],
+        [
+          35,
+          2,
+          0,
+          18
+        ],
+        [
+          45,
+          2,
+          0,
+          18
+        ],
+        [
+          56,
+          2,
+          0,
+          18
+        ]
+      ]
+    },
+    "referencePlaceholderExtents": {
+      "ink": [
+        1,
+        2,
+        190,
+        17
+      ],
+      "logical": [
+        0,
+        0,
+        192,
+        19
+      ]
+    }
+  },
+  "stageBounds": [
+    0,
+    0,
+    1440,
+    920
+  ],
+  "textBounds": [
+    16,
+    16,
+    280,
+    44
+  ],
+  "textMeasure": {
+    "horizontal": {
+      "min": 280,
+      "nat": 280
+    },
+    "vertical": {
+      "min": 44,
+      "nat": 44
+    }
+  },
+  "linked": {
+    "maps": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.46.4",
+        "sha256": "8740b21b15423da495da1c89e83d0fb64ca871bd4da47341d0422d7afb3b25e3",
+        "size": 747768
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz-subset.so.0.61232.0",
+        "sha256": "5391f1d877a4430bc8b40b3fc4804d16aab2e066f37eb8a68154507fd2ee8608",
+        "size": 1132920
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+        "sha256": "dd01ee061b274caa659081705743720ae8df6d3f9e513534227fe6058999de81",
+        "size": 13155456
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+        "sha256": "f8ed09b8ed35a1c19be81434bf7cb0fde1c1a0355b8ac74b7d3cf97788bdffe6",
+        "size": 1366968
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5800.0",
+        "sha256": "56662db0a08c92c9747def3f13c41703fff575b81b0ce0dbad4fb14f311e1d99",
+        "size": 129184
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5800.0",
+        "sha256": "01f236d79af9dd5ac167fa7bde6f383de9c8deb64e17038cd8df1e492de835e3",
+        "size": 75984
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpng16.so.16.59.0",
+        "sha256": "6bba994dcdc65ba08a8dddd43c1e33d6d562597b8ddc0bbde2482673b1f59760",
+        "size": 231648
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.6",
+        "sha256": "2be9211294e2bc088b73617cfe615c0d8f8786c54546bb9eb72130e82c9ed44b",
+        "size": 870552
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0",
+        "sha256": "b330ca2b82b22fbce5e1a15dabfeffdd97e9976c3a3e48a2696628bfd34526d5",
+        "size": 1220816
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+        "sha256": "10cc5f7dfb975c45ecf7ff4156d5b9bbe49960b4db257f44646c031cdb48dfc4",
+        "size": 470992
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.9000.0",
+        "sha256": "90e050acdf0a61be75230cb8cfa6262c6c0739bd28f72ff69c432746e2a1c58c",
+        "size": 1957416
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+        "sha256": "296d483391d16288c2b2b9d1f66377cd51b37cfffff534c41a7737401e20a139",
+        "size": 408024
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+        "sha256": "9990987ffc88baf5bf5a24c0e1d39fe47834556c3a9c058917362e378f2078a3",
+        "size": 1412840
+      }
+    ],
+    "runtimeMarker": "suite=stonking\nfonts-dejavu-core 2.37-9\ngir1.2-gtk-4.0 4.24.1+ds-1\nlibc6 2.44-1ubuntu2\nlibcairo2 1.18.4-3\nlibglib2.0-0t64 2.90.0-1\nlibgtk-4-1 4.24.1+ds-1\nlibpango-1.0-0 1.58.0-1\nx11-apps 7.7+11build4\n"
+  },
+  "capture": {
+    "width": 2880,
+    "height": 1840,
+    "logicalWidth": 1440,
+    "logicalHeight": 920,
+    "scaleFactor": 2,
+    "renderer": "CairoRenderer",
+    "sha256": "d0adc86adecaed33d20d82fee4b6e4278ef9a6455d8ce6e8815a18aa77c00b04"
+  },
+  "x11": {
+    "xid": "0x200069",
+    "xwdSha256": "ccc19879c482a5d2f1070186c190a0891580c733d340658927f63d24516136ea"
+  }
+}

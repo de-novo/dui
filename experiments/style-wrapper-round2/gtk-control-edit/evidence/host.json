@@ -1,0 +1,100 @@
+{
+  "vm": "bx_b2433yv3",
+  "size": "small",
+  "kernel": "Linux 6.8.0-117-generic x86_64 GNU/Linux",
+  "os": "Ubuntu 24.04.4 LTS",
+  "node": "v24.22.1",
+  "hostDpkgStatusSha256": "99c203bac3802e32355d83803070c104107ef31403fc6bdf12e42c1b901ad2fd",
+  "preflight": {
+    "time": "2026-11-30T08:44:50Z",
+    "localStartsBefore": [
+      0,
+      1,
+      42
+    ],
+    "apiStartsBefore": [
+      0,
+      1,
+      35
+    ],
+    "apiStartsAfterResume": [
+      1,
+      2,
+      36
+    ],
+    "activeBeforeResume": {
+      "sandboxes": []
+    },
+    "hours": {
+      "periodEnd": "2026-12-18T02:02:05.000Z",
+      "vmHours": 555.56,
+      "vmHoursRemaining": 293.54
+    },
+    "nextStartDollars": 0
+  },
+  "resumeFlags": [
+    "--no-env",
+    "--ttl",
+    "1800"
+  ],
+  "sourceArchiveSha256": "87c71cc980fcb130a5d46bbaf5d159b9b3c27df98faa40aedc8aefb9e16af1d6",
+  "sourceArchiveBytes": 67863,
+  "setupCommand": {
+    "commandId": "cmd_y7ojt3dutsjn",
+    "startedAt": "2026-11-30T08:45:53.924Z",
+    "finishedAt": "2026-11-30T08:47:13.408Z",
+    "exitCode": 0,
+    "note": "Bootstrapped isolated Ubuntu 26.10 (stonking) GTK 4.24.1 chroot (reusing ../gtk-flow-inline/runtime.sh pins) without modifying host dpkg state."
+  },
+  "command": {
+    "commandId": "cmd_hzbhxytpkcds",
+    "startedAt": "2026-11-30T08:49:51.816Z",
+    "finishedAt": "2026-11-30T08:50:18.412Z",
+    "exitCode": 0
+  },
+  "packCommand": {
+    "commandId": "cmd_9nwxkp3zgqk3",
+    "startedAt": "2026-11-30T08:50:38.339Z",
+    "finishedAt": "2026-11-30T08:50:38.378Z",
+    "exitCode": 0
+  },
+  "retrieveCommand": {
+    "commandId": "cmd_wukzcotgyp0z",
+    "startedAt": "2026-11-30T08:50:38.703Z",
+    "finishedAt": "2026-11-30T08:50:38.713Z",
+    "exitCode": 0
+  },
+  "retrievedArchiveSha256": "088b5d9e8d813d21d6a5d2007add4a45d5d47927135031c0a79292f3e7c7e160",
+  "retrievedArchiveBytes": 387263,
+  "reports": {
+    "evidence/display.json": "b35b05197d0718b4318d15d5ad153f85480244a8a4e0af309064f62f9290c6a8",
+    "evidence/report.json": "e72f2788fe58395a1cefea6dc549cc6c54a227b1b094ebafd77a51aa5f5e9902"
+  },
+  "stop": {
+    "id": "stop_b1e905718738db48",
+    "forced": false,
+    "state": "stopped",
+    "requestedAt": null,
+    "endedAt": "2026-11-30T08:50:56.551Z",
+    "stoppedAt": "2026-11-30T08:50:56.513Z",
+    "snapshotVerifiedAt": "2026-11-30T08:50:56.472Z",
+    "snapshotStatus": "completed",
+    "inbound": "boat-only",
+    "url": null,
+    "desktopUrl": null
+  },
+  "activeAfterStop": {
+    "pageInfo": {
+      "hasMore": false,
+      "limit": 200,
+      "nextCursor": null
+    },
+    "sandboxes": []
+  },
+  "hoursAfterStop": {
+    "periodEnd": "2026-12-18T02:02:05.000Z",
+    "vmHours": 555.56,
+    "vmHoursRemaining": 293.49
+  },
+  "physicalDisplay": "unmeasured"
+}
