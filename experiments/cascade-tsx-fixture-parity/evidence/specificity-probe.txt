@@ -1,0 +1,13 @@
+# simplecss 0.2.2 Selector::parse on the selectors the official helper actually saw,
+# plus the control selectors. Packed with the reconstructed shifts.
+# Host bx_8n7e9nby, cargo run -q in /home/user/cascade-tsx-out/specprobe, crate =0.2.2.
+:before	NONE
+:after	NONE
+:-moz-ui-invalid	NONE
+:host	NONE
+[hidden]:where(:not([hidden=until-found]))	NONE
+.external div	0,1,1	1025
+.missing + .card	0,2,0	2048
+div .card	0,1,1	1025
+#home	1,0,0	1048576
+section > .card	0,1,1	1025
