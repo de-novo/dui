@@ -1,0 +1,1056 @@
+{
+  "role": "invalidation-admin-replay-timing-score",
+  "thresholdMs": 66,
+  "speedClaim": null,
+  "crossBuildSpeedup": null,
+  "memoPushesUsed": false,
+  "lanes": {
+    "full": {
+      "binarySha256": "f540b5cfe109649c6c684f24b2f067a198076c211251379e9e4104fb67415431",
+      "binaryAgrees": true,
+      "baseModelHash": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "groups": [
+        {
+          "width": 1440,
+          "height": 920,
+          "attempts": 10,
+          "missed": 0,
+          "unverified": 0,
+          "verified": 10,
+          "verifiedWithin66": 0,
+          "restoreUnconfirmed": 0,
+          "first": {
+            "index": 1,
+            "totalMs": 485.75634765625,
+            "verified": true,
+            "missed": false,
+            "unverified": false,
+            "within66": false
+          },
+          "warm": {
+            "count": 9,
+            "medianMs": 149.87939453125,
+            "p95Ms": 189.954345703125,
+            "within66": 0
+          }
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "attempts": 10,
+          "missed": 0,
+          "unverified": 0,
+          "verified": 10,
+          "verifiedWithin66": 6,
+          "restoreUnconfirmed": 0,
+          "first": {
+            "index": 1,
+            "totalMs": 59.763671875,
+            "verified": true,
+            "missed": false,
+            "unverified": false,
+            "within66": true
+          },
+          "warm": {
+            "count": 9,
+            "medianMs": 65.61083984375,
+            "p95Ms": 75.506103515625,
+            "within66": 5
+          }
+        }
+      ]
+    },
+    "route": {
+      "binarySha256": "f540b5cfe109649c6c684f24b2f067a198076c211251379e9e4104fb67415431",
+      "binaryAgrees": true,
+      "baseModelHash": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "groups": [
+        {
+          "width": 1440,
+          "height": 920,
+          "attempts": 10,
+          "missed": 0,
+          "unverified": 0,
+          "verified": 10,
+          "verifiedWithin66": 0,
+          "restoreUnconfirmed": 0,
+          "first": {
+            "index": 1,
+            "totalMs": 215.64306640625,
+            "verified": true,
+            "missed": false,
+            "unverified": false,
+            "within66": false
+          },
+          "warm": {
+            "count": 9,
+            "medianMs": 145.5615234375,
+            "p95Ms": 168.931396484375,
+            "within66": 0
+          }
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "attempts": 10,
+          "missed": 0,
+          "unverified": 0,
+          "verified": 10,
+          "verifiedWithin66": 7,
+          "restoreUnconfirmed": 0,
+          "first": {
+            "index": 1,
+            "totalMs": 75.69091796875,
+            "verified": true,
+            "missed": false,
+            "unverified": false,
+            "within66": false
+          },
+          "warm": {
+            "count": 9,
+            "medianMs": 60.33642578125,
+            "p95Ms": 72.452880859375,
+            "within66": 7
+          }
+        }
+      ]
+    },
+    "neutral": {
+      "binarySha256": "f540b5cfe109649c6c684f24b2f067a198076c211251379e9e4104fb67415431",
+      "binaryAgrees": true,
+      "baseModelHash": "1a208fd2e6c4b660d61c85bb7fbc4796151f6f6bf97025c9d84849e56835ceb4",
+      "groups": [
+        {
+          "width": 1440,
+          "height": 920,
+          "attempts": 10,
+          "missed": 0,
+          "unverified": 0,
+          "verified": 10,
+          "verifiedWithin66": 0,
+          "restoreUnconfirmed": 0,
+          "first": {
+            "index": 1,
+            "totalMs": 459.48486328125,
+            "verified": true,
+            "missed": false,
+            "unverified": false,
+            "within66": false
+          },
+          "warm": {
+            "count": 9,
+            "medianMs": 162.895263671875,
+            "p95Ms": 213.740966796875,
+            "within66": 0
+          }
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "attempts": 10,
+          "missed": 0,
+          "unverified": 0,
+          "verified": 10,
+          "verifiedWithin66": 3,
+          "restoreUnconfirmed": 0,
+          "first": {
+            "index": 1,
+            "totalMs": 75.320068359375,
+            "verified": true,
+            "missed": false,
+            "unverified": false,
+            "within66": false
+          },
+          "warm": {
+            "count": 9,
+            "medianMs": 69.01953125,
+            "p95Ms": 79.404296875,
+            "within66": 3
+          }
+        }
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 5,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 6,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 7,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 8,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 9,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 1440,
+      "index": 10,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 5,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 6,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 7,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 8,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 9,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "route",
+      "width": 390,
+      "index": 10,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 1,
+      "first": true,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 2,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 3,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 4,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 5,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 6,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 7,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 8,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 9,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 1440,
+      "index": 10,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 1,
+      "first": true,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 2,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 3,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 4,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 5,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 6,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 7,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 8,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 9,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    },
+    {
+      "lane": "neutral",
+      "width": 390,
+      "index": 10,
+      "first": false,
+      "changedCards": {
+        "instanceAvailable": true,
+        "equal": true,
+        "onlyControl": [],
+        "onlyOther": [],
+        "control": [
+          "route:/403"
+        ],
+        "laneCards": [
+          "route:/403"
+        ]
+      },
+      "rendererReturns": {
+        "available": false,
+        "equal": null
+      }
+    }
+  ]
+}
