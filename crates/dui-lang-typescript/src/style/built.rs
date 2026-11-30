@@ -606,21 +606,337 @@ fn ident(s: &str) -> bool {
 // error. These remain inside an intact rule; conditions stay unknown and values are parsed
 // from source. A genuinely broken rule or declaration still rejects the sheet.
 fn structural_error(f: &File, root: Ast<'_>) -> bool {
+    fn is_css_ident_start(c: char) -> bool {
+        c.is_ascii_alphabetic()
+            || c == '_'
+            || (!c.is_ascii() && !c.is_whitespace() && !c.is_control())
+    }
+    fn is_css_ident_char(c: char) -> bool {
+        c.is_ascii_alphanumeric()
+            || matches!(c, '-' | '_')
+            || (!c.is_ascii() && !c.is_whitespace() && !c.is_control())
+    }
+    fn is_css_ident(s: &str) -> bool {
+        let rest = if let Some(rest) = s.strip_prefix("--") {
+            return !rest.is_empty() && rest.chars().all(is_css_ident_char);
+        } else if let Some(rest) = s.strip_prefix('-') {
+            rest
+        } else {
+            s
+        };
+        let mut chars = rest.chars();
+        chars.next().is_some_and(is_css_ident_start) && chars.all(is_css_ident_char)
+    }
+    fn is_container_name(s: &str) -> bool {
+        is_css_ident(s)
+            && !s.eq_ignore_ascii_case("none")
+            && !s.eq_ignore_ascii_case("and")
+            && !s.eq_ignore_ascii_case("or")
+            && !s.eq_ignore_ascii_case("not")
+    }
+    fn parse_format_after(src: &str, mut pos: usize) -> Option<(usize, usize)> {
+        let bytes = src.as_bytes();
+        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        if !src.get(pos..pos + 7)?.eq_ignore_ascii_case("format(") {
+            return None;
+        }
+        let fmt_open = pos + 6;
+        pos += 7;
+        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        let quote = *bytes.get(pos)?;
+        if !matches!(quote, b'"' | b'\'') {
+            return None;
+        }
+        pos += 1;
+        let content_start = pos;
+        let mut escaped = false;
+        while pos < bytes.len() {
+            let b = bytes[pos];
+            if escaped {
+                escaped = false;
+            } else if b == b'\\' {
+                escaped = true;
+            } else if b == quote {
+                break;
+            } else if matches!(b, b'\n' | b'\r') {
+                return None;
+            }
+            pos += 1;
+        }
+        if pos >= bytes.len() || bytes[pos] != quote || pos == content_start {
+            return None;
+        }
+        pos += 1;
+        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        if bytes.get(pos) != Some(&b')') {
+            return None;
+        }
+        Some((fmt_open, pos))
+    }
+    fn unquoted_url_error(f: &File, n: Ast<'_>, parent: Ast<'_>) -> bool {
+        let (decl, full_end, in_block) = match parent.kind() {
+            "declaration" => {
+                let mut end = parent.end_byte();
+                if let Some(next) = parent.next_sibling()
+                    && next.is_error()
+                    && f.text(next) == ")"
+                    && f.src[parent.end_byte()..next.start_byte()]
+                        .bytes()
+                        .all(|b| b.is_ascii_whitespace())
+                {
+                    end = next.end_byte();
+                }
+                (parent, end, false)
+            }
+            "binary_expression" => {
+                let Some(gp) = parent.parent().filter(|p| p.kind() == "declaration") else {
+                    return false;
+                };
+                let mut end = gp.end_byte();
+                if let Some(next) = gp.next_sibling()
+                    && next.is_error()
+                    && f.text(next) == ")"
+                    && f.src[gp.end_byte()..next.start_byte()]
+                        .bytes()
+                        .all(|b| b.is_ascii_whitespace())
+                {
+                    end = next.end_byte();
+                }
+                (gp, end, false)
+            }
+            "block" if f.text(n) == ")" => {
+                let Some(prev) = n.prev_sibling() else {
+                    return false;
+                };
+                if prev.kind() != "declaration"
+                    || !f.src[prev.end_byte()..n.start_byte()]
+                        .bytes()
+                        .all(|b| b.is_ascii_whitespace())
+                {
+                    return false;
+                }
+                (prev, n.end_byte(), true)
+            }
+            _ => return false,
+        };
+        let Some(value_start) = decl
+            .children(&mut decl.walk())
+            .find(|c| c.kind() == ":")
+            .map(|c| c.end_byte())
+        else {
+            return false;
+        };
+        let slice = &f.src[..full_end];
+        let bytes = slice.as_bytes();
+        let mut pos = value_start;
+        while pos < full_end {
+            match bytes[pos] {
+                b'"' | b'\'' => {
+                    let quote = bytes[pos];
+                    pos += 1;
+                    let mut escaped = false;
+                    while pos < full_end {
+                        let b = bytes[pos];
+                        if escaped {
+                            escaped = false;
+                        } else if b == b'\\' {
+                            escaped = true;
+                        } else if b == quote {
+                            pos += 1;
+                            break;
+                        }
+                        pos += 1;
+                    }
+                    continue;
+                }
+                b'/' if bytes.get(pos + 1) == Some(&b'*') => {
+                    pos += 2;
+                    while pos + 1 < full_end && !(bytes[pos] == b'*' && bytes[pos + 1] == b'/') {
+                        pos += 1;
+                    }
+                    pos = (pos + 2).min(full_end);
+                    continue;
+                }
+                _ => {}
+            }
+            let boundary = pos == value_start
+                || !(bytes[pos - 1].is_ascii_alphanumeric()
+                    || matches!(bytes[pos - 1], b'-' | b'_')
+                    || !bytes[pos - 1].is_ascii());
+            if boundary
+                && slice
+                    .get(pos..pos + 4)
+                    .is_some_and(|head| head.eq_ignore_ascii_case("url("))
+            {
+                let url_open = pos + 3;
+                let mut cursor = pos + 4;
+                while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
+                    cursor += 1;
+                }
+                if cursor < full_end && !matches!(bytes[cursor], b'"' | b'\'') {
+                    let body_start = cursor;
+                    while let Some(c) = slice[cursor..].chars().next() {
+                        if c.is_control()
+                            || c.is_whitespace()
+                            || matches!(c, '"' | '\'' | '(' | ')' | '\\' | '{' | '}' | ';')
+                        {
+                            break;
+                        }
+                        cursor += c.len_utf8();
+                    }
+                    let body_end = cursor;
+                    while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
+                        cursor += 1;
+                    }
+                    if body_end > body_start && bytes.get(cursor) == Some(&b')') {
+                        let url_close = cursor;
+                        let fmt = parse_format_after(slice, url_close + 1);
+                        let start = n.start_byte();
+                        let end = n.end_byte();
+                        if in_block {
+                            let closing = fmt.map_or(url_close, |(_, fmt_close)| fmt_close);
+                            if start == closing && end == closing + 1 {
+                                return true;
+                            }
+                        } else if (start == url_open && end <= url_close)
+                            || (start == url_close && end == url_close + 1)
+                            || fmt.is_some_and(|(fmt_open, fmt_close)| {
+                                (start == url_close && end == fmt_open + 1)
+                                    || (start == fmt_close && end == fmt_close + 1)
+                            })
+                        {
+                            return true;
+                        }
+                        pos = fmt.map_or(url_close + 1, |(_, fmt_close)| fmt_close + 1);
+                        continue;
+                    }
+                }
+            }
+            pos += 1;
+        }
+        false
+    }
+    fn is_escaped_not_attr_open(text: &str) -> bool {
+        let Some((head, rest)) = text.split_at_checked(5) else {
+            return false;
+        };
+        if !head.eq_ignore_ascii_case("not([") {
+            return false;
+        }
+        ["*=", "^=", "$=", "~=", "|=", "="]
+            .into_iter()
+            .find_map(|op| rest.strip_suffix(op))
+            .is_some_and(is_css_ident)
+    }
+    fn is_escaped_not_attr_selector(f: &File, pseudo: Ast<'_>) -> bool {
+        if pseudo.kind() != "pseudo_class_selector" {
+            return false;
+        }
+        let count = pseudo.child_count();
+        if count < 3 {
+            return false;
+        }
+        let (Some(colon), Some(open), Some(val)) = (
+            pseudo.child(count - 3),
+            pseudo.child(count - 2),
+            pseudo.child(count - 1),
+        ) else {
+            return false;
+        };
+        if colon.kind() != ":" || !open.is_error() || val.is_error() || val.is_missing() {
+            return false;
+        }
+        if open.end_byte() != val.start_byte() {
+            return false;
+        }
+        let val_text = f.text(val);
+        is_escaped_not_attr_open(f.text(open))
+            && !val_text.is_empty()
+            && val_text.contains('\\')
+            && !val_text.contains(['{', '}', ';', '[', ']', '(', ')'])
+            && f.src[val.end_byte()..]
+                .trim_start_matches(|c: char| c.is_ascii_whitespace())
+                .starts_with("])")
+    }
     fn recoverable(f: &File, n: Ast<'_>) -> bool {
         if !n.is_error() {
             return false;
         }
+        let Some(parent) = n.parent() else {
+            return false;
+        };
         let text = f.text(n);
-        match n.parent().map(|p| p.kind()) {
-            Some("parenthesized_query") => {
+        match parent.kind() {
+            "parenthesized_query" => {
                 !text.contains(['{', '}', ';'])
                     && (text.starts_with("<=")
                         || text.starts_with(">=")
                         || text.starts_with('<')
                         || text.starts_with('>'))
             }
-            Some("arguments") => text == ",",
-            Some("at_rule") => text.starts_with("content ") && !text.contains(['{', '}', ';']),
+            "arguments" => text == ",",
+            "at_rule" => {
+                !text.contains(['{', '}', ';'])
+                    && (text.starts_with("content ")
+                        || parent.child(0).is_some_and(|kw| {
+                            kw.kind() == "at_keyword"
+                                && f.text(kw).eq_ignore_ascii_case("@container")
+                                && n.prev_sibling().is_some_and(|prev| prev.id() == kw.id())
+                        }) && is_container_name(text)
+                            && f.src[n.end_byte()..].starts_with(|c: char| c.is_ascii_whitespace())
+                            && n.next_sibling()
+                                .is_some_and(|next| next.kind().ends_with("_query")))
+            }
+            "declaration" | "binary_expression" | "block" => unquoted_url_error(f, n, parent),
+            "attribute_selector" => {
+                matches!(text, "i" | "I" | "s" | "S")
+                    && n.next_sibling()
+                        .is_some_and(|next| next.kind() == "]" && !next.is_missing())
+                    && n.prev_sibling().is_some_and(|prev| {
+                        matches!(prev.kind(), "plain_value" | "string_value")
+                            && !prev.is_missing()
+                            && prev.prev_sibling().is_some_and(|op| {
+                                matches!(op.kind(), "=" | "~=" | "|=" | "^=" | "$=" | "*=")
+                            })
+                    })
+            }
+            "pseudo_class_selector" => {
+                let count = parent.child_count();
+                count >= 3
+                    && parent
+                        .child(count - 2)
+                        .is_some_and(|open| open.id() == n.id())
+                    && is_escaped_not_attr_selector(f, parent)
+            }
+            "rule_set"
+            | "selectors"
+            | "descendant_selector"
+            | "child_selector"
+            | "sibling_selector"
+            | "adjacent_sibling_selector"
+                if text == "])" =>
+            {
+                let Some(mut cur) = n.prev_sibling() else {
+                    return false;
+                };
+                while cur.kind() != "pseudo_class_selector" {
+                    let Some(last) = cur.child_count().checked_sub(1).and_then(|i| cur.child(i))
+                    else {
+                        return false;
+                    };
+                    cur = last;
+                }
+                f.src[cur.end_byte()..n.start_byte()]
+                    .bytes()
+                    .all(|b| b.is_ascii_whitespace())
+                    && is_escaped_not_attr_selector(f, cur)
+            }
             _ => false,
         }
     }
@@ -4037,4 +4353,141 @@ fn specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Opti
         return None;
     };
     Some(matches.then_some(weight))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Sheet, ThemeClasses};
+
+    fn parse_built(css: &str) -> Result<(), String> {
+        let mut parser = tree_sitter::Parser::new();
+        let file =
+            crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser).expect("parse");
+        Sheet::new(&file, None, None, ThemeClasses::default()).map(|_| ())
+    }
+
+    fn assert_recovers(cases: &[&str]) {
+        for css in cases {
+            assert_eq!(parse_built(css), Ok(()), "expected recovery for: {css}");
+        }
+    }
+
+    fn assert_parse_error(cases: &[&str]) {
+        for css in cases {
+            assert_eq!(
+                parse_built(css),
+                Err("Cannot parse built CSS: bundle.css".into()),
+                "expected parse rejection for: {css}"
+            );
+        }
+    }
+
+    #[test]
+    fn recovers_named_container_queries() {
+        assert_recovers(&[
+            "@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+            "@container sidebar (min-width: 400px){.note{display:block}}",
+            "@container --panel-box (width>=88px) and (height>=40px){.note{display:block}}",
+            "@container _card_1 not (width>=88px){.note{display:block}}",
+            "@container content (width>=88px){.note{display:block}}",
+            "@container content (min-width: 1px){.note{display:block}}",
+        ]);
+        assert_parse_error(&[
+            "@container none (width>=88px){.note{display:block}}",
+            "@container NONE (width>=88px){.note{display:block}}",
+            "@container and (width>=88px){.note{display:block}}",
+            "@container or (width>=88px){.note{display:block}}",
+            "@container 123 (width>=88px){.note{display:block}}",
+            "@container status(width>=88px){.note{display:block}}",
+            "@container status (width>=88px{.note{display:block}}",
+            "@foo status (width>=88px){.note{display:block}}",
+            "@media status (width>=88px){.note{display:block}}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_unquoted_url_declarations() {
+        assert_recovers(&[
+            "@font-face{font-family:Sans;src:url(../media/font-abc123.woff2)format(\"woff2\");font-display:swap}.card{color:#112233}",
+            "@font-face{src:url(../media/font-abc123.woff2) format('woff2')}",
+            "@font-face{src:local(\"Sans\"),url(../media/a.woff2)format(\"woff2\"),url(../../media/b.woff)format(\"woff\")}",
+            ".icon{background-image:url(../media/icon-a.svg)}.card{padding:8px}",
+            ".icon{background-image:url(../media/icon-a.svg);color:#112233}",
+            ".icon{background-image:url(./icon-b.svg)}",
+            ".icon{background-image:url(../icon-c.svg) !important}",
+            ".icon{background-image:url( ../icon-d.svg )}",
+        ]);
+        assert_parse_error(&[
+            ".icon{background-image:url(../media/icon-a.svg}",
+            ".icon{background-image:url(../media/icon-a.svg;color:red}",
+            "@font-face{src:url(../media/font.woff2)format(\"woff2\"}",
+            "@font-face{src:url(../media/font.woff2)format(\"woff2\";font-weight:400}",
+            ".icon{background-image:url(../media/icon-a.svg))}",
+            ".icon{background-image:url(../media/icon-a.svg);)}",
+            ".icon{background-image:url(../media/icon-a.svg;)}",
+            ".icon{background-image:url (../media/icon-a.svg)}",
+            ".a{color:red)format(\"woff2\")}",
+            ".a{color:red;)}",
+            ".a{color:foo(../media/icon.svg)}",
+            ".a{background-image:url(\"../media/icon.svg\"}",
+            ".a{background-image:url(\"../media/icon.svg\") )}",
+            "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
+            ".a{background-image:url(../media/icon.svg) color:red}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_attribute_case_sensitivity_flags() {
+        assert_recovers(&[
+            ".prose :where(ol[type=A s]):not(:where([class~=not-prose] *)){list-style-type:upper-alpha}ol[type=a s]{list-style-type:lower-alpha}",
+            "ol[type=\"a\" i]{color:#112233}",
+            "ol[type=\"a\"i]{color:#112233}",
+            "ol[type=A S]{color:#445566}",
+            "ol[class*=item I]{color:#778899}",
+        ]);
+        assert_parse_error(&[
+            "ol[type=A bogus]{color:red}",
+            "ol[type=A s s]{color:red}",
+            "ol[type s]{color:red}",
+            "ol[type=A s{color:red}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_escaped_space_in_not_attribute_selector() {
+        assert_recovers(&[
+            ".box[data-dir=vertical]:not([class^=h-]):not([class*=\\ h-]){align-self:stretch}.card{color:#123456}",
+            ":not([class*=\\ h-]){height:10px}",
+            ".a:not([class*=\\ h-]) .b{height:10px}",
+            ".a:not([class*=\\ h-]),.b{height:10px}",
+            ".a:not([data-tag=\\ lead]){height:10px}",
+            ".a:not([class*=\\20 h-]){height:10px}",
+        ]);
+        assert_parse_error(&[
+            ".a]){color:red}",
+            ".a:hover]){color:red}",
+            ".a:not(.b)]){color:red}",
+            ".a:not([class*=\\ h-){height:10px}",
+            ".a:not([class*=\\ h-]{height:10px}",
+            ".a:not([class*=\\ h-])]){height:10px}",
+            ".a:foo([class*=\\ h-]){height:10px}",
+            ".a:not([class*=\\ h-;]){height:10px}",
+        ]);
+    }
+
+    #[test]
+    fn rejects_broken_rules_declarations_and_unbundled_imports() {
+        assert_parse_error(&[
+            ".card{color:#123456",
+            ".card{color:}",
+            "@container status (width>=88px){.note{color:}}",
+            ".card{color:#123456;broken}",
+        ]);
+        assert_eq!(
+            parse_built(
+                "@import \"https://cdn.example.com/font.css\";@container status (width>=88px){.note{display:block}}"
+            ),
+            Err("Built CSS must include its imports in one bundle".into())
+        );
+    }
 }
