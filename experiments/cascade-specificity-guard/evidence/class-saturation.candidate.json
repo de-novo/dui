@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "App.tsx",
+      "language": "typescript",
+      "sha256": "0a9af3c2810c7940874d5779199e7353b792a9d1c7afd0921dfe8c36e08f356f"
+    },
+    {
+      "path": "built.css",
+      "language": "css",
+      "sha256": "b10e36a85eb59561c41ce86d9dc87ad499819b84b8de6e4f7d86050bc4ca383d"
+    }
+  ],
+  "screens": [
+    {
+      "id": "App.tsx#App",
+      "name": "App",
+      "component": "App.tsx#App",
+      "origin": "syntax",
+      "location": {
+        "file": "App.tsx",
+        "line": 1,
+        "column": 8,
+        "start": 7,
+        "end": 66
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "App.tsx#App",
+      "name": "App",
+      "location": {
+        "file": "App.tsx",
+        "line": 1,
+        "column": 8,
+        "start": 7,
+        "end": 66
+      },
+      "root": {
+        "kind": "element",
+        "id": "App.tsx#App@0",
+        "tag": "div",
+        "style": [
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding: 12px",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding: 12px",
+              "location": {
+                "file": "built.css",
+                "line": 2,
+                "column": 768,
+                "start": 1552,
+                "end": 1565
+              }
+            }
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding: 12px",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding: 12px",
+              "location": {
+                "file": "built.css",
+                "line": 2,
+                "column": 768,
+                "start": 1552,
+                "end": 1565
+              }
+            }
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding: 12px",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding: 12px",
+              "location": {
+                "file": "built.css",
+                "line": 2,
+                "column": 768,
+                "start": 1552,
+                "end": 1565
+              }
+            }
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "unresolved",
+              "text": "padding: 12px",
+              "reason": "Cannot determine style value from built CSS"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "padding: 12px",
+              "location": {
+                "file": "built.css",
+                "line": 2,
+                "column": 768,
+                "start": 1552,
+                "end": 1565
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "c",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "App.tsx",
+              "line": 1,
+              "column": 48,
+              "start": 47,
+              "end": 48
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "text",
+            "id": "App.tsx#App@0.0",
+            "parts": [
+              {
+                "kind": "literal",
+                "value": "Example"
+              }
+            ],
+            "location": {
+              "file": "App.tsx",
+              "line": 1,
+              "column": 51,
+              "start": 50,
+              "end": 57
+            }
+          }
+        ],
+        "location": {
+          "file": "App.tsx",
+          "line": 1,
+          "column": 32,
+          "start": 31,
+          "end": 63
+        }
+      }
+    }
+  ]
+}

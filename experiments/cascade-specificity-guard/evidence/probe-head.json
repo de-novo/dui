@@ -1,0 +1,49 @@
+{
+  "stockBodyLines": 14,
+  "candidateBodyLines": 2,
+  "guardBodyLines": 16,
+  "stockFileLines": 21,
+  "candidateFileLines": 4,
+  "guardFileLines": 18,
+  "parseCalls": 22903,
+  "specificityCalls": 3213,
+  "scanned": 22621,
+  "candidateDiffs": 3557,
+  "guardDiffs": 3065,
+  "alphabet": " *.#>+a1-_,{",
+  "maxLen": 4,
+  "shortestCandidate": {
+    "len": 0,
+    "selector": "",
+    "stock": "Some(0)",
+    "other": "None"
+  },
+  "shortestGuard": {
+    "len": 0,
+    "selector": "",
+    "stock": "Some(0)",
+    "other": "None"
+  },
+  "classFirstDiff": {
+    "count": 256,
+    "stock": "Some(262144)",
+    "candidate": "Some(261120)",
+    "specificity": "[0,255,0]"
+  },
+  "classStockNone": {
+    "count": 4194304,
+    "stock": "None",
+    "candidate": "Some(261120)",
+    "specificity": "[0,255,0]"
+  },
+  "tag255": {
+    "stock": "Some(255)",
+    "candidate": "Some(255)",
+    "specificity": "[0,0,255]"
+  },
+  "tag256": {
+    "stock": "Some(256)",
+    "candidate": "Some(255)",
+    "specificity": "[0,0,255]"
+  }
+}

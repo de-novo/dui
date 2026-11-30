@@ -1,0 +1,8 @@
+[package]
+name = "cascade-specificity-guard-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+simplecss = "=0.2.2"

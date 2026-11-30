@@ -1,0 +1,33 @@
+stock.rs matches pin
+/home/user/cascade-specificity-guard/evidence/probe.json
+version=0.2.2
+checksum=7a9c6883ca9c3c7c90e888de77b7a5c849c779d25d74a1269b0218b14e8b136c
+
+reused stock-dui ef25f40314dc9dbd478d6095f37f54a2ff3594df21b2b44f34849298e97fba1d
+reused candidate-dui a90a33d06ba2f0f5edbba8a4478ec4e23cc2be554b66d2d92bd627c7bc0bdb54
+scratch /home/user/cascade-tsx-src
++ cargo build -p dui
+    Updating crates.io index
+     Locking 2 packages to latest Rust 1.97.1 compatible versions
+      Adding log v0.4.35
+      Adding simplecss v0.2.2
+   Compiling signal-hook v0.3.18
+   Compiling dui-lang-typescript v0.2.0 (/home/user/cascade-tsx-src/crates/dui-lang-typescript)
+   Compiling dui v0.2.0 (/home/user/cascade-tsx-src/crates/dui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.89s
+a90a33d06ba2f0f5edbba8a4478ec4e23cc2be554b66d2d92bd627c7bc0bdb54  candidate-dui
+5c4d0ec313ba6661a3b75437c046d76cc3cfcf9ef60948e4eed0cf0542d9073d  candidate-trace-dui
+ef25f40314dc9dbd478d6095f37f54a2ff3594df21b2b44f34849298e97fba1d  stock-dui
+binaries ready
+supported-ancestor identical=True stock=0 candidate=0
+supported-ancestor-tie identical=True stock=0 candidate=0
+sibling identical=False stock=0 candidate=0
+malformed-gtgt identical=False stock=0 candidate=0
+malformed-spaced-gt identical=False stock=0 candidate=0
+ident-digit-descendant identical=False stock=2 candidate=2
+ident-double-dash identical=True stock=0 candidate=0
+compound-two-classes identical=False stock=0 candidate=0
+class-saturation identical=False stock=0 candidate=0
+class-overflow identical=False stock=0 candidate=0
+/home/user/cascade-specificity-guard/evidence/models.json
+DONE

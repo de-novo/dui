@@ -1,0 +1,2 @@
+Re-run 2026-11-30T00:44:15Z on bx_8n7e9nby. Same project and binaries as the control. PATH empty, DUI_CHROMIUM=/absent. Both processes exited 2. Stderr length 0. Stdout length 64 on each side:
+{"reason":"Cannot parse built CSS: built.css","status":"error"}

@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "App.tsx",
+      "language": "typescript",
+      "sha256": "e33f2365e50f5e198c1bce4e7bea69d55e8e63adaf18accf84f471ada21aae7e"
+    },
+    {
+      "path": "built.css",
+      "language": "css",
+      "sha256": "19b81c858eba161097989a9630d6fa123a0fe2fbbd063eff17a939bc65fcba61"
+    }
+  ],
+  "screens": [
+    {
+      "id": "App.tsx#App",
+      "name": "App",
+      "component": "App.tsx#App",
+      "origin": "syntax",
+      "location": {
+        "file": "App.tsx",
+        "line": 1,
+        "column": 8,
+        "start": 7,
+        "end": 88
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "App.tsx#App",
+      "name": "App",
+      "location": {
+        "file": "App.tsx",
+        "line": 1,
+        "column": 8,
+        "start": 7,
+        "end": 88
+      },
+      "root": {
+        "kind": "element",
+        "id": "App.tsx#App@0",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "element",
+            "id": "App.tsx#App@0.0",
+            "tag": "div",
+            "style": [
+              {
+                "property": "paddingTop",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "padding: 12px",
+                  "location": {
+                    "file": "built.css",
+                    "line": 2,
+                    "column": 19,
+                    "start": 45,
+                    "end": 58
+                  }
+                }
+              },
+              {
+                "property": "paddingBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "padding: 12px",
+                  "location": {
+                    "file": "built.css",
+                    "line": 2,
+                    "column": 19,
+                    "start": 45,
+                    "end": 58
+                  }
+                }
+              },
+              {
+                "property": "paddingStart",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "padding: 12px",
+                  "location": {
+                    "file": "built.css",
+                    "line": 2,
+                    "column": 19,
+                    "start": 45,
+                    "end": 58
+                  }
+                }
+              },
+              {
+                "property": "paddingEnd",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "stylesheet",
+                  "text": "padding: 12px",
+                  "location": {
+                    "file": "built.css",
+                    "line": 2,
+                    "column": 19,
+                    "start": 45,
+                    "end": 58
+                  }
+                }
+              }
+            ],
+            "unresolvedStyle": [
+              {
+                "syntax": "class",
+                "text": "card",
+                "reason": "Unsupported style syntax",
+                "location": {
+                  "file": "App.tsx",
+                  "line": 1,
+                  "column": 57,
+                  "start": 56,
+                  "end": 60
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "App.tsx#App@0.0.0",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Example"
+                  }
+                ],
+                "location": {
+                  "file": "App.tsx",
+                  "line": 1,
+                  "column": 63,
+                  "start": 62,
+                  "end": 69
+                }
+              }
+            ],
+            "location": {
+              "file": "App.tsx",
+              "line": 1,
+              "column": 41,
+              "start": 40,
+              "end": 75
+            }
+          }
+        ],
+        "location": {
+          "file": "App.tsx",
+          "line": 1,
+          "column": 32,
+          "start": 31,
+          "end": 85
+        }
+      }
+    }
+  ]
+}

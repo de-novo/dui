@@ -1,0 +1,1712 @@
+[
+  {
+    "label": "supported-ancestor",
+    "identical": true,
+    "cssBytes": 61,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.002,
+      "stdoutSha256": "2a8b7b26495a55c9d452b1b985c50fd06ab96b2d48b22745b62e7125001186f9",
+      "stdoutBytes": 4739,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.002,
+      "stdoutSha256": "2a8b7b26495a55c9d452b1b985c50fd06ab96b2d48b22745b62e7125001186f9",
+      "stdoutBytes": 4739,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 19,
+            "start": 45,
+            "end": 58
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": "div .card\t0,1,1"
+      }
+    ]
+  },
+  {
+    "label": "supported-ancestor-tie",
+    "identical": true,
+    "cssBytes": 61,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "1ec2ac40b3668efcc5e63d967df811051f7b820080fc37d3419dd5c8ae1810fa",
+      "stdoutBytes": 4975,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "1ec2ac40b3668efcc5e63d967df811051f7b820080fc37d3419dd5c8ae1810fa",
+      "stdoutBytes": 4975,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 45,
+            "end": 58
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": "div .card\t0,1,1"
+      }
+    ]
+  },
+  {
+    "label": "sibling",
+    "identical": false,
+    "cssBytes": 54,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "16196bf889d0bc7ab2e5bdda0ff07d8d6a883468ee641810c957342f70ade2a9",
+      "stdoutBytes": 4308,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "dafa15e6c2c839a8feb223bcf51809fdf165bd402e294d1722fc08d2ccee6d5a",
+      "stdoutBytes": 4072,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 41,
+            "start": 40,
+            "end": 52
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 41,
+            "start": 40,
+            "end": 52
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 41,
+            "start": 40,
+            "end": 52
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 41,
+            "start": 40,
+            "end": 52
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": ".missing + .card\t0,2,0"
+      }
+    ]
+  },
+  {
+    "label": "malformed-gtgt",
+    "identical": false,
+    "cssBytes": 48,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "e9d940ff54cf507aa072197957ce659872844ed2bbcec6b6a654e5ad9a2bf67f",
+      "stdoutBytes": 4072,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "9ea52f853405f7c8d1f9fc36d428795177d5337138fcde0488d89c6df62a93c7",
+      "stdoutBytes": 4308,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 35,
+            "start": 34,
+            "end": 46
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 35,
+            "start": 34,
+            "end": 46
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 35,
+            "start": 34,
+            "end": 46
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 35,
+            "start": 34,
+            "end": 46
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": "div>>.card\tnone"
+      }
+    ]
+  },
+  {
+    "label": "malformed-spaced-gt",
+    "identical": false,
+    "cssBytes": 51,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "c18dae4bcd0643fcea1dc65901007c3c91701a83e8e117267ffb7db8c3346ab2",
+      "stdoutBytes": 4072,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "b2cac28fae32a15a8f9be273bdc71b566ea9133a0ec5046f032fcc554c4fa476",
+      "stdoutBytes": 4308,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 16,
+            "start": 37,
+            "end": 49
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 16,
+            "start": 37,
+            "end": 49
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 16,
+            "start": 37,
+            "end": 49
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 16,
+            "start": 37,
+            "end": 49
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": "div > > .card\tnone"
+      }
+    ]
+  },
+  {
+    "label": "ident-digit-descendant",
+    "identical": false,
+    "cssBytes": 48,
+    "stock": {
+      "ok": false,
+      "code": 2,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": null,
+      "stdoutBytes": 64,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": false,
+      "code": 2,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": null,
+      "stdoutBytes": 64,
+      "stderr": ""
+    },
+    "stockPadding": null,
+    "candidatePadding": null,
+    "traceAgrees": false,
+    "traceOk": false,
+    "traceLines": []
+  },
+  {
+    "label": "ident-double-dash",
+    "identical": true,
+    "cssBytes": 44,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "781517fe5b81d4e03a98eb59180944887ad34e808ee4f0a3ce7f504b835698f6",
+      "stdoutBytes": 4072,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "781517fe5b81d4e03a98eb59180944887ad34e808ee4f0a3ce7f504b835698f6",
+      "stdoutBytes": 4072,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": []
+  },
+  {
+    "label": "compound-two-classes",
+    "identical": false,
+    "cssBytes": 48,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "069f531aa9e07e2d3d69e3d977a59aaf9533869cc67489cbe375dec27b16906b",
+      "stdoutBytes": 4308,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.001,
+      "stdoutSha256": "41e257c3e5566a88e154f29e5dbdbe6dc6e3c0b070bfc9693bd7f2165e765acb",
+      "stdoutBytes": 4072,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 34,
+            "end": 46
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 34,
+            "end": 46
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 34,
+            "end": 46
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 13,
+            "start": 34,
+            "end": 46
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": ".card.card\t0,2,0"
+      }
+    ]
+  },
+  {
+    "label": "class-saturation",
+    "identical": false,
+    "cssBytes": 1568,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.002,
+      "stdoutSha256": "b0d359c072e54e5c069933430c4cf94b903504c11e91fff23fb20d80a8db8e2e",
+      "stdoutBytes": 4198,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 0.002,
+      "stdoutSha256": "1b6fa0a43271a5cd91145aa7634be47b29ca97cfdf7d9268a3a61b7d5c48ad05",
+      "stdoutBytes": 4214,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 771,
+            "start": 770,
+            "end": 782
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 771,
+            "start": 770,
+            "end": 782
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 771,
+            "start": 770,
+            "end": 782
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 771,
+            "start": 770,
+            "end": 782
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 768,
+            "start": 1552,
+            "end": 1565
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 768,
+            "start": 1552,
+            "end": 1565
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 768,
+            "start": 1552,
+            "end": 1565
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 12px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 768,
+            "start": 1552,
+            "end": 1565
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": ".c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c <len 775>"
+      },
+      {
+        "count": 4,
+        "line": ".c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c <len 772>"
+      }
+    ]
+  },
+  {
+    "label": "class-overflow",
+    "identical": false,
+    "cssBytes": 12582949,
+    "stock": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 9.458,
+      "stdoutSha256": "eb5cb9d5962c1405125101a2c549627473d7e9c2c3c23626b4b268ba21811813",
+      "stdoutBytes": 4377,
+      "stderr": ""
+    },
+    "candidate": {
+      "ok": true,
+      "code": 0,
+      "timeout": false,
+      "seconds": 10.557,
+      "stdoutSha256": "e9fa51829a274008acd8638d8fa21a21a79ca632e6240ab75b5f205327e7c185",
+      "stdoutBytes": 4069,
+      "stderr": ""
+    },
+    "stockPadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 12582914,
+            "start": 12582935,
+            "end": 12582947
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 12582914,
+            "start": 12582935,
+            "end": 12582947
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 12582914,
+            "start": 12582935,
+            "end": 12582947
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "unresolved",
+          "text": "padding: 8px",
+          "reason": "Cannot determine style value from built CSS"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 8px",
+          "location": {
+            "file": "built.css",
+            "line": 2,
+            "column": 12582914,
+            "start": 12582935,
+            "end": 12582947
+          }
+        }
+      }
+    ],
+    "candidatePadding": [
+      {
+        "property": "paddingTop",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingBottom",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingStart",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      },
+      {
+        "property": "paddingEnd",
+        "value": {
+          "kind": "length",
+          "value": 12,
+          "unit": "px"
+        },
+        "from": {
+          "syntax": "stylesheet",
+          "text": "padding: 12px",
+          "location": {
+            "file": "built.css",
+            "line": 1,
+            "column": 8,
+            "start": 7,
+            "end": 20
+          }
+        }
+      }
+    ],
+    "traceAgrees": true,
+    "traceOk": true,
+    "traceLines": [
+      {
+        "count": 4,
+        "line": ".c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c .c <len 12582919>"
+      }
+    ]
+  }
+]

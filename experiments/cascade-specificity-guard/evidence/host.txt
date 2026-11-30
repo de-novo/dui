@@ -1,0 +1,6 @@
+rustc rustc 1.97.1 (8bab26f4f 2026-07-14)
+cargo cargo 1.97.1 (c980f4866 2026-06-30)
+node v24.22.1
+cde937da2b68b1daffec3ec8e834ea3d30c98aef
+?? experiments/run39-rule-fixtures/
+?? experiments/style-wrapper-round2/

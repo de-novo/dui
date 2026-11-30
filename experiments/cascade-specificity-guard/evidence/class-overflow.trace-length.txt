@@ -1,0 +1,6 @@
+Measured 2026-11-30T00:44:15Z from /home/user/cascade-specificity-guard/evidence/class-overflow.trace (50331680 bytes). The file was left on bx_8n7e9nby.
+lines 4
+each line chars 12582919
+selector chars 12582911
+.c count 4194304
+specificity 0,255,0
