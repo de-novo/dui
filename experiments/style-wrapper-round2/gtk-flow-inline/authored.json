@@ -1,0 +1,18 @@
+{
+  "direction": "ltr",
+  "insertions": [
+    { "type": "text", "text": "Left " },
+    { "type": "child-anchor", "widgetId": "chip" },
+    { "type": "text", "text": " Right " }
+  ],
+  "widget": {
+    "id": "chip",
+    "width": 24,
+    "height": 12,
+    "color": "#ff0000"
+  },
+  "background": "#ffffff",
+  "textColor": "#000000",
+  "fontFamily": "DejaVu Sans",
+  "fontSizePx": 16
+}

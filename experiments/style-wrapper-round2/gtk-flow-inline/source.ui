@@ -1,0 +1,25 @@
+<interface>
+  <object class="GtkTextView" id="inline-view">
+    <property name="name">inline-view</property>
+    <property name="editable">false</property>
+    <property name="cursor-visible">false</property>
+    <property name="can-focus">false</property>
+    <property name="focusable">false</property>
+    <property name="wrap-mode">none</property>
+    <property name="left-margin">0</property>
+    <property name="right-margin">0</property>
+    <property name="top-margin">0</property>
+    <property name="bottom-margin">0</property>
+    <property name="pixels-above-lines">0</property>
+    <property name="pixels-below-lines">0</property>
+    <property name="hexpand">true</property>
+    <property name="vexpand">true</property>
+  </object>
+  <object class="GtkDrawingArea" id="chip">
+    <property name="name">chip</property>
+    <property name="can-focus">false</property>
+    <property name="focusable">false</property>
+    <property name="width-request">24</property>
+    <property name="height-request">12</property>
+  </object>
+</interface>
