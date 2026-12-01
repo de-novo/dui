@@ -329,7 +329,9 @@ def keyword_layout_case(prop,keyword):
         st=[decl("boxSizing",kw(keyword)),decl("width",length(100)),decl("height",length(60)),decl("paddingStart",length(20)),decl("borderWidth",length(10)),decl("borderStyle",kw("solid")),decl("borderColor",color(blue)),decl("background",color(red))]
         target=el("target",st)
         parent=absbox("case",40,110,180,120,"#ffffff",children=[target])
-        return base([parent]),[at(45,115,blue),at(139,115,blue) if keyword=="content-box" else at(119,115,"#ffffff")],{}
+        if keyword=="border-box":
+            return base([parent]),[at(45,115,blue),at(100,125,red),at(145,115,"#ffffff")],{}
+        return base([parent]),[at(45,115,blue),at(139,115,blue)],{}
     if prop=="isolation":
         target=el("target",[decl("isolation",kw(keyword)),decl("width",length(100)),decl("height",length(80)),decl("background",color(red))])
         return base([absbox("case",40,110,160,120,"#ffffff",children=[target])]),[at(45,115,red)],{}
@@ -387,7 +389,8 @@ def special_case(cell):
     if cell.startswith("role."):
         role=cell.split(".",1)[1]
         target=el("target",[decl("width",length(120)),decl("height",length(50)),decl("background",color("#eeeeee")),decl("borderWidth",length(2)),decl("borderStyle",kw("solid")),decl("borderColor",color("#0000ff"))],[text("text",role)],role=role)
-        return base([absbox("case",40,110,160,100,"#ffffff",children=[target])]),[at(41,112,"#0000ff"),present(45,115,100,35,"#000000")],{}
+        text_color="#0000ee" if role=="link" else "#000000"
+        return base([absbox("case",40,110,160,100,"#ffffff",children=[target])]),[at(41,112,"#0000ff"),present(45,115,100,35,text_color)],{}
     if cell.startswith("motion."):
         group,kind=cell.split(".")[1:]
         trigger={"state":{"kind":"state","condition":{"expr":exprlit(True)}},"presence":{"kind":"presence","phase":"enter"},"gesture":{"kind":"gesture"},"scroll":{"kind":"scroll"}}.get(kind,{"kind":"gesture"})
@@ -464,6 +467,11 @@ def fixture_for(entry):
 
 def main():
     cells=json.load(open(ADAPTER/"build/cells.json"))["cells"] if (ADAPTER/"build/cells.json").exists() else json.loads(subprocess.check_output([str(ADAPTER/"validator/target/debug/dui-render-ios-validator"),"derive-cells"],cwd=ROOT,text=True))["cells"]
+    shared={row["cell"] for row in json.load(open(ROOT/"rules/render/web.json"))["cells"]}
+    derived={entry["cell"] for entry in cells}
+    missing=sorted(shared-derived)
+    if missing: raise RuntimeError("derived cells missing shared cells: "+", ".join(missing[:5]))
+    cells=[entry for entry in cells if entry["cell"] in shared]
     FIXTURES.mkdir(parents=True,exist_ok=True)
     manifest=[]
     for entry in cells:

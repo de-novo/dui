@@ -692,16 +692,14 @@ public struct SwiftUINativeModelView: View {
     private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext, tag: String) -> AnyView {
         var view = input
         let borderBox = style.keyword("boxSizing", default: "content-box") == "border-box"
-        // SwiftUI's padding consumes part of the following fixed-frame proposal. Add the
-        // reserved edge insets for both box sizing modes; for border-box this makes the
-        // painted outer edge land at the CSS width rather than at width-minus-insets.
+        // SwiftUI's padding consumes part of the following fixed-frame proposal. A
+        // content-box width excludes those insets, while a border-box width already includes them.
         func outerWidth(_ value: Double) -> Double {
-            value + padding.leading + padding.trailing + border.leading + border.trailing
+            borderBox ? value : value + padding.leading + padding.trailing + border.leading + border.trailing
         }
         func outerHeight(_ value: Double) -> Double {
-            value + padding.top + padding.bottom + border.top + border.bottom
+            borderBox ? value : value + padding.top + padding.bottom + border.top + border.bottom
         }
-        _ = borderBox
         let widthValue = style.values["width"]
         var width = scalar(style, "width", axis: .horizontal, fontSize: fontSize).map(outerWidth)
         if case .length(let length)? = widthValue, length.unit == "percent", let base = placement.containerWidth {
