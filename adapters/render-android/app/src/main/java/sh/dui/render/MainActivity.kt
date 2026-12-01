@@ -141,6 +141,13 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
         return lengthPx(value, horizontalBase, verticalBase, viewportWidth, viewportHeight, environment, property)
     }
     var modifier: Modifier = Modifier
+    val marginLeft = dimension("marginStart") ?: 0f
+    val marginRight = dimension("marginEnd") ?: 0f
+    val marginTop = dimension("marginTop") ?: 0f
+    val marginBottom = dimension("marginBottom") ?: 0f
+    if (marginLeft + marginRight + marginTop + marginBottom > 0f) {
+        modifier = modifier.padding(start = marginLeft.dp, end = marginRight.dp, top = marginTop.dp, bottom = marginBottom.dp)
+    }
     val width = dimension("width") ?: when (keywordOf(style, "width")) {
         "fill", "auto" -> horizontalBase
         "fit" -> 0f
@@ -163,8 +170,8 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     val opacity = (numberOf(style, "opacity") ?: 1f).coerceIn(0f, 1f)
     if (width != null) modifier = modifier.requiredWidth((width + borderLeft + borderRight + paddingLeft + paddingRight).dp)
     if (height != null) modifier = modifier.requiredHeight((height + borderTop + borderBottom + paddingTop + paddingBottom).dp)
-    val totalWidth = width?.plus(borderLeft + borderRight + paddingLeft + paddingRight)
-    val totalHeight = height?.plus(borderTop + borderBottom + paddingTop + paddingBottom)
+    val totalWidth = width?.plus(borderLeft + borderRight + paddingLeft + paddingRight + marginLeft + marginRight)
+    val totalHeight = height?.plus(borderTop + borderBottom + paddingTop + paddingBottom + marginTop + marginBottom)
     val overflowX = if (totalWidth != null && totalWidth > horizontalBase) kotlin.math.floor((totalWidth - horizontalBase) / 2f) else 0f
     val overflowY = if (totalHeight != null && totalHeight > verticalBase) kotlin.math.floor((totalHeight - verticalBase) / 2f) else 0f
     if (overflowX != 0f || overflowY != 0f) modifier = modifier.offset(x = overflowX.dp, y = overflowY.dp)

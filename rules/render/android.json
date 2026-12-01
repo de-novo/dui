@@ -794,22 +794,22 @@
     },
     {
       "cell": "style.rowGap=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.rowGap=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.rowGap=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -822,15 +822,15 @@
     },
     {
       "cell": "style.rowGap=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.rowGap=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -906,15 +906,15 @@
     },
     {
       "cell": "style.rowGap=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.rowGap=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -927,8 +927,8 @@
     },
     {
       "cell": "style.rowGap=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1088,22 +1088,22 @@
     },
     {
       "cell": "style.gap=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.gap=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.gap=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1116,15 +1116,15 @@
     },
     {
       "cell": "style.gap=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.gap=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1200,15 +1200,15 @@
     },
     {
       "cell": "style.gap=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.gap=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1221,8 +1221,8 @@
     },
     {
       "cell": "style.gap=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose FlowRow main-axis Arrangement.spacedBy and cross-axis Arrangement.spacedBy",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1823,43 +1823,43 @@
     },
     {
       "cell": "style.marginTop=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginTop=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginTop=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginTop=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginTop=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginTop=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1935,15 +1935,15 @@
     },
     {
       "cell": "style.marginTop=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginTop=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1963,8 +1963,8 @@
     },
     {
       "cell": "style.marginTop=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2131,43 +2131,43 @@
     },
     {
       "cell": "style.marginStart=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginStart=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginStart=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginStart=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginStart=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginStart=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2243,15 +2243,15 @@
     },
     {
       "cell": "style.marginStart=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.marginStart=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2271,8 +2271,8 @@
     },
     {
       "cell": "style.marginStart=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose outer Modifier.padding for margin geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },

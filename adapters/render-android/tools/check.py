@@ -325,7 +325,7 @@ def resolve_fixture_length(unit: str, property_name: str, viewport_width: int, v
 def has_semantic_probe(cell: str) -> bool:
     if cell.startswith("style.width=") or cell.startswith("style.height="):
         return True
-    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap=") or cell.startswith("style.wrap=") or cell.startswith("style.padding"):
+    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap=") or cell.startswith("style.rowGap=") or cell.startswith("style.gap=") or cell.startswith("style.wrap=") or cell.startswith("style.padding") or cell.startswith("style.margin"):
         return True
     if cell.startswith("style.display=") or cell.startswith("when."):
         return True
@@ -535,6 +535,31 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
         second_x = int(round(32.0 + gap))
         return check_points(((1, 1, blue), (second_x + 1, 1, green)))
 
+    if cell.startswith("style.rowGap=") or cell.startswith("style.gap="):
+        property_name, value = cell[len("style."):].split("=", 1)
+        gap = None
+        if value.startswith("length:"):
+            unit = value.split(":", 1)[1]
+            viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+            if unit in viewport_units or unit == "percent":
+                return "not-implemented", "no exact wrapping probe is implemented for this gap unit"
+            gap = resolve_fixture_length(unit, property_name, width, height, font_scale)
+        elif value in ("clamp", "token"):
+            gap = 20.0
+        elif value == "inherit":
+            return "not-implemented", "the fixture parent has no nonzero gap, so inherit cannot be distinguished"
+        if gap is None:
+            return "not-implemented", "no semantic probe is implemented for this gap value"
+        g = int(round(gap))
+        if abs(gap - g) > 0.01:
+            return "not-implemented", "gap does not rasterize to exact integer geometry"
+        second_y = 24 + g + 1
+        if property_name == "rowGap":
+            return check_points(((1, 1, blue), (1, second_y, green), (1, second_y - 2, grey)))
+        red = "#cc3333"
+        second_x = 56 + g + 1
+        return check_points(((1, 1, blue), (second_x, 1, green), (1, second_y, red), (1, second_y - 2, grey)))
+
     if cell.startswith("style.padding"):
         property_name, value_name = cell[len("style.padding"):].split("=", 1)
         property_name = "padding" + property_name
@@ -561,6 +586,30 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
             points = ((1, max(pad - 1, 0), grey), (1, pad + 5, blue), (1, outer_height - 1, grey))
         else:
             points = ((1, 5, blue), (1, 80 + 1 if pad > 1 else 79, grey), (1, outer_height - 1, grey))
+        return check_points(points)
+
+    if cell.startswith("style.margin"):
+        property_name, value_name = cell[len("style.margin"):].split("=", 1)
+        property_name = "margin" + property_name
+        if property_name not in ("marginStart", "marginTop"):
+            return "not-implemented", "no following-sibling margin probe is implemented for this edge"
+        if value_name.startswith("length:"):
+            unit = value_name.split(":", 1)[1]
+            viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+            if unit in viewport_units:
+                return "not-implemented", "no exact visible overflow probe is implemented for this margin viewport unit"
+            amount = resolve_fixture_length(unit, property_name, width, height, font_scale)
+        elif value_name in ("clamp", "token"):
+            amount = 20.0
+        else:
+            return "not-implemented", "no semantic probe is implemented for this margin value"
+        margin = int(round(amount))
+        if abs(amount - margin) > 0.01:
+            return "not-implemented", "margin does not rasterize to exact integer geometry"
+        if property_name == "marginStart":
+            points = ((margin - 1, 5, "#ffffff"), (margin, 5, grey), (margin + 159, 5, grey), (margin + 160, 5, "#ffffff"))
+        else:
+            points = ((1, margin - 1, "#ffffff"), (1, margin, grey), (1, margin + 79, grey), (1, margin + 80, "#ffffff"))
         return check_points(points)
 
     if cell.startswith("style.border"):

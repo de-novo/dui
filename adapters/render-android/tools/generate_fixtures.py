@@ -242,6 +242,8 @@ def target_base_styles(property_name: str) -> list[dict[str, Any]]:
         styles.insert(0, declaration("display", keyword("flex")))
         if property_name != "direction":
             styles.insert(1, declaration("direction", keyword("row")))
+        if property_name in ("rowGap", "gap"):
+            styles.insert(2, declaration("wrap", keyword("wrap")))
     if property_name.startswith("gridTemplate") or property_name.startswith("gridColumn") or property_name.startswith("gridRow"):
         styles.insert(0, declaration("display", keyword("grid")))
     if property_name.startswith("border"):
@@ -267,6 +269,17 @@ def scenario_tree(prefix: str, property_name: str | None, value: dict[str, Any] 
         element(f"{prefix}-child-a", [declaration("width", length(child_width)), declaration("height", length(24)), declaration("background", color("#2050a0"))]),
         element(f"{prefix}-child-b", [declaration("width", length(child_width)), declaration("height", length(24)), declaration("background", color("#3c8c3c"))]),
     ]
+    if property_name == "rowGap":
+        child_boxes = [
+            element(f"{prefix}-child-a", [declaration("width", length(140)), declaration("height", length(24)), declaration("background", color("#2050a0"))]),
+            element(f"{prefix}-child-b", [declaration("width", length(32)), declaration("height", length(24)), declaration("background", color("#3c8c3c"))]),
+        ]
+    elif property_name == "gap":
+        child_boxes = [
+            element(f"{prefix}-child-a", [declaration("width", length(56)), declaration("height", length(24)), declaration("background", color("#2050a0"))]),
+            element(f"{prefix}-child-b", [declaration("width", length(56)), declaration("height", length(24)), declaration("background", color("#3c8c3c"))]),
+            element(f"{prefix}-child-c", [declaration("width", length(32)), declaration("height", length(24)), declaration("background", color("#cc3333"))]),
+        ]
     layout_properties = {
         "display", "direction", "alignItems", "justifyContent", "wrap", "grow", "shrink",
         "flexBasis", "rowGap", "columnGap", "gap", "order", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "gridTemplateColumns",
