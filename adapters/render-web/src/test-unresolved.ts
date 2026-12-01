@@ -1,0 +1,284 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { adapterRoot, type Json } from "./cells.js";
+import { ChromeCdp, type ChromePage } from "./chrome.js";
+import { decodePng, hexColor, sample } from "./png.js";
+import { pageHtml } from "./render-page.js";
+
+const location = { file: "src/Test.tsx", line: 1, column: 1, start: 0, end: 1 };
+const declaration = (property: string, value: Json, when?: Json) => ({
+  property,
+  value,
+  ...(when ? { when } : {}),
+  from: { syntax: "inline", text: `${property}: fixture`, location },
+});
+const text = (id: string, value: string) => ({
+  kind: "text",
+  id,
+  parts: [{ kind: "literal", value }],
+  location,
+});
+
+function fixtureModel(rootBackground: Json[]): Json {
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    documentStyle: {
+      body: {
+        style: [
+          declaration("background", {
+            kind: "unresolved",
+            text: "var(--page-background)",
+            reason: "Cannot prove the effective document style from built CSS",
+          }),
+        ],
+      },
+    },
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: {
+          kind: "element",
+          id: "root-node",
+          tag: "main",
+          style: [
+            declaration("width", { kind: "length", value: 120, unit: "px" }),
+            declaration("height", { kind: "length", value: 80, unit: "px" }),
+            ...rootBackground,
+          ],
+          children: [
+            {
+              kind: "element",
+              id: "target",
+              tag: "div",
+              style: [
+                declaration("width", {
+                  kind: "unresolved",
+                  text: "var(--width)",
+                  reason: "Cannot prove the winning built CSS cascade",
+                  refinement: { kind: "length", value: 173, unit: "px" },
+                }),
+                declaration("height", {
+                  kind: "unresolved",
+                  text: "var(--height)",
+                  reason: "Unsupported value",
+                }),
+              ],
+              unresolvedStyle: [
+                {
+                  syntax: "stylesheet",
+                  text: "@container (width > 10px)",
+                  reason: "Unsupported at-rule",
+                  location,
+                },
+              ],
+              children: [text("content", "content remains visible")],
+              location,
+            },
+            {
+              kind: "element",
+              id: "language",
+              tag: "select",
+              props: { value: { kind: "literal", value: "ko" } },
+              style: [
+                declaration("borderTopColor", {
+                  kind: "unresolved",
+                  text: "var(--border)",
+                  reason: "Cannot determine style value from built CSS",
+                }),
+              ],
+              children: [text("language-ko", "한국어"), text("language-en", "English")],
+              location,
+            },
+            {
+              kind: "element",
+              id: "field",
+              tag: "input",
+              props: { value: { kind: "literal", value: "kept" } },
+              style: [
+                declaration("borderColor", {
+                  kind: "unresolved",
+                  text: "var(--border)",
+                  reason: "Cannot determine style value from built CSS",
+                }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "wide",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 500, unit: "px" }),
+                declaration("height", { kind: "length", value: 1, unit: "px" }),
+              ],
+              children: [],
+              location,
+            },
+          ],
+          location,
+        },
+      },
+    ],
+  };
+}
+
+const resolvedBackground = [
+  declaration("background", {
+    kind: "unresolved",
+    text: "var(--background)",
+    reason: "Cannot determine style value from built CSS",
+  }),
+  declaration("background", { kind: "color", value: "#171717" }, { colorScheme: "dark" }),
+];
+const unresolvedBackground = [
+  declaration("background", {
+    kind: "unresolved",
+    text: "var(--background)",
+    reason: "Cannot determine style value from built CSS",
+    refinement: { kind: "color", value: "#171717" },
+  }),
+];
+
+function geometryScript(): string {
+  return `(() => ({
+    scrollX: window.scrollX,
+    scrollWidth: document.documentElement.scrollWidth,
+    boxes: Array.from(document.querySelectorAll('body *'))
+      .filter((element) => !(element instanceof HTMLElement) ||
+        (!element.classList.contains('dui-unresolved-label') &&
+          !element.classList.contains('dui-unresolved-layer')))
+      .map((element, index) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          index,
+          tag: element.tagName,
+          id: element instanceof HTMLElement ? element.dataset.duiNode ?? element.id : '',
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+        };
+      }),
+  }))()`;
+}
+
+async function openModel(
+  cdp: ChromeCdp,
+  scratch: string,
+  name: string,
+  model: Json,
+  input: Json,
+): Promise<{ page: ChromePage; path: string }> {
+  const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+  const html = pageHtml(model, input, browserJs, false);
+  const path = join(scratch, `${name}.html`);
+  writeFileSync(path, html);
+  const page = await cdp.page(390, 844);
+  await cdp.navigate(page, pathToFileURL(path).href);
+  assert.equal(await cdp.evaluate(page, "window.__duiRenderReady === true"), true);
+  return { page, path };
+}
+
+async function main(): Promise<void> {
+  const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-unresolved-"));
+  const cdp = await ChromeCdp.launch();
+  try {
+    const model = fixtureModel(resolvedBackground);
+    const input = { component: "root", colorScheme: "dark", unresolvedLabels: true };
+    const on = await openModel(cdp, scratch, "labels-on", model, input);
+    const diagnostics = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const target = document.querySelector('[data-dui-node="target"]');
+        const select = document.querySelector('[data-dui-node="language"]');
+        const field = document.querySelector('[data-dui-node="field"]');
+        const labels = Array.from(document.querySelectorAll('.dui-unresolved-label'))
+          .filter((label) => label instanceof HTMLElement && !label.hidden);
+        const targetLabel = labels.find((label) =>
+          label instanceof HTMLElement && label.dataset.duiUnresolved?.includes('width'));
+        return {
+          inlineWidth: target instanceof HTMLElement ? target.style.width : 'missing',
+          computedWidth: target instanceof HTMLElement ? getComputedStyle(target).width : 'missing',
+          labelCount: labels.length,
+          labelText: targetLabel?.textContent ?? '',
+          labelTitle: targetLabel?.getAttribute('title') ?? '',
+          labelPosition: targetLabel ? getComputedStyle(targetLabel).position : '',
+          labelInsideElement: target?.contains(targetLabel ?? null) || select?.contains(targetLabel ?? null),
+          selectText: select?.textContent ?? '',
+          fieldValue: field instanceof HTMLInputElement ? field.value : '',
+          fieldText: field?.textContent ?? '',
+          rootBackground: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(diagnostics.inlineWidth, "", "the width refinement must not be painted inline");
+    assert.notEqual(
+      diagnostics.computedWidth,
+      "173px",
+      "the width refinement must not affect layout",
+    );
+    assert.ok(Number(diagnostics.labelCount) >= 3, "unresolved nodes must carry badges");
+    assert.match(String(diagnostics.labelText), /^!\d+$/, "the badge is a small count");
+    assert.match(String(diagnostics.labelTitle), /width/);
+    assert.match(String(diagnostics.labelTitle), /height/);
+    assert.match(String(diagnostics.labelTitle), /unmapped style/);
+    assert.equal(diagnostics.labelPosition, "absolute");
+    assert.equal(diagnostics.labelInsideElement, false, "badges must not be inserted into content");
+    assert.equal(diagnostics.selectText, "한국어English");
+    assert.equal(diagnostics.fieldValue, "kept");
+    assert.equal(diagnostics.fieldText, "");
+    assert.equal(diagnostics.rootBackground, "rgb(23, 23, 23)");
+
+    const geometryOn = (await cdp.evaluate(on.page, geometryScript())) as Json;
+    await cdp.closePage(on.page);
+
+    const off = await openModel(cdp, scratch, "labels-off", model, {
+      ...input,
+      unresolvedLabels: false,
+    });
+    const hiddenLabels = (await cdp.evaluate(
+      off.page,
+      `Array.from(document.querySelectorAll('.dui-unresolved-label'))
+        .filter((label) => label instanceof HTMLElement && !label.hidden).length`,
+    )) as number;
+    const geometryOff = (await cdp.evaluate(off.page, geometryScript())) as Json;
+    assert.equal(hiddenLabels, 0, "--no-unresolved-labels state must hide every badge");
+    assert.deepEqual(geometryOff, geometryOn, "labels must not change any non-label bounding box");
+
+    await cdp.evaluate(
+      off.page,
+      "window.scrollTo(48, 0); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+      true,
+    );
+    const shot = Buffer.from((await cdp.screenshot(off.page)) as Uint8Array);
+    const image = decodePng(shot);
+    assert.deepEqual(sample(image, 389, 843), hexColor("#171717"));
+    await cdp.closePage(off.page);
+
+    const unproven = await openModel(
+      cdp,
+      scratch,
+      "unproven-background",
+      fixtureModel(unresolvedBackground),
+      input,
+    );
+    await cdp.evaluate(unproven.page, "window.scrollTo(48, 0)", false);
+    const unprovenShot = Buffer.from((await cdp.screenshot(unproven.page)) as Uint8Array);
+    assert.deepEqual(sample(decodePng(unprovenShot), 389, 843), hexColor("#ffffff"));
+    await cdp.closePage(unproven.page);
+  } finally {
+    await cdp.close();
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  console.log(JSON.stringify({ ok: true, test: "unresolved placeholders and canvas background" }));
+}
+
+await main();

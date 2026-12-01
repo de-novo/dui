@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",
+    "render": "npm run build && node dist/render-model.js",
     "build:validator": "cargo build --locked --manifest-path model-validator/Cargo.toml",
     "generate": "npm run build && node dist/generate.js",
     "check": "npm run build:validator && npm run generate && node dist/check.js",
-    "check:cell": "npm run build:validator && npm run generate && node dist/check.js --cell"
+    "check:cell": "npm run build:validator && npm run generate && node dist/check.js --cell",
+    "test": "npm run build && node dist/test-unresolved.js"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
