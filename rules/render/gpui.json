@@ -15,8 +15,10 @@
     },
     {
       "cell": "style.display=flex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps display:flex to the GPUI flex container layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__flex.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.display=flex"
     },
     {
       "cell": "style.display=inline-flex",
@@ -25,8 +27,10 @@
     },
     {
       "cell": "style.display=block",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps display:block to the GPUI block container layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__block.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.display=block"
     },
     {
       "cell": "style.display=inline",
@@ -70,8 +74,10 @@
     },
     {
       "cell": "style.display=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps display:none to GPUI hidden layout so the element is absent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.display=none"
     },
     {
       "cell": "style.display=inherit",
@@ -260,13 +266,17 @@
     },
     {
       "cell": "style.direction=row",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps direction:row to GPUI flex row layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.direction__row.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.direction=row"
     },
     {
       "cell": "style.direction=column",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps direction:column to GPUI flex column layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.direction__column.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.direction=column"
     },
     {
       "cell": "style.direction=overlay",
@@ -290,23 +300,31 @@
     },
     {
       "cell": "style.alignItems=start",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps alignItems:start to the corresponding GPUI cross-axis item alignment",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__start.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.alignItems=start"
     },
     {
       "cell": "style.alignItems=center",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps alignItems:center to the corresponding GPUI cross-axis item alignment",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__center.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.alignItems=center"
     },
     {
       "cell": "style.alignItems=end",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps alignItems:end to the corresponding GPUI cross-axis item alignment",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__end.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.alignItems=end"
     },
     {
       "cell": "style.alignItems=stretch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps alignItems:stretch to GPUI cross-axis stretching",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.alignItems=stretch"
     },
     {
       "cell": "style.alignItems=baseline",
@@ -330,33 +348,45 @@
     },
     {
       "cell": "style.justifyContent=start",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps justifyContent:start to the corresponding GPUI main-axis distribution",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyContent=start"
     },
     {
       "cell": "style.justifyContent=center",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps justifyContent:center to the corresponding GPUI main-axis distribution",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyContent=center"
     },
     {
       "cell": "style.justifyContent=end",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps justifyContent:end to the corresponding GPUI main-axis distribution",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyContent=end"
     },
     {
       "cell": "style.justifyContent=spaceBetween",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps justifyContent:spaceBetween to the corresponding GPUI main-axis distribution",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyContent=spaceBetween"
     },
     {
       "cell": "style.justifyContent=spaceAround",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps justifyContent:spaceAround to the corresponding GPUI main-axis distribution",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyContent=spaceAround"
     },
     {
       "cell": "style.justifyContent=spaceEvenly",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter maps justifyContent:spaceEvenly to the corresponding GPUI main-axis distribution",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyContent=spaceEvenly"
     },
     {
       "cell": "style.justifyContent=inherit",
@@ -375,13 +405,17 @@
     },
     {
       "cell": "style.wrap=wrap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps wrap:wrap to GPUI flex wrapping",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wrap=wrap"
     },
     {
       "cell": "style.wrap=nowrap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps wrap:nowrap to GPUI non-wrapping flex layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wrap=nowrap"
     },
     {
       "cell": "style.wrap=inherit",
@@ -400,8 +434,10 @@
     },
     {
       "cell": "style.grow=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps grow to the GPUI flex_grow layout factor",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.grow__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.grow=number"
     },
     {
       "cell": "style.grow=inherit",
@@ -420,8 +456,10 @@
     },
     {
       "cell": "style.shrink=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps shrink to the GPUI flex_shrink layout factor",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shrink__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shrink=number"
     },
     {
       "cell": "style.shrink=inherit",

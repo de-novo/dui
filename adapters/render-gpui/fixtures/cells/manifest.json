@@ -1,5 +1,5 @@
 {
-  "count": 307,
+  "count": 326,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -2754,6 +2754,177 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__clamp.1440x920.assert.json"
       },
       "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.display=flex",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__flex.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.display__flex.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.display__flex.1440x920.assert.json"
+      },
+      "mapping": "adapter maps display:flex to the GPUI flex container layout"
+    },
+    {
+      "cell": "style.display=block",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__block.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.display__block.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.display__block.1440x920.assert.json"
+      },
+      "mapping": "adapter maps display:block to the GPUI block container layout"
+    },
+    {
+      "cell": "style.direction=row",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.direction__row.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.direction__row.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.direction__row.1440x920.assert.json"
+      },
+      "mapping": "adapter maps direction:row to GPUI flex row layout"
+    },
+    {
+      "cell": "style.direction=column",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.direction__column.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.direction__column.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.direction__column.1440x920.assert.json"
+      },
+      "mapping": "adapter maps direction:column to GPUI flex column layout"
+    },
+    {
+      "cell": "style.display=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.display__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.display__none.1440x920.assert.json"
+      },
+      "mapping": "adapter maps display:none to GPUI hidden layout so the element is absent"
+    },
+    {
+      "cell": "style.alignItems=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__start.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:start to the corresponding GPUI cross-axis item alignment"
+    },
+    {
+      "cell": "style.alignItems=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__center.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:center to the corresponding GPUI cross-axis item alignment"
+    },
+    {
+      "cell": "style.alignItems=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__end.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:end to the corresponding GPUI cross-axis item alignment"
+    },
+    {
+      "cell": "style.alignItems=stretch",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:stretch to GPUI cross-axis stretching"
+    },
+    {
+      "cell": "style.justifyContent=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:start to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:center to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:end to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=spaceBetween",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:spaceBetween to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=spaceAround",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:spaceAround to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=spaceEvenly",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:spaceEvenly to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.wrap=wrap",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.1440x920.assert.json"
+      },
+      "mapping": "adapter maps wrap:wrap to GPUI flex wrapping"
+    },
+    {
+      "cell": "style.wrap=nowrap",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.1440x920.assert.json"
+      },
+      "mapping": "adapter maps wrap:nowrap to GPUI non-wrapping flex layout"
+    },
+    {
+      "cell": "style.grow=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.grow__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.grow__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.grow__number.1440x920.assert.json"
+      },
+      "mapping": "adapter maps grow to the GPUI flex_grow layout factor"
+    },
+    {
+      "cell": "style.shrink=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shrink__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shrink__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shrink__number.1440x920.assert.json"
+      },
+      "mapping": "adapter maps shrink to the GPUI flex_shrink layout factor"
     },
     {
       "cell": "style.background=color",

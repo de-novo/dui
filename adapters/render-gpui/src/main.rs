@@ -245,7 +245,7 @@ fn apply_declaration(mut element: gpui::Div, declaration: &Value, env: &RenderEn
     match (property, value.kind.as_str()) {
         ("display", "keyword") => match value.text.as_deref() {
             Some("block") => element.block(),
-            Some("flex") | Some("inline-flex") => element.flex(),
+            Some("flex") | Some("inline-flex") => element.flex().flex_row(),
             Some("grid") | Some("inline-grid") => element.grid(),
             Some("none") => element.hidden(),
             _ => element,

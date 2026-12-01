@@ -28,6 +28,7 @@ const nominallyImplemented = new Set([
   "style.justifyContent=end",
   "style.justifyContent=spaceBetween",
   "style.justifyContent=spaceAround",
+  "style.justifyContent=spaceEvenly",
   "style.wrap=wrap",
   "style.wrap=nowrap",
   "style.grow=number",

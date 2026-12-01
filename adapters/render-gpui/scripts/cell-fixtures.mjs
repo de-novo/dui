@@ -40,6 +40,10 @@ function keyword(value) {
   return { kind: "keyword", value };
 }
 
+function number(value) {
+  return { kind: "number", value };
+}
+
 function clamp(min, preferred, max) {
   const bare = (item) => ({ value: item.value, unit: item.unit });
   return { kind: "clamp", min: bare(min), preferred: bare(preferred), max: bare(max) };
@@ -492,6 +496,240 @@ function gapCases(property) {
   }));
 }
 
+
+function sameAtBothViewports(samples) {
+  return Object.fromEntries(VIEWPORTS.map((viewport) => [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)]));
+}
+
+function pruneCoveredOutsideSamples(samples, rects) {
+  return samples.filter((item) => {
+    if (item.rgb !== "#ffffff") return true;
+    return !rects.some((rect) => {
+      const left = rect.x * SCALE;
+      const right = (rect.x + rect.width) * SCALE;
+      const top = rect.y * SCALE;
+      const bottom = (rect.y + rect.height) * SCALE;
+      return item.x >= left && item.x < right && item.y >= top && item.y < bottom;
+    });
+  });
+}
+
+function dedupeSamples(samples) {
+  const byPoint = new Map();
+  for (const item of samples) {
+    const key = `${item.x},${item.y}`;
+    const existing = byPoint.get(key);
+    if (!existing) {
+      byPoint.set(key, item);
+    } else if (existing.rgb === item.rgb) {
+      continue;
+    } else if (existing.rgb === "#ffffff") {
+      byPoint.set(key, item);
+    } else if (item.rgb !== "#ffffff") {
+      throw new Error(`contradictory color expectations at ${key}: ${existing.rgb} and ${item.rgb}`);
+    }
+  }
+  return [...byPoint.values()];
+}
+
+function rect(id, x, y, width, height, rgb, extra = []) {
+  return element(id, [
+    decl("width", length(width, "px")),
+    decl("height", length(height, "px")),
+    decl("background", color(rgb)),
+    ...extra,
+  ]);
+}
+
+function layoutProbeRoot(children, extra = []) {
+  return rootShell(children, [decl("paddingStart", length(20, "px")), decl("paddingTop", length(20, "px")), decl("alignItems", keyword("start")), ...extra]);
+}
+
+function layoutCase(cell, mapping, targetStyle, childRects, expectedRects, rootExtra = []) {
+  return {
+    cell,
+    mapping,
+    model: () => modelFor(layoutProbeRoot([element("node:target", targetStyle, childRects)], rootExtra)),
+    assertions: sameAtBothViewports(dedupeSamples(pruneCoveredOutsideSamples(expectedRects.flatMap((item) => exactRectSamples(item.x, item.y, item.width, item.height, item.rgb)), expectedRects))),
+  };
+}
+
+function displayFlexCases() {
+  const rowChildren = [
+    rect("node:first", 0, 0, 40, 20, "#123456"),
+    rect("node:second", 0, 0, 40, 30, "#2563eb"),
+  ];
+  const targetBase = [decl("width", length(200, "px")), decl("height", length(100, "px")), decl("background", color("#ffffff"))];
+  return [
+    layoutCase(
+      "style.display=flex",
+      "adapter maps display:flex to the GPUI flex container layout",
+      [decl("display", keyword("flex")), ...targetBase],
+      rowChildren,
+      [
+        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
+        { x: 60, y: 20, width: 40, height: 30, rgb: "#2563eb" },
+      ],
+    ),
+    layoutCase(
+      "style.display=block",
+      "adapter maps display:block to the GPUI block container layout",
+      [decl("display", keyword("block")), ...targetBase],
+      rowChildren,
+      [
+        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
+        { x: 20, y: 40, width: 40, height: 30, rgb: "#2563eb" },
+      ],
+    ),
+    layoutCase(
+      "style.direction=row",
+      "adapter maps direction:row to GPUI flex row layout",
+      [decl("direction", keyword("row")), ...targetBase],
+      rowChildren,
+      [
+        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
+        { x: 60, y: 20, width: 40, height: 30, rgb: "#2563eb" },
+      ],
+    ),
+    layoutCase(
+      "style.direction=column",
+      "adapter maps direction:column to GPUI flex column layout",
+      [decl("direction", keyword("column")), ...targetBase],
+      rowChildren,
+      [
+        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
+        { x: 20, y: 40, width: 40, height: 30, rgb: "#2563eb" },
+      ],
+    ),
+    {
+      cell: "style.display=none",
+      mapping: "adapter maps display:none to GPUI hidden layout so the element is absent",
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element("node:hidden", [decl("display", keyword("none")), decl("width", length(100, "px")), decl("height", length(100, "px")), decl("background", color("#123456"))]),
+            rect("node:sibling", 0, 0, 40, 30, "#2563eb"),
+          ]),
+        ),
+      assertions: sameAtBothViewports([
+        ...exactRectSamples(20, 20, 40, 30, "#2563eb"),
+        sample(60, 60, "#ffffff"),
+      ]),
+    },
+  ];
+}
+
+function alignItemsCases() {
+  const child = [rect("node:child", 0, 0, 40, 20, "#123456")];
+  const base = [decl("direction", keyword("row")), decl("width", length(240, "px")), decl("height", length(100, "px")), decl("background", color("#ffffff"))];
+  const cases = [
+    ["start", 20],
+    ["center", 60],
+    ["end", 100],
+  ].map(([name, y]) =>
+    layoutCase(
+      `style.alignItems=${name}`,
+      `adapter maps alignItems:${name} to the corresponding GPUI cross-axis item alignment`,
+      [...base, decl("alignItems", keyword(name))],
+      child,
+      [{ x: 20, y, width: 40, height: 20, rgb: "#123456" }],
+    ),
+  );
+  cases.push({
+    cell: "style.alignItems=stretch",
+    mapping: "adapter maps alignItems:stretch to GPUI cross-axis stretching",
+    model: () =>
+      modelFor(
+        layoutProbeRoot([
+          element(
+            "node:target",
+            [...base, decl("alignItems", keyword("stretch"))],
+            [element("node:child", [decl("width", length(40, "px")), decl("background", color("#123456"))])],
+          ),
+        ]),
+      ),
+    assertions: sameAtBothViewports(exactRectSamples(20, 20, 40, 100, "#123456")),
+  });
+  return cases;
+}
+
+function justifyContentCases() {
+  const children = [
+    rect("node:first", 0, 0, 40, 20, "#123456"),
+    rect("node:second", 0, 0, 40, 20, "#2563eb"),
+  ];
+  const specs = [
+    ["start", 240, 20, 60],
+    ["center", 240, 100, 140],
+    ["end", 240, 180, 220],
+    ["spaceBetween", 240, 20, 220],
+    ["spaceAround", 240, 60, 180],
+    ["spaceEvenly", 260, 80, 180],
+  ];
+  return specs.map(([name, containerWidth, firstX, secondX]) =>
+    layoutCase(
+      `style.justifyContent=${name}`,
+      `adapter maps justifyContent:${name} to the corresponding GPUI main-axis distribution`,
+      [decl("direction", keyword("row")), decl("width", length(containerWidth, "px")), decl("height", length(60, "px")), decl("background", color("#ffffff")), decl("justifyContent", keyword(name))],
+      children,
+      [
+        { x: firstX, y: 20, width: 40, height: 20, rgb: "#123456" },
+        { x: secondX, y: 20, width: 40, height: 20, rgb: "#2563eb" },
+      ],
+    ),
+  );
+}
+
+function wrapGrowShrinkCases() {
+  const children = [
+    rect("node:first", 0, 0, 60, 30, "#123456"),
+    rect("node:second", 0, 0, 60, 30, "#2563eb"),
+  ];
+  const wrapBase = [decl("direction", keyword("row")), decl("width", length(100, "px")), decl("background", color("#ffffff"))];
+  return [
+    layoutCase(
+      "style.wrap=wrap",
+      "adapter maps wrap:wrap to GPUI flex wrapping",
+      [...wrapBase, decl("wrap", keyword("wrap"))],
+      children,
+      [
+        { x: 20, y: 20, width: 60, height: 30, rgb: "#123456" },
+        { x: 20, y: 50, width: 60, height: 30, rgb: "#2563eb" },
+      ],
+    ),
+    layoutCase(
+      "style.wrap=nowrap",
+      "adapter maps wrap:nowrap to GPUI non-wrapping flex layout",
+      [...wrapBase, decl("wrap", keyword("nowrap"))],
+      children.map((child) => ({ ...child, style: [...child.style, decl("shrink", number(0))] })),
+      [
+        { x: 20, y: 20, width: 60, height: 30, rgb: "#123456" },
+        { x: 80, y: 20, width: 60, height: 30, rgb: "#2563eb" },
+      ],
+    ),
+    layoutCase(
+      "style.grow=number",
+      "adapter maps grow to the GPUI flex_grow layout factor",
+      [decl("direction", keyword("row")), decl("width", length(200, "px")), decl("height", length(40, "px")), decl("background", color("#ffffff"))],
+      [
+        rect("node:grow", 0, 0, 40, 20, "#123456", [decl("grow", number(1))]),
+        rect("node:fixed", 0, 0, 40, 20, "#2563eb"),
+      ],
+      [
+        { x: 20, y: 20, width: 160, height: 20, rgb: "#123456" },
+        { x: 180, y: 20, width: 40, height: 20, rgb: "#2563eb" },
+      ],
+    ),
+    layoutCase(
+      "style.shrink=number",
+      "adapter maps shrink to the GPUI flex_shrink layout factor",
+      [decl("direction", keyword("row")), decl("width", length(100, "px")), decl("height", length(40, "px")), decl("background", color("#ffffff"))],
+      [rect("node:unshrunk", 0, 0, 120, 20, "#123456", [decl("shrink", number(0))])],
+      [{ x: 20, y: 20, width: 120, height: 20, rgb: "#123456" }],
+    ),
+  ];
+}
+
 function simpleColorCases() {
   return [
     {
@@ -530,6 +768,10 @@ export function cellCases() {
     ...["paddingTop", "paddingBottom", "paddingStart", "paddingEnd"].flatMap((property) => paddingCases(property)),
     ...["marginTop", "marginBottom", "marginStart", "marginEnd"].flatMap((property) => marginCases(property)),
     ...["gap", "rowGap", "columnGap"].flatMap((property) => gapCases(property)),
+    ...displayFlexCases(),
+    ...alignItemsCases(),
+    ...justifyContentCases(),
+    ...wrapGrowShrinkCases(),
     ...simpleColorCases(),
   ];
 }

@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation. 307 of 1382 cells have official-renderer proof; 1075 remain unsupported.
+> Status: dui 0.4 G3 experimental implementation. 326 of 1382 cells have official-renderer proof; 1056 remain unsupported.
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS `screencapture`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. It is not a reimplementation of GPUI painting and it is not part of the default `dui` render path.
 
@@ -22,13 +22,13 @@ The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`
 
 ## Current cell result
 
-The complete generated inventory has **1382 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **307 supported** and **1075 unsupported** cells.
+The complete generated inventory has **1382 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **326 supported** and **1056 unsupported** cells.
 
 | Unsupported reason | Count |
 |---|---:|
-| `no-official-renderer-proof` | 102 |
-| `not-implemented` | 973 |
-| **Total unsupported** | **1075** |
+| `no-official-renderer-proof` | 84 |
+| `not-implemented` | 972 |
+| **Total unsupported** | **1056** |
 
 Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are expressed in logical geometry and multiplied by the recorded backing scale factor 2 before sampling. Every asserted edge is bracketed exactly at that scale: the last inside backing pixel and the first outside backing pixel are adjacent samples.
 

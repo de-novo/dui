@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：dui 0.4 G3 实验实现。1382 个单元中 307 个已有官方渲染器证明，1075 个仍为 unsupported。
+> 状态：dui 0.4 G3 实验实现。1382 个单元中 326 个已有官方渲染器证明，1056 个仍为 unsupported。
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。证明路径在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。它不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
 
@@ -22,13 +22,13 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 
 ## 当前单元结果
 
-完整生成的清单包含 **1382 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 307 个**、**unsupported 1075 个**。
+完整生成的清单包含 **1382 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 326 个**、**unsupported 1056 个**。
 
 | unsupported 原因 | 数量 |
 |---|---:|
-| `no-official-renderer-proof` | 102 |
-| `not-implemented` | 973 |
-| **unsupported 合计** | **1075** |
+| `no-official-renderer-proof` | 84 |
+| `not-implemented` | 972 |
+| **unsupported 合计** | **1056** |
 
 只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 用 logical geometry 表示，采样前乘以记录的 backing scale factor 2。每个被断言的 edge 在该比例下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。
 
