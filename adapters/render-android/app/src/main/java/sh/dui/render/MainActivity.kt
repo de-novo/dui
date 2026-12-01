@@ -258,9 +258,6 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     when {
         direction == "overlay" -> Box(modifier = modifier) { content() }
         direction == "row" && keywordOf(style, "wrap") == "wrap" -> FlowRow(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalArrangement = Arrangement.spacedBy(rowGap.dp)) { content() }
-        direction == "row" && columnGap > 0f -> Box(modifier = modifier) {
-            Row(modifier = Modifier.fillMaxHeight().wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
-        }
         direction == "row" -> Row(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
         else -> Column(modifier = modifier, verticalArrangement = verticalArrangement, horizontalAlignment = horizontalAlignment) { content() }
     }
