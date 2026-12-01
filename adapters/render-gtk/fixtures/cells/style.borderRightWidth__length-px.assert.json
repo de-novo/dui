@@ -1,0 +1,72 @@
+{
+  "cell": "style.borderRightWidth=length:px",
+  "mapping": "adapter resolves the border width length and paints borderRightWidth inside the GTK element border box",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 99,
+          "y": 50,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 88,
+          "y": 50,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 87,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 99,
+          "y": 50,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 88,
+          "y": 50,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 87,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

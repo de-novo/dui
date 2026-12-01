@@ -1,0 +1,48 @@
+{
+  "cell": "style.marginStart=length:percent",
+  "mapping": "adapter resolves the margin length and places the GTK layout box using marginStart",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 167,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 168,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 587,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 588,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

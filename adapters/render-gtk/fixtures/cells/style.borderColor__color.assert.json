@@ -1,0 +1,36 @@
+{
+  "cell": "style.borderColor=color",
+  "mapping": "adapter parses the sRGB value and paints the GTK borderColor border edge",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 60,
+          "y": 23,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 60,
+          "y": 23,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

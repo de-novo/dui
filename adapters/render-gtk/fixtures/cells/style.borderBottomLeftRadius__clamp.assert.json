@@ -1,0 +1,72 @@
+{
+  "cell": "style.borderBottomLeftRadius=clamp",
+  "mapping": "adapter resolves the radius length and clips/fills the GTK rounded rectangle corner",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 22,
+          "y": 107,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 98,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 98,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 107,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 22,
+          "y": 107,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 98,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 98,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 107,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

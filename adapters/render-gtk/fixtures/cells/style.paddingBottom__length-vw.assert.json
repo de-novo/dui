@@ -1,0 +1,72 @@
+{
+  "cell": "style.paddingBottom=length:vw",
+  "mapping": "adapter resolves the padding length and applies paddingBottom inside the GTK layout box",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 22,
+          "y": 39,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 40,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 195,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 196,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 22,
+          "y": 39,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 40,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 615,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 616,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

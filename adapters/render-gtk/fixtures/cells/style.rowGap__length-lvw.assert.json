@@ -1,0 +1,72 @@
+{
+  "cell": "style.rowGap=length:lvw",
+  "mapping": "adapter resolves the gap length and spaces GTK flex children with rowGap",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 22,
+          "y": 49,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 205,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 206,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 22,
+          "y": 49,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 625,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 626,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

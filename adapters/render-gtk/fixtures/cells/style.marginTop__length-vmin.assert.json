@@ -1,0 +1,48 @@
+{
+  "cell": "style.marginTop=length:vmin",
+  "mapping": "adapter resolves the margin length and places the GTK layout box using marginTop",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 22,
+          "y": 175,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 176,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 22,
+          "y": 387,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 388,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

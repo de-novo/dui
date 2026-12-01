@@ -1,0 +1,72 @@
+{
+  "cell": "style.gap=length:percent",
+  "mapping": "adapter resolves the gap length and spaces GTK flex children with gap",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 59,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 60,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 207,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 208,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 59,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 60,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 627,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 628,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

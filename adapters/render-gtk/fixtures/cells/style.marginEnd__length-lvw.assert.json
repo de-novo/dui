@@ -1,0 +1,72 @@
+{
+  "cell": "style.marginEnd=length:lvw",
+  "mapping": "adapter resolves the margin length and places the GTK layout box using marginEnd",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 59,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 60,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 215,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 216,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 59,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 60,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 635,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 636,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}
