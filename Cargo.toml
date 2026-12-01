@@ -1,6 +1,7 @@
 [workspace]
 members = [
   "crates/dui-core",
+  "crates/dui-expand",
   "crates/dui-ports",
   "crates/dui-lang-html",
   "crates/dui-lang-typescript",
@@ -29,6 +30,7 @@ base64 = "0.22"
 csv = "1"
 dui-app = { path = "crates/dui-app" }
 dui-core = { path = "crates/dui-core" }
+dui-expand = { path = "crates/dui-expand" }
 dui-ports = { path = "crates/dui-ports" }
 dui-storage = { path = "crates/dui-storage" }
 png = "0.18.1"

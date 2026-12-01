@@ -45,9 +45,7 @@ function pageHtml(model: Json, spec: Json, view: Json, browserJs: string): strin
     `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
 .dui-overlay>*{grid-area:1/1;}
-.dui-placeholder{box-sizing:border-box;border:2px dashed #d97706;background:#fff7ed;color:#9a3412;font:12px sans-serif;padding:4px;}
-.dui-unresolved{outline:2px dashed #d97706;position:relative;}
-.dui-unresolved::after{content:"unresolved " attr(data-dui-unresolved);position:absolute;left:0;top:0;background:#fff7ed;color:#9a3412;font:10px sans-serif;z-index:2147483647;pointer-events:none;}
+.dui-placeholder{box-sizing:border-box;border:1px dashed #737373;background:#f5f5f5;color:#404040;font:11px ui-monospace,monospace;padding:1px 4px;}
 </style></head><body>` +
     `<div id="dui-target" style="${stageStyle(view.targetStage)}"></div>` +
     `<div id="reference" style="${stageStyle(view.referenceStage)}">${view.referenceHtml}</div>` +
