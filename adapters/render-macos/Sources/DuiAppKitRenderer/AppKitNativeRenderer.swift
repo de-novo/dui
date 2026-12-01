@@ -178,6 +178,15 @@ private final class DuiPlaceholderView: NSView {
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         label.textColor = RGBAColor(hex: "#404040")!.nsColor
+        let placeholderParagraph = NSMutableParagraphStyle()
+        placeholderParagraph.minimumLineHeight = 15.4
+        placeholderParagraph.maximumLineHeight = 15.4
+        placeholderParagraph.lineSpacing = 0
+        label.attributedStringValue = NSAttributedString(string: reason, attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
+            .foregroundColor: RGBAColor(hex: "#404040")!.nsColor,
+            .paragraphStyle: placeholderParagraph,
+        ])
         label.backgroundColor = .clear
         label.isBezeled = false
         label.isEditable = false
@@ -556,7 +565,7 @@ public final class AppKitNativeModelView: NSView {
             register(fragment.id, view: container)
             return RenderedNode(id: fragment.id, view: container, style: NativeResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
-            let view = DuiPlaceholderView(reason: "placeholder: \(placeholder.reason)")
+            let view = DuiPlaceholderView(reason: placeholder.reason)
             register(placeholder.id, view: view)
             return RenderedNode(id: placeholder.id, view: view, style: NativeResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
@@ -594,7 +603,30 @@ public final class AppKitNativeModelView: NSView {
         if style.optionalKeyword("writingDirection") == "rtl" { view.userInterfaceLayoutDirection = .rightToLeft }
 
         let childParent = style.withoutIssues
-        let presentations = children.map { ($0, presentationStyle($0, parent: childParent)) }
+        // Select/options are a form control, not a normal document flow subtree. Keeping the
+        // control box resolved avoids painting the option list inline inside the closed control.
+        let flowChildren = tag.lowercased() == "select" ? children.filter { child in
+            if case .element(let element) = child { return element.tag.lowercased() != "option" }
+            return true
+        } : children
+        if tag.lowercased() == "select" {
+            for child in children {
+                guard case .element(let option) = child, option.tag.lowercased() == "option" else { continue }
+                // HTML option elements do not generate layout boxes inside a closed select in
+                // the web reference. Preserve their ids as zero-sized, non-intersecting frames.
+                let zero = NSView(frame: .zero)
+                zero.translatesAutoresizingMaskIntoConstraints = false
+                view.addSubview(zero)
+                NSLayoutConstraint.activate([
+                    zero.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                    zero.topAnchor.constraint(equalTo: view.topAnchor),
+                    zero.widthAnchor.constraint(equalToConstant: 0),
+                    zero.heightAnchor.constraint(equalToConstant: 0),
+                ])
+                register(option.id, view: zero)
+            }
+        }
+        let presentations = flowChildren.map { ($0, presentationStyle($0, parent: childParent)) }
         let normal = presentations.filter { presentation in
             let position = presentation.1.keyword("position", default: "static")
             return position != "absolute" && position != "fixed"
@@ -606,17 +638,28 @@ public final class AppKitNativeModelView: NSView {
         let renderedNormal = normal.compactMap { child -> RenderedNode? in
             nodeView(child.0, parent: childParent, parentFontSize: fontSize)
         }
-        let direction = layoutDirection(style)
-        let custom = usesCustomFlexLayout(style: style, childStyles: normal.map(\.1))
+        var direction = layoutDirection(style)
+        var effectiveStyle = style
+        if direction == "block", inlineOnlyChildren(normal.map(\.0), styles: normal.map(\.1)) {
+            // HTML inline flow is the remaining non-native case. A horizontal stack is the
+            // closest native representation for the common single-line run; the issue list
+            // keeps the unrenderable inline-layout diagnostic visible.
+            direction = "row"
+            effectiveStyle.values["alignItems"] = .keyword("center")
+            if style.keyword("textAlign", default: "start") == "center" {
+                effectiveStyle.values["justifyContent"] = .keyword("center")
+            }
+        }
+        let custom = usesCustomFlexLayout(style: effectiveStyle, childStyles: normal.map(\.1))
         let content: NSView
         if custom, direction == "row" || direction == "column" {
-            content = flexContainer(direction: direction, style: style, children: renderedNormal, fontSize: fontSize)
+            content = flexContainer(direction: direction, style: effectiveStyle, children: renderedNormal, fontSize: fontSize)
         } else if direction == "grid" {
-            content = gridContainer(style: style, children: renderedNormal, fontSize: fontSize)
+            content = gridContainer(style: effectiveStyle, children: renderedNormal, fontSize: fontSize)
         } else if direction == "overlay" {
             content = overlayContainer(children: renderedNormal)
         } else {
-            content = stackContainer(direction: direction, style: style, children: renderedNormal, fontSize: fontSize)
+            content = stackContainer(direction: direction, style: effectiveStyle, children: renderedNormal, fontSize: fontSize)
         }
 
         let insets = contentInsets(style: style, fontSize: fontSize)
@@ -640,6 +683,26 @@ public final class AppKitNativeModelView: NSView {
         if display == "flex" || display == "inline-flex" { return "row" }
         if display == "grid" || display == "inline-grid" { return "grid" }
         return "block"
+    }
+
+    private func inlineOnlyChildren(_ nodes: [ModelNode], styles: [NativeResolvedStyle]) -> Bool {
+        guard !nodes.isEmpty else { return false }
+        let inlineTags: Set<String> = ["a", "abbr", "b", "cite", "code", "em", "i", "label", "small", "span", "strong", "sub", "sup", "time", "u"]
+        for (index, node) in nodes.enumerated() {
+            switch node {
+            case .text:
+                continue
+            case .element(let element):
+                let display = styles[index].optionalKeyword("display")
+                if ["inline", "inline-block", "inline-flex"].contains(display ?? "") || inlineTags.contains(element.tag.lowercased()) { continue }
+                return false
+            case .placeholder:
+                continue
+            default:
+                return false
+            }
+        }
+        return true
     }
 
     private func usesCustomFlexLayout(style: NativeResolvedStyle, childStyles: [NativeResolvedStyle]) -> Bool {
@@ -954,7 +1017,15 @@ public final class AppKitNativeModelView: NSView {
         }
         let fontSize = scalar(style, "fontSize", axis: .font, fontSize: parentFontSize) ?? parentFontSize
         var families: [String] = []
-        if case .keyword(let list) = style.values["fontFamily"] { families = list.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) } }
+        if case .keyword(let list) = style.values["fontFamily"] {
+            families = list.split(separator: ",")
+                .map { String($0).trimmingCharacters(in: .whitespaces) }
+                .filter { family in
+                    // A shorthand remainder such as `.875rem/1.45 system-ui` is not a valid
+                    // CSS font-family component; browsers discard it rather than using it as a name.
+                    !family.contains("/") && !(family.first?.isNumber ?? false) && !(family.first == ".")
+                }
+        }
         let weight = style.number("fontWeight", default: 400)
         let italic = style.keyword("fontStyle", default: "normal") == "italic"
         let spec = FontSpec(families: families, size: fontSize, weight: weight, italic: italic)
@@ -972,6 +1043,13 @@ public final class AppKitNativeModelView: NSView {
             .foregroundColor: color,
         ]
         if let spacing = scalar(style, "letterSpacing", axis: .font, fontSize: fontSize) { attributes[.kern] = spacing }
+        if let lineHeight = resolver.lineHeight(style.values["lineHeight"], fontSize: fontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.minimumLineHeight = lineHeight
+            paragraph.maximumLineHeight = lineHeight
+            paragraph.lineSpacing = 0
+            attributes[.paragraphStyle] = paragraph
+        }
         if style.keyword("textDecorationLine", default: "none") == "underline" {
             attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
             attributes[.underlineColor] = color
