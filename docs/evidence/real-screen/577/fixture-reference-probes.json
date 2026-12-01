@@ -23,5 +23,31 @@
       "exact #000000 pixels in text scan": 0
     },
     "conclusion": "The neutral link role maps to an HTML anchor; Chromium realizes light-scheme LinkText as #0000ee."
+  },
+  "marginTopClamp": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:160px;height:120px;background:#fff\"><div style=\"width:100px;height:80px;background:#ff0000;margin-top:clamp(20px,40px,60px)\"></div></div>",
+    "screenshot": "margin-top-clamp-chrome158-reference.png",
+    "screenshotSha256": "1c3a5ff5d4fcdbad30d5cebfd17945598f88dc552490b1ac3de9ab577cf75255",
+    "samples": {
+      "45,115": "#ffffff",
+      "45,149": "#ffffff",
+      "45,155": "#ff0000",
+      "100,160": "#ff0000",
+      "45,231": "#ffffff"
+    },
+    "conclusion": "margin-top clamp(20px,40px,60px) resolves to 40px, so the target starts at y=150 rather than y=110."
+  },
+  "marginStartClamp": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:160px;height:120px;background:#fff\"><div style=\"width:100px;height:80px;background:#ff0000;margin-left:clamp(20px,40px,60px)\"></div></div>",
+    "screenshot": "margin-start-clamp-chrome158-reference.png",
+    "screenshotSha256": "76003194226caa1e42abffd4f60efa12bb09a979c10d1daf8cbd123f5443a678",
+    "samples": {
+      "45,115": "#ffffff",
+      "79,115": "#ffffff",
+      "85,115": "#ff0000",
+      "100,150": "#ff0000",
+      "181,115": "#ffffff"
+    },
+    "conclusion": "In the LTR fixture, margin-start clamp(20px,40px,60px) resolves to a 40px left margin, so the target starts at x=80 rather than x=40."
   }
 }

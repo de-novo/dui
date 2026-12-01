@@ -417,7 +417,12 @@ def fixture_for(entry):
             target=el("target",[decl("position",kw("absolute")),decl("left",length(40)),decl("top",length(110)),decl(prop,lv),decl("height" if prop!="height" else "width",length(50)),decl("background",color("#ff0000"))])
             return base([target]),[at(45,115,"#ff0000")],{}
         target=el("target",[decl("width",length(100)),decl("height",length(80)),decl("background",color("#ff0000")),decl(prop,lv)])
-        return base([absbox("case",40,110,160,120,"#ffffff",children=[target])]),[at(45,115,"#ff0000")],{}
+        assertions=[at(45,115,"#ff0000")]
+        if prop=="marginTop":
+            assertions=[at(45,115,"#ffffff"),at(45,155,"#ff0000")]
+        elif prop=="marginStart":
+            assertions=[at(45,115,"#ffffff"),at(85,115,"#ff0000")]
+        return base([absbox("case",40,110,160,120,"#ffffff",children=[target])]),assertions,{}
     if value=="number": return number_case(prop)
     if value=="color":
         blue="#0000ff"; red="#ff0000"; green="#00ff00"
