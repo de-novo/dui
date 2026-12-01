@@ -35,7 +35,7 @@ public static class WinUIRenderer
 {
     public static FrameworkElement Render(RenderPlan plan)
     {
-        Canvas root = new()
+        Grid root = new()
         {
             Width = plan.Environment.Width,
             Height = plan.Environment.Height,
@@ -49,13 +49,10 @@ public static class WinUIRenderer
     {
         Grid host = new()
         {
-            Width = Math.Max(0, node.Frame.Width),
-            Height = Math.Max(0, node.Frame.Height),
             Opacity = node.Style.Number("opacity") ?? 1,
             FlowDirection = node.Style.Keyword("writingDirection") == "rtl" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
         };
-        Canvas.SetLeft(host, 0);
-        Canvas.SetTop(host, 0);
+        ApplyNativeElementLayout(host, node, plan);
         AddPaint(host, node, plan);
         FrameworkElement? roleVisual = CreateRoleVisual(node, plan);
         if (roleVisual is not null)
@@ -65,20 +62,12 @@ public static class WinUIRenderer
 
         if (node.Children.Count > 0)
         {
-            Canvas children = new()
-            {
-                Width = Math.Max(0, node.ContentFrame.Width),
-                Height = Math.Max(0, node.ContentFrame.Height),
-                Margin = new Thickness(node.ContentFrame.X, node.ContentFrame.Y, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-            };
+            Panel children = CreateNativePanel(node, plan);
+            children.Margin = new Thickness(node.ContentFrame.X, node.ContentFrame.Y, 0, 0);
             foreach ((PlannedNode child, int index) in node.Children.Select((child, index) => (child, index)))
             {
                 FrameworkElement visual = CreateNode(child, plan);
-                Canvas.SetLeft(visual, child.Frame.X - node.ContentFrame.X);
-                Canvas.SetTop(visual, child.Frame.Y - node.ContentFrame.Y);
-                Canvas.SetZIndex(visual, (int)(child.Style.Number("zIndex") ?? 0) * 1000 + index);
+                PlaceChild(children, visual, child, index);
                 children.Children.Add(visual);
             }
 
@@ -115,6 +104,135 @@ public static class WinUIRenderer
 
         return host;
     }
+
+
+    private static Panel CreateNativePanel(PlannedNode node, RenderPlan plan)
+    {
+        string? display = node.Style.Keyword("display");
+        string? direction = node.Style.Keyword("direction");
+        bool absolute = node.Children.Any(child => child.Style.Keyword("position") is "absolute" or "fixed");
+        if (absolute)
+        {
+            return new Canvas();
+        }
+
+        if (display is "grid" or "inline-grid" || node.Style.FinalValue("gridTemplateColumns") is not null)
+        {
+            Grid grid = new();
+            foreach (double width in NativeTrackSizes(node, plan, true))
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width) });
+            }
+
+            foreach (double height in NativeTrackSizes(node, plan, false))
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height) });
+            }
+
+            return grid;
+        }
+
+        if (direction == "overlay")
+        {
+            return new RelativePanel();
+        }
+
+        bool row = direction == "row" || display is "flex" or "inline-flex" or "inline" or "inline-block";
+        if (node.Style.Keyword("wrap") == "wrap")
+        {
+            return new VariableSizedWrapGrid { Orientation = row ? Orientation.Horizontal : Orientation.Vertical };
+        }
+
+        return new StackPanel
+        {
+            Orientation = row ? Orientation.Horizontal : Orientation.Vertical,
+            Spacing = Length(node, row ? "columnGap" : "rowGap", plan),
+        };
+    }
+
+    private static IEnumerable<double> NativeTrackSizes(PlannedNode node, RenderPlan plan, bool columns)
+    {
+        if (node.Style.FinalValue(columns ? "gridTemplateColumns" : "gridTemplateRows") is not TracksValue tracks)
+        {
+            yield return 100;
+            yield break;
+        }
+
+        foreach (GridTrack track in tracks.Tracks)
+        {
+            yield return track switch
+            {
+                LengthGridTrack length => LengthResolver.Resolve(length.Length, WinUIValues.Context(node.Style, plan.Environment, 100)),
+                FractionGridTrack => 100,
+                MinMaxGridTrack minMax when minMax.Min is LengthGridTrack minimum => LengthResolver.Resolve(minimum.Length, WinUIValues.Context(node.Style, plan.Environment, 100)),
+                _ => 100,
+            };
+        }
+    }
+
+    private static void PlaceChild(Panel panel, FrameworkElement visual, PlannedNode child, int index)
+    {
+        if (panel is Canvas)
+        {
+            Canvas.SetLeft(visual, PositionLength(child, "left") ?? 0);
+            Canvas.SetTop(visual, PositionLength(child, "top") ?? 0);
+        }
+        else if (panel is Grid grid)
+        {
+            Grid.SetColumn(visual, Math.Max(0, (GridInteger(child, "gridColumnStart") ?? 1) - 1));
+            Grid.SetRow(visual, Math.Max(0, (GridInteger(child, "gridRowStart") ?? 1) - 1));
+            Grid.SetColumnSpan(visual, Math.Max(1, GridInteger(child, "gridColumnSpan") ?? 1));
+            Grid.SetRowSpan(visual, Math.Max(1, GridInteger(child, "gridRowSpan") ?? 1));
+        }
+
+        Canvas.SetZIndex(visual, (int)(child.Style.Number("zIndex") ?? 0) * 1000 + index);
+    }
+
+    private static void ApplyNativeElementLayout(FrameworkElement element, PlannedNode node, RenderPlan plan)
+    {
+        SetDimension(element, node, plan, "width", "minWidth", "maxWidth", true);
+        SetDimension(element, node, plan, "height", "minHeight", "maxHeight", false);
+        element.Margin = MarginFor(node, plan);
+    }
+
+    private static void SetDimension(FrameworkElement element, PlannedNode node, RenderPlan plan, string size, string min, string max, bool width)
+    {
+        double basis = width ? plan.Environment.Width : plan.Environment.Height;
+        if (node.Style.FinalValue(size) is StyleValue value)
+        {
+            if (width) element.Width = StyleResolver.ResolveLength(value, plan.Environment, node.Style, basis);
+            else element.Height = StyleResolver.ResolveLength(value, plan.Environment, node.Style, basis);
+        }
+
+        if (node.Style.FinalValue(min) is StyleValue minimum)
+        {
+            if (width) element.MinWidth = StyleResolver.ResolveLength(minimum, plan.Environment, node.Style, basis);
+            else element.MinHeight = StyleResolver.ResolveLength(minimum, plan.Environment, node.Style, basis);
+        }
+
+        if (node.Style.FinalValue(max) is StyleValue maximum)
+        {
+            if (width) element.MaxWidth = StyleResolver.ResolveLength(maximum, plan.Environment, node.Style, basis);
+            else element.MaxHeight = StyleResolver.ResolveLength(maximum, plan.Environment, node.Style, basis);
+        }
+    }
+
+    private static Thickness MarginFor(PlannedNode node, RenderPlan plan)
+    {
+        bool rtl = node.Style.Keyword("writingDirection") == "rtl";
+        double start = Length(node, "marginStart", plan);
+        double end = Length(node, "marginEnd", plan);
+        return new Thickness(rtl ? end : start, Length(node, "marginTop", plan), rtl ? start : end, Length(node, "marginBottom", plan));
+    }
+
+    private static double? PositionLength(PlannedNode node, string property)
+    {
+        StyleValue? value = node.Style.FinalValue(property);
+        return value is null ? null : LengthResolver.Resolve(value, new LengthContext(0, 0, 1, 16, 16, 0));
+    }
+
+    private static int? GridInteger(PlannedNode node, string property) =>
+        node.Style.Number(property) is double value ? (int)value : null;
 
     private static void AddPaint(Grid host, PlannedNode node, RenderPlan plan)
     {

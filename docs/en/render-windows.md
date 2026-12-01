@@ -36,6 +36,10 @@ The intended proof environment recorded in the columns is Windows 11, the .NET 1
 
 The core layout projection covers the model direction, flex-like ordering and growth, basic grid tracks and placement, block/inline/table approximations, writing-direction-dependent padding and margins, size limits, positioned boxes, tokens, inheritance, conditions, unresolved placeholders, roles, layers and transform data. It is implementation groundwork, not proof of support. Platform-specific gaps remain, including exact browser-compatible flex/grid behavior, rich per-edge border styles, box-shadow lists, backdrop blur, precise text shaping, optical font sizing, scroll behavior, platform-native motion playback and pixel assertions.
 
+## Layout path
+
+The renderers no longer use adapter-computed child frames for normal flow. WinUI maps flow to `StackPanel` with `Orientation` and `Spacing`, `Grid` row/column definitions, `VariableSizedWrapGrid` for wrapping, `RelativePanel` for overlays, and `FrameworkElement` margin/size/alignment APIs. WPF maps flow to `StackPanel`, `Grid`, `WrapPanel`, and framework margin/size/alignment APIs. `Canvas` is reserved for explicit `absolute`/`fixed` positioned nodes, where absolute placement is the model meaning. Gaps in WPF are fed through native margin APIs because WPF panels do not expose a general spacing property; exact distribution, grow/shrink and several grid track forms remain unproven and unsupported.
+
 ## Commands
 
 The platform data check derives the full cell list again from `schemas/source-model.v1.schema.json` and `crates/dui-core/src/source_model/validate.rs`, validates both columns against `rules/render/schema.json`, validates every fixture against the source-model schema, and validates every fixture with `dui-core`:
