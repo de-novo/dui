@@ -7,6 +7,7 @@ type RenderInput = {
   presence?: "enter" | "exit" | "present";
   colorScheme?: string;
   unresolvedLabels?: boolean;
+  rootFontSize?: number;
 };
 
 type StyleValues = Record<string, Json | undefined>;
@@ -131,6 +132,7 @@ function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
     presence: input?.presence ?? "present",
     colorScheme: input?.colorScheme ?? "",
     unresolvedLabels: input?.unresolvedLabels !== false,
+    rootFontSize: input?.rootFontSize ?? 16,
   };
 }
 
@@ -160,9 +162,9 @@ function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0)
     case "sp":
       return value * input.fontScale;
     case "rem":
-      return value * 16;
+      return value * input.rootFontSize;
     case "em":
-      return value * 16;
+      return value * input.rootFontSize;
     case "pt":
       return (value * 96) / 72;
     case "percent":
@@ -981,9 +983,31 @@ function propagateCanvasBackground(
   document.body.style.backgroundColor = bodyCanvas ?? componentCanvas ?? "";
 }
 
+
+function expandedRootFontSize(model: Json): number | undefined {
+  const length = model.documentStyle?.rootFontSize;
+  if (length?.unit !== "px") return undefined;
+  const value = Number(length.value);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): void {
+  const proven = expandedRootFontSize(model);
+  input.rootFontSize = proven ?? 16;
+  document.documentElement.style.fontSize = `${input.rootFontSize}px`;
+  document.documentElement.classList.toggle("dui-unresolved", proven === undefined);
+  if (proven === undefined) {
+    document.documentElement.dataset.duiUnresolved =
+      "rootFontSize: document root font size is unproven; using the visible 16px fallback";
+  } else {
+    delete document.documentElement.dataset.duiUnresolved;
+  }
+}
+
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
   ensureRendererCss();
   const input = normalizeInput(rawInput);
+  applyDocumentRootFontSize(model, input);
   const component = input.component
     ? model.components?.find((entry: Json) => entry.id === input.component)
     : model.components?.[0];

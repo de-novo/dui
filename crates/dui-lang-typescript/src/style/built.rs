@@ -56,6 +56,7 @@ const DIRECT: &[(&str, P)] = &[
     ("flex-shrink", P::Shrink),
     ("flex-basis", P::FlexBasis),
     ("color", P::Color),
+    ("color-scheme", P::ColorScheme),
     ("background-color", P::Background),
     ("border-color", P::BorderColor),
     ("border-width", P::BorderWidth),
@@ -1768,6 +1769,72 @@ fn valid_font_family_list(raw: &str) -> bool {
     quote.is_none() && valid && valid_font_family(&raw[start..]) && parts + 1 > 0
 }
 
+struct FontShorthand<'a> {
+    size: &'a str,
+    line_height: Option<&'a str>,
+    family: &'a str,
+    weight: Option<&'a str>,
+}
+
+fn font_size_token(raw: &str) -> bool {
+    super::numeric_length(raw).is_some()
+        || matches!(
+            raw,
+            "xx-small"
+                | "x-small"
+                | "small"
+                | "medium"
+                | "large"
+                | "x-large"
+                | "xx-large"
+                | "xxx-large"
+                | "smaller"
+                | "larger"
+        )
+}
+
+fn font_weight_token(raw: &str) -> bool {
+    matches!(raw, "normal" | "bold" | "bolder" | "lighter")
+        || matches!(raw.parse::<u32>(), Ok(value) if (100..=900).contains(&value) && value % 100 == 0)
+}
+
+fn parse_font_shorthand(raw: &str) -> Option<FontShorthand<'_>> {
+    let mut words = Vec::new();
+    let mut offset = 0usize;
+    for word in raw.split_ascii_whitespace() {
+        let start = raw[offset..].find(word)? + offset;
+        let end = start + word.len();
+        words.push((word, start, end));
+        offset = end;
+    }
+    for (index, (word, _, end)) in words.iter().enumerate() {
+        let (size, line_height) = word.split_once('/').map_or((*word, None), |(size, line)| {
+            (size, (!line.is_empty()).then_some(line))
+        });
+        if !font_size_token(size) {
+            continue;
+        }
+        let family = raw[*end..].trim();
+        if family.is_empty() || !valid_font_family_list(family) {
+            return None;
+        }
+        // Style, variant and stretch keywords may precede the size. Weight is the
+        // only one represented in the model; when omitted the shorthand resets it
+        // to normal.
+        let weight = words[..index]
+            .iter()
+            .rev()
+            .find_map(|(word, _, _)| font_weight_token(word).then_some(*word));
+        return Some(FontShorthand {
+            size,
+            line_height,
+            family,
+            weight,
+        });
+    }
+    None
+}
+
 fn font_family_value(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
     let resolved = resolve_embedded_vars(raw, vars, 0)?;
     let resolved = resolved.trim();
@@ -2685,6 +2752,18 @@ impl<'a> Sheet<'a> {
             if condition == ConditionState::No {
                 continue;
             }
+            // At the document root there is no inherited custom-property value. An
+            // uncertain reset to `initial` (the common Tailwind `@supports` guard)
+            // is therefore indistinguishable from the rule not matching at all and
+            // cannot disqualify a var() fallback.
+            if rule.uncertain
+                && matches!(
+                    rule.value.trim().to_ascii_lowercase().as_str(),
+                    "initial" | "inherit" | "unset"
+                )
+            {
+                continue;
+            }
             let mut yes_weight = None;
             let mut maybe_weight = None;
             for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
@@ -2967,6 +3046,7 @@ impl<'a> Sheet<'a> {
             },
             root,
             body,
+            root_font_size: None,
             external_stylesheets: vec![],
             font_faces: vec![],
         })
@@ -2986,6 +3066,7 @@ impl<'a> Sheet<'a> {
             P::LetterSpacing,
             P::Color,
             P::Background,
+            P::ColorScheme,
             P::Width,
             P::MinWidth,
             P::MaxWidth,
@@ -2993,7 +3074,55 @@ impl<'a> Sheet<'a> {
             P::MinHeight,
             P::MaxHeight,
         ] {
-            if let Some(declaration) = self.document_declaration(target, property, root_classes) {
+            if let Some(declarations) = self.document_width_declarations_with(
+                target,
+                property,
+                &self.document_vars,
+                None,
+                root_classes,
+            ) {
+                let base_values: Vec<_> = declarations
+                    .iter()
+                    .map(|declaration| (declaration.when.clone(), declaration.value.clone()))
+                    .collect();
+                style.extend(declarations);
+                for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
+                    let Some(vars) = self.document_vars_for(scheme) else {
+                        continue;
+                    };
+                    let Some(themed_declarations) = self.document_width_declarations_with(
+                        target,
+                        property,
+                        vars,
+                        Some(scheme),
+                        root_classes,
+                    ) else {
+                        continue;
+                    };
+                    for themed in themed_declarations {
+                        let width_key = themed
+                            .when
+                            .as_ref()
+                            .map(|when| (when.min_width.clone(), when.max_width.clone()));
+                        let base_value = base_values.iter().find_map(|(when, value)| {
+                            (when
+                                .as_ref()
+                                .map(|when| (when.min_width.clone(), when.max_width.clone()))
+                                == width_key)
+                                .then_some(value)
+                        });
+                        if Some(&themed.value) != base_value
+                            && !style.iter().any(|existing: &m::StyleDeclaration| {
+                                existing.property == property && existing.when == themed.when
+                            })
+                        {
+                            style.push(themed);
+                        }
+                    }
+                }
+            } else if let Some(declaration) =
+                self.document_declaration(target, property, root_classes)
+            {
                 let base_value = declaration.value.clone();
                 style.push(declaration);
                 for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
@@ -3026,6 +3155,109 @@ impl<'a> Sheet<'a> {
         root_classes: &[String],
     ) -> Option<m::StyleDeclaration> {
         self.document_declaration_with(target, property, &self.document_vars, None, root_classes)
+    }
+
+    fn document_width_declarations_with(
+        &self,
+        target: DocumentTarget,
+        property: P,
+        vars: &BTreeMap<&str, Option<&str>>,
+        color_scheme: Option<m::ColorScheme>,
+        root_classes: &[String],
+    ) -> Option<Vec<m::StyleDeclaration>> {
+        let rules = self.rules.get(&property)?;
+        fn width_condition(condition: &m::Condition) -> bool {
+            (condition.min_width.is_some() || condition.max_width.is_some())
+                && condition.interaction.is_none()
+                && condition.color_scheme.is_none()
+                && condition.expr.is_none()
+                && condition.equals.is_none()
+        }
+        let mut unconditional = Vec::new();
+        let mut conditional = Vec::new();
+        let mut possible = Vec::new();
+        for (order, rule) in rules.iter().enumerate() {
+            let mut exact = None;
+            let mut maybe = None;
+            for selector in &self.selectors[rule.selectors] {
+                match document_selector(
+                    selector.text,
+                    target,
+                    self.root_key.as_deref().zip(self.root_value.as_deref()),
+                    root_classes,
+                ) {
+                    DocumentMatch::Yes(specificity) => {
+                        exact = Some(exact.map_or(specificity, |s: u32| s.max(specificity)));
+                    }
+                    DocumentMatch::Maybe(specificity) => {
+                        maybe = Some(maybe.map_or(specificity, |s: u32| s.max(specificity)));
+                    }
+                    DocumentMatch::No => {}
+                }
+            }
+            let width_dependent = rule.when.as_ref().is_some_and(width_condition);
+            if let Some(specificity) = exact {
+                let ranked = (cascade_rank(rule, specificity, order), rule);
+                if !rule.uncertain && width_dependent {
+                    conditional.push(ranked);
+                } else if !rule.uncertain && rule.when.is_none() {
+                    unconditional.push(ranked);
+                }
+            }
+            let potential = match (exact, maybe) {
+                (Some(exact), Some(maybe)) => Some(exact.max(maybe)),
+                (Some(specificity), None) | (None, Some(specificity)) => Some(specificity),
+                (None, None) => None,
+            };
+            let uncertain_match =
+                maybe.is_some() || rule.uncertain || (rule.when.is_some() && !width_dependent);
+            if let Some(specificity) = potential
+                && uncertain_match
+            {
+                possible.push((cascade_rank(rule, specificity, order), rule));
+            }
+        }
+        if conditional.is_empty() {
+            return None;
+        }
+        let best_unconditional = unconditional.into_iter().max_by_key(|(rank, _)| *rank);
+        let challenge = possible.into_iter().max_by_key(|(rank, _)| *rank);
+        if let Some((challenge_rank, _)) = challenge {
+            let Some((best_rank, _)) = best_unconditional else {
+                return None;
+            };
+            if challenge_rank > best_rank {
+                return None;
+            }
+        }
+        let mut winners = Vec::new();
+        if let Some(best) = best_unconditional {
+            winners.push(best);
+        }
+        winners.extend(conditional);
+        winners.sort_by_key(|(rank, _)| *rank);
+        let mut declarations = Vec::new();
+        for (_, rule) in winners {
+            let value = self
+                .value(property, rule, vars)
+                .map(|value| super::export_value(value, &rule.source.text))
+                .unwrap_or_else(|| V::Unresolved {
+                    text: rule.source.text.clone(),
+                    reason: "Cannot determine document style value from built CSS".into(),
+                    refinement: None,
+                });
+            let when = match (rule.when.clone(), color_scheme) {
+                (when, None) => when,
+                (when, Some(scheme)) => scheme_condition(when.as_ref(), scheme),
+            };
+            declarations.push(m::StyleDeclaration {
+                property,
+                value,
+                when,
+                from: rule.source.clone(),
+            });
+        }
+        Some(declarations)
     }
 
     fn document_declaration_with(
@@ -3142,7 +3374,7 @@ impl<'a> Sheet<'a> {
         rule: &Rule<'_>,
         vars: &BTreeMap<&str, Option<&str>>,
     ) -> Option<V> {
-        if property == P::FontFamily {
+        if property == P::FontFamily && rule.name != "font" {
             return font_family_value(rule.value, vars);
         }
         if rule.name == "box-shadow" && property == P::BoxShadow {
@@ -3157,6 +3389,30 @@ impl<'a> Sheet<'a> {
         let raw = raw.as_ref();
         if raw == "inherit" {
             return Some(V::Keyword { value: raw.into() });
+        }
+        if rule.name == "font" {
+            let font = parse_font_shorthand(raw)?;
+            return match property {
+                P::FontSize => super::length(font.size).or_else(|| {
+                    font_size_token(font.size).then(|| V::Keyword {
+                        value: font.size.into(),
+                    })
+                }),
+                P::LineHeight => model_length(property, font.line_height?, vars),
+                P::FontFamily => Some(V::Keyword {
+                    value: font.family.into(),
+                }),
+                P::FontWeight => {
+                    let weight = font.weight.unwrap_or("normal");
+                    let value = match weight {
+                        "normal" => 400.0,
+                        "bold" => 700.0,
+                        numeric => numeric.parse::<f64>().ok()?,
+                    };
+                    Some(V::Number { value })
+                }
+                _ => None,
+            };
         }
         if rule.name == "position" {
             return matches!(raw, "static" | "relative" | "absolute" | "fixed" | "sticky")
@@ -3389,6 +3645,7 @@ impl<'a> Sheet<'a> {
             return alpha_mix(raw, vars);
         }
         let keywords: &[&str] = match property {
+            P::ColorScheme => &["normal", "light", "dark"],
             P::BorderCollapse => &["collapse", "separate"],
             P::VerticalAlign => &[
                 "baseline",
@@ -4443,6 +4700,27 @@ fn pseudo_contents(rest: &str) -> Option<(String, Option<&str>, usize)> {
     None
 }
 
+fn document_ident(input: &str) -> Option<(&str, &str)> {
+    let mut end = 0;
+    while end < input.len() {
+        let ch = input[end..].chars().next()?;
+        if ch == '\\' {
+            end += ch.len_utf8();
+            let escaped = input.get(end..)?.chars().next()?;
+            end += escaped.len_utf8();
+        } else if ch.is_ascii_alphanumeric()
+            || ch == '-'
+            || ch == '_'
+            || (!ch.is_ascii() && !ch.is_whitespace() && !ch.is_control())
+        {
+            end += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    (end > 0).then(|| input.split_at(end))
+}
+
 fn document_compound(
     raw: &str,
     target: DocumentTarget,
@@ -4471,29 +4749,35 @@ fn document_compound(
     }
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix('.') {
-            let end = ident_end(after);
-            if end == 0 {
+            let Some((raw, tail)) = document_ident(after) else {
                 return DocumentMatch::Maybe(u32::MAX);
+            };
+            let Some(class) = css_ident(raw) else {
+                return DocumentMatch::Maybe(u32::MAX);
+            };
+            // The extracted root class list is the closed proof of classes that can
+            // be present on the document element. A different class cannot match,
+            // even when it is escaped as a generated utility selector such as
+            // `.text-\[17px\]`; it must not make the document cascade uncertain.
+            if !root_classes.iter().any(|known| known == &class) {
+                return DocumentMatch::No;
             }
-            let class = &after[..end];
-            if root_classes.iter().any(|known| known == class) {
-                if target == DocumentTarget::Body {
-                    return DocumentMatch::No;
-                }
-                anchored = true;
-            } else {
-                certain = false;
+            if target == DocumentTarget::Body {
+                return DocumentMatch::No;
             }
+            anchored = true;
             specificity = specificity.saturating_add(1024);
-            rest = &after[end..];
+            rest = tail;
         } else if let Some(after) = rest.strip_prefix('#') {
-            let end = ident_end(after);
-            if end == 0 {
+            let Some((raw, tail)) = document_ident(after) else {
+                return DocumentMatch::Maybe(u32::MAX);
+            };
+            if css_ident(raw).is_none() {
                 return DocumentMatch::Maybe(u32::MAX);
             }
             specificity = specificity.saturating_add(1_048_576);
             certain = false;
-            rest = &after[end..];
+            rest = tail;
         } else if rest.starts_with('[') {
             let Some(end) = rest.find(']') else {
                 return DocumentMatch::Maybe(u32::MAX);

@@ -25,6 +25,7 @@ fn expand_with(model: &sm::SourceModel, inputs: &Value, state: Option<&str>) -> 
                 height: Some(844.0),
                 initial_font_size: 16.0,
             }),
+            root_font_size: None,
         },
     )
     .expect("expansion")

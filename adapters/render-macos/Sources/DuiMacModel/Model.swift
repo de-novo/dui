@@ -76,14 +76,16 @@ public struct DocumentStyle: Decodable {
     public let displayClasses: [String: [ClassDisplay]]
     public let root: DocumentElementStyle?
     public let body: DocumentElementStyle?
+    public let rootFontSize: Length?
 
-    enum CodingKeys: String, CodingKey { case displayClasses, root, body }
+    enum CodingKeys: String, CodingKey { case displayClasses, root, body, rootFontSize }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         displayClasses = try container.decodeIfPresent([String: [ClassDisplay]].self, forKey: .displayClasses) ?? [:]
         root = try container.decodeIfPresent(DocumentElementStyle.self, forKey: .root)
         body = try container.decodeIfPresent(DocumentElementStyle.self, forKey: .body)
+        rootFontSize = try container.decodeIfPresent(Length.self, forKey: .rootFontSize)
     }
 }
 

@@ -552,6 +552,11 @@ pub struct DocumentStyle {
     /// Declarations effective on the document body element.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<DocumentElementStyle>,
+    /// Root font size selected by expansion for the target viewport. Renderers use this
+    /// proven value for `rem` and the initial `em`; when it is absent the root font size
+    /// is unproven and the renderer fallback must remain visibly marked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_font_size: Option<Length>,
     /// External stylesheets declared by the document HTML. These are facts needed for
     /// resources such as web fonts; the renderer must not execute the document.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -799,6 +804,7 @@ pub enum StyleProperty {
     Isolation,
     FontOpticalSize,
     LineSpacing,
+    ColorScheme,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1006,6 +1012,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::Isolation),
             ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
             ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+            ReaderFeature::StyleProperty(StyleProperty::ColorScheme),
             ReaderFeature::SpLength,
             ReaderFeature::TracksValue,
             ReaderFeature::TransformsValue,

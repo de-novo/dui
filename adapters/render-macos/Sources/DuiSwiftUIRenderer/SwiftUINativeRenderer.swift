@@ -62,6 +62,7 @@ public struct SwiftUINativeModelView: View {
     let viewportHeight: Double
     let environment: RenderEnvironment
     let resolver: SwiftUIStyleResolver
+    let rootFontSizeProven: Bool
     let documentParent: SwiftUIResolvedStyle
     let unresolvedLabels: Bool
     let frameStore: DuiFrameStore?
@@ -74,14 +75,11 @@ public struct SwiftUINativeModelView: View {
         self.unresolvedLabels = unresolvedLabels
         self.frameStore = frameStore
         let baseResolver = SwiftUIStyleResolver(model: model, environment: environment)
-        let initialRoot = baseResolver.documentStyle(model.documentStyle?.root)
-        let rootSize = baseResolver.scalar(
-            initialRoot.values["fontSize"],
-            axis: .font,
-            fontSize: 16,
-            containerWidth: environment.viewportWidth,
-            containerHeight: environment.viewportHeight
-        ) ?? 16
+        let expandedRootSize = model.documentStyle?.rootFontSize
+        let rootSize = expandedRootSize?.unit == "px" && (expandedRootSize?.value ?? 0) > 0
+            ? expandedRootSize?.value ?? 16
+            : 16
+        rootFontSizeProven = expandedRootSize?.unit == "px" && (expandedRootSize?.value ?? 0) > 0
         let resolver = baseResolver.withRootFontSize(rootSize)
         self.resolver = resolver
         let root = resolver.documentStyle(model.documentStyle?.root)
@@ -111,6 +109,21 @@ public struct SwiftUINativeModelView: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             } else {
                 SwiftUIPlaceholderBox(reason: "unrenderable: model has no root component")
+            }
+            if !rootFontSizeProven {
+                Rectangle()
+                    .stroke(swiftUIColor(RGBAColor(hex: "#d97706")!), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    .allowsHitTesting(false)
+                if unresolvedLabels {
+                    SwiftUIUnresolvedBadge(
+                        count: 1,
+                        details: "unresolved: rootFontSize: document root font size - Document root font size is unproven; using the visible 16px fallback"
+                    )
+                    .fixedSize()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .offset(x: 4, y: -2)
+                    .allowsHitTesting(false)
+                }
             }
         }
         .frame(width: viewportWidth, height: viewportHeight, alignment: .topLeading)
