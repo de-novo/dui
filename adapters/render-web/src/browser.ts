@@ -924,6 +924,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       return motions.find((entry) => entry.motion.id === id)?.started === true;
     },
   };
+  // CSS root-background propagation: the root element background paints the whole
+  // canvas. Chrome already computed the resolved value, so copy it onto the body.
+  const rootElement = mount.firstElementChild;
+  if (rootElement) {
+    const rootBackground = getComputedStyle(rootElement).backgroundColor;
+    if (rootBackground && rootBackground !== "rgba(0, 0, 0, 0)") {
+      document.body.style.background = rootBackground;
+    }
+  }
   (window as any).__duiRenderReady = true;
 }
 
