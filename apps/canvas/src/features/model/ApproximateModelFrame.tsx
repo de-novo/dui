@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Model, ModelRenderResult, SourceModelRenderer } from "./modelDocument";
 import type { SourceInputRenderContext } from "./sourceInputs";
 

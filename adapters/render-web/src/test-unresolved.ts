@@ -324,7 +324,11 @@ async function main(): Promise<void> {
         marker: document.documentElement.dataset.duiUnresolved ?? '',
       }))()`,
     )) as Json;
-    assert.equal(schemeDiagnostics.background, "rgb(23, 23, 23)", "proven model scheme selects dark declarations");
+    assert.equal(
+      schemeDiagnostics.background,
+      "rgb(23, 23, 23)",
+      "proven model scheme selects dark declarations",
+    );
     assert.equal(schemeDiagnostics.marker, "", "a proven scheme has no fallback marker");
     await cdp.closePage(provenScheme.page);
 
@@ -343,10 +347,16 @@ async function main(): Promise<void> {
     );
     await cdp.closePage(explicitLight.page);
 
-    const unprovenScheme = await openModel(cdp, scratch, "unproven-color-scheme", fixtureModel(resolvedBackground), {
-      component: "root",
-      unresolvedLabels: true,
-    });
+    const unprovenScheme = await openModel(
+      cdp,
+      scratch,
+      "unproven-color-scheme",
+      fixtureModel(resolvedBackground),
+      {
+        component: "root",
+        unresolvedLabels: true,
+      },
+    );
     const unprovenSchemeDiagnostics = (await cdp.evaluate(
       unprovenScheme.page,
       `(() => ({
