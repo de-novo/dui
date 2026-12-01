@@ -30,7 +30,7 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 | `not-implemented` | 973 |
 | **unsupported 합계** | **1075** |
 
-390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 logical geometry로 표현하고 기록된 backing scale factor 2를 곱한 뒤 sample합니다.
+390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 logical geometry로 표현하고 기록된 backing scale factor 2를 곱한 뒤 sample합니다. assertion된 모든 edge는 해당 배율에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다.
 
 현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, sRGB background-color fixture 하나에 대한 length와 clamp 해석만 다룹니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
 

@@ -12,5 +12,3 @@
 /adapters/native-map/swift/.build/
 /fixtures/swiftui-map/.build/
 /fixtures/swiftui-map/.swiftpm/
-
-/adapters/render-gpui/target/

@@ -74,6 +74,24 @@ function assertion(viewport, samples) {
   };
 }
 
+// Rectangle edge assertions are exact at backing scale 2: the pixel before an
+// edge must be outside and the first/last edge-adjacent pixels must match the
+// rectangle. Half logical pixels are one backing pixel at the recorded scale.
+function exactRectSamples(x, y, width, height, inside, outside = "#ffffff") {
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  return [
+    sample(x - 0.5, cy, outside),
+    sample(x, cy, inside),
+    sample(x + width - 0.5, cy, inside),
+    sample(x + width, cy, outside),
+    sample(cx, y - 0.5, outside),
+    sample(cx, y, inside),
+    sample(cx, y + height - 0.5, inside),
+    sample(cx, y + height, outside),
+  ];
+}
+
 function lengthPixels(value, viewport, base) {
   if (value.kind === "clamp") {
     const min = lengthPixels(value.min, viewport, base);
@@ -174,16 +192,8 @@ function dimensionCases(property) {
           const measured = lengthPixels(value, viewport, base);
           if (!Number.isInteger(measured)) throw new Error(`${property}/${unit} is not integral at ${viewport.width}x${viewport.height}: ${measured}`);
           const samples = isWidth
-            ? [
-                sample(22, 22, "#123456"),
-                sample(20 + measured - 2, 30, "#123456"),
-                sample(20 + measured + 2, 30, "#ffffff"),
-              ]
-            : [
-                sample(22, 22, "#123456"),
-                sample(30, 20 + measured - 2, "#123456"),
-                sample(30, 20 + measured + 2, "#ffffff"),
-              ];
+            ? exactRectSamples(20, 20, measured, 40, "#123456")
+            : exactRectSamples(20, 20, 40, measured, "#123456");
           return [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)];
         }),
       ),
@@ -200,8 +210,8 @@ function dimensionCases(property) {
         assertion(
           viewport,
           isWidth
-            ? [sample(22, 22, "#123456"), sample(20 + 64 - 2, 30, "#123456"), sample(20 + 64 + 2, 30, "#ffffff")]
-            : [sample(22, 22, "#123456"), sample(30, 20 + 64 - 2, "#123456"), sample(30, 20 + 64 + 2, "#ffffff")],
+            ? exactRectSamples(20, 20, 64, 40, "#123456")
+            : exactRectSamples(20, 20, 40, 64, "#123456"),
         ),
       ]),
     ),
@@ -260,8 +270,8 @@ function constraintCases(property) {
           const measured = lengthPixels(value, viewport, base);
           if (!Number.isInteger(measured)) throw new Error(`${property}/${unit} is not integral: ${measured}`);
           const samples = isWidth
-            ? [sample(22, 22, "#123456"), sample(20 + measured - 2, 30, "#123456"), sample(20 + measured + 2, 30, "#ffffff")]
-            : [sample(22, 22, "#123456"), sample(30, 20 + measured - 2, "#123456"), sample(30, 20 + measured + 2, "#ffffff")];
+            ? exactRectSamples(20, 20, measured, 40, "#123456")
+            : exactRectSamples(20, 20, 40, measured, "#123456");
           return [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)];
         }),
       ),
@@ -278,8 +288,8 @@ function constraintCases(property) {
         assertion(
           viewport,
           isWidth
-            ? [sample(22, 22, "#123456"), sample(20 + 64 - 2, 30, "#123456"), sample(20 + 64 + 2, 30, "#ffffff")]
-            : [sample(22, 22, "#123456"), sample(30, 20 + 64 - 2, "#123456"), sample(30, 20 + 64 + 2, "#ffffff")],
+            ? exactRectSamples(20, 20, 64, 40, "#123456")
+            : exactRectSamples(20, 20, 40, 64, "#123456"),
         ),
       ]),
     ),
@@ -347,10 +357,40 @@ function paddingCases(property) {
       VIEWPORTS.map((viewport) => [
         `${viewport.width}x${viewport.height}`,
         spacingAssertion(viewport, value, horizontal, (p) => {
-          if (!after && horizontal) return [sample(22, 22, "#2563eb"), sample(20 + p + 2, 22, "#123456")];
-          if (!after) return [sample(22, 22, "#2563eb"), sample(22, 20 + p + 2, "#123456")];
-          if (horizontal) return [sample(22, 22, "#123456"), sample(20 + 20 + p - 2, 22, "#2563eb"), sample(20 + 20 + p + 2, 22, "#ffffff")];
-          return [sample(22, 22, "#123456"), sample(22, 20 + 20 + p - 2, "#2563eb"), sample(22, 20 + 20 + p + 2, "#ffffff")];
+          if (!after && horizontal) {
+            const boundary = 20 + p;
+            return [
+              sample(19.5, 22, "#ffffff"),
+              sample(20, 22, "#2563eb"),
+              sample(boundary - 0.5, 22, "#2563eb"),
+              sample(boundary, 22, "#123456"),
+            ];
+          }
+          if (!after) {
+            const boundary = 20 + p;
+            return [
+              sample(22, 19.5, "#ffffff"),
+              sample(22, 20, "#2563eb"),
+              sample(22, boundary - 0.5, "#2563eb"),
+              sample(22, boundary, "#123456"),
+            ];
+          }
+          if (horizontal) {
+            const end = 20 + 20 + p;
+            return [
+              sample(39.5, 22, "#123456"),
+              sample(40, 22, "#2563eb"),
+              sample(end - 0.5, 22, "#2563eb"),
+              sample(end, 22, "#ffffff"),
+            ];
+          }
+          const end = 20 + 20 + p;
+          return [
+            sample(22, 39.5, "#123456"),
+            sample(22, 40, "#2563eb"),
+            sample(22, end - 0.5, "#2563eb"),
+            sample(22, end, "#ffffff"),
+          ];
         }),
       ]),
     ),
@@ -379,10 +419,30 @@ function marginCases(property) {
       VIEWPORTS.map((viewport) => [
         `${viewport.width}x${viewport.height}`,
         spacingAssertion(viewport, value, horizontal, (m) => {
-          if (!after && horizontal) return [sample(20 + m + 2, 22, "#123456"), sample(20 + m - 2, 22, "#ffffff")];
-          if (!after) return [sample(22, 20 + m + 2, "#123456"), sample(22, 20 + m - 2, "#ffffff")];
-          if (horizontal) return [sample(20 + 40 + m + 2, 22, "#2563eb"), sample(20 + 40 + m - 2, 22, "#ffffff")];
-          return [sample(22, 20 + 30 + m + 2, "#2563eb"), sample(22, 20 + 30 + m - 2, "#ffffff")];
+          if (!after && horizontal) {
+            const start = 20 + m;
+            return [sample(start - 0.5, 22, "#ffffff"), sample(start, 22, "#123456")];
+          }
+          if (!after) {
+            const start = 20 + m;
+            return [sample(22, start - 0.5, "#ffffff"), sample(22, start, "#123456")];
+          }
+          if (horizontal) {
+            const start = 20 + 40 + m;
+            return [
+              sample(59.5, 22, "#123456"),
+              sample(60, 22, "#ffffff"),
+              sample(start - 0.5, 22, "#ffffff"),
+              sample(start, 22, "#2563eb"),
+            ];
+          }
+          const start = 20 + 30 + m;
+          return [
+            sample(22, 49.5, "#123456"),
+            sample(22, 50, "#ffffff"),
+            sample(22, start - 0.5, "#ffffff"),
+            sample(22, start, "#2563eb"),
+          ];
         }),
       ]),
     ),
@@ -414,8 +474,18 @@ function gapCases(property) {
         `${viewport.width}x${viewport.height}`,
         spacingAssertion(viewport, value, horizontal, (gap) =>
           horizontal
-            ? [sample(20 + 40 + gap + 2, 22, "#2563eb"), sample(20 + 40 + gap - 2, 22, "#ffffff")]
-            : [sample(22, 20 + 30 + gap + 2, "#2563eb"), sample(22, 20 + 30 + gap - 2, "#ffffff")],
+            ? [
+                sample(59.5, 22, "#123456"),
+                sample(60, 22, "#ffffff"),
+                sample(20 + 40 + gap - 0.5, 22, "#ffffff"),
+                sample(20 + 40 + gap, 22, "#2563eb"),
+              ]
+            : [
+                sample(22, 49.5, "#123456"),
+                sample(22, 50, "#ffffff"),
+                sample(22, 20 + 30 + gap - 0.5, "#ffffff"),
+                sample(22, 20 + 30 + gap, "#2563eb"),
+              ],
         ),
       ]),
     ),
@@ -442,7 +512,7 @@ function simpleColorCases() {
       assertions: Object.fromEntries(
         VIEWPORTS.map((viewport) => [
           `${viewport.width}x${viewport.height}`,
-          assertion(viewport, [sample(30, 30, "#123456"), sample(110, 30, "#ffffff")]),
+          assertion(viewport, exactRectSamples(20, 20, 80, 60, "#123456")),
         ]),
       ),
     },

@@ -3,20 +3,50 @@
   "height": 1840,
   "samples": [
     {
-      "x": 44,
-      "y": 44,
+      "x": 39,
+      "y": 408,
+      "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 40,
+      "y": 408,
       "rgb": "#123456",
       "tolerance": 2
     },
     {
-      "x": 60,
-      "y": 772,
+      "x": 119,
+      "y": 408,
       "rgb": "#123456",
       "tolerance": 2
     },
     {
-      "x": 60,
-      "y": 780,
+      "x": 120,
+      "y": 408,
+      "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 80,
+      "y": 39,
+      "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 80,
+      "y": 40,
+      "rgb": "#123456",
+      "tolerance": 2
+    },
+    {
+      "x": 80,
+      "y": 775,
+      "rgb": "#123456",
+      "tolerance": 2
+    },
+    {
+      "x": 80,
+      "y": 776,
       "rgb": "#ffffff",
       "tolerance": 2
     }

@@ -30,7 +30,7 @@ The complete generated inventory has **1382 cells**. The cell identifiers use th
 | `not-implemented` | 973 |
 | **Total unsupported** | **1075** |
 
-Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are expressed in logical geometry and multiplied by the recorded backing scale factor 2 before sampling.
+Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are expressed in logical geometry and multiplied by the recorded backing scale factor 2 before sampling. Every asserted edge is bracketed exactly at that scale: the last inside backing pixel and the first outside backing pixel are adjacent samples.
 
 The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, and one sRGB background-color fixture. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
 

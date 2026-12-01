@@ -30,7 +30,7 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 | `not-implemented` | 973 |
 | **unsupported 合计** | **1075** |
 
-只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 用 logical geometry 表示，采样前乘以记录的 backing scale factor 2。
+只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 用 logical geometry 表示，采样前乘以记录的 backing scale factor 2。每个被断言的 edge 在该比例下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。
 
 当前证明范围有意保持狭窄。它覆盖 width、height、width/height min/max constraint、LTR fixture 方向中的 logical row/column padding 和 margin、flex gap，以及一个 sRGB background-color fixture 的 length 与 clamp 解析。它不表示支持 shorthand、intrinsic sizing keyword、RTL、grid track、transform、interaction 或 motion。
 

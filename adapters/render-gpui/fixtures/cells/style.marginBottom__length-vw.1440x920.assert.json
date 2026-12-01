@@ -4,14 +4,26 @@
   "samples": [
     {
       "x": 44,
-      "y": 1256,
-      "rgb": "#2563eb",
+      "y": 99,
+      "rgb": "#123456",
       "tolerance": 2
     },
     {
       "x": 44,
-      "y": 1248,
+      "y": 100,
       "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 44,
+      "y": 1251,
+      "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 44,
+      "y": 1252,
+      "rgb": "#2563eb",
       "tolerance": 2
     }
   ]

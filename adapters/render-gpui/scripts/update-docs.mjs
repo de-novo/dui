@@ -50,7 +50,7 @@ The complete generated inventory has **${total} cells**. The cell identifiers us
 ${reasonRows}
 | **Total unsupported** | **${unsupported}** |
 
-Only a cell whose fixture passes at both 390×844 and 1440×920 is marked \`supported\`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are expressed in logical geometry and multiplied by the recorded backing scale factor 2 before sampling.
+Only a cell whose fixture passes at both 390×844 and 1440×920 is marked \`supported\`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are expressed in logical geometry and multiplied by the recorded backing scale factor 2 before sampling. Every asserted edge is bracketed exactly at that scale: the last inside backing pixel and the first outside backing pixel are adjacent samples.
 
 The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, and one sRGB background-color fixture. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
 
@@ -147,7 +147,7 @@ GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gp
 ${reasonRows}
 | **unsupported 합계** | **${unsupported}** |
 
-390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 \`supported\`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 logical geometry로 표현하고 기록된 backing scale factor 2를 곱한 뒤 sample합니다.
+390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 \`supported\`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 logical geometry로 표현하고 기록된 backing scale factor 2를 곱한 뒤 sample합니다. assertion된 모든 edge는 해당 배율에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다.
 
 현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, sRGB background-color fixture 하나에 대한 length와 clamp 해석만 다룹니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
 
@@ -206,7 +206,7 @@ GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpu
 ${reasonRows}
 | **unsupported 合计** | **${unsupported}** |
 
-只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 \`supported\`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 用 logical geometry 表示，采样前乘以记录的 backing scale factor 2。
+只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 \`supported\`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 用 logical geometry 表示，采样前乘以记录的 backing scale factor 2。每个被断言的 edge 在该比例下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。
 
 当前证明范围有意保持狭窄。它覆盖 width、height、width/height min/max constraint、LTR fixture 方向中的 logical row/column padding 和 margin、flex gap，以及一个 sRGB background-color fixture 的 length 与 clamp 解析。它不表示支持 shorthand、intrinsic sizing keyword、RTL、grid track、transform、interaction 或 motion。
 

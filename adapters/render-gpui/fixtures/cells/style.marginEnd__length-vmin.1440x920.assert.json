@@ -3,15 +3,27 @@
   "height": 1840,
   "samples": [
     {
-      "x": 860,
+      "x": 119,
       "y": 44,
-      "rgb": "#2563eb",
+      "rgb": "#123456",
       "tolerance": 2
     },
     {
-      "x": 852,
+      "x": 120,
       "y": 44,
       "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 855,
+      "y": 44,
+      "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 856,
+      "y": 44,
+      "rgb": "#2563eb",
       "tolerance": 2
     }
   ]
