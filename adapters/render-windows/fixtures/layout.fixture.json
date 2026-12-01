@@ -1,0 +1,785 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui render-windows synthetic fixture",
+    "version": "1.0.0"
+  },
+  "files": [
+    {
+      "path": "src/layout.json",
+      "language": "json",
+      "sha256": "676ede0a14bd5e5748c0658cbe78f81ca13f686c61de4b3c8abe84d9b65368f2"
+    }
+  ],
+  "screens": [
+    {
+      "id": "screen:layout",
+      "name": "layout",
+      "route": "/",
+      "component": "component:layout",
+      "origin": "syntax",
+      "location": {
+        "file": "src/layout.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "component:layout",
+      "name": "layout",
+      "location": {
+        "file": "src/layout.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "layout/root",
+        "tag": "main",
+        "role": "container",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "display: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "row"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "direction: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "wrap",
+            "value": {
+              "kind": "keyword",
+              "value": "wrap"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "wrap: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "alignItems",
+            "value": {
+              "kind": "keyword",
+              "value": "center"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "alignItems: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "justifyContent",
+            "value": {
+              "kind": "keyword",
+              "value": "spaceBetween"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "justifyContent: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "rowGap",
+            "value": {
+              "kind": "length",
+              "value": 6,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "rowGap: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "columnGap",
+            "value": {
+              "kind": "length",
+              "value": 8,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "columnGap: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 360,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 640,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "minWidth",
+            "value": {
+              "kind": "length",
+              "value": 240,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "minWidth: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "maxWidth",
+            "value": {
+              "kind": "length",
+              "value": 480,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "maxWidth: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "boxSizing",
+            "value": {
+              "kind": "keyword",
+              "value": "border-box"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "boxSizing: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "writingDirection",
+            "value": {
+              "kind": "keyword",
+              "value": "rtl"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "writingDirection: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "value": 10,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingTop: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "length",
+              "value": 12,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingBottom: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "value": 14,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingStart: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingEnd: fixture",
+              "location": {
+                "file": "src/layout.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "layout/child-a",
+            "tag": "span",
+            "role": "text",
+            "style": [
+              {
+                "property": "order",
+                "value": {
+                  "kind": "number",
+                  "value": 2
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "order: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "grow",
+                "value": {
+                  "kind": "number",
+                  "value": 1
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "grow: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "shrink",
+                "value": {
+                  "kind": "number",
+                  "value": 0.5
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "shrink: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "flexBasis",
+                "value": {
+                  "kind": "length",
+                  "value": 96,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "flexBasis: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "marginStart",
+                "value": {
+                  "kind": "length",
+                  "value": -4,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "marginStart: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "marginEnd",
+                "value": {
+                  "kind": "keyword",
+                  "value": "auto"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "marginEnd: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "position",
+                "value": {
+                  "kind": "keyword",
+                  "value": "relative"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "position: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "top",
+                "value": {
+                  "kind": "length",
+                  "value": 3,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "top: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "left",
+                "value": {
+                  "kind": "length",
+                  "value": 5,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "left: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "zIndex",
+                "value": {
+                  "kind": "number",
+                  "value": 2
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "zIndex: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "isolation",
+                "value": {
+                  "kind": "keyword",
+                  "value": "isolate"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "isolation: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "layout/child-a/text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "flex child"
+                  }
+                ],
+                "location": {
+                  "file": "src/layout.json",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout.json",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          },
+          {
+            "kind": "element",
+            "id": "layout/child-b",
+            "tag": "span",
+            "role": "text",
+            "style": [
+              {
+                "property": "position",
+                "value": {
+                  "kind": "keyword",
+                  "value": "absolute"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "position: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "right",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "right: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "bottom",
+                "value": {
+                  "kind": "length",
+                  "value": 10,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "bottom: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "clamp",
+                  "min": {
+                    "value": 80,
+                    "unit": "px"
+                  },
+                  "preferred": {
+                    "value": 40,
+                    "unit": "percent"
+                  },
+                  "max": {
+                    "value": 180,
+                    "unit": "px"
+                  }
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "keyword",
+                  "value": "fit"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "overflowX",
+                "value": {
+                  "kind": "keyword",
+                  "value": "hidden"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "overflowX: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "overflowY",
+                "value": {
+                  "kind": "keyword",
+                  "value": "scroll"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "overflowY: fixture",
+                  "location": {
+                    "file": "src/layout.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "layout/child-b/text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "absolutely positioned"
+                  }
+                ],
+                "location": {
+                  "file": "src/layout.json",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              }
+            ],
+            "location": {
+              "file": "src/layout.json",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          }
+        ],
+        "location": {
+          "file": "src/layout.json",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui render-windows synthetic fixture",
+    "version": "1.0.0"
+  },
+  "files": [
+    {
+      "path": "src/conditions-tokens.json",
+      "language": "json",
+      "sha256": "a690c94759e0790b4bea0f6fb49c277c9037bf4cbcb6a56aec69578e30cd7dd7"
+    }
+  ],
+  "screens": [
+    {
+      "id": "screen:conditions-tokens",
+      "name": "conditions-tokens",
+      "route": "/",
+      "component": "component:conditions-tokens",
+      "origin": "syntax",
+      "location": {
+        "file": "src/conditions-tokens.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "component:conditions-tokens",
+      "name": "conditions-tokens",
+      "location": {
+        "file": "src/conditions-tokens.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "conditions/root",
+        "tag": "main",
+        "role": "container",
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 200,
+              "unit": "px"
+            },
+            "when": {
+              "minWidth": {
+                "value": 320,
+                "unit": "px"
+              }
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 100,
+              "unit": "px"
+            },
+            "when": {
+              "maxWidth": {
+                "value": 500,
+                "unit": "px"
+              }
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#000000"
+            },
+            "when": {
+              "colorScheme": "dark"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "when": {
+              "interaction": "hover"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "opacity",
+            "value": {
+              "kind": "number",
+              "value": 0.5
+            },
+            "when": {
+              "expr": {
+                "kind": "literal",
+                "value": true
+              },
+              "equals": true
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "opacity: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "token",
+              "token": "token-color",
+              "resolved": {
+                "kind": "color",
+                "value": "#112233"
+              }
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "color: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "token",
+              "token": "token-space",
+              "resolved": {
+                "kind": "length",
+                "value": 9,
+                "unit": "px"
+              }
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingTop: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "unresolved",
+              "text": "height: calc(10px + 1%)",
+              "reason": "synthetic unresolved value",
+              "refinement": {
+                "kind": "length",
+                "value": 20,
+                "unit": "px"
+              }
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height: fixture",
+              "location": {
+                "file": "src/conditions-tokens.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "conditions/inherit",
+            "tag": "span",
+            "role": "text",
+            "style": [
+              {
+                "property": "color",
+                "value": {
+                  "kind": "keyword",
+                  "value": "inherit"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "color: fixture",
+                  "location": {
+                    "file": "src/conditions-tokens.json",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "conditions/inherit/text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "inherits color"
+                  }
+                ],
+                "location": {
+                  "file": "src/conditions-tokens.json",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              }
+            ],
+            "location": {
+              "file": "src/conditions-tokens.json",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          }
+        ],
+        "location": {
+          "file": "src/conditions-tokens.json",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        }
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "id": "token-color",
+      "name": "token-color",
+      "group": "color",
+      "value": {
+        "kind": "color",
+        "value": "#112233"
+      },
+      "syntax": "theme",
+      "location": {
+        "file": "src/conditions-tokens.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    },
+    {
+      "id": "token-space",
+      "name": "token-space",
+      "group": "spacing",
+      "value": {
+        "kind": "length",
+        "value": 9,
+        "unit": "px"
+      },
+      "syntax": "theme",
+      "location": {
+        "file": "src/conditions-tokens.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ]
+}

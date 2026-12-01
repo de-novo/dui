@@ -1,0 +1,39 @@
+name: render-windows
+
+on:
+  pull_request:
+    paths:
+      - "adapters/render-windows/**"
+      - "rules/render/**"
+      - "schemas/source-model.v1.schema.json"
+      - "crates/dui-core/src/source_model/**"
+      - ".github/workflows/render-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  data-and-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install .NET 10
+        run: |
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet" --no-path
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Type-check platform tools
+        run: npx tsc --project tsconfig.json --noEmit
+      - name: Validate render columns and fixtures
+        run: node adapters/render-windows/tools/check.mts
+      - name: Build Windows renderer projects
+        run: dotnet build adapters/render-windows/Dui.RenderWindows.slnx --nologo
+      - name: Run portable core smoke test
+        run: dotnet run --project adapters/render-windows/tests/Dui.RenderWindows.Core.Tests/Dui.RenderWindows.Core.Tests.csproj -- adapters/render-windows/fixtures/*.fixture.json

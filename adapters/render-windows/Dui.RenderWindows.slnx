@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dui.RenderWindows.Core/Dui.RenderWindows.Core.csproj" />
+    <Project Path="src/Dui.RenderWindows.WinUI.Capture/Dui.RenderWindows.WinUI.Capture.csproj" />
+    <Project Path="src/Dui.RenderWindows.WinUI/Dui.RenderWindows.WinUI.csproj" />
+    <Project Path="src/Dui.RenderWindows.Wpf.Capture/Dui.RenderWindows.Wpf.Capture.csproj" />
+    <Project Path="src/Dui.RenderWindows.Wpf/Dui.RenderWindows.Wpf.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dui.RenderWindows.Core.Tests/Dui.RenderWindows.Core.Tests.csproj" />
+  </Folder>
+</Solution>

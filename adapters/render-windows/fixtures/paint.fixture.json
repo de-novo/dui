@@ -1,0 +1,544 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui render-windows synthetic fixture",
+    "version": "1.0.0"
+  },
+  "files": [
+    {
+      "path": "src/paint.json",
+      "language": "json",
+      "sha256": "cabfc79fb7d32ddd30518f7c669000d34ac4330a9830d89c6d6b6f0031e90875"
+    }
+  ],
+  "screens": [
+    {
+      "id": "screen:paint",
+      "name": "paint",
+      "route": "/",
+      "component": "component:paint",
+      "origin": "syntax",
+      "location": {
+        "file": "src/paint.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "component:paint",
+      "name": "paint",
+      "location": {
+        "file": "src/paint.json",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "paint/root",
+        "tag": "main",
+        "role": "container",
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 240,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 180,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#102030"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#f0f8ff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "color: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "opacity",
+            "value": {
+              "kind": "number",
+              "value": 0.96
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "opacity: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderWidth",
+            "value": {
+              "kind": "length",
+              "value": 3,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderWidth: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderStyle",
+            "value": {
+              "kind": "keyword",
+              "value": "solid"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderStyle: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderColor",
+            "value": {
+              "kind": "color",
+              "value": "#80c0ff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderColor: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderRadius",
+            "value": {
+              "kind": "length",
+              "value": 12,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderRadius: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderTopLeftRadius",
+            "value": {
+              "kind": "length",
+              "value": 4,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderTopLeftRadius: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderTopWidth",
+            "value": {
+              "kind": "length",
+              "value": 2,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderTopWidth: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderRightColor",
+            "value": {
+              "kind": "color",
+              "value": "#4080c0"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderRightColor: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderBottomStyle",
+            "value": {
+              "kind": "keyword",
+              "value": "dashed"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderBottomStyle: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "borderLeftWidth",
+            "value": {
+              "kind": "length",
+              "value": 1,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "borderLeftWidth: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "boxShadow",
+            "value": {
+              "kind": "keyword",
+              "value": "2px 4px 8px #00000080"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "boxShadow: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "dotRadius",
+            "value": {
+              "kind": "length",
+              "value": 1.5,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "dotRadius: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "dotColor",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff80"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "dotColor: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "tileWidth",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "tileWidth: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "tileHeight",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "tileHeight: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "backdropBlur",
+            "value": {
+              "kind": "length",
+              "value": 6,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "backdropBlur: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "transform",
+            "value": {
+              "kind": "transforms",
+              "operations": [
+                {
+                  "translate": {
+                    "x": {
+                      "value": 2,
+                      "unit": "px"
+                    },
+                    "y": {
+                      "value": 3,
+                      "unit": "px"
+                    }
+                  }
+                },
+                {
+                  "scale": {
+                    "x": 1.02,
+                    "y": 1.02
+                  }
+                },
+                {
+                  "rotate": {
+                    "degrees": 1.5
+                  }
+                }
+              ]
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "transform: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "transformOriginX",
+            "value": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "transformOriginX: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "transformOriginY",
+            "value": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "transformOriginY: fixture",
+              "location": {
+                "file": "src/paint.json",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "paint/text",
+            "tag": "span",
+            "role": "text",
+            "style": [],
+            "children": [
+              {
+                "kind": "text",
+                "id": "paint/text/text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "paint surface"
+                  }
+                ],
+                "location": {
+                  "file": "src/paint.json",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              }
+            ],
+            "location": {
+              "file": "src/paint.json",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          }
+        ],
+        "location": {
+          "file": "src/paint.json",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        }
+      }
+    }
+  ]
+}
