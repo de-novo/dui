@@ -95,10 +95,9 @@
     {
       "cell": "style.display=none",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.display=inherit",
@@ -362,26 +361,23 @@
     {
       "cell": "style.direction=row",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.direction=column",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.direction=overlay",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.direction=inherit",
@@ -393,10 +389,9 @@
     {
       "cell": "style.direction=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.direction=unresolved",
@@ -408,26 +403,23 @@
     {
       "cell": "style.alignItems=start",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.alignItems=center",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.alignItems=end",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.alignItems=stretch",
@@ -453,10 +445,9 @@
     {
       "cell": "style.alignItems=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.alignItems=unresolved",
@@ -468,50 +459,44 @@
     {
       "cell": "style.justifyContent=start",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=center",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=end",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=spaceBetween",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=spaceAround",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=spaceEvenly",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=inherit",
@@ -523,10 +508,9 @@
     {
       "cell": "style.justifyContent=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.justifyContent=unresolved",
@@ -538,18 +522,16 @@
     {
       "cell": "style.wrap=wrap",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.wrap=nowrap",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.wrap=inherit",
@@ -561,10 +543,9 @@
     {
       "cell": "style.wrap=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.wrap=unresolved",
@@ -961,141 +942,128 @@
     {
       "cell": "style.columnGap=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:percent",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:vw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:vh",
       "status": "unsupported",
-      "reason": "assertion-failed",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:svw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:svh",
       "status": "unsupported",
-      "reason": "assertion-failed",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:lvw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:lvh",
       "status": "unsupported",
-      "reason": "assertion-failed",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:dvw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:dvh",
       "status": "unsupported",
-      "reason": "assertion-failed",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:vmin",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:vmax",
       "status": "unsupported",
-      "reason": "assertion-failed",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=inherit",
@@ -1107,10 +1075,9 @@
     {
       "cell": "style.columnGap=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.columnGap=unresolved",
@@ -2473,186 +2440,163 @@
     {
       "cell": "style.width=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:percent",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:svw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:svh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:lvw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:lvh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:dvw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:dvh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vmin",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vmax",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=auto",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=fill",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=fit",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=inherit",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=unresolved",
@@ -2664,186 +2608,163 @@
     {
       "cell": "style.height=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:percent",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:svw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:svh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:lvw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:lvh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:dvw",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:dvh",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vmin",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vmax",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=auto",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=fill",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=fit",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=inherit",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=unresolved",
@@ -3527,10 +3448,9 @@
     {
       "cell": "style.color=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.color=inherit",
@@ -3542,10 +3462,9 @@
     {
       "cell": "style.color=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.color=unresolved",
@@ -3557,26 +3476,23 @@
     {
       "cell": "style.background=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.background=inherit",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.background=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.background=unresolved",
@@ -3588,10 +3504,9 @@
     {
       "cell": "style.borderColor=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderColor=inherit",
@@ -3603,10 +3518,9 @@
     {
       "cell": "style.borderColor=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderColor=unresolved",
@@ -3618,10 +3532,9 @@
     {
       "cell": "style.opacity=number",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.opacity=inherit",
@@ -3633,10 +3546,9 @@
     {
       "cell": "style.opacity=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.opacity=unresolved",
@@ -7106,10 +7018,9 @@
     {
       "cell": "style.borderStyle=solid",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderStyle=double",
@@ -7170,26 +7081,23 @@
     {
       "cell": "style.borderTopWidth=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:percent",
@@ -7201,18 +7109,16 @@
     {
       "cell": "style.borderTopWidth=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:vw",
@@ -7287,18 +7193,16 @@
     {
       "cell": "style.borderTopWidth=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=inherit",
@@ -7310,10 +7214,9 @@
     {
       "cell": "style.borderTopWidth=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=unresolved",
@@ -7325,10 +7228,9 @@
     {
       "cell": "style.borderTopColor=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopColor=inherit",
@@ -7340,10 +7242,9 @@
     {
       "cell": "style.borderTopColor=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopColor=unresolved",
@@ -7383,10 +7284,9 @@
     {
       "cell": "style.borderTopStyle=solid",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopStyle=double",
@@ -7447,26 +7347,23 @@
     {
       "cell": "style.borderRightWidth=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:percent",
@@ -7478,18 +7375,16 @@
     {
       "cell": "style.borderRightWidth=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:vw",
@@ -7564,18 +7459,16 @@
     {
       "cell": "style.borderRightWidth=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=inherit",
@@ -7587,10 +7480,9 @@
     {
       "cell": "style.borderRightWidth=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=unresolved",
@@ -7602,10 +7494,9 @@
     {
       "cell": "style.borderRightColor=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightColor=inherit",
@@ -7617,10 +7508,9 @@
     {
       "cell": "style.borderRightColor=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightColor=unresolved",
@@ -7660,10 +7550,9 @@
     {
       "cell": "style.borderRightStyle=solid",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightStyle=double",
@@ -7724,26 +7613,23 @@
     {
       "cell": "style.borderBottomWidth=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:percent",
@@ -7755,18 +7641,16 @@
     {
       "cell": "style.borderBottomWidth=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:vw",
@@ -7841,18 +7725,16 @@
     {
       "cell": "style.borderBottomWidth=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=inherit",
@@ -7864,10 +7746,9 @@
     {
       "cell": "style.borderBottomWidth=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=unresolved",
@@ -7879,10 +7760,9 @@
     {
       "cell": "style.borderBottomColor=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomColor=inherit",
@@ -7894,10 +7774,9 @@
     {
       "cell": "style.borderBottomColor=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomColor=unresolved",
@@ -7937,10 +7816,9 @@
     {
       "cell": "style.borderBottomStyle=solid",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomStyle=double",
@@ -8001,26 +7879,23 @@
     {
       "cell": "style.borderLeftWidth=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:percent",
@@ -8032,18 +7907,16 @@
     {
       "cell": "style.borderLeftWidth=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:vw",
@@ -8118,18 +7991,16 @@
     {
       "cell": "style.borderLeftWidth=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=inherit",
@@ -8141,10 +8012,9 @@
     {
       "cell": "style.borderLeftWidth=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=unresolved",
@@ -8156,10 +8026,9 @@
     {
       "cell": "style.borderLeftColor=color",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftColor=inherit",
@@ -8171,10 +8040,9 @@
     {
       "cell": "style.borderLeftColor=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftColor=unresolved",
@@ -8214,10 +8082,9 @@
     {
       "cell": "style.borderLeftStyle=solid",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftStyle=double",
@@ -8425,26 +8292,23 @@
     {
       "cell": "style.borderWidth=length:px",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:rem",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:em",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:percent",
@@ -8456,18 +8320,16 @@
     {
       "cell": "style.borderWidth=length:pt",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:dp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:vw",
@@ -8542,18 +8404,16 @@
     {
       "cell": "style.borderWidth=length:sp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=clamp",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=inherit",
@@ -8565,10 +8425,9 @@
     {
       "cell": "style.borderWidth=token",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=unresolved",
@@ -9651,50 +9510,44 @@
     {
       "cell": "when.minWidth",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "when.maxWidth",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "when.interaction",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "when.colorScheme",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "when.expr",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "node.layer",
       "status": "unsupported",
-      "mapping": "",
+      "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py",
-      "reason": "not-implemented"
+      "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "role.container",
