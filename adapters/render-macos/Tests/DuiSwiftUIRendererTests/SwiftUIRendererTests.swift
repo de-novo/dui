@@ -309,4 +309,153 @@ final class SwiftUIRendererTests: XCTestCase {
         XCTAssertFalse(fallbackView.rootFontSizeProven)
     }
 
+    private func componentModel(_ rootJSON: String, documentStyle: String = "null") throws -> SourceModel {
+        try model("""
+        {"schemaVersion":1,"files":[],"components":[{"id":"root","name":"Root","root":\(rootJSON)}],"tokens":[],"documentStyle":\(documentStyle)}
+        """)
+    }
+
+    private func renderedFrames(rootJSON: String, width: Double = 390, height: Double = 844, labels: Bool = true, documentStyle: String = "null") throws -> [String: DuiFrameBox] {
+        let decoded = try componentModel(rootJSON, documentStyle: documentStyle)
+        let store = DuiFrameStore()
+        let content = SwiftUINativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: width, viewportHeight: height),
+            unresolvedLabels: labels,
+            frameStore: store
+        )
+        let hosting = NSHostingView(rootView: content)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = hosting
+        window.orderBack(nil)
+        hosting.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.12))
+        window.orderOut(nil)
+        return Dictionary(uniqueKeysWithValues: store.snapshot().map { ($0.id, $0) })
+    }
+
+    func testContentDrivenRowDoesNotConsumeRemainingColumnHeight() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"flex"}},
+          {"property":"direction","value":{"kind":"keyword","value":"column"}},
+          {"property":"width","value":{"kind":"keyword","value":"fill"}},
+          {"property":"height","value":{"kind":"keyword","value":"fill"}}
+        ],"children":[
+          {"kind":"element","id":"first","tag":"div","style":[{"property":"height","value":{"kind":"length","value":30,"unit":"px"}}],"children":[]},
+          {"kind":"element","id":"row","tag":"div","style":[
+            {"property":"display","value":{"kind":"keyword","value":"flex"}},
+            {"property":"direction","value":{"kind":"keyword","value":"row"}},
+            {"property":"alignItems","value":{"kind":"keyword","value":"stretch"}}
+          ],"children":[
+            {"kind":"element","id":"control","tag":"div","style":[{"property":"height","value":{"kind":"length","value":20,"unit":"px"}},{"property":"width","value":{"kind":"length","value":40,"unit":"px"}}],"children":[]}
+          ]}
+        ]}
+        """
+        let frames = try renderedFrames(rootJSON: root)
+        XCTAssertEqual(try XCTUnwrap(frames["first"]).height, 30, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(frames["row"]).height, 20, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(frames["control"]).height, 20, accuracy: 1)
+    }
+
+    func testClosedSelectUsesSelectedOptionTextAndWebControlGeometry() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"select","tag":"select","style":[
+            {"property":"height","value":{"kind":"length","value":2.25,"unit":"rem"}},
+            {"property":"paddingStart","value":{"kind":"length","value":2,"unit":"rem"}},
+            {"property":"paddingEnd","value":{"kind":"length","value":2,"unit":"rem"}},
+            {"property":"borderWidth","value":{"kind":"length","value":1,"unit":"px"}},
+            {"property":"fontSize","value":{"kind":"length","value":14,"unit":"px"}},
+            {"property":"lineHeight","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[
+            {"kind":"element","id":"option-ko","tag":"option","props":{"value":{"kind":"literal","value":"ko"}},"children":[{"kind":"text","id":"ko-text","parts":[{"kind":"literal","value":"한국어"}]}]},
+            {"kind":"element","id":"option-en","tag":"option","props":{"value":{"kind":"literal","value":"en"}},"children":[{"kind":"text","id":"en-text","parts":[{"kind":"literal","value":"영어"}]}]}
+          ]}
+        ]}
+        """
+        let document = #"{"rootFontSize":{"value":13,"unit":"px"},"root":{"style":[]},"body":{"style":[]}}"#
+        let decoded = try componentModel(root, documentStyle: document)
+        let view = SwiftUINativeModelView(model: decoded, viewportWidth: 390, viewportHeight: 844)
+        guard case .element(let rootElement) = decoded.components[0].root,
+              case .element(let select) = rootElement.children[0] else {
+            return XCTFail("fixture shape")
+        }
+        XCTAssertEqual(view.selectedSelectText(props: select.props, children: select.children), "한국어")
+        let selectStyle = view.styleForElement(select, parent: view.documentParent)
+        XCTAssertGreaterThan(view.selectIntrinsicContentWidth(children: select.children, style: selectStyle, parentFontSize: 13), 90)
+        let frames = try renderedFrames(rootJSON: root, documentStyle: document)
+        let frame = try XCTUnwrap(frames["select"])
+        XCTAssertEqual(frame.height, 29.25, accuracy: 1)
+        XCTAssertEqual(frame.width, 107, accuracy: 10)
+        XCTAssertEqual(try XCTUnwrap(frames["option-ko"]).width, 0, accuracy: 0.1)
+    }
+
+    func testPureInlineTextAndLinkRunsConcatenateIntoOneLineBox() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"terms","tag":"p","style":[
+            {"property":"textAlign","value":{"kind":"keyword","value":"center"}},
+            {"property":"fontSize","value":{"kind":"length","value":14,"unit":"px"}},
+            {"property":"lineHeight","value":{"kind":"number","value":1.4285714285714286}}
+          ],"children":[
+            {"kind":"element","id":"terms-link","tag":"a","role":"link","children":[{"kind":"text","id":"terms-text","parts":[{"kind":"literal","value":"이용약관"}]}]},
+            {"kind":"element","id":"separator","tag":"span","children":[{"kind":"text","id":"separator-text","parts":[{"kind":"literal","value":" · "}]}]},
+            {"kind":"element","id":"privacy-link","tag":"a","role":"link","children":[{"kind":"text","id":"privacy-text","parts":[{"kind":"literal","value":"개인정보처리방침"}]}]}
+          ]}
+        ]}
+        """
+        let decoded = try componentModel(root)
+        let view = SwiftUINativeModelView(model: decoded, viewportWidth: 390, viewportHeight: 844)
+        guard case .element(let rootElement) = decoded.components[0].root,
+              case .element(let terms) = rootElement.children[0] else {
+            return XCTFail("fixture shape")
+        }
+        XCTAssertNotNil(view.inlineConcatenation(terms.children, parent: SwiftUIResolvedStyle(), parentFontSize: 16))
+        let frame = try XCTUnwrap(renderedFrames(rootJSON: root)["terms"])
+        XCTAssertEqual(frame.height, 20, accuracy: 1.5)
+        XCTAssertLessThan(frame.height, 30)
+    }
+
+    func testInputResolvedBackgroundIsThePaintedBoxFill() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","children":[
+          {"kind":"element","id":"email","tag":"input","style":[
+            {"property":"background","value":{"kind":"color","value":"#f0f0f1"}},
+            {"property":"borderWidth","value":{"kind":"length","value":1,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let decoded = try componentModel(root)
+        let view = SwiftUINativeModelView(model: decoded, viewportWidth: 390, viewportHeight: 844)
+        guard case .element(let rootElement) = decoded.components[0].root,
+              case .element(let input) = rootElement.children[0] else {
+            return XCTFail("fixture shape")
+        }
+        let style = view.styleForElement(input, parent: view.documentParent)
+        let visual = view.boxVisual(style, fontSize: 16)
+        XCTAssertEqual(visual.fill?.red ?? 0, 240 / 255, accuracy: 0.01)
+        XCTAssertEqual(visual.fill?.green ?? 0, 240 / 255, accuracy: 0.01)
+        XCTAssertEqual(visual.fill?.blue ?? 0, 241 / 255, accuracy: 0.01)
+    }
+
+    func testUnresolvedBadgeOverlayDoesNotChangeSwiftUIElementGeometry() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"target","tag":"div","style":[
+            {"property":"width","value":{"kind":"length","value":120,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":40,"unit":"px"}},
+            {"property":"background","value":{"kind":"unresolved","text":"var(--missing)","reason":"test"}}
+          ],"children":[]}
+        ]}
+        """
+        let on = try XCTUnwrap(renderedFrames(rootJSON: root, labels: true)["target"])
+        let off = try XCTUnwrap(renderedFrames(rootJSON: root, labels: false)["target"])
+        XCTAssertEqual(on.x, off.x, accuracy: 0.01)
+        XCTAssertEqual(on.y, off.y, accuracy: 0.01)
+        XCTAssertEqual(on.width, off.width, accuracy: 0.01)
+        XCTAssertEqual(on.height, off.height, accuracy: 0.01)
+    }
+
+
 }

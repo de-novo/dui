@@ -49,6 +49,9 @@ private struct RenderedNode {
     var intrinsic: Bool
 }
 
+private let chromiumClosedSelectFlexChromeWidth = 17.0
+private let closedSelectMinimumBorderBoxHeight = 24.0
+
 private struct PlacementContext {
     var suppressMargins = false
     var suppressPositionOffsets = false
@@ -223,7 +226,7 @@ public struct SwiftUINativeModelView: View {
         annotateUnrenderable(style: resolver.resolvedStyle(declarations: layer.style, parent: parent), tag: "layer")
     }
 
-    private func styleForElement(_ element: ElementNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+    func styleForElement(_ element: ElementNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
         styleForElementLike(tag: element.tag, role: element.role, props: element.props, declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
     }
 
@@ -311,7 +314,12 @@ public struct SwiftUINativeModelView: View {
             containerHeight: viewportHeight
         ) ?? parentFontSize
 
-        let childPresentations: [(node: ModelNode, style: SwiftUIResolvedStyle)] = children.map { child in
+        let isSelect = tag.lowercased() == "select"
+        let flowChildren = isSelect ? children.filter { child in
+            if case .element(let element) = child { return element.tag.lowercased() != "option" }
+            return true
+        } : children
+        let childPresentations: [(node: ModelNode, style: SwiftUIResolvedStyle)] = flowChildren.map { child in
             (child, presentationStyle(child, parent: childParent))
         }
         let separated = childPresentations.partitioned { presentation in
@@ -336,13 +344,24 @@ public struct SwiftUINativeModelView: View {
             return nodeView(child.node, parent: childParent, placement: childPlacement, parentFontSize: fontSize)
         }
 
-        var content = containerView(
-            direction: direction,
-            style: style,
-            children: normalChildren,
-            custom: custom,
-            fontSize: fontSize
-        )
+        var content: AnyView
+        if isSelect {
+            content = selectControlView(props: props, children: children, style: childParent, parentFontSize: fontSize)
+        } else if direction == "block", separated.matches.isEmpty,
+                  let inline = inlineConcatenation(children, parent: childParent, parentFontSize: fontSize) {
+            content = inlineContentView(inline, style: childParent, parentFontSize: fontSize)
+        } else {
+            content = containerView(
+                direction: direction,
+                style: style,
+                children: normalChildren,
+                custom: custom,
+                fontSize: fontSize
+            )
+        }
+        if isSelect, let zeroFrames = selectZeroOptionFrames(children) {
+            content = AnyView(content.overlay(alignment: .topLeading) { zeroFrames })
+        }
         if scrollAxes(style) != [] {
             content = AnyView(ScrollView(scrollAxes(style)) { content })
         }
@@ -359,7 +378,18 @@ public struct SwiftUINativeModelView: View {
             view = AnyView(view.clipShape(DuiRoundedShape(radii: visual.radii)))
         }
 
-        view = applySizing(view, style: style, visual: visual, padding: padding, border: border, fontSize: fontSize, placement: placement)
+        view = applySizing(
+            view,
+            style: style,
+            visual: visual,
+            padding: padding,
+            border: border,
+            fontSize: fontSize,
+            placement: placement,
+            intrinsicContentWidth: isSelect && !style.has("width") ? selectIntrinsicContentWidth(children: children, style: style, parentFontSize: fontSize) : nil,
+            formControlBorderBox: isSelect,
+            defaultInlineLevel: isInlineLevelTag(tag)
+        )
 
         if !absoluteChildren.isEmpty {
             view = AnyView(view.overlay(alignment: .topLeading) {
@@ -564,9 +594,9 @@ public struct SwiftUINativeModelView: View {
         )
     }
 
-    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext) -> AnyView {
+    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext, intrinsicContentWidth: Double? = nil, formControlBorderBox: Bool = false, defaultInlineLevel: Bool = false) -> AnyView {
         var view = input
-        let borderBox = style.keyword("boxSizing", default: "content-box") == "border-box"
+        let borderBox = style.has("boxSizing") ? style.keyword("boxSizing", default: "content-box") == "border-box" : formControlBorderBox
         func outerWidth(_ value: Double) -> Double {
             borderBox ? value : value + padding.leading + padding.trailing + border.leading + border.trailing
         }
@@ -584,20 +614,27 @@ public struct SwiftUINativeModelView: View {
             width = nil
             widthPercentIsFill = true
         }
-        let height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
+        var height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
+        if formControlBorderBox, let resolvedHeight = height {
+            height = max(resolvedHeight, closedSelectMinimumBorderBoxHeight)
+        }
         let minWidth = scalar(style, "minWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
         let maxWidth = scalar(style, "maxWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
         let minHeight = scalar(style, "minHeight", axis: .vertical, fontSize: fontSize).map(outerHeight)
         let maxHeight = scalar(style, "maxHeight", axis: .vertical, fontSize: fontSize).map(outerHeight)
         let display = style.keyword("display", default: "block")
-        let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || (!style.has("width") && ["block", "flex", "grid"].contains(display))
+        if width == nil, let intrinsicContentWidth {
+            width = outerWidth(intrinsicContentWidth)
+        }
+        let displayFills = ["flex", "grid"].contains(display) || (display == "block" && (style.has("display") || !defaultInlineLevel))
+        let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || (intrinsicContentWidth == nil && !style.has("width") && displayFills)
         let fillHeight = style.keyword("height", default: "") == "fill"
         // Establish flexible block/fill sizing first. Exact and minimum/maximum frames then
         // clamp it; putting the infinite fill frame last would erase a finite max-width.
-        if fillWidth || fillHeight || placement.stretchHorizontal || placement.stretchVertical {
+        if fillWidth || fillHeight || placement.stretchHorizontal {
             view = AnyView(view.frame(
                 maxWidth: fillWidth || placement.stretchHorizontal ? .infinity : nil,
-                maxHeight: fillHeight || placement.stretchVertical ? .infinity : nil,
+                maxHeight: fillHeight ? .infinity : nil,
                 alignment: .topLeading
             ))
         }
@@ -622,7 +659,7 @@ public struct SwiftUINativeModelView: View {
         return AnyView(view)
     }
 
-    private func boxVisual(_ style: SwiftUIResolvedStyle, fontSize: Double) -> SwiftUIBoxVisual {
+    func boxVisual(_ style: SwiftUIResolvedStyle, fontSize: Double) -> SwiftUIBoxVisual {
         var visual = SwiftUIBoxVisual(fill: style.color("background"))
         func corner(_ name: String) -> Double {
             scalar(style, name, axis: .horizontal, fontSize: fontSize, fallback: "borderRadius") ?? 0
@@ -700,6 +737,231 @@ public struct SwiftUINativeModelView: View {
         if style.has("boxShadow") { add("boxShadow", style.keyword("boxShadow", default: "boxShadow"), "CSS shadow lists, spread and inset shadows are not representable by one SwiftUI shadow") }
         if tag == "img" || tag == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
         return style
+    }
+
+    private func isInlineLevelTag(_ tag: String) -> Bool {
+        let lowered = tag.lowercased()
+        let inlineTags: Set<String> = [
+            "a", "abbr", "b", "bdi", "bdo", "br", "button", "cite", "code", "data", "dfn",
+            "em", "i", "img", "input", "kbd", "label", "mark", "meter", "output", "picture",
+            "progress", "q", "ruby", "s", "samp", "select", "small", "span", "strong", "sub",
+            "sup", "svg", "textarea", "time", "u", "var", "wbr",
+        ]
+        if inlineTags.contains(lowered) || lowered.contains("-") { return true }
+        if let first = tag.first, first.isUppercase { return true }
+        let blockTags: Set<String> = [
+            "address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset",
+            "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header",
+            "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "ul", "layer",
+        ]
+        return !blockTags.contains(lowered)
+    }
+
+
+    private func expandedLiteralText(_ parts: [Expr]) -> String? {
+        var output = ""
+        for part in parts {
+            switch part {
+            case .literal(.string(let value)): output += value
+            case .literal(.number(let value)): output += value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
+            case .literal(.bool(let value)): output += value ? "true" : "false"
+            case .undefined, .literal(.null): break
+            default: return nil
+            }
+        }
+        return output
+    }
+
+    private func literalTextTree(_ node: ModelNode) -> String? {
+        switch node {
+        case .text(let text): return expandedLiteralText(text.parts)
+        case .element(let element):
+            var output = ""
+            for child in element.children {
+                guard let text = literalTextTree(child) else { return nil }
+                output += text
+            }
+            return output
+        case .fragment(let fragment):
+            var output = ""
+            for child in fragment.children {
+                guard let text = literalTextTree(child) else { return nil }
+                output += text
+            }
+            return output
+        default: return nil
+        }
+    }
+
+    private func literalProp(_ props: [String: Expr], _ name: String) -> String? {
+        guard case .literal(.string(let value))? = props[name] else { return nil }
+        return value
+    }
+
+    private func selectOptions(_ children: [ModelNode]) -> [ElementNode] {
+        children.compactMap { child in
+            guard case .element(let element) = child, element.tag.lowercased() == "option" else { return nil }
+            return element
+        }
+    }
+
+    func selectedSelectText(props: [String: Expr], children: [ModelNode]) -> String {
+        let options = selectOptions(children)
+        let selectedValue = literalProp(props, "value")
+        let selected = selectedValue.flatMap { value in
+            options.first { literalProp($0.props, "value") == value }
+        } ?? options.first
+        return selected.flatMap { literalTextTree(.element($0)) } ?? ""
+    }
+
+    private func measurementFontSpec(style: SwiftUIResolvedStyle, parentFontSize: Double) -> FontSpec {
+        let fontSize = resolver.scalar(style.values["fontSize"], axis: .font, fontSize: parentFontSize, containerWidth: viewportWidth, containerHeight: viewportHeight) ?? parentFontSize
+        var families: [String] = []
+        if case .keyword(let list) = style.values["fontFamily"] {
+            families = list.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+        return FontSpec(
+            families: families,
+            size: fontSize,
+            weight: style.number("fontWeight", default: 400),
+            italic: style.keyword("fontStyle", default: "normal") == "italic"
+        )
+    }
+
+    func selectIntrinsicContentWidth(children: [ModelNode], style: SwiftUIResolvedStyle, parentFontSize: Double) -> Double {
+        let spec = measurementFontSpec(style: style, parentFontSize: parentFontSize)
+        let letterSpacing = scalar(style, "letterSpacing", axis: .font, fontSize: spec.size) ?? 0
+        let textWidth = selectOptions(children).reduce(0.0) { width, option in
+            guard let text = literalTextTree(.element(option)) else { return width }
+            return max(width, Double(TextEngine.measure(text, font: spec, letterSpacing: letterSpacing).width))
+        }
+        let horizontalPadding = (scalar(style, "paddingStart", axis: .horizontal, fontSize: spec.size) ?? 0)
+            + (scalar(style, "paddingEnd", axis: .horizontal, fontSize: spec.size) ?? 0)
+        func borderWidth(_ edge: String) -> Double {
+            scalar(style, "border\(edge)Width", axis: .horizontal, fontSize: spec.size, fallback: "borderWidth") ?? 0
+        }
+        return textWidth + chromiumClosedSelectFlexChromeWidth + horizontalPadding + borderWidth("Left") + borderWidth("Right")
+    }
+
+    private func styledInlineText(_ input: String, style: SwiftUIResolvedStyle, parentFontSize: Double) -> Text {
+        let font = swiftUIFontSpec(style: style, resolver: resolver, containerWidth: viewportWidth, containerHeight: viewportHeight, parentFontSize: parentFontSize)
+        var text = input
+        switch style.keyword("textTransform", default: "none") {
+        case "uppercase": text = text.uppercased()
+        case "lowercase": text = text.lowercased()
+        case "capitalize": text = text.capitalized
+        default: break
+        }
+        var run = Text(text).font(font.font)
+        if font.italic { run = run.italic() }
+        let foreground = style.color("color").map(swiftUIColor) ?? Color.primary
+        run = run.foregroundColor(foreground)
+        if let spacing = scalar(style, "letterSpacing", axis: .font, fontSize: font.size), spacing != 0 {
+            run = run.kerning(spacing)
+        }
+        switch style.keyword("textDecorationLine", default: "none") {
+        case "underline": run = run.underline(true, color: foreground)
+        case "line-through": run = run.strikethrough(true, color: foreground)
+        default: break
+        }
+        return run
+    }
+
+    private func selectControlView(props: [String: Expr], children: [ModelNode], style: SwiftUIResolvedStyle, parentFontSize: Double) -> AnyView {
+        let text = styledInlineText(selectedSelectText(props: props, children: children), style: style, parentFontSize: parentFontSize)
+        guard style.has("height") else { return AnyView(text) }
+        return AnyView(text.frame(maxHeight: .infinity, alignment: .leading))
+    }
+
+    private func selectZeroOptionFrames(_ children: [ModelNode]) -> AnyView? {
+        let options = selectOptions(children)
+        guard !options.isEmpty else { return nil }
+        return AnyView(ZStack(alignment: .topLeading) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .duiFrameReporter(id: option.id)
+            }
+        })
+    }
+
+    private func inlineLayoutCompatible(_ style: SwiftUIResolvedStyle) -> Bool {
+        let display = style.optionalKeyword("display")
+        if let display, !["inline", "inline-block"].contains(display) { return false }
+        if style.keyword("position", default: "static") != "static" { return false }
+        for key in ["direction", "width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "grow", "shrink", "flexBasis", "background", "opacity"] where style.has(key) {
+            return false
+        }
+        for key in ["paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "marginTop", "marginBottom", "marginStart", "marginEnd", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderWidth"] {
+            if let value = style.values[key], case .length(let length) = value, length.value != 0 { return false }
+        }
+        return true
+    }
+
+    private func inlineRun(_ node: ModelNode, parent: SwiftUIResolvedStyle, parentFontSize: Double) -> (text: Text, element: Bool)? {
+        switch node {
+        case .text(let text):
+            guard let value = expandedLiteralText(text.parts) else { return nil }
+            return (styledInlineText(value, style: inheritedOnly(parent), parentFontSize: parentFontSize), false)
+        case .element(let element):
+            let inlineTags: Set<String> = ["a", "abbr", "b", "cite", "code", "em", "i", "label", "small", "span", "strong", "sub", "sup", "time", "u"]
+            let style = styleForElement(element, parent: parent)
+            guard inlineTags.contains(element.tag.lowercased()) || ["inline", "inline-block"].contains(style.optionalKeyword("display") ?? "") else { return nil }
+            guard inlineLayoutCompatible(style) else { return nil }
+            let fontSize = resolver.scalar(style.values["fontSize"], axis: .font, fontSize: parentFontSize, containerWidth: viewportWidth, containerHeight: viewportHeight) ?? parentFontSize
+            var combined: Text?
+            for child in element.children {
+                guard let childRun = inlineRun(child, parent: style.withoutIssues, parentFontSize: fontSize) else { return nil }
+                combined = combined.map { $0 + childRun.text } ?? childRun.text
+            }
+            guard var run = combined else { return nil }
+            if element.children.isEmpty { run = Text("") }
+            return (run, true)
+        case .fragment(let fragment):
+            var combined: Text?
+            for child in fragment.children {
+                guard let childRun = inlineRun(child, parent: parent, parentFontSize: parentFontSize) else { return nil }
+                combined = combined.map { $0 + childRun.text } ?? childRun.text
+            }
+            guard let run = combined else { return nil }
+            return (run, false)
+        default:
+            return nil
+        }
+    }
+
+    func inlineConcatenation(_ nodes: [ModelNode], parent: SwiftUIResolvedStyle, parentFontSize: Double) -> Text? {
+        guard nodes.count > 1 else { return nil }
+        var combined: Text?
+        var inlineElements = 0
+        for node in nodes {
+            guard let run = inlineRun(node, parent: parent, parentFontSize: parentFontSize) else { return nil }
+            if run.element { inlineElements += 1 }
+            combined = combined.map { $0 + run.text } ?? run.text
+        }
+        guard inlineElements > 0, let combined else { return nil }
+        return combined
+    }
+
+    private func inlineContentView(_ text: Text, style: SwiftUIResolvedStyle, parentFontSize: Double) -> AnyView {
+        let font = swiftUIFontSpec(style: style, resolver: resolver, containerWidth: viewportWidth, containerHeight: viewportHeight, parentFontSize: parentFontSize)
+        let lineHeight = resolver.lineHeight(style.values["lineHeight"], fontSize: font.size, containerWidth: viewportWidth, containerHeight: viewportHeight)
+        let explicitLineSpacing = scalar(style, "lineSpacing", axis: .font, fontSize: font.size)
+        let lineSpacing = explicitLineSpacing ?? max(0, (lineHeight ?? font.naturalLineHeight) - font.naturalLineHeight)
+        let alignment: TextAlignment = switch style.keyword("textAlign", default: "start") {
+        case "center": .center
+        case "right", "end": .trailing
+        default: .leading
+        }
+        let frameAlignment: Alignment = switch style.keyword("textAlign", default: "start") {
+        case "center": .center
+        case "right", "end": .trailing
+        default: .leading
+        }
+        return AnyView(text
+            .lineSpacing(lineSpacing)
+            .multilineTextAlignment(alignment)
+            .frame(maxWidth: .infinity, minHeight: lineHeight.map { CGFloat($0) }, alignment: frameAlignment))
     }
 
     // MARK: Text and placeholders
@@ -794,7 +1056,8 @@ extension View {
                 if enabled {
                     SwiftUIUnresolvedBadge(count: style.issues.count, details: style.issues.map(\.detail).joined(separator: "\n"))
                         .fixedSize()
-                        .offset(x: 4, y: -2)
+                        .alignmentGuide(.trailing) { _ in -4 }
+                        .alignmentGuide(.top) { _ in 2 }
                 }
             }
         )

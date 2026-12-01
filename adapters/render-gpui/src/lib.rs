@@ -10,8 +10,9 @@ use gpui::{
     AbsoluteLength, AlignItems, App, BorderStyle, Bounds, DefiniteLength, Display, Element,
     ElementId, FlexDirection, Font, FontFallbacks, FontStyle, FontWeight, GlobalElementId, Hsla,
     InspectorElementId, IntoElement, JustifyContent, LayoutId, Length, Overflow, Pixels, Point,
-    Position, SharedString, Size, StyleRefinement, TextAlign, TextRun, Window, WrappedLine, div,
-    outline, point, px, relative, rgba, size,
+    Position, SharedString, Size, StrikethroughStyle, StyleRefinement, StyledText, TextAlign,
+    TextLayout, TextRun, UnderlineStyle, Window, WrappedLine, div, fill, outline, point, px,
+    relative, rgba, size,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -28,6 +29,7 @@ pub struct RenderEnv {
     pub root_font_size: f32,
     pub color_scheme: String,
     pub unresolved_labels: bool,
+    pub asset_dir: Option<PathBuf>,
 }
 
 impl Default for RenderEnv {
@@ -39,6 +41,7 @@ impl Default for RenderEnv {
             root_font_size: 16.0,
             color_scheme: "light".to_owned(),
             unresolved_labels: true,
+            asset_dir: None,
         }
     }
 }
@@ -574,6 +577,15 @@ fn document_inherited_values(
 fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     let role = node.get("role").and_then(Value::as_str).unwrap_or_default();
+    if matches!(tag, "button" | "input" | "select" | "textarea")
+        && !computed.declared.contains("boxSizing")
+    {
+        // HTML form controls use border-box sizing in the browser UA stylesheet.
+        computed.values.insert(
+            "boxSizing".to_owned(),
+            RValue::Keyword("border-box".to_owned()),
+        );
+    }
     if role == "link" || tag.eq_ignore_ascii_case("a") {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
@@ -827,6 +839,132 @@ fn parse_box_shadow(
     Ok(shadows)
 }
 
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct DotPatternSpec {
+    radius: f32,
+    color: u32,
+    tile_width: f32,
+    tile_height: f32,
+}
+
+fn nonzero_box_edge(values: &BTreeMap<String, RValue>, property: &str, base: &str) -> bool {
+    !zero_length(values.get(property).or_else(|| values.get(base)))
+}
+
+fn dot_pattern_spec(values: &BTreeMap<String, RValue>) -> Result<Option<DotPatternSpec>, RenderIssue> {
+    let present = ["dotRadius", "dotColor", "tileWidth", "tileHeight"]
+        .iter()
+        .any(|property| values.contains_key(*property));
+    if !present {
+        return Ok(None);
+    }
+    let error = || {
+        unsupported(
+            "dotRadius",
+            "repeating dot-pattern backgrounds require proven px radius, color and positive px tile dimensions",
+        )
+    };
+    let (Some(radius), Some(color), Some(tile_width), Some(tile_height)) = (
+        values.get("dotRadius").and_then(px_length_value),
+        values.get("dotColor").and_then(|value| match value {
+            RValue::Color(color) => Some(*color),
+            _ => None,
+        }),
+        values.get("tileWidth").and_then(px_length_value),
+        values.get("tileHeight").and_then(px_length_value),
+    ) else {
+        return Err(error());
+    };
+    if !radius.is_finite()
+        || radius < 0.0
+        || !tile_width.is_finite()
+        || !tile_height.is_finite()
+        || tile_width <= 0.0
+        || tile_height <= 0.0
+    {
+        return Err(error());
+    }
+    for (property, base) in [
+        ("paddingTop", "padding"),
+        ("paddingBottom", "padding"),
+        ("paddingStart", "padding"),
+        ("paddingEnd", "padding"),
+        ("borderTopWidth", "borderWidth"),
+        ("borderRightWidth", "borderWidth"),
+        ("borderBottomWidth", "borderWidth"),
+        ("borderLeftWidth", "borderWidth"),
+    ] {
+        if nonzero_box_edge(values, property, base) {
+            return Err(unsupported(
+                "dotRadius",
+                "repeating dot-pattern backgrounds on padded or bordered boxes have no exact GPUI tiling origin",
+            ));
+        }
+    }
+    for property in [
+        "borderRadius",
+        "borderTopLeftRadius",
+        "borderTopRightRadius",
+        "borderBottomRightRadius",
+        "borderBottomLeftRadius",
+    ] {
+        if !zero_length(values.get(property)) {
+            return Err(unsupported(
+                "dotRadius",
+                "rounded dot-pattern background clipping has no exact public GPUI API",
+            ));
+        }
+    }
+    Ok(Some(DotPatternSpec {
+        radius,
+        color,
+        tile_width,
+        tile_height,
+    }))
+}
+
+fn dot_pattern_layer(spec: DotPatternSpec) -> gpui::AnyElement {
+    let mut layer = gpui::canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _cx| {
+            if spec.radius == 0.0 {
+                return;
+            }
+            let left = f32::from(bounds.origin.x);
+            let top = f32::from(bounds.origin.y);
+            let right = left + f32::from(bounds.size.width);
+            let bottom = top + f32::from(bounds.size.height);
+            let diameter = spec.radius * 2.0;
+            let mut center_y = top + spec.tile_height / 2.0;
+            while center_y - spec.radius < bottom {
+                let mut center_x = left + spec.tile_width / 2.0;
+                while center_x - spec.radius < right {
+                    let mut dot = fill(
+                        Bounds {
+                            origin: point(px(center_x - spec.radius), px(center_y - spec.radius)),
+                            size: size(px(diameter), px(diameter)),
+                        },
+                        hsla(spec.color),
+                    );
+                    dot.corner_radii = gpui::Corners::all(px(spec.radius));
+                    window.paint_quad(dot);
+                    center_x += spec.tile_width;
+                }
+                center_y += spec.tile_height;
+            }
+        },
+    );
+    layer.style().position = Some(Position::Absolute);
+    layer.style().inset.top = Some(gpui_length(LengthValue::Px(0.0)));
+    layer.style().inset.right = Some(gpui_length(LengthValue::Px(0.0)));
+    layer.style().inset.bottom = Some(gpui_length(LengthValue::Px(0.0)));
+    layer.style().inset.left = Some(gpui_length(LengthValue::Px(0.0)));
+    layer.style().overflow.x = Some(Overflow::Hidden);
+    layer.style().overflow.y = Some(Overflow::Hidden);
+    layer.into_any_element()
+}
+
 fn apply_values(
     mut element: gpui::Div,
     values: &BTreeMap<String, RValue>,
@@ -839,8 +977,8 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => match keyword.as_str() {
                 "block" => element.style().display = Some(Display::Block),
-                "flex" => element.style().display = Some(Display::Flex),
-                "grid" => element.style().display = Some(Display::Grid),
+                "flex" | "inline-flex" => element.style().display = Some(Display::Flex),
+                "grid" | "inline-grid" => element.style().display = Some(Display::Grid),
                 "none" => element.style().display = Some(Display::None),
                 _ => issues.push(unsupported(
                     "display",
@@ -1409,6 +1547,24 @@ fn apply_values(
         }
     }
 
+    match dot_pattern_spec(values) {
+        Ok(_) => {
+            for property in ["dotRadius", "dotColor", "tileWidth", "tileHeight"] {
+                if values.contains_key(property) {
+                    used.insert(property);
+                }
+            }
+        }
+        Err(error) => {
+            for property in ["dotRadius", "dotColor", "tileWidth", "tileHeight"] {
+                if values.contains_key(property) {
+                    used.insert(property);
+                }
+            }
+            issues.push(error);
+        }
+    }
+
     for property in [
         "gridColumnMinimum",
         "letterSpacing",
@@ -1416,10 +1572,6 @@ fn apply_values(
         "verticalAlign",
         "textTransform",
         "backdropBlur",
-        "dotRadius",
-        "dotColor",
-        "tileWidth",
-        "tileHeight",
         "writingDirection",
         "gridTemplateColumns",
         "gridTemplateRows",
@@ -1442,9 +1594,6 @@ fn apply_values(
                 "borderCollapse" | "verticalAlign" => "table/inline layout has no native GPUI API",
                 "textTransform" => "GPUI text styles have no text-transform field",
                 "backdropBlur" => "GPUI has no backdrop blur paint API",
-                "dotRadius" | "dotColor" | "tileWidth" | "tileHeight" => {
-                    "repeating dot-pattern backgrounds have no native GPUI fill API"
-                }
                 "writingDirection" => "GPUI layout is left-to-right only",
                 "boxSizing" => "GPUI sizing is border-box and has no content-box mode",
                 "gridTemplateColumns" | "gridTemplateRows" => {
@@ -1471,6 +1620,578 @@ fn apply_values(
         }
     }
     (element, issues)
+}
+
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum DisplayKind {
+    Block,
+    Flex,
+    Grid,
+    None,
+    Inline,
+    InlineBlock,
+    InlineAtomic,
+    Unsupported,
+}
+
+fn ua_display(tag: &str) -> DisplayKind {
+    let tag = tag.to_ascii_lowercase();
+    match tag.as_str() {
+        "address" | "article" | "aside" | "blockquote" | "body" | "dd" | "details" | "dialog"
+        | "div" | "dl" | "dt" | "fieldset" | "figcaption" | "figure" | "footer" | "form"
+        | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "header" | "hgroup" | "hr" | "html"
+        | "legend" | "li" | "main" | "nav" | "ol" | "p" | "pre" | "section" | "summary"
+        | "ul" => DisplayKind::Block,
+        "input" | "select" | "textarea" | "button" | "img" | "video" | "canvas" | "iframe"
+        | "object" | "embed" => DisplayKind::InlineBlock,
+        _ => DisplayKind::Inline,
+    }
+}
+
+fn display_kind(node: &Value, values: &BTreeMap<String, RValue>) -> DisplayKind {
+    if let Some(RValue::Keyword(keyword)) = values.get("display") {
+        return match keyword.as_str() {
+            "block" => DisplayKind::Block,
+            "flex" => DisplayKind::Flex,
+            "grid" => DisplayKind::Grid,
+            "none" => DisplayKind::None,
+            "inline" => DisplayKind::Inline,
+            "inline-block" => DisplayKind::InlineBlock,
+            "inline-flex" | "inline-grid" => DisplayKind::InlineAtomic,
+            _ => DisplayKind::Unsupported,
+        };
+    }
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    ua_display(tag)
+}
+
+fn zero_length(value: Option<&RValue>) -> bool {
+    match value {
+        None => true,
+        Some(RValue::Length(LengthValue::Px(px))) => *px == 0.0,
+        Some(RValue::Length(LengthValue::Fraction(fraction))) => *fraction == 0.0,
+        Some(RValue::Number(number)) => *number == 0.0,
+        _ => false,
+    }
+}
+
+fn inline_box_exactly_flat(computed: &ComputedStyle) -> Result<(), String> {
+    for property in &computed.declared {
+        match property.as_str() {
+            "display" | "color" | "fontFamily" | "fontSize" | "fontStyle" | "fontWeight"
+            | "lineHeight" | "textDecorationLine" | "whiteSpace" | "width" | "height"
+            | "minWidth" | "maxWidth" | "minHeight" | "maxHeight" | "grow" | "shrink"
+            | "flexBasis" | "order" | "borderCollapse" | "writingDirection" => {}
+            "background" => {
+                if matches!(computed.values.get("background"), Some(RValue::Color(color)) if color & 0xff != 0)
+                {
+                    return Err(
+                        "inline element backgrounds cannot be represented exactly by GPUI text-run backgrounds"
+                            .to_owned(),
+                    );
+                }
+            }
+            "opacity" => {
+                if !matches!(computed.values.get("opacity"), Some(RValue::Number(number)) if *number == 1.0)
+                {
+                    return Err("inline opacity has no text-run equivalent".to_owned());
+                }
+            }
+            "position" => {
+                let static_position = match computed.values.get("position") {
+                    None => true,
+                    Some(RValue::Keyword(keyword)) => keyword == "static",
+                    _ => false,
+                };
+                if !static_position {
+                    return Err("positioned inline layout has no native GPUI API".to_owned());
+                }
+            }
+            "verticalAlign" => {
+                let baseline = match computed.values.get("verticalAlign") {
+                    None => true,
+                    Some(RValue::Keyword(keyword)) => keyword == "baseline",
+                    _ => false,
+                };
+                if !baseline {
+                    return Err("non-baseline inline alignment has no native GPUI API".to_owned());
+                }
+            }
+            "paddingTop" | "paddingBottom" | "paddingStart" | "paddingEnd" | "marginTop"
+            | "marginBottom" | "marginStart" | "marginEnd" | "borderWidth" | "borderTopWidth"
+            | "borderRightWidth" | "borderBottomWidth" | "borderLeftWidth" => {
+                if !zero_length(computed.values.get(property)) {
+                    return Err(format!(
+                        "inline layout with nonzero {property} has no native GPUI text-run equivalent"
+                    ));
+                }
+            }
+            "borderColor" | "borderTopColor" | "borderRightColor" | "borderBottomColor"
+            | "borderLeftColor" | "borderStyle" | "borderTopStyle" | "borderRightStyle"
+            | "borderBottomStyle" | "borderLeftStyle" => {}
+            _ => {
+                return Err(format!(
+                    "inline layout with {property} has no native GPUI text-run equivalent"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug)]
+struct InlineLeaf {
+    start: usize,
+    end: usize,
+    values: BTreeMap<String, RValue>,
+}
+
+#[derive(Clone, Debug)]
+struct InlineRange {
+    id: String,
+    start: usize,
+    end: usize,
+    issues: Vec<RenderIssue>,
+}
+
+#[derive(Default, Debug)]
+struct InlineAccumulator {
+    text: String,
+    leaves: Vec<InlineLeaf>,
+    ranges: Vec<InlineRange>,
+}
+
+fn flatten_inline_node(
+    node: &Value,
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    accumulator: &mut InlineAccumulator,
+    depth: usize,
+) -> Result<(), String> {
+    if depth > 32 {
+        return Err("inline element nesting is deeper than the renderer bound".to_owned());
+    }
+    match node.get("kind").and_then(Value::as_str) {
+        Some("text") => {
+            let text = text_content(node).map_err(|error| error.to_owned())?;
+            let start = accumulator.text.len();
+            accumulator.text.push_str(&text);
+            let end = accumulator.text.len();
+            if end > start {
+                accumulator.leaves.push(InlineLeaf {
+                    start,
+                    end,
+                    values: parent_values.clone(),
+                });
+            }
+            Ok(())
+        }
+        Some("element") => {
+            let mut computed = compute_style(node, parent_values, tokens, env);
+            apply_ua_defaults(node, &mut computed);
+            if display_kind(node, &computed.values) != DisplayKind::Inline {
+                return Err("element is not inline".to_owned());
+            }
+            inline_box_exactly_flat(&computed)?;
+            let start = accumulator.text.len();
+            let mut child_count = 0;
+            for child in node
+                .get("children")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                child_count += 1;
+                flatten_inline_node(
+                    child,
+                    &computed.values,
+                    tokens,
+                    env,
+                    accumulator,
+                    depth + 1,
+                )?;
+            }
+            if child_count == 0 {
+                return Err("empty inline element has no inline text content".to_owned());
+            }
+            let end = accumulator.text.len();
+            if let Some(id) = node.get("id").and_then(Value::as_str) {
+                accumulator.ranges.push(InlineRange {
+                    id: id.to_owned(),
+                    start,
+                    end,
+                    issues: computed.issues,
+                });
+            }
+            Ok(())
+        }
+        _ => Err("node is not inline text".to_owned()),
+    }
+}
+
+fn whitespace_exactly_representable(text: &str) -> bool {
+    !text.chars().any(|ch| matches!(ch, '\n' | '\r' | '\t'))
+        && !text.contains("  ")
+        && !text.starts_with(' ')
+        && !text.ends_with(' ')
+}
+
+fn inline_metrics_equal(
+    left: &BTreeMap<String, RValue>,
+    right: &BTreeMap<String, RValue>,
+) -> bool {
+    ["fontSize", "lineHeight", "whiteSpace"]
+        .iter()
+        .all(|property| left.get(*property) == right.get(*property))
+}
+
+fn inline_candidate(
+    node: &Value,
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+) -> bool {
+    match node.get("kind").and_then(Value::as_str) {
+        Some("text") => text_content(node).is_ok(),
+        Some("element") => {
+            let mut computed = compute_style(node, parent_values, tokens, env);
+            apply_ua_defaults(node, &mut computed);
+            display_kind(node, &computed.values) == DisplayKind::Inline
+        }
+        _ => false,
+    }
+}
+
+fn inline_group(
+    children: &[Value],
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+) -> Result<InlineAccumulator, String> {
+    let mut accumulator = InlineAccumulator::default();
+    for child in children {
+        match child.get("kind").and_then(Value::as_str) {
+            Some("text") => {}
+            Some("element") => {
+                let mut computed = compute_style(child, parent_values, tokens, env);
+                apply_ua_defaults(child, &mut computed);
+                if display_kind(child, &computed.values) != DisplayKind::Inline {
+                    return Err("inline sequence contains a non-inline or exactly unsupported node".to_owned());
+                }
+            }
+            _ => {
+                return Err(
+                    "inline sequence contains a non-inline or exactly unsupported node".to_owned(),
+                )
+            }
+        }
+    }
+    for child in children {
+        flatten_inline_node(child, parent_values, tokens, env, &mut accumulator, 0)?;
+    }
+    if accumulator.text.is_empty() {
+        return Err("inline sequence has no text content".to_owned());
+    }
+    if !whitespace_exactly_representable(&accumulator.text) {
+        return Err(
+            "CSS whitespace collapsing across inline runs has no exact GPUI text-run implementation"
+                .to_owned(),
+        );
+    }
+    if accumulator
+        .leaves
+        .iter()
+        .any(|leaf| !inline_metrics_equal(&leaf.values, parent_values))
+    {
+        return Err(
+            "inline runs with different font sizes, line heights or whitespace modes have no exact GPUI text element"
+                .to_owned(),
+        );
+    }
+    Ok(accumulator)
+}
+
+fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
+    let family = values
+        .get("fontFamily")
+        .and_then(|value| match value {
+            RValue::Keyword(families) => Some(families.clone()),
+            _ => None,
+        })
+        .and_then(|families| {
+            families
+                .split(',')
+                .map(|family| family.trim().trim_matches('"').trim_matches('\'').to_owned())
+                .find(|family| !family.is_empty())
+        })
+        .unwrap_or_else(|| ".SystemUIFont".to_owned());
+    Font {
+        family: family.into(),
+        features: Default::default(),
+        fallbacks: None,
+        weight: values
+            .get("fontWeight")
+            .and_then(|value| match value {
+                RValue::Number(weight) => Some(FontWeight(*weight as f32)),
+                _ => None,
+            })
+            .unwrap_or_default(),
+        style: match values.get("fontStyle") {
+            Some(RValue::Keyword(keyword)) if keyword == "italic" => FontStyle::Italic,
+            _ => FontStyle::Normal,
+        },
+    }
+}
+
+fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
+    let color = values
+        .get("color")
+        .and_then(|value| match value {
+            RValue::Color(color) => Some(hsla(*color)),
+            _ => None,
+        })
+        .unwrap_or_else(|| hsla(0x000000ff));
+    let decoration = values.get("textDecorationLine");
+    TextRun {
+        len,
+        font: inline_font(values),
+        color,
+        background_color: None,
+        underline: if matches!(decoration, Some(RValue::Keyword(keyword)) if keyword == "underline")
+        {
+            Some(UnderlineStyle {
+                thickness: px(1.0),
+                color: Some(color),
+                wavy: false,
+            })
+        } else {
+            None
+        },
+        strikethrough: if matches!(decoration, Some(RValue::Keyword(keyword)) if keyword == "line-through")
+        {
+            Some(StrikethroughStyle {
+                thickness: px(1.0),
+                color: Some(color),
+            })
+        } else {
+            None
+        },
+    }
+}
+
+pub struct InlineRunsElement {
+    child: Option<gpui::AnyElement>,
+    layout: TextLayout,
+    text: String,
+    ranges: Vec<InlineRange>,
+    recorder: Option<BoundsRecorder>,
+}
+
+impl InlineRunsElement {
+    fn new(accumulator: InlineAccumulator, recorder: Option<&BoundsRecorder>) -> Self {
+        let text = accumulator.text.clone();
+        let mut runs = Vec::new();
+        let mut covered = 0usize;
+        for leaf in &accumulator.leaves {
+            if leaf.start > covered {
+                return Self::invalid_inline_runs();
+            }
+            if leaf.end > leaf.start {
+                runs.push(inline_text_run(&leaf.values, leaf.end - leaf.start));
+                covered = leaf.end;
+            }
+        }
+        if covered != text.len() {
+            return Self::invalid_inline_runs();
+        }
+        let styled = StyledText::new(text.clone()).with_runs(runs);
+        let layout = styled.layout().clone();
+        Self {
+            child: Some(styled.into_any_element()),
+            layout,
+            text,
+            ranges: accumulator.ranges,
+            recorder: recorder.cloned(),
+        }
+    }
+
+    fn invalid_inline_runs() -> Self {
+        let styled = StyledText::new("unrenderable: inconsistent inline text runs");
+        let layout = styled.layout().clone();
+        Self {
+            child: Some(styled.into_any_element()),
+            layout,
+            text: "unrenderable: inconsistent inline text runs".to_owned(),
+            ranges: Vec::new(),
+            recorder: None,
+        }
+    }
+
+    fn visual_line_widths(&self, text_bounds: Bounds<Pixels>, line_height: f32) -> BTreeMap<i32, f32> {
+        let mut widths: BTreeMap<i32, (f32, f32)> = BTreeMap::new();
+        let mut indexes: Vec<usize> = self.text.char_indices().map(|(index, _)| index).collect();
+        indexes.push(self.text.len());
+        for index in indexes {
+            let Some(position) = self.layout.position_for_index(index) else {
+                continue;
+            };
+            let local_y = f32::from(position.y) - f32::from(text_bounds.origin.y);
+            let line = (local_y / line_height).round() as i32;
+            let x = f32::from(position.x);
+            let entry = widths.entry(line).or_insert((x, x));
+            entry.0 = entry.0.min(x);
+            entry.1 = entry.1.max(x);
+        }
+        widths
+            .into_iter()
+            .map(|(line, (min_x, max_x))| (line, max_x - min_x))
+            .collect()
+    }
+
+    fn inline_range_bounds(&self, range: &InlineRange, text_align: TextAlign) -> Option<Bounds<Pixels>> {
+        if range.start >= range.end {
+            return None;
+        }
+        let line_height = self.layout.line_height();
+        let line_height_f32 = f32::from(line_height);
+        if line_height_f32 <= 0.0 {
+            return None;
+        }
+        let text_bounds = self.layout.bounds();
+        let container_width = f32::from(text_bounds.size.width);
+        let line_widths = self.visual_line_widths(text_bounds, line_height_f32);
+        let mut indexes: Vec<usize> = self
+            .text
+            .char_indices()
+            .map(|(index, _)| index)
+            .filter(|index| *index > range.start && *index < range.end)
+            .collect();
+        indexes.push(range.start);
+        indexes.push(range.end);
+        indexes.sort_unstable();
+        indexes.dedup();
+        let mut min_x = f32::INFINITY;
+        let mut max_x = f32::NEG_INFINITY;
+        let mut min_y = f32::INFINITY;
+        let mut max_y = f32::NEG_INFINITY;
+        for index in indexes {
+            let Some(position) = self.layout.position_for_index(index) else {
+                continue;
+            };
+            let local_y = f32::from(position.y) - f32::from(text_bounds.origin.y);
+            let line = (local_y / line_height_f32).round() as i32;
+            let line_width = line_widths.get(&line).copied().unwrap_or(0.0);
+            let available = (container_width - line_width).max(0.0);
+            let offset = match text_align {
+                TextAlign::Center => available / 2.0,
+                TextAlign::Right => available,
+                _ => 0.0,
+            };
+            let x = f32::from(position.x) + offset;
+            min_x = min_x.min(x);
+            max_x = max_x.max(x);
+            min_y = min_y.min(f32::from(position.y));
+            max_y = max_y.max(f32::from(position.y));
+        }
+        if !min_x.is_finite() || !max_x.is_finite() || !min_y.is_finite() || !max_y.is_finite() {
+            return None;
+        }
+        Some(Bounds {
+            origin: point(px(min_x), px(min_y)),
+            size: size(px((max_x - min_x).max(0.0)), px(max_y - min_y + line_height_f32)),
+        })
+    }
+}
+
+impl IntoElement for InlineRunsElement {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for InlineRunsElement {
+    type RequestLayoutState = gpui::AnyElement;
+    type PrepaintState = Vec<(Bounds<Pixels>, LabelPrepaint)>;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let mut child = self.child.take().expect("inline child requested twice");
+        let layout_id = child.request_layout(window, cx);
+        (layout_id, child)
+    }
+
+    fn prepaint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        _bounds: Bounds<Pixels>,
+        child: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        child.prepaint(window, cx);
+        let mut labels = Vec::new();
+        if let Some(recorder) = &self.recorder {
+            for range in &self.ranges {
+                if let Some(bounds) = self.inline_range_bounds(range, window.text_style().text_align) {
+                    recorder.record(&range.id, bounds);
+                    if !range.issues.is_empty()
+                        && let Some(label) = prepare_label(range.issues.len(), bounds, window)
+                    {
+                        labels.push((bounds, label));
+                    }
+                }
+            }
+        } else {
+            for range in &self.ranges {
+                if !range.issues.is_empty()
+                    && let Some(bounds) = self.inline_range_bounds(range, window.text_style().text_align)
+                    && let Some(label) = prepare_label(range.issues.len(), bounds, window)
+                {
+                    labels.push((bounds, label));
+                }
+            }
+        }
+        labels
+    }
+
+    fn paint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        _bounds: Bounds<Pixels>,
+        child: &mut Self::RequestLayoutState,
+        labels: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        child.paint(window, cx);
+        for (bounds, label) in labels {
+            window.paint_quad(outline(
+                bounds.dilate(px(1.0)),
+                hsla(0xd97706ff),
+                BorderStyle::Dashed,
+            ));
+            paint_label(label, window, cx);
+        }
+    }
 }
 
 fn placeholder_element(reason: &str) -> gpui::Div {
@@ -1516,6 +2237,294 @@ fn text_content(node: &Value) -> Result<String, String> {
     }
 }
 
+
+
+fn string_prop(node: &Value, name: &str) -> Option<String> {
+    match literal_prop(node, name)? {
+        Value::String(text) => Some(text),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
+    const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+    let valid_file = |path: PathBuf| {
+        let metadata = std::fs::metadata(&path).ok()?;
+        (metadata.is_file() && metadata.len() <= MAX_IMAGE_BYTES).then_some(path)
+    };
+    if let Some(asset) = string_prop(node, "assetSrc")
+        && asset.starts_with("asset-")
+        && !asset.contains('/')
+        && !asset.contains('\\')
+        && let Some(dir) = &env.asset_dir
+    {
+        return valid_file(dir.join(asset));
+    }
+    let src = string_prop(node, "src")?;
+    if let Some(file) = src.strip_prefix("file://") {
+        return valid_file(PathBuf::from(file));
+    }
+    let path = PathBuf::from(&src);
+    if path.is_absolute() {
+        return valid_file(path);
+    }
+    None
+}
+
+fn xml_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn svg_attr_name(name: &str) -> Option<String> {
+    Some(match name {
+        "viewBox" => "viewBox".to_owned(),
+        "strokeWidth" => "stroke-width".to_owned(),
+        "strokeLinecap" => "stroke-linecap".to_owned(),
+        "strokeLinejoin" => "stroke-linejoin".to_owned(),
+        "strokeMiterlimit" => "stroke-miterlimit".to_owned(),
+        "fillRule" => "fill-rule".to_owned(),
+        "clipRule" => "clip-rule".to_owned(),
+        "className" | "onClick" | "onPointerDown" | "onMouseDown" => return None,
+        _ => name.to_owned(),
+    })
+}
+
+fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<(), String> {
+    if depth > 32 {
+        return Err("inline SVG nesting is deeper than the renderer bound".to_owned());
+    }
+    if node.get("kind").and_then(Value::as_str) == Some("text") {
+        let text = text_content(node).map_err(|error| error.to_owned())?;
+        if text.trim().is_empty() {
+            return Ok(());
+        }
+        return Err("inline SVG text is not supported by the exact serializer".to_owned());
+    }
+    if node.get("kind").and_then(Value::as_str) != Some("element") {
+        return Err("inline SVG contains a non-element node".to_owned());
+    }
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if !matches!(
+        tag,
+        "svg" | "circle" | "ellipse" | "line" | "path" | "polygon" | "polyline" | "rect" | "g" | "defs" | "clipPath" | "mask" | "linearGradient" | "radialGradient" | "stop"
+    ) {
+        return Err(format!("inline SVG element {tag} is not supported by the exact serializer"));
+    }
+    out.push('<');
+    out.push_str(tag);
+    if depth == 0 {
+        out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+    }
+    if let Some(props) = node.get("props").and_then(Value::as_object) {
+        for (name, expr) in props {
+            let Some(attr) = svg_attr_name(name) else { continue };
+            if attr.starts_with("on") {
+                continue;
+            }
+            let Some(value) = eval_expr(expr) else {
+                return Err(format!("inline SVG attribute {name} is unproven"));
+            };
+            let text = match value {
+                Value::String(text) => text,
+                Value::Number(number) => number.to_string(),
+                Value::Bool(value) => value.to_string(),
+                _ => return Err(format!("inline SVG attribute {name} is not scalar")),
+            };
+            out.push(' ');
+            out.push_str(&attr);
+            out.push_str("=\"");
+            out.push_str(&xml_escape(&text));
+            out.push('"');
+        }
+    }
+    let children = node
+        .get("children")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if children.is_empty() {
+        out.push_str("/>");
+        return Ok(());
+    }
+    out.push('>');
+    for child in children {
+        serialize_svg_node(&child, out, depth + 1)?;
+    }
+    out.push_str("</");
+    out.push_str(tag);
+    out.push('>');
+    Ok(())
+}
+
+fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, String> {
+    let mut out = String::new();
+    serialize_svg_node(node, &mut out, 0)?;
+    if out.contains("currentColor") {
+        let color = color.unwrap_or(0x000000ff);
+        let css = if color & 0xff == 0xff {
+            format!("#{:06x}", color >> 8)
+        } else {
+            format!("#{:08x}", color)
+        };
+        out = out.replacen("currentColor", &css, usize::MAX);
+    }
+    Ok(out)
+}
+
+fn inline_svg_file(svg: &str) -> Result<PathBuf, String> {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    svg.hash(&mut hasher);
+    let path = std::env::temp_dir().join(format!("dui-inline-svg-{:x}.svg", hasher.finish()));
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(svg) {
+        std::fs::write(&path, svg).map_err(|error| format!("failed to materialize inline SVG: {error}"))?;
+    }
+    Ok(path)
+}
+
+fn render_image_or_svg_node(
+    node: &Value,
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    overlay_child: bool,
+    recorder: Option<&BoundsRecorder>,
+) -> gpui::AnyElement {
+    let mut computed = compute_style(node, parent_values, tokens, env);
+    apply_ua_defaults(node, &mut computed);
+    let (mut styled, unrenderable) = apply_values(div(), &computed.values, env);
+    let mut issues = computed.issues.clone();
+    issues.extend(unrenderable);
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let color = computed.values.get("color").and_then(|value| match value {
+        RValue::Color(color) => Some(*color),
+        _ => None,
+    });
+    let (source, source_error) = if tag == "img" {
+        (
+            proven_image_path(node, env),
+            "image source is not a proven bounded local asset",
+        )
+    } else {
+        (
+            serialized_inline_svg(node, color)
+                .ok()
+                .and_then(|svg| inline_svg_file(&svg).ok()),
+            "inline SVG is not exactly serializable from proven scalar facts",
+        )
+    };
+    let rendered = if let Some(path) = source {
+        let mut image = gpui::img(path).object_fit(gpui::ObjectFit::Fill);
+        *image.style() = styled.style().clone();
+        if overlay_child {
+            image = image.col_start(1).row_start(1);
+        }
+        image.into_any_element()
+    } else {
+        issues.push(unsupported("src", source_error));
+        let mut box_element = styled
+            .text_color(hsla(0x404040ff))
+            .text_size(px(10.0))
+            .child(format!("unrenderable: {source_error}"));
+        if overlay_child {
+            box_element = box_element.col_start(1).row_start(1);
+        }
+        box_element.into_any_element()
+    };
+    let rendered = if issues.is_empty() || !env.unresolved_labels {
+        rendered
+    } else {
+        AnnotatedElement::new(rendered, issues).into_any_element()
+    };
+    if let (Some(recorder), Some(id)) = (recorder, node.get("id").and_then(Value::as_str)) {
+        RecordedElement::new(rendered, id.to_owned(), recorder.clone()).into_any_element()
+    } else {
+        rendered
+    }
+}
+
+fn literal_prop(node: &Value, name: &str) -> Option<Value> {
+    eval_expr(node.get("props")?.get(name)?)
+}
+
+fn collect_select_options<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        match child.get("tag").and_then(Value::as_str) {
+            Some("option") => out.push(child),
+            Some("optgroup") => collect_select_options(child, out),
+            _ => {}
+        }
+    }
+}
+
+fn descendant_text(node: &Value) -> Result<String, String> {
+    if node.get("kind").and_then(Value::as_str) == Some("text") {
+        return text_content(node);
+    }
+    let mut out = String::new();
+    let mut errors = Vec::new();
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        match descendant_text(child) {
+            Ok(text) => out.push_str(&text),
+            Err(error) => errors.push(error),
+        }
+    }
+    if errors.is_empty() {
+        Ok(out)
+    } else {
+        Err(errors.join(", "))
+    }
+}
+
+fn selected_option_text(select: &Value) -> Option<Result<String, String>> {
+    let mut options = Vec::new();
+    collect_select_options(select, &mut options);
+    if options.is_empty() {
+        return None;
+    }
+    let select_value = literal_prop(select, "value").and_then(|value| match value {
+        Value::String(text) => Some(text),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    });
+    let option_value = |option: &Value| {
+        literal_prop(option, "value").and_then(|value| match value {
+            Value::String(text) => Some(text),
+            Value::Number(number) => Some(number.to_string()),
+            _ => None,
+        })
+    };
+    let selected = select_value
+        .as_deref()
+        .and_then(|wanted| {
+            options.iter().copied().find(|option| {
+                option_value(option).as_deref() == Some(wanted)
+                    || descendant_text(option).ok().as_deref() == Some(wanted)
+            })
+        })
+        .or_else(|| {
+            options.iter().copied().find(|option| {
+                matches!(literal_prop(option, "selected"), Some(Value::Bool(true)))
+            })
+        })
+        .or_else(|| options.first().copied())?;
+    Some(descendant_text(selected))
+}
+
 fn render_node(
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
@@ -1552,6 +2561,11 @@ fn render_node(
         )
         .into_any_element(),
         "element" | "layer" | "fragment" => {
+            if matches!(node.get("kind").and_then(Value::as_str), Some("element"))
+                && matches!(node.get("tag").and_then(Value::as_str), Some("img" | "svg"))
+            {
+                return render_image_or_svg_node(node, parent_values, tokens, env, overlay_child, recorder);
+            }
             let mut computed = compute_style(node, parent_values, tokens, env);
             apply_ua_defaults(node, &mut computed);
             let mut element =
@@ -1567,23 +2581,62 @@ fn render_node(
             }
             let mut issues = computed.issues.clone();
             issues.extend(unrenderable);
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                let child_element = render_node(
-                    child,
-                    &computed.values,
-                    tokens,
-                    env,
-                    computed.values.get("direction").is_some_and(
-                        |value| matches!(value, RValue::Keyword(keyword) if keyword == "overlay"),
-                    ),
-                    recorder,
+            if let Ok(Some(dot_pattern)) = dot_pattern_spec(&computed.values) {
+                element = element.child(dot_pattern_layer(dot_pattern));
+            }
+            if node.get("tag").and_then(Value::as_str) == Some("select") {
+                if let Some(Ok(text)) = selected_option_text(node)
+                    && !text.is_empty()
+                {
+                    element = element.child(text);
+                }
+            } else {
+                let children = node
+                    .get("children")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let overlay = computed.values.get("direction").is_some_and(
+                    |value| matches!(value, RValue::Keyword(keyword) if keyword == "overlay"),
                 );
-                element = element.child(child_element);
+                let inline_context = display_kind(node, &computed.values) == DisplayKind::Block
+                    && !computed.values.contains_key("direction")
+                    && !overlay;
+                let mut index = 0usize;
+                while index < children.len() {
+                    if inline_context
+                        && inline_candidate(&children[index], &computed.values, tokens, env)
+                    {
+                        let mut end = index + 1;
+                        while end < children.len()
+                            && inline_candidate(&children[end], &computed.values, tokens, env)
+                        {
+                            end += 1;
+                        }
+                        match inline_group(&children[index..end], &computed.values, tokens, env) {
+                            Ok(inline) => {
+                                element = element.child(InlineRunsElement::new(inline, recorder));
+                            }
+                            Err(reason) => {
+                                element = element.child(placeholder_element(&format!(
+                                    "unrenderable: {reason}"
+                                )));
+                            }
+                        }
+                        index = end;
+                        continue;
+                    }
+                    let child_element = render_node(
+                        &children[index],
+                        &computed.values,
+                        tokens,
+                        env,
+                        overlay,
+                        recorder,
+                    );
+                    element = element.child(child_element);
+                    index += 1;
+                }
             }
             let rendered = if issues.is_empty() || !env.unresolved_labels {
                 element.into_any_element()
@@ -1895,6 +2948,107 @@ pub struct LabelPrepaint {
     position: Point<Pixels>,
 }
 
+fn label_visible_area(position: Point<Pixels>, size: Size<Pixels>, viewport: Size<Pixels>) -> f32 {
+    let left = f32::from(position.x).max(0.0);
+    let top = f32::from(position.y).max(0.0);
+    let right = (f32::from(position.x) + f32::from(size.width)).min(f32::from(viewport.width));
+    let bottom = (f32::from(position.y) + f32::from(size.height)).min(f32::from(viewport.height));
+    (right - left).max(0.0) * (bottom - top).max(0.0)
+}
+
+fn choose_outside_label_position(
+    bounds: Bounds<Pixels>,
+    label_size: Size<Pixels>,
+    viewport: Size<Pixels>,
+) -> Point<Pixels> {
+    let gap = px(2.0);
+    let candidates = [
+        point(bounds.origin.x + bounds.size.width + gap, bounds.origin.y),
+        point(bounds.origin.x, bounds.origin.y - label_size.height - gap),
+        point(bounds.origin.x, bounds.origin.y + bounds.size.height + gap),
+    ];
+    for candidate in candidates {
+        if candidate.x >= px(0.0)
+            && candidate.y >= px(0.0)
+            && candidate.x + label_size.width <= viewport.width
+            && candidate.y + label_size.height <= viewport.height
+        {
+            return candidate;
+        }
+    }
+    let mut best = candidates[0];
+    let mut best_area = -1.0;
+    for candidate in candidates {
+        let area = label_visible_area(candidate, label_size, viewport);
+        if area > best_area {
+            best = candidate;
+            best_area = area;
+        }
+    }
+    best
+}
+
+fn prepare_label(
+    issue_count: usize,
+    bounds: Bounds<Pixels>,
+    window: &mut Window,
+) -> Option<LabelPrepaint> {
+    if issue_count == 0 {
+        return None;
+    }
+    let text = format!("!{issue_count}");
+    let font_size = px(9.0);
+    let line_height = px(12.0);
+    let run = TextRun {
+        len: text.len(),
+        font: Font {
+            family: ".SystemUIFont".into(),
+            features: Default::default(),
+            fallbacks: None,
+            weight: FontWeight::default(),
+            style: FontStyle::default(),
+        },
+        color: hsla(0x9a3412ff),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let lines = window
+        .text_system()
+        .shape_text(SharedString::from(text), font_size, &[run], None, Some(1))
+        .ok()?;
+    let line = lines.into_iter().next()?;
+    let text_size = line.size(line_height);
+    let label_size = size(text_size.width + px(4.0), line_height + px(2.0));
+    let position = choose_outside_label_position(bounds, label_size, window.viewport_size());
+    Some(LabelPrepaint {
+        line,
+        line_height,
+        size: label_size,
+        position,
+    })
+}
+
+fn paint_label(label: &LabelPrepaint, window: &mut Window, cx: &mut App) {
+    let label_bounds = Bounds {
+        origin: label.position,
+        size: label.size,
+    };
+    let mut badge = fill(label_bounds, hsla(0xfff7edff));
+    badge.border_color = hsla(0xd97706ff);
+    badge.border_widths = gpui::Edges::all(px(1.0));
+    badge.border_style = BorderStyle::Dashed;
+    window.paint_quad(badge);
+    let _ = label.line.paint(
+        label.position + point(px(2.0), px(1.0)),
+        label.line_height,
+        TextAlign::Left,
+        Some(label_bounds),
+        window,
+        cx,
+    );
+}
+
 pub struct AnnotatedElement {
     child: Option<gpui::AnyElement>,
     issues: Vec<RenderIssue>,
@@ -1954,58 +3108,7 @@ impl Element for AnnotatedElement {
         if self.issues.is_empty() {
             return None;
         }
-        let text = format!("!{}", self.issues.len());
-        let font_size = px(9.0);
-        let line_height = px(12.0);
-        let run = TextRun {
-            len: text.len(),
-            font: Font {
-                family: ".SystemUIFont".into(),
-                features: Default::default(),
-                fallbacks: None,
-                weight: FontWeight::default(),
-                style: FontStyle::default(),
-            },
-            color: hsla(0x9a3412ff),
-            background_color: None,
-            underline: None,
-            strikethrough: None,
-        };
-        let lines = window
-            .text_system()
-            .shape_text(SharedString::from(text), font_size, &[run], None, Some(1))
-            .ok()?;
-        let line = lines.into_iter().next()?;
-        let text_size = line.size(line_height);
-        let label_size = size(text_size.width + px(4.0), line_height + px(2.0));
-        let viewport = window.viewport_size();
-        let gap = px(2.0);
-        let candidates = [
-            point(bounds.origin.x + bounds.size.width + gap, bounds.origin.y),
-            point(bounds.origin.x, bounds.origin.y - label_size.height - gap),
-            point(bounds.origin.x, bounds.origin.y + bounds.size.height + gap),
-            point(
-                bounds.origin.x + bounds.size.width - label_size.width - gap,
-                bounds.origin.y + gap,
-            ),
-        ];
-        let mut position = candidates[3];
-        for candidate in candidates {
-            if candidate.x >= px(0.0)
-                && candidate.y >= px(0.0)
-                && candidate.x + label_size.width <= viewport.width
-                && candidate.y + label_size.height <= viewport.height
-            {
-                position = candidate;
-                break;
-            }
-        }
-        Some(LabelPrepaint {
-            line,
-            line_height,
-            size: label_size,
-            position,
-        })
+        prepare_label(self.issues.len(), bounds, window)
     }
 
     fn paint(
@@ -2028,23 +3131,7 @@ impl Element for AnnotatedElement {
             BorderStyle::Dashed,
         ));
         if let Some(label) = label {
-            let label_bounds = Bounds {
-                origin: label.position,
-                size: label.size,
-            };
-            let mut badge = gpui::fill(label_bounds, hsla(0xfff7edff));
-            badge.border_color = hsla(0xd97706ff);
-            badge.border_widths = gpui::Edges::all(px(1.0));
-            badge.border_style = BorderStyle::Dashed;
-            window.paint_quad(badge);
-            let _ = label.line.paint(
-                label.position + point(px(2.0), px(1.0)),
-                label.line_height,
-                TextAlign::Left,
-                Some(label_bounds),
-                window,
-                cx,
-            );
+            paint_label(label, window, cx);
         }
     }
 }
@@ -2161,14 +3248,50 @@ mod tests {
     }
 
     #[test]
-    fn dot_paint_is_explicitly_unrenderable() {
+    fn dot_paint_requires_a_complete_proven_tile() {
         let mut values = BTreeMap::new();
         values.insert("dotRadius".to_owned(), RValue::Length(LengthValue::Px(1.0)));
         let (_div, issues) = apply_values(div(), &values, &env());
         assert!(
             issues
                 .iter()
-                .any(|item| item.unrenderable && item.reason.contains("dot-pattern"))
+                .any(|item| item.unrenderable && item.reason.contains("proven px radius"))
+        );
+    }
+
+    #[test]
+    fn complete_dot_pattern_is_native_canvas_paint() {
+        let mut values = BTreeMap::new();
+        values.insert("dotRadius".to_owned(), RValue::Length(LengthValue::Px(0.8)));
+        values.insert("dotColor".to_owned(), RValue::Color(0xcececeff));
+        values.insert("tileWidth".to_owned(), RValue::Length(LengthValue::Px(20.0)));
+        values.insert("tileHeight".to_owned(), RValue::Length(LengthValue::Px(20.0)));
+        let (_div, issues) = apply_values(div(), &values, &env());
+        assert!(issues.is_empty(), "unexpected issues: {issues:?}");
+        assert_eq!(
+            dot_pattern_spec(&values).expect("dot spec"),
+            Some(DotPatternSpec {
+                radius: 0.8,
+                color: 0xcececeff,
+                tile_width: 20.0,
+                tile_height: 20.0,
+            })
+        );
+    }
+
+    #[test]
+    fn padded_dot_pattern_is_explicitly_unrenderable() {
+        let mut values = BTreeMap::new();
+        values.insert("dotRadius".to_owned(), RValue::Length(LengthValue::Px(0.8)));
+        values.insert("dotColor".to_owned(), RValue::Color(0xcececeff));
+        values.insert("tileWidth".to_owned(), RValue::Length(LengthValue::Px(20.0)));
+        values.insert("tileHeight".to_owned(), RValue::Length(LengthValue::Px(20.0)));
+        values.insert("paddingStart".to_owned(), RValue::Length(LengthValue::Px(4.0)));
+        assert!(
+            dot_pattern_spec(&values)
+                .expect_err("padded dot paint must not be faked")
+                .reason
+                .contains("tiling origin")
         );
     }
 
@@ -2335,4 +3458,168 @@ mod tests {
                 .any(|item| item.reason.contains("root font size is unproven"))
         );
     }
+    #[test]
+    fn inline_text_and_inline_elements_flatten_into_one_run_sequence() {
+        let children = vec![
+            json!({"kind":"element","id":"a","tag":"a","children":[{"kind":"text","parts":[{"kind":"literal","value":"Terms"}]}]}),
+            json!({"kind":"element","id":"sep","tag":"span","children":[{"kind":"text","parts":[{"kind":"literal","value":" · "}]}]}),
+            json!({"kind":"element","id":"b","tag":"a","children":[{"kind":"text","parts":[{"kind":"literal","value":"Privacy"}]}]}),
+        ];
+        let inline = inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect("plain inline children should flatten");
+        assert_eq!(inline.text, "Terms · Privacy");
+        assert_eq!(inline.leaves.len(), 3);
+        assert_eq!(
+            inline
+                .ranges
+                .iter()
+                .map(|range| range.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["a", "sep", "b"]
+        );
+    }
+
+    #[test]
+    fn inline_box_properties_are_not_flattened_or_faked() {
+        let children = vec![json!({
+            "kind":"element",
+            "id":"padded",
+            "tag":"span",
+            "style":[{"property":"paddingStart","value":{"kind":"length","value":2,"unit":"px"}}],
+            "children":[{"kind":"text","parts":[{"kind":"literal","value":"Terms"}]}]
+        })];
+        assert!(inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env()).is_err());
+    }
+
+    #[test]
+    fn select_uses_selected_option_text_not_the_option_list() {
+        let select = json!({
+            "kind":"element",
+            "tag":"select",
+            "children":[
+                {"kind":"element","tag":"option","props":{"value":{"kind":"literal","value":"ko"}},"children":[{"kind":"text","parts":[{"kind":"literal","value":"한국어"}]}]},
+                {"kind":"element","tag":"option","props":{"value":{"kind":"literal","value":"en"},"selected":{"kind":"literal","value":true}},"children":[{"kind":"text","parts":[{"kind":"literal","value":"English"}]}]}
+            ]
+        });
+        assert_eq!(selected_option_text(&select), Some(Ok("English".to_owned())));
+    }
+
+    #[test]
+    fn select_value_selects_the_matching_option() {
+        let select = json!({
+            "kind":"element",
+            "tag":"select",
+            "props":{"value":{"kind":"literal","value":"en"}},
+            "children":[
+                {"kind":"element","tag":"option","props":{"value":{"kind":"literal","value":"ko"}},"children":[{"kind":"text","parts":[{"kind":"literal","value":"한국어"}]}]},
+                {"kind":"element","tag":"option","props":{"value":{"kind":"literal","value":"en"}},"children":[{"kind":"text","parts":[{"kind":"literal","value":"English"}]}]}
+            ]
+        });
+        assert_eq!(selected_option_text(&select), Some(Ok("English".to_owned())));
+    }
+
+    #[test]
+    fn unresolved_label_fallback_stays_outside_the_target_box() {
+        let bounds = Bounds {
+            origin: point(px(360.0), px(10.0)),
+            size: size(px(25.0), px(10.0)),
+        };
+        let label_size = size(px(24.0), px(14.0));
+        let viewport = size(px(390.0), px(30.0));
+        let position = choose_outside_label_position(bounds, label_size, viewport);
+        let horizontal_overlap = f32::from(position.x) < f32::from(bounds.origin.x + bounds.size.width)
+            && f32::from(position.x + label_size.width) > f32::from(bounds.origin.x);
+        let vertical_overlap = f32::from(position.y) < f32::from(bounds.origin.y + bounds.size.height)
+            && f32::from(position.y + label_size.height) > f32::from(bounds.origin.y);
+        assert!(
+            !(horizontal_overlap && vertical_overlap),
+            "label overlaps target at {position:?}"
+        );
+    }
+
+    #[test]
+    fn proven_asset_src_resolves_only_inside_the_asset_directory() {
+        let dir = std::env::temp_dir().join(format!("dui-gpui-asset-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("asset test dir");
+        std::fs::write(dir.join("asset-test.png"), b"png").expect("asset bytes");
+        let node = json!({
+            "kind":"element",
+            "tag":"img",
+            "props":{"assetSrc":{"kind":"literal","value":"asset-test.png"}}
+        });
+        let mut render_env = env();
+        render_env.asset_dir = Some(dir.clone());
+        assert_eq!(proven_image_path(&node, &render_env), Some(dir.join("asset-test.png")));
+        render_env.asset_dir = None;
+        assert_eq!(proven_image_path(&node, &render_env), None);
+    }
+
+    #[test]
+    fn remote_image_sources_are_not_proven_local_assets() {
+        let node = json!({
+            "kind":"element",
+            "tag":"img",
+            "props":{"src":{"kind":"literal","value":"https://example.invalid/image.png"}}
+        });
+        assert_eq!(proven_image_path(&node, &env()), None);
+    }
+
+    #[test]
+    fn inline_svg_serializes_proven_scalar_geometry_and_current_color() {
+        let svg = json!({
+            "kind":"element",
+            "tag":"svg",
+            "props":{"viewBox":{"kind":"literal","value":"0 0 24 24"}},
+            "children":[{
+                "kind":"element",
+                "tag":"circle",
+                "props":{
+                    "cx":{"kind":"literal","value":"12"},
+                    "cy":{"kind":"literal","value":"12"},
+                    "r":{"kind":"literal","value":"8.75"},
+                    "fill":{"kind":"literal","value":"none"},
+                    "stroke":{"kind":"literal","value":"currentColor"},
+                    "strokeWidth":{"kind":"literal","value":"2.5"}
+                }
+            }]
+        });
+        let serialized = serialized_inline_svg(&svg, Some(0xff0000ff)).expect("serializable svg");
+        assert!(serialized.contains("xmlns=\"http://www.w3.org/2000/svg\""));
+        assert!(serialized.contains("stroke-width=\"2.5\""));
+        assert!(serialized.contains("stroke=\"#ff0000\""));
+    }
+
+    #[test]
+    fn inline_svg_with_an_unproven_attribute_is_not_serialized() {
+        let svg = json!({
+            "kind":"element",
+            "tag":"svg",
+            "children":[{
+                "kind":"element",
+                "tag":"circle",
+                "props":{"r":{"kind":"opaque","text":"radius"}}
+            }]
+        });
+        assert!(serialized_inline_svg(&svg, None).is_err());
+    }
+
+    #[test]
+    fn form_controls_use_ua_border_box_sizing() {
+        let node = json!({"kind":"element","tag":"input"});
+        let mut computed = compute_style(&node, &BTreeMap::new(), &BTreeMap::new(), &env());
+        apply_ua_defaults(&node, &mut computed);
+        assert_eq!(
+            computed.values.get("boxSizing"),
+            Some(&RValue::Keyword("border-box".to_owned()))
+        );
+    }
+
+    #[test]
+    fn whitespace_collapsing_inline_sequences_are_explicitly_unsupported() {
+        let children = vec![json!({"kind":"text","parts":[{"kind":"literal","value":" leading"}]})];
+        let error = inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect_err("leading collapsible whitespace must not be faked");
+        assert!(error.contains("whitespace collapsing"));
+    }
+
 }
