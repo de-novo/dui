@@ -28,8 +28,10 @@ def mapping_for(cell: str) -> str:
         return "DuiLayoutEngine dimension resolution plus Compose Canvas drawRect geometry"
     if cell.startswith("style.background="):
         return "Compose Canvas drawRect filled with the resolved sRGB background color"
-    if cell.startswith(("style.direction=", "style.alignItems=", "style.justifyContent=", "style.columnGap=", "style.display=")):
+    if cell.startswith(("style.direction=", "style.alignItems=", "style.justifyContent=", "style.columnGap=", "style.wrap=", "style.display=")):
         return "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles"
+    if cell.startswith("style.border"):
+        return "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint"
     if cell.startswith(("style.opacity=", "style.color=")):
         return "Compose Canvas alpha compositing or native text paint color"
     if cell.startswith("when."):

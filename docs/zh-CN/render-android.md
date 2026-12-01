@@ -6,7 +6,7 @@
 
 ## 状态
 
-已在 Android emulator 上运行官方渲染器证明。**1,382 个单元中有 82 个为 supported**：1,357 个 style 单元中的 76 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,300 个为 unsupported：1,288 个因为尚未实现完整语义探针，12 个因为自动像素断言失败。
+已在 Android emulator 上运行官方渲染器证明。**1,382 个单元中有 147 个为 supported**：1,357 个 style 单元中的 141 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,235 个为 unsupported：1,230 个因为尚未实现完整语义探针，5 个因为自动像素断言失败。
 
 测得的渲染器环境为 `dui-compose-api37` AVD，模拟器设备 `emu64a16k`，型号 `sdk_gphone16k_arm64`，Android 17/API 37 `arm64-v8a`；物理面板为 1080x2400、density 420；捕获 viewport 为 density override 160（比例因子 1.0）下的 390x844 和 1440x920；font scale 为 1.0，`sp` 单元另用 1.3。捕获产物和 `proof-report.json` 生成在 `adapters/render-android/build/captures/`，不会提交。
 

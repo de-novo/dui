@@ -409,15 +409,15 @@
     },
     {
       "cell": "style.alignItems=center",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.alignItems=end",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -493,8 +493,8 @@
     },
     {
       "cell": "style.justifyContent=spaceEvenly",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -521,15 +521,15 @@
     },
     {
       "cell": "style.wrap=wrap",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.wrap=nowrap",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -542,8 +542,8 @@
     },
     {
       "cell": "style.wrap=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -962,8 +962,8 @@
     },
     {
       "cell": "style.columnGap=length:percent",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2579,8 +2579,8 @@
     },
     {
       "cell": "style.width=fit",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine dimension resolution plus Compose Canvas drawRect geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2628,8 +2628,8 @@
     },
     {
       "cell": "style.height=length:percent",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine dimension resolution plus Compose Canvas drawRect geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2740,8 +2740,8 @@
     },
     {
       "cell": "style.height=fill",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine dimension resolution plus Compose Canvas drawRect geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -3503,8 +3503,8 @@
     },
     {
       "cell": "style.borderColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -3517,8 +3517,8 @@
     },
     {
       "cell": "style.borderColor=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7017,8 +7017,8 @@
     },
     {
       "cell": "style.borderStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7080,22 +7080,22 @@
     },
     {
       "cell": "style.borderTopWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7108,15 +7108,15 @@
     },
     {
       "cell": "style.borderTopWidth=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7192,15 +7192,15 @@
     },
     {
       "cell": "style.borderTopWidth=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7213,8 +7213,8 @@
     },
     {
       "cell": "style.borderTopWidth=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7227,8 +7227,8 @@
     },
     {
       "cell": "style.borderTopColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7241,8 +7241,8 @@
     },
     {
       "cell": "style.borderTopColor=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7283,8 +7283,8 @@
     },
     {
       "cell": "style.borderTopStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7346,22 +7346,22 @@
     },
     {
       "cell": "style.borderRightWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7374,15 +7374,15 @@
     },
     {
       "cell": "style.borderRightWidth=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7458,15 +7458,15 @@
     },
     {
       "cell": "style.borderRightWidth=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7479,8 +7479,8 @@
     },
     {
       "cell": "style.borderRightWidth=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7493,8 +7493,8 @@
     },
     {
       "cell": "style.borderRightColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7507,8 +7507,8 @@
     },
     {
       "cell": "style.borderRightColor=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7549,8 +7549,8 @@
     },
     {
       "cell": "style.borderRightStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7612,22 +7612,22 @@
     },
     {
       "cell": "style.borderBottomWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7640,15 +7640,15 @@
     },
     {
       "cell": "style.borderBottomWidth=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7724,15 +7724,15 @@
     },
     {
       "cell": "style.borderBottomWidth=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7745,8 +7745,8 @@
     },
     {
       "cell": "style.borderBottomWidth=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7759,8 +7759,8 @@
     },
     {
       "cell": "style.borderBottomColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7773,8 +7773,8 @@
     },
     {
       "cell": "style.borderBottomColor=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7815,8 +7815,8 @@
     },
     {
       "cell": "style.borderBottomStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7878,22 +7878,22 @@
     },
     {
       "cell": "style.borderLeftWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7906,15 +7906,15 @@
     },
     {
       "cell": "style.borderLeftWidth=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7990,15 +7990,15 @@
     },
     {
       "cell": "style.borderLeftWidth=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8011,8 +8011,8 @@
     },
     {
       "cell": "style.borderLeftWidth=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8025,8 +8025,8 @@
     },
     {
       "cell": "style.borderLeftColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8039,8 +8039,8 @@
     },
     {
       "cell": "style.borderLeftColor=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8081,8 +8081,8 @@
     },
     {
       "cell": "style.borderLeftStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8291,22 +8291,22 @@
     },
     {
       "cell": "style.borderWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8319,15 +8319,15 @@
     },
     {
       "cell": "style.borderWidth=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8403,15 +8403,15 @@
     },
     {
       "cell": "style.borderWidth=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8424,8 +8424,8 @@
     },
     {
       "cell": "style.borderWidth=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },

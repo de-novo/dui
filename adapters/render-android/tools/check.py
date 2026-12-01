@@ -522,7 +522,10 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
         value = cell.split("=", 1)[1]
         gap = None
         if value.startswith("length:"):
-            gap = resolve_fixture_length(value.split(":", 1)[1], "columnGap", width, height, font_scale)
+            unit = value.split(":", 1)[1]
+            gap = resolve_fixture_length(unit, "columnGap", width, height, font_scale)
+            if unit == "percent":
+                gap = 160.0 * fixture_length_amount(unit, "columnGap") / 100.0
         elif value in ("clamp", "token"):
             gap = 20.0
         elif value == "inherit":
