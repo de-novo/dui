@@ -549,7 +549,6 @@ public final class AppKitNativeModelView: NSView {
         case .text(let text):
             let style = inheritedOnly(parent)
             let view = textView(text, style: style, parentFontSize: parentFontSize)
-            register(text.id, view: view)
             return RenderedNode(id: text.id, view: view, style: style, intrinsic: true)
         case .fragment(let fragment):
             let container = NSStackView()
@@ -562,17 +561,14 @@ public final class AppKitNativeModelView: NSView {
                     container.addView(rendered.view, in: .top)
                 }
             }
-            register(fragment.id, view: container)
             return RenderedNode(id: fragment.id, view: container, style: NativeResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
             let view = DuiPlaceholderView(reason: placeholder.reason)
-            register(placeholder.id, view: view)
             return RenderedNode(id: placeholder.id, view: view, style: NativeResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
             var style = NativeResolvedStyle()
             style.issues.append(NativeRenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
             let view = DuiPlaceholderView(reason: "unrenderable: \(unsupported.nodeKind)")
-            register(unsupported.id, view: view)
             attachUnresolvedOverlay(to: view, style: style)
             return RenderedNode(id: unsupported.id, view: view, style: style, intrinsic: true)
         }

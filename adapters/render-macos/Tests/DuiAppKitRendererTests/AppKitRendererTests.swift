@@ -37,10 +37,23 @@ final class AppKitRendererTests: XCTestCase {
           {"kind":"text","id":"long-text","parts":[{"kind":"literal","value":"\(longText)"}]}
         ]}
         """
-        let frames = try frames(rootJSON: root, width: 390, height: 844)
-        let text = try XCTUnwrap(frames["long-text"])
-        XCTAssertLessThanOrEqual(text.width, 390)
-        XCTAssertGreaterThan(text.height, 30)
+        let decoded = try model(root)
+        let view = AppKitNativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: 390, viewportHeight: 844)
+        )
+        view.frame = NSRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutSubtreeIfNeeded()
+        func firstTextField(in root: NSView) -> NSTextField? {
+            for subview in root.subviews {
+                if let field = subview as? NSTextField { return field }
+                if let found = firstTextField(in: subview) { return found }
+            }
+            return nil
+        }
+        let text = try XCTUnwrap(firstTextField(in: view))
+        XCTAssertLessThanOrEqual(text.frame.width, 390)
+        XCTAssertGreaterThan(text.frame.height, 30)
     }
 
     func testContentBoxMaxWidthIncludesPaddingAndBorderBoxDoesNot() throws {
