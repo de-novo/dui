@@ -171,7 +171,7 @@ def render_cells(cells, output_dir):
         results=[]
         for nonce,cell in enumerate(cells,1):
             row=bycell[cell]
-            payload={"cell":cell,"fixture":row["fixture"],"nonce":nonce,"environment":row.get("environment") or {},"frameExport":True}
+            payload={"cell":cell,"fixture":row["fixture"],"nonce":nonce,"environment":row.get("environment") or {},"unresolvedLabels":False,"frameExport":True}
             if ready.exists(): ready.unlink()
             if (docs/"frames.json").exists(): (docs/"frames.json").unlink()
             write_atomic(control,json.dumps(payload).encode())

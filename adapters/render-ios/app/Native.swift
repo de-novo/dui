@@ -916,7 +916,7 @@ extension View {
 
     @ViewBuilder
     func duiUnresolvedOverlay(style: SwiftUIResolvedStyle, enabled: Bool) -> some View {
-        guard !style.issues.isEmpty else { return AnyView(self) }
+        guard enabled, !style.issues.isEmpty else { return AnyView(self) }
         return AnyView(self
             .overlay {
                 Rectangle()
