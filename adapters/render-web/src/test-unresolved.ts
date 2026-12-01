@@ -115,11 +115,7 @@ async function main(): Promise<void> {
     )) as Json;
     assert.equal(result.missingTarget, false);
     assert.equal(result.inlineWidth, "", "the width refinement must not be painted inline");
-    assert.notEqual(
-      result.computedWidth,
-      "173px",
-      "the width refinement must not affect layout",
-    );
+    assert.notEqual(result.computedWidth, "173px", "the width refinement must not affect layout");
     assert.equal(result.labelExists, true);
     assert.equal(result.labelHidden, false);
     assert.match(String(result.labelText), /unresolved style/);

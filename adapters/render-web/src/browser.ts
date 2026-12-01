@@ -439,9 +439,7 @@ function computeStyleValues(
 }
 
 function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
-  return [
-    ...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle")),
-  ].join(" ");
+  return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
 }
 
 function unresolvedSummary(unresolved: UnresolvedIssue[]): string {
