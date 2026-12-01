@@ -11,7 +11,7 @@ import tempfile
 import hashlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pngutil import close_rgb, parse_hex_color, read_png
+from pngutil import close_rgb, parse_hex_color, read_bmp
 
 ROOT = Path(__file__).resolve().parents[3]
 ADAPTER = ROOT / "adapters/render-macos"
@@ -42,7 +42,7 @@ def convert_color(path: Path) -> None:
 def check_assertion(capture: Path, assertion_path: Path, errors: list[str]) -> None:
     assertion = json.loads(assertion_path.read_text())
     try:
-        image = read_png(str(capture))
+        image = read_bmp(str(capture))
     except Exception as error:
         errors.append(f"capture decode failed: {error}")
         return
@@ -152,7 +152,15 @@ def main() -> int:
                     continue
                 data = capture.read_bytes()
                 proof[key] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-                check_assertion(capture, ROOT / row["checks"][key], errors)
+                bmp_capture = capture.with_suffix(".bmp")
+                try:
+                    conversion = run(["sips", "-s", "format", "bmp", str(capture), "--out", str(bmp_capture)])
+                    if conversion.returncode != 0:
+                        errors.append(f"transient BMP conversion failed: {conversion.stderr.strip()}")
+                    else:
+                        check_assertion(bmp_capture, ROOT / row["checks"][key], errors)
+                finally:
+                    bmp_capture.unlink(missing_ok=True)
             finally:
                 capture.unlink(missing_ok=True)
         if errors:

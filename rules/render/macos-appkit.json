@@ -591,10 +591,8 @@
     },
     {
       "cell": "style.rowGap=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the gap length and maps rowGap to the macOS native renderer flex child spacing",
-      "fixture": "adapters/render-macos/fixtures/cells/style.rowGap__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.rowGap=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.rowGap=length:pt",
@@ -732,10 +730,8 @@
     },
     {
       "cell": "style.columnGap=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the gap length and maps columnGap to the macOS native renderer flex child spacing",
-      "fixture": "adapters/render-macos/fixtures/cells/style.columnGap__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.columnGap=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.columnGap=length:pt",
@@ -873,10 +869,8 @@
     },
     {
       "cell": "style.gap=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the gap length and maps gap to the macOS native renderer flex child spacing",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gap__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gap=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.gap=length:pt",
@@ -1578,10 +1572,8 @@
     },
     {
       "cell": "style.marginTop=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding the macOS native renderer margin",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginTop__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginTop=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.marginTop=length:pt",
@@ -1724,10 +1716,8 @@
     },
     {
       "cell": "style.marginBottom=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding the macOS native renderer margin",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginBottom__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginBottom=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.marginBottom=length:pt",
@@ -1870,10 +1860,8 @@
     },
     {
       "cell": "style.marginStart=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding the macOS native renderer margin",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginStart__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginStart=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.marginStart=length:pt",
@@ -2016,10 +2004,8 @@
     },
     {
       "cell": "style.marginEnd=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding the macOS native renderer margin",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginEnd__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginEnd=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.marginEnd=length:pt",
@@ -4180,10 +4166,8 @@
     },
     {
       "cell": "style.right=length:vmax",
-      "status": "supported",
-      "mapping": "adapter resolves the offset length and applies right as a relative-position paint-layout offset",
-      "fixture": "adapters/render-macos/fixtures/cells/style.right__length-vmax.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.right=length:vmax'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.right=length:sp",
@@ -4326,10 +4310,8 @@
     },
     {
       "cell": "style.bottom=length:vmax",
-      "status": "supported",
-      "mapping": "adapter resolves the offset length and applies bottom as a relative-position paint-layout offset",
-      "fixture": "adapters/render-macos/fixtures/cells/style.bottom__length-vmax.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.bottom=length:vmax'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.bottom=length:sp",
@@ -5354,10 +5336,8 @@
     },
     {
       "cell": "style.borderTopLeftRadius=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the topleft corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopLeftRadius__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopLeftRadius=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderTopLeftRadius=length:pt",
@@ -5495,10 +5475,8 @@
     },
     {
       "cell": "style.borderTopRightRadius=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the topright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopRightRadius__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopRightRadius=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderTopRightRadius=length:pt",
@@ -5636,10 +5614,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomRightRadius=length:pt",
@@ -5657,10 +5633,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:vw",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__length-vw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=length:vw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomRightRadius=length:vh",
@@ -5671,10 +5645,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:svw",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__length-svw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=length:svw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomRightRadius=length:svh",
@@ -5685,10 +5657,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:lvw",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__length-lvw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=length:lvw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomRightRadius=length:lvh",
@@ -5699,10 +5669,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:dvw",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__length-dvw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=length:dvw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomRightRadius=length:dvh",
@@ -5720,10 +5688,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:vmax",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomright corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__length-vmax.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=length:vmax'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomRightRadius=length:sp",
@@ -5777,10 +5743,8 @@
     },
     {
       "cell": "style.borderBottomLeftRadius=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the bottomleft corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomLeftRadius__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomLeftRadius=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomLeftRadius=length:pt",
@@ -5983,10 +5947,8 @@
     },
     {
       "cell": "style.borderTopWidth=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the top border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopWidth__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopWidth=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderTopWidth=length:pt",
@@ -6188,129 +6150,93 @@
     },
     {
       "cell": "style.borderRightWidth=length:px",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-px.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:px'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:rem",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-rem.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:rem'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:em",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-em.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:em'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:pt",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-pt.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:pt'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:dp",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-dp.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:dp'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:vw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-vw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:vw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:vh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-vh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:vh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:svw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-svw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:svw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:svh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-svh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:svh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:lvw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-lvw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:lvw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:lvh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-lvh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:lvh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:dvw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-dvw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:dvw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:dvh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-dvh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:dvh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:vmin",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-vmin.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:vmin'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:vmax",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-vmax.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:vmax'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=length:sp",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__length-sp.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=length:sp'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=clamp",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the right border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__clamp.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=clamp'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRightWidth=inherit",
@@ -6414,129 +6340,93 @@
     },
     {
       "cell": "style.borderBottomWidth=length:px",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-px.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:px'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:rem",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-rem.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:rem'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:em",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-em.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:em'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:pt",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-pt.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:pt'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:dp",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-dp.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:dp'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:vw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-vw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:vw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:vh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-vh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:vh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:svw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-svw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:svw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:svh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-svh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:svh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:lvw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-lvw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:lvw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:lvh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-lvh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:lvh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:dvw",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-dvw.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:dvw'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:dvh",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-dvh.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:dvh'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:vmin",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-vmin.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:vmin'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:vmax",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-vmax.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:vmax'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=length:sp",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__length-sp.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=length:sp'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=clamp",
-      "status": "supported",
-      "mapping": "adapter resolves the border width and paints the bottom border edge inward at that width",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__clamp.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=clamp'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderBottomWidth=inherit",
@@ -6887,10 +6777,8 @@
     },
     {
       "cell": "style.borderRadius=length:percent",
-      "status": "supported",
-      "mapping": "adapter resolves the radius and clips the all corner to the corresponding rounded rectangle geometry",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRadius__length-percent.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRadius=length:percent'"
+      "status": "unsupported",
+      "reason": "assertion-failed"
     },
     {
       "cell": "style.borderRadius=length:pt",
