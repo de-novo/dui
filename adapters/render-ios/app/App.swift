@@ -56,10 +56,10 @@ struct RootView: View {
             if let model = controller.model {
                 NativeRenderView(model: model, environment: controller.environment)
             } else {
-                Color.white.frame(width: 390, height: 844, alignment: .topLeading)
+                Color.white.frame(width: controller.environment.size.width, height: controller.environment.size.height, alignment: .topLeading)
             }
         }
-        .frame(width: 390, height: 844, alignment: .topLeading)
+        .frame(width: controller.environment.size.width, height: controller.environment.size.height, alignment: .topLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.white)
         .ignoresSafeArea()

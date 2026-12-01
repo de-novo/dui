@@ -15,10 +15,10 @@ struct NativeRenderView: View {
     var body: some View {
         if let root = model.components.first?.root {
             NativeNodeView(node: root, parent: nil, tokens: tokens, environment: environment)
-                .frame(width: 390, height: 844, alignment: .topLeading)
+                .frame(width: environment.size.width, height: environment.size.height, alignment: .topLeading)
                 .background(Color.white)
         } else {
-            Color.white.frame(width: 390, height: 844, alignment: .topLeading)
+            Color.white.frame(width: environment.size.width, height: environment.size.height, alignment: .topLeading)
         }
     }
 }
