@@ -22,9 +22,13 @@ The matrix contains all 1,382 shared schema-v1 cells in the same order as `rules
 
 - 3 cells are `supported` because they pass the locked strict proof.
 - 1,379 cells are `unsupported`.
-- Unsupported reasons are explicit: `assertion-failed`, `placeholder-only`, `partial`, `not-implemented`, `platform-lacks`, or `no-official-renderer-proof`.
+- Unsupported reasons are explicit: 950 `not-implemented`, 248 `partial`, 91 `assertion-failed`, and 90 `placeholder-only`.
 
 Partial support is not support. Approximate, lossy, and failed exploratory cells are therefore `unsupported` in `rules/render/ios.json`.
+
+## Layout path
+
+Geometry is produced by native SwiftUI layout APIs. The adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, `.position`, and `.zIndex`. The three currently supported proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.position` for absolute fixture placement. There is no custom adapter layout exception in a supported cell. Broad exploratory rendering also uses those native primitives; properties without a proven native mapping remain `unsupported`.
 
 ## Locked proof metric
 

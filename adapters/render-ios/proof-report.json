@@ -17,7 +17,7 @@
         {
           "viewport": "390x844",
           "png": "adapters/render-ios/build/proof-captures/style.background--color--390x844.png",
-          "sha256": "5f636b379d268149cb77a83b58be7fe4015bf1ed1ecdd223c8444026119b5bff",
+          "sha256": "b7761d2b95c1c0f87d2fa183b965c23d283459d903493e313c455f7df04221d4",
           "width": 1206,
           "height": 2622,
           "result": "pass",
@@ -26,7 +26,7 @@
         {
           "viewport": "1440x920",
           "png": "adapters/render-ios/build/proof-captures/style.background--color--1440x920.png",
-          "sha256": "6b5264ba0d3e928a3d162541d63053b7aed3ef7ff33a7184633b1cc23b38e4a8",
+          "sha256": "9893f225cf838ae09d5d4b997aa7fec887675d95a47e5aba8ba2818a13ae28fa",
           "width": 1206,
           "height": 2622,
           "result": "pass",
@@ -41,7 +41,7 @@
         {
           "viewport": "390x844",
           "png": "adapters/render-ios/build/proof-captures/style.height--length@px--390x844.png",
-          "sha256": "2f93171a13f7cae006b9e29925b6b74feb9f54b236577c8ac66877c1dd134d97",
+          "sha256": "39a46e09db61c7e1ef1ca68efe46de941e5daa614098434fbf6c682fe2cf69ad",
           "width": 1206,
           "height": 2622,
           "result": "pass",
@@ -50,7 +50,7 @@
         {
           "viewport": "1440x920",
           "png": "adapters/render-ios/build/proof-captures/style.height--length@px--1440x920.png",
-          "sha256": "2f93171a13f7cae006b9e29925b6b74feb9f54b236577c8ac66877c1dd134d97",
+          "sha256": "39a46e09db61c7e1ef1ca68efe46de941e5daa614098434fbf6c682fe2cf69ad",
           "width": 1206,
           "height": 2622,
           "result": "pass",
@@ -65,7 +65,7 @@
         {
           "viewport": "390x844",
           "png": "adapters/render-ios/build/proof-captures/style.width--length@px--390x844.png",
-          "sha256": "26a20bd5c3e769d33ad29dc983809166e47a83e1937a669c70db77585dee91c9",
+          "sha256": "cf153e895ceef2f7080d08fda2830987e831f27af545c2af38d9d7e759b40987",
           "width": 1206,
           "height": 2622,
           "result": "pass",
@@ -74,7 +74,7 @@
         {
           "viewport": "1440x920",
           "png": "adapters/render-ios/build/proof-captures/style.width--length@px--1440x920.png",
-          "sha256": "26a20bd5c3e769d33ad29dc983809166e47a83e1937a669c70db77585dee91c9",
+          "sha256": "cf153e895ceef2f7080d08fda2830987e831f27af545c2af38d9d7e759b40987",
           "width": 1206,
           "height": 2622,
           "result": "pass",

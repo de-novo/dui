@@ -22,9 +22,13 @@ iOS 렌더 어댑터는 source model schema v1의 명시적 픽셀 검증 어댑
 
 - 3셀은 locked strict proof를 통과했으므로 `supported`다.
 - 1,379셀은 `unsupported`다.
-- unsupported reason은 `assertion-failed`, `placeholder-only`, `partial`, `not-implemented`, `platform-lacks`, `no-official-renderer-proof`로 명시된다.
+- unsupported reason은 950개 `not-implemented`, 248개 `partial`, 91개 `assertion-failed`, 90개 `placeholder-only`로 명시된다.
 
 부분 지원은 지원이 아니다. 따라서 approximate, lossy, 실패한 exploratory 셀은 `rules/render/ios.json`에서 `unsupported`다.
+
+## Layout path
+
+geometry는 네이티브 SwiftUI layout API가 생성한다. 어댑터는 schema 단위를 숫자로 해석한 뒤 그 숫자를 SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing과 alignment, `Grid`, `.offset`, `.position`, `.zIndex`에 전달한다. 현재 supported proof 3셀은 `.frame(width:)`, `.frame(height:)`, `.background(Color)`, 그리고 absolute fixture 배치를 위한 `.position`을 사용한다. supported 셀에는 custom adapter layout 예외가 없다. 넓은 exploratory 렌더링도 같은 네이티브 primitive를 사용하며, 검증된 네이티브 mapping이 없는 property는 `unsupported`로 남는다.
 
 ## locked proof metric
 
