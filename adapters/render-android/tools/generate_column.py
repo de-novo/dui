@@ -25,20 +25,32 @@ ENVIRONMENT = (
 
 def mapping_for(cell: str) -> str:
     if cell.startswith("style.width=") or cell.startswith("style.height="):
-        return "DuiLayoutEngine dimension resolution plus Compose Canvas drawRect geometry"
+        return "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering"
     if cell.startswith("style.background="):
-        return "Compose Canvas drawRect filled with the resolved sRGB background color"
-    if cell.startswith(("style.direction=", "style.alignItems=", "style.justifyContent=", "style.columnGap=", "style.wrap=", "style.display=")):
-        return "DuiLayoutEngine flex/block placement plus Compose Canvas solid child rectangles"
+        return "Compose Modifier.background with the resolved sRGB color"
+    if cell.startswith("style.direction="):
+        return "Compose Row, Column, or Box native layout"
+    if cell.startswith("style.alignItems="):
+        return "Compose Row/Column Alignment"
+    if cell.startswith("style.justifyContent="):
+        return "Compose Row Arrangement distribution"
+    if cell.startswith("style.columnGap="):
+        return "Compose Row + Arrangement.spacedBy, with unbounded wrapContentWidth for overflow measurement"
+    if cell.startswith("style.wrap="):
+        return "Compose FlowRow native wrapping"
+    if cell.startswith("style.display="):
+        return "Compose conditional composition for display:none"
     if cell.startswith("style.border"):
-        return "DuiLayoutEngine resolved border geometry plus Compose Canvas per-edge rectangle paint"
-    if cell.startswith(("style.opacity=", "style.color=")):
-        return "Compose Canvas alpha compositing or native text paint color"
+        return "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint"
+    if cell.startswith("style.opacity="):
+        return "Compose Color alpha compositing through framework painting"
+    if cell.startswith("style.color="):
+        return "Compose Text color"
     if cell.startswith("when."):
-        return "DuiLayoutEngine condition evaluation plus Compose Canvas background paint"
+        return "adapter-resolved conditional style plus Compose Modifier.background"
     if cell == "node.layer":
-        return "nested layer layout containers plus Compose Canvas background paint order"
-    return "adapters/render-android Compose renderer"
+        return "Compose Column/Box native layout with Modifier.padding and Modifier.background"
+    return "Jetpack Compose native layout renderer"
 
 
 def main() -> None:
@@ -67,7 +79,10 @@ def main() -> None:
                 "check": CHECK,
             })
         else:
-            reason = proof.get("reason", "no-official-renderer-proof") if proof else "no-official-renderer-proof"
+            if proof:
+                reason = proof.get("reason", "not-implemented")
+            else:
+                reason = "not-implemented" if proof_by_cell else "no-official-renderer-proof"
             rows.append({
                 "cell": cell,
                 "status": "unsupported",

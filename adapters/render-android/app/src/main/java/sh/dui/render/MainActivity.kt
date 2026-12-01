@@ -7,16 +7,26 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
@@ -26,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -97,6 +108,11 @@ private fun numberOf(style: ComputedStyle, property: String): Float? =
     (style.values[property] as? StyleValue.NumberVal)?.value
 
 private fun lengthPx(value: StyleValue?, horizontalBase: Float, verticalBase: Float, width: Float, height: Float, environment: RenderEnvironment, property: String): Float? {
+    if (value is StyleValue.ClampVal) {
+        fun part(length: LengthValue) = lengthPx(StyleValue.LengthVal(length), horizontalBase, verticalBase, width, height, environment, property) ?: 0f
+        val preferred = part(value.value.preferred)
+        return preferred.coerceIn(part(value.value.min), part(value.value.max))
+    }
     val length = (value as? StyleValue.LengthVal)?.value ?: return null
     return when (length.unit) {
         "px", "dp" -> length.value * environment.density
@@ -112,11 +128,12 @@ private fun lengthPx(value: StyleValue?, horizontalBase: Float, verticalBase: Fl
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnvironment, parentStyle: ComputedStyle?, horizontalBase: Float, verticalBase: Float) {
-    val configuration = LocalConfiguration.current
-    val viewportWidth = configuration.screenWidthDp.toFloat()
-    val viewportHeight = configuration.screenHeightDp.toFloat()
+    val windowInfo = LocalWindowInfo.current
+    val viewportWidth = windowInfo.containerSize.width.toFloat()
+    val viewportHeight = windowInfo.containerSize.height.toFloat()
     val style = DuiLayoutEngine(model, environment, viewportWidth, viewportHeight).computedStyle(node, parentStyle ?: ComputedStyle(emptyMap(), emptyList()))
     if (keywordOf(style, "display") == "none") return
     fun dimension(property: String): Float? {
@@ -125,7 +142,7 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     }
     var modifier: Modifier = Modifier
     val width = dimension("width") ?: when (keywordOf(style, "width")) {
-        "fill" -> horizontalBase
+        "fill", "auto" -> horizontalBase
         "fit" -> 0f
         else -> null
     }
@@ -134,10 +151,37 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
         "fit" -> 0f
         else -> null
     }
-    if (width != null) modifier = modifier.width(width.dp)
-    if (height != null) modifier = modifier.height(height.dp)
-    colorOf(style, "background")?.let { modifier = modifier.background(it) }
-    numberOf(style, "opacity")?.let { modifier = modifier.alpha(it.coerceIn(0f, 1f)) }
+    fun borderWidth(edge: String): Float = dimension(edge) ?: dimension("borderWidth") ?: 0f
+    val borderLeft = borderWidth("borderLeftWidth")
+    val borderRight = borderWidth("borderRightWidth")
+    val borderTop = borderWidth("borderTopWidth")
+    val borderBottom = borderWidth("borderBottomWidth")
+    val paddingLeft = dimension("paddingStart") ?: 0f
+    val paddingRight = dimension("paddingEnd") ?: 0f
+    val paddingTop = dimension("paddingTop") ?: 0f
+    val paddingBottom = dimension("paddingBottom") ?: 0f
+    val opacity = (numberOf(style, "opacity") ?: 1f).coerceIn(0f, 1f)
+    if (width != null) modifier = modifier.requiredWidth((width + borderLeft + borderRight + paddingLeft + paddingRight).dp)
+    if (height != null) modifier = modifier.requiredHeight((height + borderTop + borderBottom + paddingTop + paddingBottom).dp)
+    val totalWidth = width?.plus(borderLeft + borderRight + paddingLeft + paddingRight)
+    val totalHeight = height?.plus(borderTop + borderBottom + paddingTop + paddingBottom)
+    val overflowX = if (totalWidth != null && totalWidth > horizontalBase) kotlin.math.floor((totalWidth - horizontalBase) / 2f) else 0f
+    val overflowY = if (totalHeight != null && totalHeight > verticalBase) kotlin.math.floor((totalHeight - verticalBase) / 2f) else 0f
+    if (overflowX != 0f || overflowY != 0f) modifier = modifier.offset(x = overflowX.dp, y = overflowY.dp)
+    colorOf(style, "background")?.let { modifier = modifier.background(it.copy(alpha = it.alpha * opacity)) }
+    if (borderLeft + borderRight + borderTop + borderBottom > 0f) {
+        fun edgeColor(edge: String, fallback: String) = colorOf(style, edge) ?: colorOf(style, fallback) ?: Color.Black
+        modifier = modifier.drawBehind {
+            if (borderTop > 0f) drawRect(edgeColor("borderTopColor", "borderColor"), Offset.Zero, Size(size.width, borderTop))
+            if (borderBottom > 0f) drawRect(edgeColor("borderBottomColor", "borderColor"), Offset(0f, size.height - borderBottom), Size(size.width, borderBottom))
+            if (borderLeft > 0f) drawRect(edgeColor("borderLeftColor", "borderColor"), Offset(0f, borderTop), Size(borderLeft, (size.height - borderTop - borderBottom).coerceAtLeast(0f)))
+            if (borderRight > 0f) drawRect(edgeColor("borderRightColor", "borderColor"), Offset(size.width - borderRight, borderTop), Size(borderRight, (size.height - borderTop - borderBottom).coerceAtLeast(0f)))
+        }
+        modifier = modifier.padding(start = borderLeft.dp, end = borderRight.dp, top = borderTop.dp, bottom = borderBottom.dp)
+    }
+    if (paddingLeft + paddingRight + paddingTop + paddingBottom > 0f) {
+        modifier = modifier.padding(start = paddingLeft.dp, end = paddingRight.dp, top = paddingTop.dp, bottom = paddingBottom.dp)
+    }
 
     if (node.kind == "text") {
         Text(node.text.orEmpty(), modifier = modifier, color = colorOf(style, "color") ?: Color.Black, fontSize = 16.sp)
@@ -147,8 +191,13 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     val direction = keywordOf(style, "direction") ?: "column"
     val justify = keywordOf(style, "justifyContent") ?: "start"
     val align = keywordOf(style, "alignItems") ?: "start"
-    val columnGap = dimension("columnGap") ?: dimension("gap") ?: 0f
-    val rowGap = dimension("rowGap") ?: dimension("gap") ?: 0f
+    fun gapDimension(property: String, base: Float): Float? {
+        val raw = style.values[property] ?: style.values["gap"] ?: return null
+        if (raw is StyleValue.LengthVal && raw.value.unit == "percent") return base * raw.value.value / 100f
+        return lengthPx(raw, horizontalBase, verticalBase, viewportWidth, viewportHeight, environment, property)
+    }
+    val columnGap = gapDimension("columnGap", width ?: horizontalBase) ?: 0f
+    val rowGap = gapDimension("rowGap", height ?: verticalBase) ?: 0f
     val horizontalArrangement = when (justify) {
         "center" -> Arrangement.Center
         "end" -> Arrangement.End
@@ -182,6 +231,10 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     }
     when {
         direction == "overlay" -> Box(modifier = modifier) { content() }
+        direction == "row" && keywordOf(style, "wrap") == "wrap" -> FlowRow(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalArrangement = Arrangement.spacedBy(rowGap.dp)) { content() }
+        direction == "row" && columnGap > 0f -> Box(modifier = modifier) {
+            Row(modifier = Modifier.fillMaxHeight().wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
+        }
         direction == "row" -> Row(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
         else -> Column(modifier = modifier, verticalArrangement = verticalArrangement, horizontalAlignment = horizontalAlignment) { content() }
     }

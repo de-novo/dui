@@ -6,7 +6,7 @@
 
 ## 상태
 
-Android 에뮬레이터에서 공식 렌더러 증명을 실행했다. **1,382개 셀 중 12개가 supported**다. style 셀 1,357개 중 12개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,370개는 unsupported다. 1,364개는 완전한 의미 프로브가 아직 구현되지 않았고, 6개는 자동 픽셀 assertion이 실패했다.
+Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,382개 셀 중 147개가 supported**다. style 셀 1,357개 중 141개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,235개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
 
 측정한 렌더러 환경은 `dui-compose-api37` AVD, 에뮬레이터 device `emu64a16k`, 모델 `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`다. 물리 패널은 density 420의 1080x2400이고, 캡처 viewport는 density override 160(배율 1.0)의 390x844와 1440x920이다. font scale은 1.0이며 `sp` 셀에는 1.3도 사용한다. 캡처 결과물과 `proof-report.json`은 `adapters/render-android/build/captures/` 아래에 생성되며 커밋하지 않는다.
 
