@@ -101,5 +101,51 @@
       "85,120": "#00ff00"
     },
     "conclusion": "border-left-width clamp(20px,40px,60px) resolves to a 40px red border when border-style is solid; probes must account for the border box."
+  },
+  "gridTracks": {
+    "reference": "Explicit Chrome 158.0.8127.89 probes for a two-item grid with empty stretch-sized items, width 160px and height 50px.",
+    "screenshots": {
+      "columns.length": "grid-columns-length-chrome158-reference.png",
+      "columns.fr": "grid-columns-fr-chrome158-reference.png",
+      "columns.auto": "grid-columns-auto-chrome158-reference.png",
+      "columns.min-content": "grid-columns-min-content-chrome158-reference.png",
+      "columns.max-content": "grid-columns-max-content-chrome158-reference.png",
+      "columns.minmax": "grid-columns-minmax-chrome158-reference.png",
+      "rows.length": "grid-rows-length-chrome158-reference.png",
+      "rows.fr": "grid-rows-fr-chrome158-reference.png",
+      "rows.auto": "grid-rows-auto-chrome158-reference.png",
+      "rows.min-content": "grid-rows-min-content-chrome158-reference.png",
+      "rows.max-content": "grid-rows-max-content-chrome158-reference.png",
+      "rows.minmax": "grid-rows-minmax-chrome158-reference.png"
+    },
+    "screenshotSha256": {
+      "columns.length": "811b1a97db80ea1add0808907bf4e0ca9818b7e81a993f1c842ef43d2052c9d9",
+      "columns.fr": "e2a8b8816eba411c805f5723106cd34c2cd532791d83cbe88d9ce1bf0bfb6b9f",
+      "columns.auto": "e2a8b8816eba411c805f5723106cd34c2cd532791d83cbe88d9ce1bf0bfb6b9f",
+      "columns.min-content": "31c3d50f6ef59790a315627a4d8e4916aba708c36ba7910601082d986af011e1",
+      "columns.max-content": "31c3d50f6ef59790a315627a4d8e4916aba708c36ba7910601082d986af011e1",
+      "columns.minmax": "e2a8b8816eba411c805f5723106cd34c2cd532791d83cbe88d9ce1bf0bfb6b9f",
+      "rows.length": "6cded3d9bc31d0fae28dddb622d30f6faefd26f28126bfccb89dc81b809a14c8",
+      "rows.fr": "c02e693e5eaa06881a9b0af0b21dfdc4294cacd84bba52cafdc9cfd166d6d5d0",
+      "rows.auto": "c02e693e5eaa06881a9b0af0b21dfdc4294cacd84bba52cafdc9cfd166d6d5d0",
+      "rows.min-content": "36040c93c682540912d170072498005f0156a684677eadcd1c896dd7019c86f6",
+      "rows.max-content": "36040c93c682540912d170072498005f0156a684677eadcd1c896dd7019c86f6",
+      "rows.minmax": "f9c4ab80b405486ef9d178c4cb5ff978312173f8788e1ba3ca10ec9cb8960ac3"
+    },
+    "measurements": {
+      "columns.length": "red x40..99, blue x100..139",
+      "columns.fr": "red x40..159, blue x160..199",
+      "columns.auto": "red x40..159, blue x160..199",
+      "columns.min-content": "red zero-width, blue x40..79",
+      "columns.max-content": "red zero-width, blue x40..79",
+      "columns.minmax": "red x40..159, blue x160..199",
+      "rows.length": "red y110..169, blue y170..209",
+      "rows.fr": "red y110..119, blue y120..159",
+      "rows.auto": "red y110..119, blue y120..159",
+      "rows.min-content": "red zero-height, blue y110..149",
+      "rows.max-content": "red zero-height, blue y110..149",
+      "rows.minmax": "red y110..149, blue y150..189"
+    },
+    "conclusion": "The generator now uses the measured track placement instead of assuming every first track is 60px. The iOS renderer implements the same simple explicit-track auto-flow geometry."
   }
 }

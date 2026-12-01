@@ -423,7 +423,7 @@ def fixture_for(entry):
         if prop in ("width","height","minWidth","maxWidth","minHeight","maxHeight"):
             target=el("target",[decl("position",kw("absolute")),decl("left",length(40)),decl("top",length(110)),decl(prop,lv),decl("height" if prop!="height" else "width",length(50)),decl("background",color("#ff0000"))])
             return base([target]),[at(45,115,"#ff0000")],{}
-        if "Radius" in prop or prop=="borderRadius":
+        if prop=="borderRadius" or (prop.startswith("border") and prop.endswith("Radius")):
             target=simple_rect("target",40,110,100,80,red,[decl(prop,lv)])
             corners={"borderRadius":(45,115),"borderTopLeftRadius":(45,115),"borderTopRightRadius":(135,115),"borderBottomLeftRadius":(45,185),"borderBottomRightRadius":(135,185)}
             return base([target]),[at(*corners.get(prop,(45,115)),"#ffffff"),at(50,150,red)],{}
@@ -478,9 +478,21 @@ def fixture_for(entry):
         row_tracks=tracks if prop=="gridTemplateRows" else [rawlen(50)]
         target=el("target",[decl("display",kw("grid")),decl("gridTemplateColumns",{"kind":"tracks","tracks":column_tracks}),decl("gridTemplateRows",{"kind":"tracks","tracks":row_tracks}),decl("width",length(160)),decl("height",length(50))],[el("a",[decl("background",color("#ff0000"))]),el("b",[decl("background",color("#0000ff"))])])
         if prop=="gridTemplateColumns":
-            assertions=[present(40,110,45,40,"#ff0000"),present(95,110,45,40,"#0000ff")]
+            if kind in ("fr","auto","minmax"):
+                assertions=[present(40,110,45,40,"#ff0000"),present(160,110,35,40,"#0000ff")]
+            elif kind in ("min-content","max-content"):
+                assertions=[absent(40,110,45,40,"#ff0000"),present(40,110,35,40,"#0000ff")]
+            else:
+                assertions=[present(40,110,45,40,"#ff0000"),present(95,110,45,40,"#0000ff")]
         else:
-            assertions=[present(40,110,45,30,"#ff0000")]
+            if kind in ("fr","auto"):
+                assertions=[present(40,110,45,10,"#ff0000"),present(40,120,45,30,"#0000ff")]
+            elif kind in ("min-content","max-content"):
+                assertions=[absent(40,110,45,30,"#ff0000"),present(40,110,45,30,"#0000ff")]
+            elif kind=="minmax":
+                assertions=[present(40,110,45,30,"#ff0000"),present(40,150,45,30,"#0000ff")]
+            else:
+                assertions=[present(40,110,45,30,"#ff0000")]
         return base([absbox("case",40,110,200,100,"#ffffff",children=[target])]),assertions,{}
     if value=="transforms" or value.startswith("transforms:"):
         kind=value.split(":",1)[1] if ":" in value else "translate"

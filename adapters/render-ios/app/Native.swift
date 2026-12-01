@@ -387,8 +387,9 @@ public struct SwiftUINativeModelView: View {
         }
         let custom = usesCustomFlexLayout(style: style, childStyles: separated.remainder.map(\.style), tag: tag)
         let direction = layoutDirection(style, tag: tag, role: presentationRole(tag: tag, props: props))
-        let stretchHorizontal = !horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch"
-        let stretchVertical = horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch"
+        let gridStretch = direction == "grid" && style.keyword("alignItems", default: "stretch") == "stretch"
+        let stretchHorizontal = gridStretch || (!horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
+        let stretchVertical = gridStretch || (horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
 
         let inlineFlow = direction == "block" && !separated.remainder.isEmpty && separated.remainder.allSatisfy { presentation in
             isInlinePresentation(presentation.node, style: presentation.style)
@@ -598,6 +599,9 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view.zIndex(child.style.number("zIndex", default: 0)) }
             })
         case "grid":
+            if let explicit = explicitGridView(style: style, children: ordered, rowGap: rowGap, columnGap: columnGap, fontSize: fontSize) {
+                return explicit
+            }
             // Implicit/auto-flow CSS grids in expanded input have one column and stretch
             // their items. SwiftUI Grid greedily distributes extra space and centers cells,
             // while VStack is the native single-column container with the needed geometry.
@@ -609,6 +613,64 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view }
             })
         }
+    }
+
+    private func gridTrackSizes(_ tracks: [GridTrack], available: Double, axis: SwiftUILengthAxis, fontSize: Double) -> [Double] {
+        func lengthValue(_ length: Length) -> Double {
+            resolver.resolveLength(length, axis: axis, fontSize: fontSize, containerWidth: viewportWidth, containerHeight: viewportHeight)
+        }
+        func trackMinimum(_ track: GridTrack) -> Double {
+            switch track {
+            case .length(let length): return lengthValue(length)
+            case .fraction, .keyword: return 0
+            case .minmax(let minTrack, _): return trackMinimum(minTrack)
+            }
+        }
+        func weight(_ track: GridTrack) -> Double {
+            switch track {
+            case .fraction(let value): return value
+            case .keyword(let keyword): return keyword == "auto" ? 1 : 0
+            case .minmax(_, let maximum):
+                if case .fraction(let value) = maximum { return value }
+                if case .keyword(let keyword) = maximum, keyword == "auto" { return 1 }
+                return 0
+            case .length: return 0
+            }
+        }
+        let minimums = tracks.map(trackMinimum)
+        let weights = tracks.map(weight)
+        let inflexible = zip(minimums, weights).filter { $0.1 == 0 }.map(\.0).reduce(0, +)
+        let remaining = max(0, available - inflexible)
+        let totalWeight = weights.reduce(0, +)
+        return tracks.enumerated().map { index, track in
+            if weights[index] > 0, totalWeight > 0 {
+                return max(minimums[index], remaining * weights[index] / totalWeight)
+            }
+            return minimums[index]
+        }
+    }
+
+    private func explicitGridView(style: SwiftUIResolvedStyle, children: [RenderedNode], rowGap: Double, columnGap: Double, fontSize: Double) -> AnyView? {
+        guard let columnValue = style.values["gridTemplateColumns"], case .tracks(let columnTracks) = columnValue,
+              let rowValue = style.values["gridTemplateRows"], case .tracks(let rowTracks) = rowValue,
+              !columnTracks.isEmpty, !rowTracks.isEmpty else { return nil }
+        let width = scalar(style, "width", axis: .horizontal, fontSize: fontSize) ?? viewportWidth
+        let height = scalar(style, "height", axis: .vertical, fontSize: fontSize) ?? viewportHeight
+        let columns = gridTrackSizes(columnTracks, available: width, axis: .horizontal, fontSize: fontSize)
+        let rows = gridTrackSizes(rowTracks, available: height, axis: .vertical, fontSize: fontSize)
+        return AnyView(ZStack(alignment: .topLeading) {
+            ForEach(Array(children.enumerated()), id: \.offset) { index, child in
+                let column = index % columns.count
+                let row = index / columns.count
+                let x = columns.prefix(column).reduce(0, +) + Double(column) * columnGap
+                let y = row < rows.count ? rows.prefix(row).reduce(0, +) + Double(row) * rowGap : 0
+                if row < rows.count {
+                    child.view
+                        .frame(width: columns[column], height: rows[row], alignment: .topLeading)
+                        .offset(x: x, y: y)
+                }
+            }
+        }.environment(\.layoutDirection, .leftToRight))
     }
 
     private func nativeFlowViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
