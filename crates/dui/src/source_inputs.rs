@@ -477,9 +477,6 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
             }
         }
     }
-    if slots.is_empty() && expressions.is_empty() {
-        return None;
-    }
     let mut state = Map::new();
     if !slots.is_empty() {
         state.insert("slots".into(), Value::Object(slots));
@@ -557,7 +554,11 @@ fn with_generated_default(configured: Option<Value>, generated: Option<Value>) -
         generated.get_mut("states").and_then(Value::as_object_mut),
     ) {
         for (name, state) in generated_states {
-            configured_states.entry(name).or_insert(state.clone());
+            if name == "default" {
+                configured_states.insert(name, state.clone());
+            } else {
+                configured_states.entry(name).or_insert(state.clone());
+            }
         }
     }
     if configured.get("defaultState").is_none() {
