@@ -23,6 +23,11 @@ struct SwiftUIResolvedStyle {
         return fallback
     }
 
+    func optionalKeyword(_ property: String) -> String? {
+        if case .keyword(let value) = values[property] { return value }
+        return nil
+    }
+
     func number(_ property: String, default fallback: Double) -> Double {
         if case .number(let value) = values[property] { return value }
         return fallback
@@ -34,6 +39,10 @@ struct SwiftUIResolvedStyle {
     }
 
     func has(_ property: String) -> Bool { values[property] != nil }
+
+    var withoutIssues: SwiftUIResolvedStyle {
+        SwiftUIResolvedStyle(values: values, issues: [])
+    }
 }
 
 enum SwiftUILengthAxis {
@@ -44,15 +53,25 @@ enum SwiftUILengthAxis {
 
 struct SwiftUIStyleResolver {
     let environment: RenderEnvironment
-    let tokens: [String: StyleValue]
+    let tokens: [String: DesignToken]
+    let rootFontSize: Double
 
-    init(model: SourceModel, environment: RenderEnvironment) {
+    init(model: SourceModel, environment: RenderEnvironment, rootFontSize: Double = 16) {
         self.environment = environment
-        var values: [String: StyleValue] = [:]
-        for token in model.tokens {
-            values[token.id] = token.value
-        }
+        var values: [String: DesignToken] = [:]
+        for token in model.tokens { values[token.id] = token }
         tokens = values
+        self.rootFontSize = rootFontSize
+    }
+
+    init(environment: RenderEnvironment, tokens: [String: DesignToken], rootFontSize: Double) {
+        self.environment = environment
+        self.tokens = tokens
+        self.rootFontSize = rootFontSize
+    }
+
+    func withRootFontSize(_ size: Double) -> SwiftUIStyleResolver {
+        SwiftUIStyleResolver(environment: environment, tokens: tokens, rootFontSize: size)
     }
 
     static let inheritedProperties: Set<String> = [
@@ -108,11 +127,15 @@ struct SwiftUIStyleResolver {
         switch value {
         case .unresolved(let text, let reason, _):
             return .unresolved(RenderIssue(property: property, text: text, reason: reason, unrenderable: false))
-        case .token(let token, let resolved):
+        case .token(let token, let inlineResolved):
             guard depth < 8 else {
                 return .unresolved(RenderIssue(property: property, text: token, reason: "token recursion", unrenderable: false))
             }
-            guard let nested = resolved ?? tokens[token] else {
+            var nested = inlineResolved
+            if nested == nil, let record = tokens[token] {
+                nested = record.modes[environment.colorScheme] ?? record.value
+            }
+            guard let nested else {
                 return .unresolved(RenderIssue(property: property, text: token, reason: "missing token", unrenderable: false))
             }
             return resolveValue(nested, property: property, parent: parent, depth: depth + 1)
@@ -139,9 +162,7 @@ struct SwiftUIStyleResolver {
         if let colorScheme = condition.colorScheme, colorScheme != environment.colorScheme { return false }
         if let expr = condition.expr {
             guard let value = evaluate(expr) else { return false }
-            if let equals = condition.equals {
-                return value == equals
-            }
+            if let equals = condition.equals { return value == equals }
             return value.truthy
         }
         return true
@@ -161,21 +182,46 @@ struct SwiftUIStyleResolver {
             }
             return .bool(true)
         case .unary(let operatorName, let nested):
-            guard let value = evaluate(nested), operatorName == "!" else { return nil }
-            return .bool(!value.truthy)
+            guard let value = evaluate(nested) else { return nil }
+            switch operatorName {
+            case "!": return .bool(!value.truthy)
+            case "-":
+                if case .number(let number) = value { return .number(-number) }
+                return nil
+            case "+":
+                if case .number(let number) = value { return .number(number) }
+                return nil
+            default: return nil
+            }
         case .binary(let operatorName, let left, let right):
-            if operatorName == "??", let value = evaluate(left), value != .null { return value }
+            if operatorName == "&&" {
+                guard let l = evaluate(left), l.truthy else { return .bool(false) }
+                return evaluate(right)
+            }
+            if operatorName == "||" {
+                if let l = evaluate(left), l.truthy { return l }
+                return evaluate(right)
+            }
+            if operatorName == "??" {
+                if let l = evaluate(left), l != .null { return l }
+                return evaluate(right)
+            }
             guard let l = evaluate(left), let r = evaluate(right) else { return nil }
             switch operatorName {
-            case "===": return .bool(l == r)
-            case "!==": return .bool(l != r)
-            case "&&": return .bool(l.truthy && r.truthy)
-            case "||": return .bool(l.truthy || r.truthy)
-            case "??": return .bool(l.truthy || r.truthy)
+            case "===", "==": return .bool(l == r)
+            case "!==", "!=": return .bool(l != r)
             case "+":
                 if case .string(let ls) = l, case .string(let rs) = r { return .string(ls + rs) }
                 if case .number(let ln) = l, case .number(let rn) = r { return .number(ln + rn) }
                 return nil
+            case "-", "*", "/", "%":
+                guard case .number(let ln) = l, case .number(let rn) = r else { return nil }
+                switch operatorName {
+                case "-": return .number(ln - rn)
+                case "*": return .number(ln * rn)
+                case "/": return rn == 0 ? nil : .number(ln / rn)
+                default: return rn == 0 ? nil : .number(ln.truncatingRemainder(dividingBy: rn))
+                }
             case ">", ">=", "<", "<=":
                 guard case .number(let ln) = l, case .number(let rn) = r else { return nil }
                 switch operatorName {
@@ -184,6 +230,9 @@ struct SwiftUIStyleResolver {
                 case "<": return .bool(ln < rn)
                 default: return .bool(ln <= rn)
                 }
+            case "in":
+                guard case .string(let key) = l, case .object(let object) = r else { return nil }
+                return .bool(object[key] != nil)
             default: return nil
             }
         case .conditional(let condition, let consequent, let alternate):
@@ -204,7 +253,7 @@ struct SwiftUIStyleResolver {
         switch length.unit {
         case "px", "pt", "dp": return length.value
         case "sp": return length.value * environment.fontScale
-        case "rem": return length.value * 16
+        case "rem": return length.value * rootFontSize
         case "em": return length.value * fontSize
         case "percent":
             switch axis {
@@ -240,6 +289,12 @@ struct SwiftUIStyleResolver {
             return nil
         }
     }
+
+    func lineHeight(_ value: StyleValue?, fontSize: Double, containerWidth: Double, containerHeight: Double) -> Double? {
+        guard let value else { return nil }
+        if case .number(let multiplier) = value { return multiplier * fontSize }
+        return scalar(value, axis: .font, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight)
+    }
 }
 
 struct SwiftUIFontSpec {
@@ -265,14 +320,8 @@ func swiftUIWeight(_ value: Double) -> Font.Weight {
     }
 }
 
-func swiftUIFontSpec(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver, containerWidth: Double, containerHeight: Double) -> SwiftUIFontSpec {
-    let parentSize: Double
-    if case .length(let parentLength) = style.values["fontSize"] {
-        parentSize = resolver.resolveLength(parentLength, axis: .font, fontSize: 16, containerWidth: containerWidth, containerHeight: containerHeight)
-    } else {
-        parentSize = 16
-    }
-    let size = resolver.scalar(style.values["fontSize"], axis: .font, fontSize: parentSize, containerWidth: containerWidth, containerHeight: containerHeight) ?? parentSize
+func swiftUIFontSpec(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver, containerWidth: Double, containerHeight: Double, parentFontSize: Double = 16) -> SwiftUIFontSpec {
+    let size = resolver.scalar(style.values["fontSize"], axis: .font, fontSize: parentFontSize, containerWidth: containerWidth, containerHeight: containerHeight) ?? parentFontSize
     let weightValue = style.number("fontWeight", default: 400)
     let weight = swiftUIWeight(weightValue)
     var selectedFamily: String?
@@ -305,10 +354,12 @@ func swiftUIFontSpec(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver
     }
     let finalFont = font ?? .system(size: size, weight: weight)
     let nsFont: NSFont
-    if let selectedFamily, !["system", "system-ui", "sans-serif", "ui-sans-serif", "-apple-system", "blinkmacsystemfont", "monospace", "ui-monospace", "monospaced", "serif"].contains(selectedFamily.lowercased()), let custom = NSFont(name: selectedFamily, size: size) {
+    if let selectedFamily,
+       !["system", "system-ui", "sans-serif", "ui-sans-serif", "-apple-system", "blinkmacsystemfont", "monospace", "ui-monospace", "monospaced", "serif"].contains(selectedFamily.lowercased()),
+       let custom = NSFont(name: selectedFamily, size: size) {
         nsFont = custom
     } else {
-        nsFont = NSFont.systemFont(ofSize: size, weight: NSFont.Weight(rawValue: weightValue / 1000))
+        nsFont = NSFont.systemFont(ofSize: size)
     }
     let natural = Double(nsFont.ascender - nsFont.descender + nsFont.leading)
     return SwiftUIFontSpec(

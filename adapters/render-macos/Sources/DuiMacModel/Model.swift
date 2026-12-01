@@ -73,16 +73,23 @@ public struct SourceModel: Decodable {
 }
 
 public struct DocumentStyle: Decodable {
+    public let displayClasses: [String: [ClassDisplay]]
     public let root: DocumentElementStyle?
     public let body: DocumentElementStyle?
 
-    enum CodingKeys: String, CodingKey { case root, body }
+    enum CodingKeys: String, CodingKey { case displayClasses, root, body }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        displayClasses = try container.decodeIfPresent([String: [ClassDisplay]].self, forKey: .displayClasses) ?? [:]
         root = try container.decodeIfPresent(DocumentElementStyle.self, forKey: .root)
         body = try container.decodeIfPresent(DocumentElementStyle.self, forKey: .body)
     }
+}
+
+public struct ClassDisplay: Decodable {
+    public let className: String
+    public let declaration: StyleDeclaration
 }
 
 public struct DocumentElementStyle: Decodable {
@@ -393,6 +400,16 @@ public indirect enum Expr: Decodable {
 public struct DesignToken: Decodable {
     public let id: String
     public let value: StyleValue
+    public let modes: [String: StyleValue]
+
+    enum CodingKeys: String, CodingKey { case id, value, modes }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        value = try container.decode(StyleValue.self, forKey: .value)
+        modes = try container.decodeIfPresent([String: StyleValue].self, forKey: .modes) ?? [:]
+    }
 }
 
 public struct Motion: Decodable {
