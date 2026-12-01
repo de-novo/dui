@@ -17,6 +17,12 @@ public struct NativeStyle {
             // An unprovable (unresolved) declaration must not shadow a value that was
             // proven resolvable: skip it so the resolved declarations still paint.
             if case .unresolved = declaration.value, values[declaration.property] != nil { continue }
+            // A refinement is the extractor's best-effort value carried inside the model:
+            // paint it in the real-screen path instead of dropping the property.
+            if case .unresolved(_, _, let refinement) = declaration.value, let refinement {
+                values[declaration.property] = refinement
+                continue
+            }
             values[declaration.property] = declaration.value
         }
         self.values = values

@@ -339,7 +339,12 @@ function resolveStyleValue(
   parentValues: StyleValues,
   tokens: Map<string, Json>,
 ): { value?: Json; unresolved?: Json } {
-  if (value.kind === "unresolved") return { unresolved: value };
+  if (value.kind === "unresolved") {
+    // A refinement is the extractor's best-effort value carried inside the model:
+    // paint it in the real-screen path while still recording the property as unproven.
+    if (value.refinement) return { value: value.refinement };
+    return { unresolved: value };
+  }
   if (value.kind === "token") {
     const resolved = value.resolved ?? tokens.get(value.token)?.value;
     if (!resolved)

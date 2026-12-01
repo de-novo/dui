@@ -185,7 +185,9 @@ func resolvedStyleValue(_ value: StyleValue, tokens: [String: StyleValue], depth
         if let resolved { return resolvedStyleValue(resolved, tokens: tokens, depth: depth + 1) }
         if let token = tokens[id] { return resolvedStyleValue(token, tokens: tokens, depth: depth + 1) }
         return nil
-    case .unresolved: return nil
+    case .unresolved(_, _, let refinement):
+        if let refinement { return resolvedStyleValue(refinement, tokens: tokens, depth: depth + 1) }
+        return nil
     default: return value
     }
 }
