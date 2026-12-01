@@ -337,7 +337,7 @@ class DuiLayoutEngine(
         json.getString("unit"),
     )
 
-    private fun computedStyle(node: DuiNode, parent: ComputedStyle): ComputedStyle {
+    fun computedStyle(node: DuiNode, parent: ComputedStyle): ComputedStyle {
         val values = mutableMapOf<String, StyleValue>()
         val unresolved = mutableListOf<Pair<String, StyleValue.UnresolvedVal>>()
         for ((property, value) in inheritableValues(parent.values)) values[property] = value
