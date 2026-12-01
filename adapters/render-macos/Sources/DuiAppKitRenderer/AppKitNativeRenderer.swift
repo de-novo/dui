@@ -714,12 +714,27 @@ public final class AppKitNativeModelView: NSView {
         let children = ordered(input)
         let grid = NSGridView()
         grid.translatesAutoresizingMaskIntoConstraints = false
-        grid.xPlacement = .fill
+        grid.xPlacement = .leading
         grid.yPlacement = .top
         grid.rowSpacing = CGFloat(scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) ?? scalar(style, "gap", axis: .vertical, fontSize: fontSize) ?? 0)
         grid.columnSpacing = CGFloat(scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0)
         for child in children {
             grid.addRow(with: [child.view])
+            let widthValue = child.style.values["width"]
+            var multiplier: CGFloat? = nil
+            if case .length(let length)? = widthValue, length.unit == "percent" {
+                multiplier = CGFloat(length.value / 100)
+            } else if child.style.keyword("width", default: "") == "fill" || !child.style.has("width") {
+                multiplier = 1
+            }
+            if let multiplier {
+                // Grid cells express percentage and stretch widths natively. The equality stays
+                // below required min/max constraints so max-width can clamp a 100% width exactly
+                // like the CSS box-sizing rules require.
+                let constraint = child.view.widthAnchor.constraint(equalTo: grid.widthAnchor, multiplier: multiplier)
+                constraint.priority = .defaultHigh
+                constraint.isActive = true
+            }
         }
         return grid
     }
