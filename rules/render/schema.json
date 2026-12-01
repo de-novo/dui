@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dui.dev/schemas/render-rules.v1.schema.json",
+  "title": "dui platform render rules v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "platform", "records"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "platform": { "type": "string", "minLength": 1 },
+    "renderer": { "type": "string", "minLength": 1 },
+    "sourceModelSchema": { "const": 1 },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cell", "fieldPath", "status", "read", "draw"],
+        "properties": {
+          "cell": { "type": "string", "minLength": 1 },
+          "fieldPath": { "type": "string", "minLength": 1 },
+          "value": { "type": "string" },
+          "status": { "enum": ["supported", "approximate", "lossy", "not-implemented", "unrenderable"] },
+          "read": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "detail"],
+            "properties": {
+              "code": { "type": "string", "minLength": 1 },
+              "detail": { "type": "string" }
+            }
+          },
+          "draw": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "detail"],
+            "properties": {
+              "code": { "type": "string", "minLength": 1 },
+              "detail": { "type": "string" }
+            }
+          },
+          "loss": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "detail"],
+            "properties": {
+              "code": { "type": "string", "minLength": 1 },
+              "detail": { "type": "string" }
+            }
+          },
+          "capability": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["required", "available"],
+            "properties": {
+              "required": { "type": "boolean" },
+              "available": { "type": "boolean" },
+              "name": { "type": "string" }
+            }
+          },
+          "fallback": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "detail"],
+            "properties": {
+              "kind": { "enum": ["none", "static", "placeholder", "unrenderable"] },
+              "detail": { "type": "string" }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "capture": { "type": "string" },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "width": { "type": "integer" },
+              "height": { "type": "integer" },
+              "assertion": { "type": "string" },
+              "result": { "enum": ["pass", "fail", "not-run"] }
+            }
+          },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}
