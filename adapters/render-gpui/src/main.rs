@@ -191,7 +191,7 @@ fn render_container(node: &Value, env: &RenderEnv) -> gpui::AnyElement {
     element.into_any_element()
 }
 
-fn render_text(node: &Value, env: &RenderEnv) -> gpui::AnyElement {
+fn render_text(node: &Value, _env: &RenderEnv) -> gpui::AnyElement {
     let text = node
         .get("parts")
         .and_then(Value::as_array)
@@ -210,10 +210,7 @@ fn render_text(node: &Value, env: &RenderEnv) -> gpui::AnyElement {
                 .collect::<String>()
         })
         .unwrap_or_else(|| "[missing text]".to_string());
-    div()
-        .text_size(px(16.0 * env.font_scale))
-        .child(text)
-        .into_any_element()
+    div().child(text).into_any_element()
 }
 
 fn placeholder(label: String) -> gpui::Div {

@@ -28,6 +28,10 @@ function element(id, style, children = [], role = "container") {
   return { kind: "element", id, tag: "div", location: loc(), role, style, children };
 }
 
+function text(id, value) {
+  return { kind: "text", id, location: loc(), parts: [{ kind: "literal", value }] };
+}
+
 function length(value, unit) {
   return { kind: "length", value, unit };
 }
@@ -901,6 +905,85 @@ function borderRadiusCases() {
   ];
 }
 
+
+function textLengthValue(unit) {
+  if (unit === "px" || unit === "dp" || unit === "sp") return length(32, unit);
+  if (unit === "rem" || unit === "em") return length(2, unit);
+  if (unit === "pt") return length(24, unit);
+  throw new Error(`unsupported text proof unit: ${unit}`);
+}
+
+function textLayoutCase(cell, property, value, textHeight, mapping) {
+  return {
+    cell,
+    mapping,
+    model: () =>
+      modelFor(
+        layoutProbeRoot([
+          element("node:text-container", [decl(property, value)], [text("node:text", "M")]),
+          rect("node:probe", 0, 0, 40, 20, "#123456"),
+        ]),
+      ),
+    assertions: sameAtBothViewports(exactRectSamples(20, 20 + textHeight, 40, 20, "#123456")),
+  };
+}
+
+function textCases() {
+  const units = ["px", "rem", "em", "pt", "dp", "sp"];
+  const cases = [
+    ...units.map((unit) =>
+      textLayoutCase(
+        `style.fontSize=length:${unit}`,
+        "fontSize",
+        textLengthValue(unit),
+        52,
+        `adapter maps inherited fontSize length:${unit} to GPUI text layout`,
+      ),
+    ),
+    textLayoutCase(
+      "style.fontSize=clamp",
+      "fontSize",
+      { kind: "clamp", min: { value: 16, unit: "px" }, preferred: { value: 32, unit: "px" }, max: { value: 64, unit: "px" } },
+      52,
+      "adapter maps inherited fontSize clamp to GPUI text layout",
+    ),
+    ...units.map((unit) =>
+      textLayoutCase(
+        `style.lineHeight=length:${unit}`,
+        "lineHeight",
+        textLengthValue(unit),
+        32,
+        `adapter maps inherited lineHeight length:${unit} to GPUI text layout`,
+      ),
+    ),
+    textLayoutCase(
+      "style.lineHeight=clamp",
+      "lineHeight",
+      { kind: "clamp", min: { value: 16, unit: "px" }, preferred: { value: 32, unit: "px" }, max: { value: 64, unit: "px" } },
+      32,
+      "adapter maps inherited lineHeight clamp to GPUI text layout",
+    ),
+    {
+      cell: "style.color=color",
+      mapping: "adapter maps inherited color to the GPUI text paint color",
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element("node:text-container", [decl("fontSize", length(32, "px")), decl("color", color("#123456"))], [text("node:text", "M")]),
+          ]),
+        ),
+      assertions: sameAtBothViewports([
+        sample(22.5, 40, "#123456"),
+        sample(22.5, 50, "#123456"),
+        sample(25, 40, "#123456"),
+        sample(44, 40, "#123456"),
+        sample(44, 50, "#123456"),
+      ]),
+    },
+  ];
+  return cases;
+}
+
 function simpleColorCases() {
   return [
     {
@@ -945,6 +1028,7 @@ export function cellCases() {
     ...wrapGrowShrinkCases(),
     ...borderAndOpacityCases(),
     ...borderRadiusCases(),
+    ...textCases(),
     ...simpleColorCases(),
   ];
 }

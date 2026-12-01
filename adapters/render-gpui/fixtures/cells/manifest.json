@@ -1,5 +1,5 @@
 {
-  "count": 362,
+  "count": 377,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -3249,6 +3249,141 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.1440x920.assert.json"
       },
       "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.fontSize=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:px to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:rem to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:em to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:pt to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:dp to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:sp to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize clamp to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:px to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:rem to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:em to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:pt to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:dp to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:sp to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight clamp to GPUI text layout"
+    },
+    {
+      "cell": "style.color=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.color__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.color__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.color__color.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited color to the GPUI text paint color"
     },
     {
       "cell": "style.background=color",
