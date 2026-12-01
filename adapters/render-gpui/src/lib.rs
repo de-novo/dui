@@ -1869,7 +1869,7 @@ fn inline_group(
     parent_values: &BTreeMap<String, RValue>,
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
-) -> Option<InlineAccumulator> {
+) -> Result<InlineAccumulator, String> {
     let mut accumulator = InlineAccumulator::default();
     for child in children {
         match child.get("kind").and_then(Value::as_str) {
@@ -1878,28 +1878,42 @@ fn inline_group(
                 let mut computed = compute_style(child, parent_values, tokens, env);
                 apply_ua_defaults(child, &mut computed);
                 if display_kind(child, &computed.values) != DisplayKind::Inline {
-                    return None;
+                    return Err("inline sequence contains a non-inline or exactly unsupported node".to_owned());
                 }
             }
-            _ => return None,
+            _ => {
+                return Err(
+                    "inline sequence contains a non-inline or exactly unsupported node".to_owned(),
+                )
+            }
         }
     }
     for child in children {
-        if flatten_inline_node(child, parent_values, tokens, env, &mut accumulator, 0).is_err() {
-            return None;
+        if let Err(error) = flatten_inline_node(child, parent_values, tokens, env, &mut accumulator, 0)
+        {
+            return Err(error);
         }
     }
-    if accumulator.text.is_empty() || !whitespace_exactly_representable(&accumulator.text) {
-        return None;
+    if accumulator.text.is_empty() {
+        return Err("inline sequence has no text content".to_owned());
+    }
+    if !whitespace_exactly_representable(&accumulator.text) {
+        return Err(
+            "CSS whitespace collapsing across inline runs has no exact GPUI text-run implementation"
+                .to_owned(),
+        );
     }
     if accumulator
         .leaves
         .iter()
         .any(|leaf| !inline_metrics_equal(&leaf.values, parent_values))
     {
-        return None;
+        return Err(
+            "inline runs with different font sizes, line heights or whitespace modes have no exact GPUI text element"
+                .to_owned(),
+        );
     }
-    Some(accumulator)
+    Ok(accumulator)
 }
 
 fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
@@ -2602,13 +2616,18 @@ fn render_node(
                         {
                             end += 1;
                         }
-                        if let Some(inline) =
-                            inline_group(&children[index..end], &computed.values, tokens, env)
-                        {
-                            element = element.child(InlineRunsElement::new(inline, recorder));
-                            index = end;
-                            continue;
+                        match inline_group(&children[index..end], &computed.values, tokens, env) {
+                            Ok(inline) => {
+                                element = element.child(InlineRunsElement::new(inline, recorder));
+                            }
+                            Err(reason) => {
+                                element = element.child(placeholder_element(&format!(
+                                    "unrenderable: {reason}"
+                                )));
+                            }
                         }
+                        index = end;
+                        continue;
                     }
                     let child_element = render_node(
                         &children[index],
@@ -3472,7 +3491,7 @@ mod tests {
             "style":[{"property":"paddingStart","value":{"kind":"length","value":2,"unit":"px"}}],
             "children":[{"kind":"text","parts":[{"kind":"literal","value":"Terms"}]}]
         })];
-        assert!(inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env()).is_none());
+        assert!(inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env()).is_err());
     }
 
     #[test]
@@ -3585,6 +3604,25 @@ mod tests {
             }]
         });
         assert!(serialized_inline_svg(&svg, None).is_err());
+    }
+
+    #[test]
+    fn form_controls_use_ua_border_box_sizing() {
+        let node = json!({"kind":"element","tag":"input"});
+        let mut computed = compute_style(&node, &BTreeMap::new(), &BTreeMap::new(), &env());
+        apply_ua_defaults(&node, &mut computed);
+        assert_eq!(
+            computed.values.get("boxSizing"),
+            Some(&RValue::Keyword("border-box".to_owned()))
+        );
+    }
+
+    #[test]
+    fn whitespace_collapsing_inline_sequences_are_explicitly_unsupported() {
+        let children = vec![json!({"kind":"text","parts":[{"kind":"literal","value":" leading"}]})];
+        let error = inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect_err("leading collapsible whitespace must not be faked");
+        assert!(error.contains("whitespace collapsing"));
     }
 
 }
