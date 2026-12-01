@@ -1,0 +1,167 @@
+import AppKit
+import DuiMacModel
+
+private final class NativePaintView: NSView {
+    var nativeStyle: NativeStyle?
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let style = nativeStyle else { return }
+        let rect = bounds
+        if let fill = style.background {
+            fill.nsColor.setFill()
+            bezierPath(rect: rect, radii: style.radii).fill()
+        }
+        if let edge = style.borders.top {
+            edge.color.nsColor.setFill()
+            NSBezierPath(rect: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: edge.width)).fill()
+        }
+        if let edge = style.borders.right {
+            edge.color.nsColor.setFill()
+            NSBezierPath(rect: CGRect(x: rect.maxX - edge.width, y: rect.minY, width: edge.width, height: rect.height)).fill()
+        }
+        if let edge = style.borders.bottom {
+            edge.color.nsColor.setFill()
+            NSBezierPath(rect: CGRect(x: rect.minX, y: rect.maxY - edge.width, width: rect.width, height: edge.width)).fill()
+        }
+        if let edge = style.borders.left {
+            edge.color.nsColor.setFill()
+            NSBezierPath(rect: CGRect(x: rect.minX, y: rect.minY, width: edge.width, height: rect.height)).fill()
+        }
+    }
+
+    private func bezierPath(rect: CGRect, radii: CornerRadii) -> NSBezierPath {
+        let tl = min(radii.topLeft, min(rect.width, rect.height) / 2)
+        let tr = min(radii.topRight, min(rect.width, rect.height) / 2)
+        let br = min(radii.bottomRight, min(rect.width, rect.height) / 2)
+        let bl = min(radii.bottomLeft, min(rect.width, rect.height) / 2)
+        if tl == tr, tr == br, br == bl {
+            return tl == 0 ? NSBezierPath(rect: rect) : NSBezierPath(roundedRect: rect, xRadius: tl, yRadius: tl)
+        }
+        let path = NSBezierPath()
+        let k = 0.5522847498
+        path.move(to: CGPoint(x: rect.minX + tl, y: rect.minY))
+        path.line(to: CGPoint(x: rect.maxX - tr, y: rect.minY))
+        if tr > 0 { path.curve(to: CGPoint(x: rect.maxX, y: rect.minY + tr), controlPoint1: CGPoint(x: rect.maxX - tr + tr * k, y: rect.minY), controlPoint2: CGPoint(x: rect.maxX, y: rect.minY + tr - tr * k)) }
+        path.line(to: CGPoint(x: rect.maxX, y: rect.maxY - br))
+        if br > 0 { path.curve(to: CGPoint(x: rect.maxX - br, y: rect.maxY), controlPoint1: CGPoint(x: rect.maxX, y: rect.maxY - br + br * k), controlPoint2: CGPoint(x: rect.maxX - br + br * k, y: rect.maxY)) }
+        path.line(to: CGPoint(x: rect.minX + bl, y: rect.maxY))
+        if bl > 0 { path.curve(to: CGPoint(x: rect.minX, y: rect.maxY - bl), controlPoint1: CGPoint(x: rect.minX + bl - bl * k, y: rect.maxY), controlPoint2: CGPoint(x: rect.minX, y: rect.maxY - bl + bl * k)) }
+        path.line(to: CGPoint(x: rect.minX, y: rect.minY + tl))
+        if tl > 0 { path.curve(to: CGPoint(x: rect.minX + tl, y: rect.minY), controlPoint1: CGPoint(x: rect.minX, y: rect.minY + tl - tl * k), controlPoint2: CGPoint(x: rect.minX, y: rect.minY + tl - tl * k)) }
+        path.close()
+        return path
+    }
+}
+
+@MainActor
+public final class AppKitNativeModelView: NSView {
+    private let model: SourceModel
+    private let environment: RenderEnvironment
+
+    public init(model: SourceModel, environment: RenderEnvironment) {
+        self.model = model
+        self.environment = environment
+        super.init(frame: CGRect(x: 0, y: 0, width: environment.viewportWidth, height: environment.viewportHeight))
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.white.cgColor
+        build()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    public override var isFlipped: Bool { true }
+
+    private func build() {
+        guard let component = model.components.first, case .element(let root) = component.root else { return }
+        let rootView = makeView(root)
+        addSubview(rootView)
+        rootView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            rootView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rootView.topAnchor.constraint(equalTo: topAnchor),
+            rootView.widthAnchor.constraint(equalToConstant: CGFloat(environment.viewportWidth)),
+            rootView.heightAnchor.constraint(equalToConstant: CGFloat(environment.viewportHeight)),
+        ])
+    }
+
+    private func makeView(_ element: ElementNode) -> NativePaintView {
+        let style = NativeStyle(declarations: element.style, environment: environment)
+        let view = NativePaintView()
+        view.nativeStyle = style
+        view.translatesAutoresizingMaskIntoConstraints = false
+
+        if let width = style.width {
+            view.widthAnchor.constraint(equalToConstant: CGFloat(width)).isActive = true
+        }
+        if let height = style.height {
+            view.heightAnchor.constraint(equalToConstant: CGFloat(height)).isActive = true
+        }
+        if let minWidth = style.minWidth {
+            view.widthAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(minWidth)).isActive = true
+        }
+        if let maxWidth = style.maxWidth {
+            view.widthAnchor.constraint(lessThanOrEqualToConstant: CGFloat(maxWidth)).isActive = true
+        }
+        if let minHeight = style.minHeight {
+            view.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(minHeight)).isActive = true
+        }
+        if let maxHeight = style.maxHeight {
+            view.heightAnchor.constraint(lessThanOrEqualToConstant: CGFloat(maxHeight)).isActive = true
+        }
+
+        let children = element.children.compactMap { child -> ElementNode? in
+            if case .element(let childElement) = child { return childElement }
+            return nil
+        }
+        guard !children.isEmpty else { return view }
+        let childViews = children.map { child -> (ElementNode, NativeStyle, NativePaintView) in
+            let childStyle = NativeStyle(declarations: child.style, environment: environment)
+            let childView = makeView(child)
+            view.addSubview(childView)
+            return (child, childStyle, childView)
+        }
+        let horizontal = style.keyword("direction", default: "column") == "row"
+        var constraints: [NSLayoutConstraint] = []
+        var previous: (NativeStyle, NativePaintView)?
+        for (_, childStyle, childView) in childViews {
+            let dx = childStyle.left - childStyle.right
+            let dy = childStyle.top - childStyle.bottom
+            if horizontal {
+                let leading = style.paddingStart + childStyle.marginStart + dx + (previous.map { $0.0.marginEnd } ?? 0)
+                if let previous {
+                    constraints.append(childView.leadingAnchor.constraint(equalTo: previous.1.trailingAnchor, constant: CGFloat((style.columnGap ?? 0) + leading)))
+                } else {
+                    constraints.append(childView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: CGFloat(leading)))
+                }
+                constraints.append(childView.topAnchor.constraint(equalTo: view.topAnchor, constant: CGFloat(style.paddingTop + childStyle.marginTop + dy)))
+            } else {
+                constraints.append(childView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: CGFloat(style.paddingStart + childStyle.marginStart + dx)))
+                let top = style.paddingTop + childStyle.marginTop + dy + (previous.map { $0.0.marginBottom } ?? 0)
+                if let previous {
+                    constraints.append(childView.topAnchor.constraint(equalTo: previous.1.bottomAnchor, constant: CGFloat((style.rowGap ?? 0) + top - style.paddingTop)))
+                } else {
+                    constraints.append(childView.topAnchor.constraint(equalTo: view.topAnchor, constant: CGFloat(top)))
+                }
+            }
+            previous = (childStyle, childView)
+        }
+        if let (_, childStyle, childView) = childViews.last {
+            if style.width == nil && !style.fillWidth {
+                constraints.append(childView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: CGFloat(-(style.paddingEnd + childStyle.marginEnd))))
+            }
+            if style.height == nil && !style.fillHeight {
+                constraints.append(childView.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: CGFloat(-(style.paddingBottom + childStyle.marginBottom))))
+            }
+        }
+        NSLayoutConstraint.activate(constraints)
+        return view
+    }
+}
+
+public enum DuiAppKitNativeRenderer {
+    @MainActor public static func makeView(model: SourceModel, environment: RenderEnvironment) -> NSView {
+        AppKitNativeModelView(model: model, environment: environment)
+    }
+}

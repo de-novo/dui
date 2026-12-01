@@ -103,9 +103,9 @@ for (index, job) in manifest.jobs.enumerated() {
             let scene = try builder.scene(for: model, environment: environment)
             window.setContentSize(NSSize(width: job.width, height: job.height))
             if renderer == "swiftui" {
-                window.contentView = NSHostingView(rootView: SwiftUISceneView(scene: scene))
+                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment))
             } else {
-                window.contentView = DuiAppKitRenderer.makeView(scene: scene)
+                window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment)
             }
             window.contentView?.needsDisplay = true
             window.displayIfNeeded()
