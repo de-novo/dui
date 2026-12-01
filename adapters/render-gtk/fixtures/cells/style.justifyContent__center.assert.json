@@ -1,6 +1,6 @@
 {
   "cell": "style.justifyContent=center",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter distributes GTK flex main-axis free space with center",
+  "mapping": "GTK 4 native layout: zero-size expanding Gtk.Box spacer widgets distribute free space inside Gtk.Box; GTK performs all measurement and allocation.",
   "assertions": {
     "390x844": {
       "width": 390,

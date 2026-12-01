@@ -1,6 +1,6 @@
 {
   "cell": "style.color=color",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter paints GTK/Pango text with the sRGB foreground color",
+  "mapping": "GTK 4 native text painting: Gtk.CssProvider applies GTK CSS color and Gtk.Label/Pango shapes and paints the text; Gtk.Box produces the containing geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

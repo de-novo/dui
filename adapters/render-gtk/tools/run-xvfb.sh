@@ -2,6 +2,7 @@
 set -eu
 export GDK_BACKEND=x11
 export NO_AT_BRIDGE=1
+export GTK_A11Y=none
 num=$((80 + $$ % 40))
 Xvfb ":$num" -screen 0 1440x920x24 -nolisten tcp >/tmp/dui-gtk-xvfb.log 2>&1 &
 pid=$!

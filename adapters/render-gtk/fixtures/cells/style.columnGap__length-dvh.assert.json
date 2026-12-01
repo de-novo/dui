@@ -1,6 +1,6 @@
 {
   "cell": "style.columnGap=length:dvh",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter resolves the gap length and spaces GTK flex children with columnGap",
+  "mapping": "GTK 4 native layout: Gtk.Box.spacing receives the resolved numeric gap and Gtk.Box performs child spacing. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

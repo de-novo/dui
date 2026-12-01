@@ -1,6 +1,6 @@
 {
   "cell": "style.background=color",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter parses the sRGB color and fills the GTK element background through Cairo/GSK",
+  "mapping": "GTK 4 native painting: Gtk.CssProvider applies the GTK CSS background-color; Gtk.Widget size requests and Gtk.Box produce the frame.",
   "assertions": {
     "390x844": {
       "width": 390,

@@ -1,6 +1,6 @@
 {
   "cell": "style.paddingBottom=length:vw",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter resolves the padding length and applies paddingBottom inside the GTK layout box",
+  "mapping": "GTK 4 native layout: Gtk.CssProvider applies GTK CSS padding and Gtk.Box positions the child inside the padding. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

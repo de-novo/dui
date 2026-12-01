@@ -1,6 +1,6 @@
 {
   "cell": "style.direction=column",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter uses the GTK flex column main axis",
+  "mapping": "GTK 4 native layout: Gtk.Box orientation is Gtk.Orientation.VERTICAL and Gtk.Box allocates children in that axis.",
   "assertions": {
     "390x844": {
       "width": 390,

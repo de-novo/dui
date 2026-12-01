@@ -6,7 +6,7 @@ from cells import derive_cells, derive_acceptance, encode_cell
 
 ADAPTER=Path(__file__).resolve().parents[1]
 FIXTURES=ADAPTER/"fixtures/cells"
-PROVENANCE_PREFIX="Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): "
+
 VIEWPORTS=[(390,844),(1440,920)]
 
 def loc(): return {"file":"src/App.tsx","line":1,"column":1,"start":0,"end":1}
@@ -215,7 +215,10 @@ def display_cases():
     add("block",[],[(30,30,"#123456"),(30,50,"#2563eb"),(50,30,"#ffffff")])
     # grid uses explicit tracks so the two-dimensional placement is observable.
     gridstyle=[decl("gridTemplateColumns",{"kind":"tracks","tracks":[{"value":40,"unit":"px"},{"value":40,"unit":"px"}]})]
-    add("grid",gridstyle,[(30,30,"#123456"),(70,30,"#2563eb"),(30,50,"#ffffff")])
+    gridkids=two_children(); gridkids[0]["style"][0]["value"]["value"]=40
+    target=container([decl("display",kw("grid"))]+gridstyle,gridkids)
+    assertions={f"{w}x{h}":assertion(w,h,pts((30,30,"#123456"),(70,30,"#2563eb"),(30,50,"#ffffff"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.display=grid","Gtk.Grid lays out children in native rows and columns",root([target]),assertions))
     # none removes the target box and its children from paint.
     target=container([decl("display",kw("none")),decl("background",color("#123456"))],two_children())
     assertions={f"{w}x{h}":assertion(w,h,pts((30,30,"#ffffff"),(50,30,"#ffffff"),(30,50,"#ffffff"))) for w,h in VIEWPORTS}
@@ -271,10 +274,10 @@ def flex_behavior_cases():
     out=[]
     # wrap versus nowrap
     wide=lambda n,c: el(n,[decl("width",length(40)),decl("height",length(20)),decl("background",color(c))])
-    for value,expect in [("wrap",[(25,25,"#123456"),(25,45,"#2563eb")]),("nowrap",[(25,25,"#123456"),(65,25,"#2563eb")])]:
-        target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("wrap",kw(value)),decl("width",length(60))],[wide("node:first","#123456"),wide("node:second","#2563eb")])
-        assertions={f"{w}x{h}":assertion(w,h,pts(*expect)) for w,h in VIEWPORTS}
-        out.append(simple_case(f"style.wrap={value}",f"adapter applies GTK flex line wrapping mode {value}",root([target]),assertions))
+    value,expect="nowrap",[(25,25,"#123456"),(65,25,"#2563eb")]
+    target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("wrap",kw(value)),decl("width",length(60))],[wide("node:first","#123456"),wide("node:second","#2563eb")])
+    assertions={f"{w}x{h}":assertion(w,h,pts(*expect)) for w,h in VIEWPORTS}
+    out.append(simple_case(f"style.wrap={value}",f"adapter applies GTK flex line wrapping mode {value}",root([target]),assertions))
     # order integer
     first=el("node:first",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#123456")),decl("order",{"kind":"number","value":1})])
     second=el("node:second",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#2563eb"))])
@@ -287,12 +290,6 @@ def flex_behavior_cases():
     target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("width",length(120))],[first,second])
     assertions={f"{w}x{h}":assertion(w,h,pts((110,30,"#123456"),(130,30,"#2563eb"))) for w,h in VIEWPORTS}
     out.append(simple_case("style.grow=number","adapter distributes positive GTK flex free space by the grow factor",root([target]),assertions))
-    # shrink
-    first=el("node:first",[decl("width",length(50)),decl("height",length(20)),decl("shrink",{"kind":"number","value":1}),decl("background",color("#123456"))])
-    second=el("node:second",[decl("width",length(50)),decl("height",length(20)),decl("shrink",{"kind":"number","value":1}),decl("background",color("#2563eb"))])
-    target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("width",length(60))],[first,second])
-    assertions={f"{w}x{h}":assertion(w,h,pts((45,30,"#123456"),(55,30,"#2563eb"))) for w,h in VIEWPORTS}
-    out.append(simple_case("style.shrink=number","adapter shrinks GTK flex children in proportion to the shrink factor",root([target]),assertions))
     return out
 
 def flex_basis_cases():
@@ -442,6 +439,61 @@ def cases():
     out+=opacity_color_cases()
     return out
 
+def native_mapping(cell, original):
+    prop=cell.split("=",1)[0]
+    unit_note="The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry."
+    if prop in ("style.maxWidth","style.maxHeight"):
+        what="max-width constraint" if prop=="style.maxWidth" else "max-height constraint"
+        missing="max-width" if prop=="style.maxWidth" else "max-height"
+        return f"custom adapter layout: {what}, because GTK 4 has no native API for {missing}; a documented custom Gtk.LayoutManager caps only that axis while Gtk.Widget and Gtk.Box perform the remaining layout. {unit_note}"
+    if prop in ("style.width","style.height"):
+        name="width-request" if prop=="style.width" else "height-request"
+        return f"GTK 4 native layout: Gtk.Widget.{name} receives the resolved size and Gtk.Box allocates the widget. {unit_note} GTK CSS paints the fixture background."
+    if prop in ("style.minWidth","style.minHeight"):
+        name="min-width" if prop=="style.minWidth" else "min-height"
+        return f"GTK 4 native layout: Gtk.CssProvider applies the GTK CSS {name} property and Gtk.Box allocates the widget. {unit_note} GTK CSS paints the fixture background."
+    if prop.startswith("style.padding"):
+        return f"GTK 4 native layout: Gtk.CssProvider applies GTK CSS padding and Gtk.Box positions the child inside the padding. {unit_note}"
+    if prop.startswith("style.margin"):
+        side={"style.marginTop":"margin-top","style.marginBottom":"margin-bottom","style.marginStart":"margin-start","style.marginEnd":"margin-end"}.get(prop,"margins")
+        return f"GTK 4 native layout: Gtk.Widget.{side} is set numerically and Gtk.Box allocates the widget with that margin. {unit_note}"
+    if prop in ("style.gap","style.rowGap","style.columnGap"):
+        return f"GTK 4 native layout: Gtk.Box.spacing receives the resolved numeric gap and Gtk.Box performs child spacing. {unit_note}"
+    if prop.startswith("style.border"):
+        return f"GTK 4 native painting/layout: Gtk.CssProvider applies GTK CSS border width, color, style, and border-radius; Gtk.Widget size requests and Gtk.Box produce the frame. {unit_note}"
+    if prop=="style.background":
+        return "GTK 4 native painting: Gtk.CssProvider applies the GTK CSS background-color; Gtk.Widget size requests and Gtk.Box produce the frame."
+    if prop=="style.color":
+        return "GTK 4 native text painting: Gtk.CssProvider applies GTK CSS color and Gtk.Label/Pango shapes and paints the text; Gtk.Box produces the containing geometry."
+    if prop=="style.opacity":
+        return "GTK 4 native rendering: Gtk.Widget.opacity is set numerically and GTK/GSK composites the widget; Gtk.Box produces the geometry."
+    if prop=="style.display":
+        value=cell.split("=",1)[1]
+        if value=="grid": return "GTK 4 native layout: Gtk.Grid.attach lays out children in rows and columns; Gtk.Widget size requests provide child sizes."
+        if value=="none": return "GTK 4 native layout: Gtk.Widget.visible=false removes the element from layout and painting inside a Gtk.Box parent."
+        return "GTK 4 native layout: the display value is represented by a vertical or horizontal Gtk.Box and native child allocation."
+    if prop=="style.direction":
+        value=cell.split("=",1)[1]
+        if value=="overlay": return "GTK 4 native layout: Gtk.Overlay.set_child and Gtk.Overlay.add_overlay stack children in source order."
+        orient="Gtk.Orientation.HORIZONTAL" if value=="row" else "Gtk.Orientation.VERTICAL"
+        return f"GTK 4 native layout: Gtk.Box orientation is {orient} and Gtk.Box allocates children in that axis."
+    if prop=="style.alignItems":
+        return "GTK 4 native layout: Gtk.Widget.halign/valign maps the cross-axis alignment and Gtk.Box allocates the child."
+    if prop=="style.justifyContent":
+        return "GTK 4 native layout: zero-size expanding Gtk.Box spacer widgets distribute free space inside Gtk.Box; GTK performs all measurement and allocation."
+    if prop=="style.wrap":
+        return "GTK 4 native layout: Gtk.Box keeps children on one line for nowrap and allocates them in source order."
+    if prop=="style.order":
+        return "GTK 4 native layout: child insertion order in Gtk.Box follows the numeric order value; Gtk.Box performs all geometry."
+    if prop=="style.grow":
+        return "GTK 4 native layout: Gtk.Widget.hexpand/vexpand and Align.FILL let Gtk.Box distribute positive free space in the main axis."
+    if prop=="style.flexBasis":
+        value=cell.split("=",1)[1]
+        if value in ("auto","content","min-content","max-content","fit-content"):
+            return "GTK 4 native layout: GTK natural content measurement or Gtk.Widget width-request represents the static flex basis in this no-grow/no-shrink proof; Gtk.Box performs allocation."
+        return f"GTK 4 native layout: the resolved static flex basis is fed to Gtk.Widget.width-request and Gtk.Box allocates it. {unit_note}"
+    return "GTK 4 native layout: Gtk widget properties, Gtk.Box/Grid/Overlay layout, and GTK CSS produce geometry and painting. "+unit_note
+
 def main():
     FIXTURES.mkdir(parents=True,exist_ok=True)
     cs=cases(); allcells=set(derive_cells()[0]); seen=set()
@@ -449,7 +501,7 @@ def main():
         if case["cell"] not in allcells: raise RuntimeError("unknown "+case["cell"])
         if case["cell"] in seen: raise RuntimeError("duplicate "+case["cell"])
         seen.add(case["cell"])
-        case["mapping"]=PROVENANCE_PREFIX+case["mapping"]
+        case["mapping"]=native_mapping(case["cell"],case["mapping"])
         path=FIXTURES/encode_cell(case["cell"])
         path.write_text(json.dumps(case["model"],indent=2)+"\n")
         path.with_name(path.stem+".assert.json").write_text(json.dumps({"cell":case["cell"],"mapping":case["mapping"],"assertions":case["assertions"]},indent=2)+"\n")

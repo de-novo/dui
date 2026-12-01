@@ -1,6 +1,6 @@
 {
   "cell": "style.grow=number",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter distributes positive GTK flex free space by the grow factor",
+  "mapping": "GTK 4 native layout: Gtk.Widget.hexpand/vexpand and Align.FILL let Gtk.Box distribute positive free space in the main axis.",
   "assertions": {
     "390x844": {
       "width": 390,

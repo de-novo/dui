@@ -2,7 +2,7 @@
 import argparse,json,sys,traceback
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-import gtk_renderer
+import gtk_native as gtk_renderer
 try:
     from PIL import Image
 except Exception:

@@ -1,6 +1,6 @@
 {
   "cell": "style.opacity=number",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter composites the whole GTK element at the numeric opacity over the white page",
+  "mapping": "GTK 4 native rendering: Gtk.Widget.opacity is set numerically and GTK/GSK composites the widget; Gtk.Box produces the geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

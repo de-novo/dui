@@ -1,6 +1,6 @@
 {
   "cell": "style.flexBasis=length:lvw",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter resolves flexBasis as the initial GTK flex main size",
+  "mapping": "GTK 4 native layout: the resolved static flex basis is fed to Gtk.Widget.width-request and Gtk.Box allocates it. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

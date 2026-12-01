@@ -1,6 +1,6 @@
 {
   "cell": "style.maxWidth=length:svw",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter resolves the length and enforces the maxWidth constraint in GTK layout",
+  "mapping": "custom adapter layout: max-width constraint, because GTK 4 has no native API for max-width; a documented custom Gtk.LayoutManager caps only that axis while Gtk.Widget and Gtk.Box perform the remaining layout. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

@@ -1,6 +1,6 @@
 {
   "cell": "style.marginTop=length:vmin",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter resolves the margin length and places the GTK layout box using marginTop",
+  "mapping": "GTK 4 native layout: Gtk.Widget.margin-top is set numerically and Gtk.Box allocates the widget with that margin. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
   "assertions": {
     "390x844": {
       "width": 390,

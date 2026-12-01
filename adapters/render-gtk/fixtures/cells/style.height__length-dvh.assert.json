@@ -1,6 +1,6 @@
 {
   "cell": "style.height=length:dvh",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter resolves the length in GTK logical pixels and maps height in its layout engine",
+  "mapping": "GTK 4 native layout: Gtk.Widget.height-request receives the resolved size and Gtk.Box allocates the widget. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry. GTK CSS paints the fixture background.",
   "assertions": {
     "390x844": {
       "width": 390,

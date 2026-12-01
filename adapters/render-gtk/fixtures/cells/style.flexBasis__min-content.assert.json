@@ -1,6 +1,6 @@
 {
   "cell": "style.flexBasis=min-content",
-  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter implements GTK flexBasis min-content",
+  "mapping": "GTK 4 native layout: GTK natural content measurement or Gtk.Widget width-request represents the static flex basis in this no-grow/no-shrink proof; Gtk.Box performs allocation.",
   "assertions": {
     "390x844": {
       "width": 390,
