@@ -50,6 +50,9 @@ def main() -> int:
         if item is None:
             rows.append({"cell": cell, "status": "unsupported", "reason": "not-implemented"})
             continue
+        if cell.endswith("=unresolved"):
+            rows.append({"cell": cell, "status": "unsupported", "reason": "placeholder-only"})
+            continue
         if results and not results.get(cell, False):
             rows.append({"cell": cell, "status": "unsupported", "reason": "assertion-failed"})
             continue

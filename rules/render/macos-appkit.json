@@ -6,7 +6,7 @@
     "version": "macOS 26.5.2, Xcode 26.6",
     "environment": "macOS 26.5.2 arm64; real borderless on-screen NSWindow captures through ScreenCaptureKit at the backing scale; fixture font scale 1; viewports 390x844 and 1440x920"
   },
-  "sourceModelCommit": "9475b38368e85616a27043f7e41d23fd42d6ea25",
+  "sourceModelCommit": "25b7f620ab8ad9fe8ab7ab3f354484705e955c99",
   "cells": [
     {
       "cell": "style.display=grid",
@@ -85,15 +85,8 @@
     },
     {
       "cell": "style.display=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.display__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.display=unresolved'"
-    },
-    {
-      "cell": "style.gridColumnMinimum=single",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.gridColumnMinimum=length:px",
@@ -186,6 +179,11 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.gridColumnMinimum=single",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.gridColumnMinimum=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -197,10 +195,8 @@
     },
     {
       "cell": "style.gridColumnMinimum=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridColumnMinimum__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridColumnMinimum=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.order=number",
@@ -219,10 +215,8 @@
     },
     {
       "cell": "style.order=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.order__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.order=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.overflowX=auto",
@@ -261,10 +255,8 @@
     },
     {
       "cell": "style.overflowX=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.overflowX__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.overflowX=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.direction=row",
@@ -293,10 +285,8 @@
     },
     {
       "cell": "style.direction=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.direction__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.direction=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.alignItems=start",
@@ -335,10 +325,8 @@
     },
     {
       "cell": "style.alignItems=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.alignItems__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.alignItems=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.justifyContent=start",
@@ -382,10 +370,8 @@
     },
     {
       "cell": "style.justifyContent=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.justifyContent__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.justifyContent=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.wrap=wrap",
@@ -409,10 +395,8 @@
     },
     {
       "cell": "style.wrap=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.wrap__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.wrap=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.grow=number",
@@ -431,10 +415,8 @@
     },
     {
       "cell": "style.grow=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.grow__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.grow=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.shrink=number",
@@ -453,35 +435,8 @@
     },
     {
       "cell": "style.shrink=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.shrink__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.shrink=unresolved'"
-    },
-    {
-      "cell": "style.flexBasis=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.flexBasis=min-content",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.flexBasis=max-content",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.flexBasis=content",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.flexBasis=fit-content",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.flexBasis=length:px",
@@ -574,6 +529,31 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.flexBasis=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=fit-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.flexBasis=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -585,10 +565,8 @@
     },
     {
       "cell": "style.flexBasis=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.flexBasis__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.flexBasis=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.rowGap=length:px",
@@ -728,10 +706,8 @@
     },
     {
       "cell": "style.rowGap=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.rowGap__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.rowGap=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.columnGap=length:px",
@@ -871,10 +847,8 @@
     },
     {
       "cell": "style.columnGap=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.columnGap__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.columnGap=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.gap=length:px",
@@ -1014,10 +988,8 @@
     },
     {
       "cell": "style.gap=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gap__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gap=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.paddingTop=length:px",
@@ -1157,10 +1129,8 @@
     },
     {
       "cell": "style.paddingTop=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.paddingTop__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.paddingTop=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.paddingBottom=length:px",
@@ -1300,10 +1270,8 @@
     },
     {
       "cell": "style.paddingBottom=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.paddingBottom__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.paddingBottom=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.paddingStart=length:px",
@@ -1443,10 +1411,8 @@
     },
     {
       "cell": "style.paddingStart=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.paddingStart__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.paddingStart=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.paddingEnd=length:px",
@@ -1586,15 +1552,8 @@
     },
     {
       "cell": "style.paddingEnd=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.paddingEnd__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.paddingEnd=unresolved'"
-    },
-    {
-      "cell": "style.marginTop=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.marginTop=length:px",
@@ -1723,6 +1682,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginTop=clamp'"
     },
     {
+      "cell": "style.marginTop=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.marginTop=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -1734,15 +1698,8 @@
     },
     {
       "cell": "style.marginTop=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginTop__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginTop=unresolved'"
-    },
-    {
-      "cell": "style.marginBottom=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.marginBottom=length:px",
@@ -1871,6 +1828,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginBottom=clamp'"
     },
     {
+      "cell": "style.marginBottom=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.marginBottom=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -1882,15 +1844,8 @@
     },
     {
       "cell": "style.marginBottom=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginBottom__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginBottom=unresolved'"
-    },
-    {
-      "cell": "style.marginStart=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.marginStart=length:px",
@@ -2019,6 +1974,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginStart=clamp'"
     },
     {
+      "cell": "style.marginStart=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.marginStart=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2030,15 +1990,8 @@
     },
     {
       "cell": "style.marginStart=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginStart__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginStart=unresolved'"
-    },
-    {
-      "cell": "style.marginEnd=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.marginEnd=length:px",
@@ -2167,6 +2120,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginEnd=clamp'"
     },
     {
+      "cell": "style.marginEnd=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.marginEnd=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2178,25 +2136,8 @@
     },
     {
       "cell": "style.marginEnd=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.marginEnd__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.marginEnd=unresolved'"
-    },
-    {
-      "cell": "style.width=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.width=fill",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.width=fit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.width=length:px",
@@ -2325,6 +2266,21 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.width=clamp'"
     },
     {
+      "cell": "style.width=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=fit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.width=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2336,25 +2292,8 @@
     },
     {
       "cell": "style.width=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.width__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.width=unresolved'"
-    },
-    {
-      "cell": "style.height=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.height=fill",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.height=fit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.height=length:px",
@@ -2483,6 +2422,21 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.height=clamp'"
     },
     {
+      "cell": "style.height=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=fit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.height=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2494,25 +2448,8 @@
     },
     {
       "cell": "style.height=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.height__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.height=unresolved'"
-    },
-    {
-      "cell": "style.minWidth=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.minWidth=fill",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.minWidth=fit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.minWidth=length:px",
@@ -2641,6 +2578,21 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.minWidth=clamp'"
     },
     {
+      "cell": "style.minWidth=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=fit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.minWidth=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2652,25 +2604,8 @@
     },
     {
       "cell": "style.minWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.minWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.minWidth=unresolved'"
-    },
-    {
-      "cell": "style.maxWidth=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.maxWidth=fill",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.maxWidth=fit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.maxWidth=length:px",
@@ -2799,6 +2734,21 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.maxWidth=clamp'"
     },
     {
+      "cell": "style.maxWidth=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=fit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.maxWidth=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2810,25 +2760,8 @@
     },
     {
       "cell": "style.maxWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.maxWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.maxWidth=unresolved'"
-    },
-    {
-      "cell": "style.minHeight=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.minHeight=fill",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.minHeight=fit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.minHeight=length:px",
@@ -2957,6 +2890,21 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.minHeight=clamp'"
     },
     {
+      "cell": "style.minHeight=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=fit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.minHeight=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2968,25 +2916,8 @@
     },
     {
       "cell": "style.minHeight=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.minHeight__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.minHeight=unresolved'"
-    },
-    {
-      "cell": "style.maxHeight=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.maxHeight=fill",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "style.maxHeight=fit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.maxHeight=length:px",
@@ -3115,6 +3046,21 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.maxHeight=clamp'"
     },
     {
+      "cell": "style.maxHeight=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=fit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.maxHeight=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -3126,10 +3072,8 @@
     },
     {
       "cell": "style.maxHeight=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.maxHeight__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.maxHeight=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.color=color",
@@ -3148,10 +3092,8 @@
     },
     {
       "cell": "style.color=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.color__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.color=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.background=color",
@@ -3172,10 +3114,8 @@
     },
     {
       "cell": "style.background=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.background__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.background=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderColor=color",
@@ -3194,10 +3134,8 @@
     },
     {
       "cell": "style.borderColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.opacity=number",
@@ -3216,10 +3154,8 @@
     },
     {
       "cell": "style.opacity=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.opacity__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.opacity=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.fontFamily=text",
@@ -3238,10 +3174,8 @@
     },
     {
       "cell": "style.fontFamily=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.fontFamily__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.fontFamily=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.fontSize=length:px",
@@ -3345,10 +3279,8 @@
     },
     {
       "cell": "style.fontSize=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.fontSize__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.fontSize=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.fontWeight=number",
@@ -3367,10 +3299,8 @@
     },
     {
       "cell": "style.fontWeight=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.fontWeight__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.fontWeight=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.fontStyle=normal",
@@ -3394,10 +3324,8 @@
     },
     {
       "cell": "style.fontStyle=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.fontStyle__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.fontStyle=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.lineHeight=length:px",
@@ -3506,10 +3434,8 @@
     },
     {
       "cell": "style.lineHeight=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.lineHeight__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.lineHeight=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.letterSpacing=length:px",
@@ -3613,10 +3539,8 @@
     },
     {
       "cell": "style.letterSpacing=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.letterSpacing__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.letterSpacing=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.textAlign=start",
@@ -3660,10 +3584,8 @@
     },
     {
       "cell": "style.textAlign=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.textAlign__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.textAlign=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.textDecorationLine=none",
@@ -3697,10 +3619,8 @@
     },
     {
       "cell": "style.textDecorationLine=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.textDecorationLine__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.textDecorationLine=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderCollapse=collapse",
@@ -3724,10 +3644,8 @@
     },
     {
       "cell": "style.borderCollapse=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderCollapse__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderCollapse=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.verticalAlign=baseline",
@@ -3781,10 +3699,8 @@
     },
     {
       "cell": "style.verticalAlign=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.verticalAlign__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.verticalAlign=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.textTransform=none",
@@ -3818,10 +3734,8 @@
     },
     {
       "cell": "style.textTransform=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.textTransform__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.textTransform=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.whiteSpace=normal",
@@ -3865,10 +3779,8 @@
     },
     {
       "cell": "style.whiteSpace=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.whiteSpace__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.whiteSpace=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.backdropBlur=length:px",
@@ -3972,10 +3884,8 @@
     },
     {
       "cell": "style.backdropBlur=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.backdropBlur__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.backdropBlur=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.position=static",
@@ -4014,15 +3924,8 @@
     },
     {
       "cell": "style.position=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.position__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.position=unresolved'"
-    },
-    {
-      "cell": "style.top=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.top=length:px",
@@ -4151,6 +4054,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.top=clamp'"
     },
     {
+      "cell": "style.top=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.top=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4162,15 +4070,8 @@
     },
     {
       "cell": "style.top=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.top__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.top=unresolved'"
-    },
-    {
-      "cell": "style.right=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.right=length:px",
@@ -4299,6 +4200,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.right=clamp'"
     },
     {
+      "cell": "style.right=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.right=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4310,15 +4216,8 @@
     },
     {
       "cell": "style.right=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.right__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.right=unresolved'"
-    },
-    {
-      "cell": "style.bottom=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.bottom=length:px",
@@ -4447,6 +4346,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.bottom=clamp'"
     },
     {
+      "cell": "style.bottom=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.bottom=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4458,15 +4362,8 @@
     },
     {
       "cell": "style.bottom=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.bottom__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.bottom=unresolved'"
-    },
-    {
-      "cell": "style.left=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.left=length:px",
@@ -4595,6 +4492,11 @@
       "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.left=clamp'"
     },
     {
+      "cell": "style.left=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.left=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4606,18 +4508,16 @@
     },
     {
       "cell": "style.left=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.left__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.left=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
-      "cell": "style.zIndex=auto",
+      "cell": "style.zIndex=number",
       "status": "unsupported",
       "reason": "not-implemented"
     },
     {
-      "cell": "style.zIndex=number",
+      "cell": "style.zIndex=auto",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -4633,10 +4533,8 @@
     },
     {
       "cell": "style.zIndex=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.zIndex__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.zIndex=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.dotRadius=length:px",
@@ -4740,10 +4638,8 @@
     },
     {
       "cell": "style.dotRadius=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.dotRadius__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.dotRadius=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.dotColor=color",
@@ -4762,10 +4658,8 @@
     },
     {
       "cell": "style.dotColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.dotColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.dotColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.tileWidth=length:px",
@@ -4869,10 +4763,8 @@
     },
     {
       "cell": "style.tileWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.tileWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.tileWidth=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.tileHeight=length:px",
@@ -4976,10 +4868,8 @@
     },
     {
       "cell": "style.tileHeight=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.tileHeight__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.tileHeight=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.shadowX=length:px",
@@ -5083,10 +4973,8 @@
     },
     {
       "cell": "style.shadowX=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.shadowX__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.shadowX=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.shadowY=length:px",
@@ -5190,10 +5078,8 @@
     },
     {
       "cell": "style.shadowY=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.shadowY__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.shadowY=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.shadowBlur=length:px",
@@ -5297,10 +5183,8 @@
     },
     {
       "cell": "style.shadowBlur=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.shadowBlur__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.shadowBlur=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.shadowSpread=length:px",
@@ -5404,10 +5288,8 @@
     },
     {
       "cell": "style.shadowSpread=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.shadowSpread__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.shadowSpread=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.shadowColor=color",
@@ -5426,10 +5308,8 @@
     },
     {
       "cell": "style.shadowColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.shadowColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.shadowColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.boxShadow=text",
@@ -5448,10 +5328,8 @@
     },
     {
       "cell": "style.boxShadow=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.boxShadow__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.boxShadow=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderTopLeftRadius=length:px",
@@ -5591,10 +5469,8 @@
     },
     {
       "cell": "style.borderTopLeftRadius=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopLeftRadius__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopLeftRadius=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderTopRightRadius=length:px",
@@ -5734,10 +5610,8 @@
     },
     {
       "cell": "style.borderTopRightRadius=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopRightRadius__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopRightRadius=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderBottomRightRadius=length:px",
@@ -5877,10 +5751,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomRightRadius__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomRightRadius=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderBottomLeftRadius=length:px",
@@ -6020,10 +5892,8 @@
     },
     {
       "cell": "style.borderBottomLeftRadius=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomLeftRadius__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomLeftRadius=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderStyle=none",
@@ -6087,10 +5957,8 @@
     },
     {
       "cell": "style.borderStyle=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderStyle__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderStyle=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderTopWidth=length:px",
@@ -6230,10 +6098,8 @@
     },
     {
       "cell": "style.borderTopWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopWidth=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderTopColor=color",
@@ -6252,10 +6118,8 @@
     },
     {
       "cell": "style.borderTopColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderTopStyle=none",
@@ -6319,10 +6183,8 @@
     },
     {
       "cell": "style.borderTopStyle=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderTopStyle__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderTopStyle=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderRightWidth=length:px",
@@ -6462,10 +6324,8 @@
     },
     {
       "cell": "style.borderRightWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightWidth=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderRightColor=color",
@@ -6484,10 +6344,8 @@
     },
     {
       "cell": "style.borderRightColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderRightStyle=none",
@@ -6551,10 +6409,8 @@
     },
     {
       "cell": "style.borderRightStyle=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRightStyle__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRightStyle=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderBottomWidth=length:px",
@@ -6694,10 +6550,8 @@
     },
     {
       "cell": "style.borderBottomWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomWidth=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderBottomColor=color",
@@ -6716,10 +6570,8 @@
     },
     {
       "cell": "style.borderBottomColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderBottomStyle=none",
@@ -6783,10 +6635,8 @@
     },
     {
       "cell": "style.borderBottomStyle=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderBottomStyle__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderBottomStyle=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderLeftWidth=length:px",
@@ -6926,10 +6776,8 @@
     },
     {
       "cell": "style.borderLeftWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderLeftWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderLeftWidth=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderLeftColor=color",
@@ -6948,10 +6796,8 @@
     },
     {
       "cell": "style.borderLeftColor=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderLeftColor__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderLeftColor=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderLeftStyle=none",
@@ -7015,10 +6861,8 @@
     },
     {
       "cell": "style.borderLeftStyle=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderLeftStyle__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderLeftStyle=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderRadius=length:px",
@@ -7158,10 +7002,8 @@
     },
     {
       "cell": "style.borderRadius=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderRadius__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderRadius=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.borderWidth=length:px",
@@ -7301,10 +7143,8 @@
     },
     {
       "cell": "style.borderWidth=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.borderWidth__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.borderWidth=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.overflowY=auto",
@@ -7343,10 +7183,8 @@
     },
     {
       "cell": "style.overflowY=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.overflowY__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.overflowY=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.writingDirection=ltr",
@@ -7370,10 +7208,8 @@
     },
     {
       "cell": "style.writingDirection=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.writingDirection__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.writingDirection=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.boxSizing=content-box",
@@ -7397,10 +7233,8 @@
     },
     {
       "cell": "style.boxSizing=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.boxSizing__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.boxSizing=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.gridTemplateColumns=tracks",
@@ -7449,10 +7283,8 @@
     },
     {
       "cell": "style.gridTemplateColumns=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridTemplateColumns__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridTemplateColumns=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.gridTemplateRows=tracks",
@@ -7501,18 +7333,16 @@
     },
     {
       "cell": "style.gridTemplateRows=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridTemplateRows__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridTemplateRows=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
-      "cell": "style.gridColumnStart=auto",
+      "cell": "style.gridColumnStart=number",
       "status": "unsupported",
       "reason": "not-implemented"
     },
     {
-      "cell": "style.gridColumnStart=number",
+      "cell": "style.gridColumnStart=auto",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -7528,10 +7358,8 @@
     },
     {
       "cell": "style.gridColumnStart=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridColumnStart__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridColumnStart=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.gridColumnSpan=number",
@@ -7550,18 +7378,16 @@
     },
     {
       "cell": "style.gridColumnSpan=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridColumnSpan__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridColumnSpan=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
-      "cell": "style.gridRowStart=auto",
+      "cell": "style.gridRowStart=number",
       "status": "unsupported",
       "reason": "not-implemented"
     },
     {
-      "cell": "style.gridRowStart=number",
+      "cell": "style.gridRowStart=auto",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -7577,10 +7403,8 @@
     },
     {
       "cell": "style.gridRowStart=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridRowStart__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridRowStart=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.gridRowSpan=number",
@@ -7599,10 +7423,8 @@
     },
     {
       "cell": "style.gridRowSpan=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.gridRowSpan__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.gridRowSpan=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.transform=transforms",
@@ -7636,10 +7458,8 @@
     },
     {
       "cell": "style.transform=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.transform__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.transform=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.transformOriginX=length:px",
@@ -7743,10 +7563,8 @@
     },
     {
       "cell": "style.transformOriginX=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.transformOriginX__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.transformOriginX=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.transformOriginY=length:px",
@@ -7850,10 +7668,8 @@
     },
     {
       "cell": "style.transformOriginY=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.transformOriginY__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.transformOriginY=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.isolation=auto",
@@ -7877,15 +7693,8 @@
     },
     {
       "cell": "style.isolation=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.isolation__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.isolation=unresolved'"
-    },
-    {
-      "cell": "style.fontOpticalSize=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.fontOpticalSize=length:px",
@@ -7978,6 +7787,11 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.fontOpticalSize=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.fontOpticalSize=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -7989,10 +7803,8 @@
     },
     {
       "cell": "style.fontOpticalSize=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.fontOpticalSize__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.fontOpticalSize=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "style.lineSpacing=length:px",
@@ -8096,10 +7908,8 @@
     },
     {
       "cell": "style.lineSpacing=unresolved",
-      "status": "supported",
-      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value",
-      "fixture": "adapters/render-macos/fixtures/cells/style.lineSpacing__unresolved.json",
-      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.lineSpacing=unresolved'"
+      "status": "unsupported",
+      "reason": "placeholder-only"
     },
     {
       "cell": "when.minWidth",

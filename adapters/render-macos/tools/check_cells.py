@@ -8,9 +8,10 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import hashlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pngutil import close_rgb, parse_hex_color, read_bmp
+from pngutil import close_rgb, parse_hex_color, read_png
 
 ROOT = Path(__file__).resolve().parents[3]
 ADAPTER = ROOT / "adapters/render-macos"
@@ -41,7 +42,7 @@ def convert_color(path: Path) -> None:
 def check_assertion(capture: Path, assertion_path: Path, errors: list[str]) -> None:
     assertion = json.loads(assertion_path.read_text())
     try:
-        image = read_bmp(str(capture))
+        image = read_png(str(capture))
     except Exception as error:
         errors.append(f"capture decode failed: {error}")
         return
@@ -136,33 +137,30 @@ def main() -> int:
         finally:
             os.unlink(temp_path)
 
-    bmp_root = Path(tempfile.mkdtemp(prefix="dui-mac-bmp-"))
-    capture_paths = [Path(job["output"]) for job in jobs]
-    for start in range(0, len(capture_paths), 100):
-        chunk = capture_paths[start : start + 100]
-        conversion = run(["sips", "-s", "format", "bmp", *map(str, chunk), "--out", str(bmp_root)])
-        if conversion.returncode != 0:
-            raise SystemExit(f"BMP conversion failed: {conversion.stderr}\n{conversion.stdout}")
-
     failures = []
     checked = 0
     for row in rows:
         safe = row["fixture"].rsplit("/", 1)[-1][:-5]
         errors = []
+        proof = {}
         for width, height in VIEWPORTS:
             key = f"{width}x{height}"
             capture = captures_dir / f"{safe}.{key}.png"
-            if not capture.exists() or capture.stat().st_size == 0:
-                errors.append(f"missing or empty capture {capture}")
-                continue
-            bmp_capture = bmp_root / (capture.name[:-4] + ".bmp")
-            check_assertion(bmp_capture, ROOT / row["checks"][key], errors)
+            try:
+                if not capture.exists() or capture.stat().st_size == 0:
+                    errors.append(f"missing or empty capture {capture}")
+                    continue
+                data = capture.read_bytes()
+                proof[key] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+                check_assertion(capture, ROOT / row["checks"][key], errors)
+            finally:
+                capture.unlink(missing_ok=True)
         if errors:
             failures.append({"cell": row["cell"], "errors": errors})
-            print(json.dumps({"cell": row["cell"], "ok": False, "errors": errors}, ensure_ascii=False))
+            print(json.dumps({"cell": row["cell"], "ok": False, "captures": proof, "errors": errors}, ensure_ascii=False))
         else:
             checked += 1
-            print(json.dumps({"cell": row["cell"], "ok": True}, ensure_ascii=False))
+            print(json.dumps({"cell": row["cell"], "ok": True, "captures": proof}, ensure_ascii=False))
     summary = {"renderer": args.renderer, "checked": checked, "failed": len(failures), "selected": len(rows)}
     print(json.dumps(summary))
     return 1 if failures else 0

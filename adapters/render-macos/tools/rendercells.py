@@ -92,10 +92,6 @@ def derive_cells() -> list[str]:
     cells = []
     for prop in PROPERTIES:
         accepted = ACCEPTS[prop]
-        for keyword in accepted.get("keywords") or []:
-            cells.append(f"style.{prop}={keyword}")
-        if accepted.get("keywords") is None:
-            cells.append(f"style.{prop}=text")
         if accepted.get("length"):
             for unit in UNITS:
                 cells.append(f"style.{prop}=length:{unit}")
@@ -104,6 +100,8 @@ def derive_cells() -> list[str]:
             cells.append(f"style.{prop}=number")
         if accepted.get("color"):
             cells.append(f"style.{prop}=color")
+        if accepted.get("keywords") is None:
+            cells.append(f"style.{prop}=text")
         if accepted.get("tracks"):
             cells.append(f"style.{prop}=tracks")
             for kind in TRACK_KINDS:
@@ -112,6 +110,8 @@ def derive_cells() -> list[str]:
             cells.append(f"style.{prop}=transforms")
             for operation in TRANSFORM_OPS:
                 cells.append(f"style.{prop}=transforms:{operation}")
+        for keyword in accepted.get("keywords") or []:
+            cells.append(f"style.{prop}={keyword}")
         cells.extend([f"style.{prop}=inherit", f"style.{prop}=token", f"style.{prop}=unresolved"])
     cells.extend(f"when.{kind}" for kind in WHEN_KINDS)
     cells.append("node.layer")
